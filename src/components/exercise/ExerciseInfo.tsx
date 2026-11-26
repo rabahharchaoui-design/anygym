@@ -70,6 +70,11 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
             {info.muscles.text}
           </p>
         )}
+        {!info.demo && !nothing && (
+          <p className={styles.extra} data-testid="demo-soon">
+            Demo coming soon
+          </p>
+        )}
         {info.demo && !demo && photos.kind === 'none' && (
           <p className={styles.extra} data-testid="demo-soon">
             Photos show when you are back online
