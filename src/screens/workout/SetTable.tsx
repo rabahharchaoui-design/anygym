@@ -111,9 +111,11 @@ function keepInView(wrap: HTMLElement | null) {
   const target = wrap.querySelector<HTMLElement>('[data-current-group]');
   const scroller = wrap.closest<HTMLElement>('main');
   if (!target || !scroller) return;
-  const head = wrap.querySelector<HTMLElement>('[data-head]')?.offsetHeight ?? 0;
-  const hero = scroller.querySelector<HTMLElement>('[data-testid="ex-hero"]');
-  const pin = hero ? parseFloat(getComputedStyle(hero).getPropertyValue('--pin')) || 0 : 0;
+  // PLAN M17: the column header is an empty band that scrolls with the rows; the exercise name stays
+  // pinned at the top once the view scrolls ([data-pin]), so a row must stay below it.
+  const head = 0;
+  const hero = scroller.querySelector<HTMLElement>('[data-pin]');
+  const pin = hero ? hero.offsetHeight : 0;
   const s = scroller.getBoundingClientRect();
   // PLAN 3.5g: above every bar that floats over the page (the rest bar, the Next in the pair bar).
   const covers = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="rest-timer"], [data-testid="group-next"]'))

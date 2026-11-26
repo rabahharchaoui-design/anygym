@@ -24,7 +24,7 @@
      first time ✓ tip floats in (so the tip never covers the last time line or a line's numbers). */
   visibility: hidden;
   display: grid;
-  position: sticky;
+  position: relative;
   top: 0;
   z-index: 1;
   grid-template-columns: var(--cols);

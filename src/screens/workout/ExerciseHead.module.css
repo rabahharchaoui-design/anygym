@@ -1,9 +1,9 @@
 /* The exercise view's top (Monolith board 02, PLAN M17): no photo band, no boxes. A small label line
    with the rest clock and the ⋯, then the name large and flush left. */
+/* Its parts are laid out as the page's own (display: contents), so the name can stay pinned at the
+   top of the whole page while it scrolls. */
 .head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: contents;
 }
 
 .topLine {
@@ -51,7 +51,11 @@
 }
 
 .exName {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   margin: 0;
+  background: var(--bg);
   font-family: var(--font-display);
   font-size: var(--text-mono-heading);
   font-weight: var(--weight-heavy);
@@ -77,7 +81,8 @@
 }
 
 .exTarget {
-  margin: var(--space-1) 0 0;
+  /* Tucked under the name (the page's gap is for blocks, not lines). */
+  margin: calc(var(--space-1) - var(--page-gap, 0px)) 0 0;
   color: var(--text-2);
   font-size: var(--text-mono-caption);
   font-weight: 600;
@@ -86,14 +91,14 @@
 }
 
 .pairLine {
-  margin: 0;
+  margin: calc(var(--space-1) - var(--page-gap, 0px)) 0 0;
   color: var(--pair);
   font-size: var(--text-mono-caption);
   font-weight: 600;
 }
 
 .exNote {
-  margin: 0;
+  margin: calc(var(--space-1) - var(--page-gap, 0px)) 0 0;
   color: var(--text-2);
   font-size: var(--text-mono-caption);
   line-height: 1.35;

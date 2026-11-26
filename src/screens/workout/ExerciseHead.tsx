@@ -38,7 +38,8 @@ export function ExerciseHead({ name, info, note, targetText, entry, position, re
       </div>
       {/* The name is the way to the demo and the form cues (board 03). The heading keeps the
           exercise's own name; the button inside it says what a tap does. */}
-      <h2 className={styles.exName} aria-label={name} style={{ viewTransitionName: 'ex-hero' }}>
+      {/* Pinned at the top once the page scrolls (SPEC 13.5: the name stays on screen with the current line). */}
+      <h2 className={styles.exName} aria-label={name} style={{ viewTransitionName: 'ex-hero' }} data-pin>
         <button type="button" className={`${styles.nameButton} pressable`} onClick={() => setOpen(true)} aria-label={`How to do ${name}`} data-testid="ex-info-open">
           {name}
         </button>
