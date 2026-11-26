@@ -2,7 +2,9 @@
 .root {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  /* Over the workout and its toasts (40), under sheets (50, the muscle's exercise list) and the full
+     screen demo (60). */
+  z-index: 45;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
