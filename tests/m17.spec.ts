@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, seedFinished, usePlan, watchErrors } from './workout-helpers';
-import { shot } from './helpers/auditShot';
+import { DEVICE, shot as auditShot } from './helpers/auditShot';
 import { largestText } from './helpers/largeText';
 
 // PLAN M17 (SPEC 20.0): the Monolith boards over the older look. Board 02 (the workout exercise
@@ -9,6 +9,8 @@ import { largestText } from './helpers/largeText';
 // reports/monolith/m17/ at iPhone 15 Pro, iPhone SE and the 320 floor (largest text for the first three).
 
 const DIR = 'reports/monolith/m17';
+/** Shots only at the three judged phones (iPhone 15 Pro, iPhone SE, the 320 floor). */
+const shot: typeof auditShot = (page, ...rest) => (DEVICE[test.info().project.name] ? auditShot(page, ...rest) : Promise.resolve());
 const SQUAT = 'barbell-back-squat';
 
 test.beforeEach(() => {
