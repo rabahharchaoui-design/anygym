@@ -266,3 +266,8 @@
     background: var(--surface-solid);
   }
 }
+
+/* A logged line's numbers never shrink or clip ("185 × 6" stays whole beside a New best chip). */
+.loggedBody > * {
+  flex: none;
+}
