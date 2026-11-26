@@ -73,8 +73,8 @@
   /* A full 48 pt tap that takes only its line's height in the layout. */
   position: relative;
   min-height: var(--tap);
-  margin: -15px 0;
-  padding: 15px 0;
+  margin: -20px 0 -10px;
+  padding: 20px 0 10px;
   background: none;
   border: 0;
   text-align: left;
