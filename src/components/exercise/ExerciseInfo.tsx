@@ -2,7 +2,7 @@
 // muscles in one small line, the two demo frames side by side labelled Start and End, the catalog's
 // numbered cues as rows, and "Back to workout" over the ice blue line. Each part shows only when the
 // app is sure of it (SPEC 4.3); nothing sure at all is one honest empty state.
-import { Suspense, useRef } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
@@ -13,6 +13,7 @@ import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
 import { Picture } from './DemoPicture';
 import { FormTips } from './FormTips';
+import { DemoViewer } from './DemoViewer';
 import { InfoMuscles } from './InfoMusclesLazy';
 import styles from './ExerciseInfo.module.css';
 
@@ -36,6 +37,8 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
   useSheetLayer(present, rootRef, closeRef, (root) => root.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }));
 
   const photos = useDemoPhotos(info.demo);
+  /** The full screen demo (SPEC 4.4: a tap on a photo opens it, the photos loop there). */
+  const [full, setFull] = useState(false);
   const demo = info.demo && photos.kind !== 'none' ? info.demo : null;
   // The catalog's own cues, only for a sure match (a plan's own note is not a form cue).
   const sure = info.match === 'exact' || info.match === 'variant';
@@ -76,9 +79,9 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
           <div className={styles.frames} data-testid="info-frames">
             {[0, last].map((i) => (
               <figure key={i} className={styles.frame}>
-                <span className={styles.photo}>
+                <button type="button" className={`${styles.photo} pressable`} onClick={() => setFull(true)} aria-label={`Show ${name} full screen`}>
                   <Picture demo={demo} i={i} photos={photos} className={`${styles.picture}`} alt={`${name}, ${i === 0 ? 'start' : 'end'} position`} lazy={false} />
-                </span>
+                </button>
                 <figcaption className={styles.caption}>{i === 0 ? 'Start' : 'End'}</figcaption>
               </figure>
             ))}
@@ -114,6 +117,7 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
           </div>
         )}
       </div>
+      {demo && <DemoViewer open={full} onClose={() => setFull(false)} name={name} demo={demo} />}
     </motion.div>
   );
 }
