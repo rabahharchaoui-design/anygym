@@ -186,3 +186,79 @@ test('M17 board 03: no sure demo or cues is one honest empty state @matrix', asy
   await info.getByRole('button', { name: 'Back to workout' }).tap();
   await expect(info).toHaveCount(0);
 });
+
+for (const big of [false, true]) {
+  test(`M17 board 01: Today's type${big ? ' (largest text)' : ''} @matrix`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await usePlan(page);
+    // The "Plan saved" toast scrolls Today's cards clear of it; it goes, and the page is read from its top.
+    await page.waitForTimeout(4500);
+    await page.evaluate(() => document.querySelectorAll<HTMLElement>('*').forEach((e) => e.scrollTop > 0 && e.scrollTo({ top: 0 })));
+    if (big) await largestText(page);
+    const title = page.getByRole('heading', { name: 'Today', level: 1 });
+    // "Today" about twice as tall as the old ordinary title (34 pt).
+    expect((await styleOf(title)).size).toBeGreaterThanOrEqual(64);
+    // The gym as a small outlined label under the title, at the left; no fill.
+    const gym = page.getByTestId('gym-pill');
+    const [tb, gb] = [(await title.boundingBox())!, (await gym.boundingBox())!];
+    expect(gb.y).toBeGreaterThanOrEqual(tb.y + tb.height - 4);
+    expect(Math.abs(gb.x - tb.x)).toBeLessThan(8);
+    const face = gym.locator('span').first();
+    expect((await styleOf(face)).bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    expect((await styleOf(face)).border).toBeGreaterThanOrEqual(1);
+    // The day name very large and flush left with the title.
+    const day = page.getByTestId('day-card-title');
+    const name = day.locator(':scope > span').nth(1);
+    await expect(name).toContainText('Legs');
+    expect((await styleOf(name)).size).toBeGreaterThanOrEqual(40);
+    expect(Math.abs((await name.boundingBox())!.x - tb.x)).toBeLessThan(8);
+    // The rotation as one line of words, no squares.
+    await expect(page.getByTestId('week-words')).toHaveText(/ · Day \d+ of \d+/);
+    await expect(page.locator('[data-testid^="week-day-"] [class*="pipMark"]').first()).toBeHidden();
+    await tapTargets(page.locator('main'));
+    expect(await noSideScroll(page)).toBe(true);
+    await shot(page, 'today', big ? 'large' : 'normal', 'Board 01: Today with a plan', false, DIR);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('M17 day list: no boxed tiles, no rings, Start as words at the left over the line @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await usePlan(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  const list = page.getByRole('list', { name: 'Exercises' });
+  await expect(list).toBeVisible();
+  // The warm up stretches have no sure photo: no boxed square with an equipment glyph.
+  for (const t of await list.locator('[data-testid="thumb"]:not([data-photo])').all()) await expect(t).toBeHidden();
+  // No round status rings on rows still to do.
+  await expect(list.locator('svg circle:visible')).toHaveCount(0);
+  const start = page.getByTestId('start-next');
+  await expect(start.locator('svg')).toHaveCount(0);
+  const sb = (await start.boundingBox())!;
+  const label = (await start.locator('span').first().boundingBox())!;
+  expect(label.x - sb.x).toBeLessThan(4);
+  expect(sb.width).toBeGreaterThan(page.viewportSize()!.width * 0.8);
+  expect((await styleOf(start)).size).toBeGreaterThanOrEqual(24);
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, 'day-list', 'normal', 'Day list after Start', false, DIR);
+  expect(errors).toEqual([]);
+});
+
+test('M17 record celebration: flat graphite, no glow, "+90 lb" as small ice blue words @matrix', async ({ page }) => {
+  await page.goto('./');
+  await seedFinished(page, { [SQUAT]: [{ reps: 5, load: bar185 }] }, 5);
+  await seedFinished(page, { [SQUAT]: [{ reps: 5, load: { ...bar185, total: 275, perSide: [45, 45, 25] } }] }, 0);
+  const sessions = await page.evaluate(() => new Promise<string[]>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const t = q.result.transaction('sessions').objectStore('sessions').getAllKeys(); t.onsuccess = () => { q.result.close(); r(t.result as string[]); }; }; }));
+  const id = sessions.sort().at(-1)!;
+  await page.goto(`./#/workout/${id}/done`);
+  const big = page.getByTestId('celebrate-big');
+  await expect(big).toBeVisible();
+  const plusWords = big.locator('[class*="plus"]');
+  await expect(plusWords).toHaveText('+90 lb');
+  expect((await styleOf(big)).image).toBe('none');
+  const plus = await styleOf(plusWords);
+  expect(plus.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(plus.border).toBe(0);
+  await page.waitForTimeout(600);
+  await shot(page, 'record', 'normal', 'The record celebration (squat +90 lb)', false, DIR);
+});
