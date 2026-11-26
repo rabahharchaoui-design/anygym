@@ -82,7 +82,10 @@ test('offline demo Close and Back preserve a changed pending row, saved sets and
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await expect(view.getByTestId('weight-cell').first()).toHaveText('185');
-  const photos = view.getByTestId('ex-hero').locator('img[alt$="position"]');
+  // PLAN M17: the photos are in exercise info (board 03), one tap from the name.
+  await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+  const info = page.getByTestId('exercise-info');
+  const photos = info.locator('img[alt$="position"]');
   await expect(photos).toHaveCount(2);
   for (const photo of await photos.all()) {
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -95,6 +98,8 @@ test('offline demo Close and Back preserve a changed pending row, saved sets and
       return (await cache.keys()).some((request) => request.url === img.currentSrc);
     })).toBe(true);
   }
+  await info.getByRole('button', { name: 'Back to workout' }).tap();
+  await expect(info).toHaveCount(0);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   const saved = (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-'));
@@ -116,12 +121,13 @@ test('offline demo Close and Back preserve a changed pending row, saved sets and
   try {
     for (const close of ['button', 'back'] as const) {
       await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
-      const viewer = page.getByTestId('demo-viewer');
+      const viewer = page.getByTestId('exercise-info');
       await expect(viewer).toBeVisible();
+      await expect(viewer.locator('img[alt$="position"]')).toHaveCount(2);
       for (const photo of await viewer.locator('img[alt$="position"]').all()) {
         await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       }
-      if (close === 'button') await viewer.getByRole('button', { name: 'Close', exact: true }).tap();
+      if (close === 'button') await viewer.getByRole('button', { name: 'Back to workout' }).tap();
       else await page.goBack();
       await expect(viewer).toHaveCount(0);
       await expect(page).toHaveURL(route);
