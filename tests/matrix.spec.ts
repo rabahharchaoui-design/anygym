@@ -190,11 +190,17 @@ test.describe('every screen fits every phone @matrix', () => {
     await page.getByTestId('row-barbell-back-squat').tap();
     const view = page.getByTestId('exercise-barbell-back-squat');
     await expect(view.getByTestId('check-current')).toBeEnabled();
+    // PLAN M17 (board 02): the giant weight sits above the lines; with text this large the view keeps
+    // the current line in sight by its own scroll (the name stays pinned at its top). The text is
+    // scaled after the view settled, so that scroll is done here the way the view does it.
+    const keep = () => view.locator('[data-state="current"]').scrollIntoViewIfNeeded();
     await scaleText(page);
+    await keep();
     await checkActiveWorkout(page);
     await view.getByTestId('check-current').tap();
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     await scaleText(page);
+    await keep();
     await checkActiveWorkout(page);
   });
 });

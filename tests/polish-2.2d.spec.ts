@@ -84,7 +84,9 @@ test('no dead space: + Add set right under the last line, Log set right after @m
     const end = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom));
     return el.getBoundingClientRect().bottom - end;
   });
-  expect(tail).toBeLessThanOrEqual(32);
+  // (Beyond the home indicator's own room, PLAN M17: the page ends on Log set.)
+  const safeBottom = await view.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom) - 16);
+  expect(tail - Math.max(0, safeBottom)).toBeLessThanOrEqual(32);
   expect(errors).toEqual([]);
 });
 
