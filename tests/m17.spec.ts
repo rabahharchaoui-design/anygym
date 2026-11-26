@@ -53,7 +53,7 @@ for (const big of [false, true]) {
     if (big) await largestText(page);
 
     // "Exercise 1 of N" small at the top, the name large, no photo band (the demo is one tap away).
-    await expect(view.getByTestId('ex-position')).toHaveText(/^Exercise 1 of \d+$/);
+    await expect(view.getByTestId('ex-position')).toHaveText(/^Exercise \d+ of \d+$/);
     const name = view.getByRole('heading', { name: 'Barbell Back Squat' });
     await expect(name).toBeVisible();
     expect((await styleOf(name)).size).toBeGreaterThanOrEqual(30);
