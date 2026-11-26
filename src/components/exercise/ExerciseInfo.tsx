@@ -2,7 +2,7 @@
 // muscles in one small line, the two demo frames side by side labelled Start and End, the catalog's
 // numbered cues as rows, and "Back to workout" over the ice blue line. Each part shows only when the
 // app is sure of it (SPEC 4.3); nothing sure at all is one honest empty state.
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
@@ -13,6 +13,7 @@ import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
 import { Picture } from './DemoPicture';
 import { FormTips } from './FormTips';
+import { InfoMuscles } from './InfoMusclesLazy';
 import styles from './ExerciseInfo.module.css';
 
 type Props = {
@@ -92,6 +93,11 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
           <p className={styles.extra} data-testid="good-for">
             <span className={styles.extraLabel}>Good for</span> {info.goodFor}
           </p>
+        )}
+        {info.muscles && (
+          <Suspense fallback={null}>
+            <InfoMuscles data={info.muscles} />
+          </Suspense>
         )}
         {nothing ? (
           <EmptyState title="No photos or steps yet" next="We only show form we're sure of." action={{ label: 'Back to workout', onPress: onClose }} />

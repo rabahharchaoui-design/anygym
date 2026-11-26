@@ -95,6 +95,10 @@
   font-weight: 700;
 }
 
+.bodies {
+  margin-top: var(--space-6);
+}
+
 .action {
   margin-top: auto;
   padding-top: var(--space-6);
