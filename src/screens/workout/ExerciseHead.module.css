@@ -59,27 +59,21 @@
   line-height: 1.02;
 }
 
-/* The name opens exercise info: a clear button laid over the heading (a full 48 pt tall tap). */
-.nameWrap {
-  position: relative;
-  min-height: var(--tap);
-  display: flex;
-  align-items: center;
-}
-
-.exName {
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
+/* The name is the button to exercise info: it reads as the title, nothing else. */
 .nameButton {
-  position: absolute;
-  inset: 0;
+  display: block;
+  width: 100%;
   min-height: var(--tap);
   padding: 0;
   background: none;
   border: 0;
   border-radius: var(--radius-none);
+  color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .exTarget {
@@ -104,9 +98,4 @@
   font-size: var(--text-mono-caption);
   line-height: 1.35;
   overflow-wrap: anywhere;
-}
-
-/* Instant press feedback on the name itself. */
-.nameWrap:has(.nameButton:active) .exName {
-  opacity: var(--press-dim);
 }
