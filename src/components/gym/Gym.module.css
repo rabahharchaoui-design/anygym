@@ -60,7 +60,8 @@
 
 /* Today (board 01, PLAN M17): a small outlined label under the title, no fill, flush left. */
 .pill[data-align='label'] {
-  margin: 0;
+  align-self: flex-start;
+  margin: var(--space-2) 0 0;
   max-width: 100%;
 }
 
