@@ -36,12 +36,12 @@ export function ExerciseHead({ name, info, note, targetText, entry, position, re
           <MoreIcon width={22} height={22} strokeWidth={2.4} aria-hidden="true" />
         </button>
       </div>
-      <h2 className={styles.exName}>
-        {/* The name is the way to the demo and the form cues (board 03). */}
-        <button type="button" className={`${styles.nameButton} pressable`} onClick={() => setOpen(true)} aria-label={`How to do ${name}`} data-testid="ex-info-open">
-          {name}
-        </button>
-      </h2>
+      {/* The name is the way to the demo and the form cues (board 03): a tap target laid over the
+          heading, so the heading keeps the exercise's own name. */}
+      <div className={styles.nameWrap}>
+        <h2 className={styles.exName}>{name}</h2>
+        <button type="button" className={`${styles.nameButton} pressable`} onClick={() => setOpen(true)} aria-label={`How to do ${name}`} data-testid="ex-info-open" />
+      </div>
       <p className={`${styles.exTarget} num`} data-testid="set-target">
         {targetText}
       </p>
