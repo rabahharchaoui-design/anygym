@@ -41,8 +41,8 @@
   line-height: 1.15;
 }
 
-/* The first time ✓ tip floats in the band over the first line (PLAN M17). */
-.wrap:has([data-hint='setCard']) .head {
+/* The first time ✓ tip floats in the band over the first line (PLAN M17); see `band` in SetTable. */
+.wrap[data-band] .head {
   height: auto;
   min-height: 24px;
   padding: 0 4px 4px;
@@ -184,7 +184,7 @@
 /* Short screens (the 320 x 568 floor, SPEC 13.4/13.5): a slimmer header and tighter rows so four
    sets and the rest bar still fit; every target stays 48 pt. */
 @media (max-height: 600px) {
-  .wrap:has([data-hint='setCard']) .head {
+  .wrap[data-band] .head {
     min-height: 18px;
     padding-bottom: 2px;
   }

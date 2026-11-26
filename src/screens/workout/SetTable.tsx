@@ -149,6 +149,10 @@ export function SetTable(props: Props) {
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
   const current = props.waiting ? undefined : rows[0]?.index;
   const ref = useRef<HTMLDivElement>(null);
+  // PLAN M17: the empty band over the first line is the first time tip's room. It stays for as long as
+  // this view is open once it was needed, so the lines never jump up when the tip goes (a fast next ✓
+  // would land where the last one was).
+  const [band] = useState(() => !!props.checkHint);
   useLayoutEffect(() => keepInView(ref.current), [current, editing, logged.length]);
   // PLAN 3.5g (SPEC 13.5): a check brings the rest bar up; the frame after it is in the page, once
   // more, so the current row ends up above it (3.5w: at once, and nothing moves when it already is).
@@ -223,7 +227,7 @@ export function SetTable(props: Props) {
   const numbers = setNumbers([...logged.map((s) => typeOfSet(s)), ...rows.map((r) => r.type)]);
 
   return (
-    <div className={styles.wrap} ref={ref} data-timed={timed || undefined}>
+    <div className={styles.wrap} ref={ref} data-timed={timed || undefined} data-band={band || undefined}>
       <div className={styles.head} aria-hidden="true" data-head>
         <span>Set</span>
         <span>Last time</span>
