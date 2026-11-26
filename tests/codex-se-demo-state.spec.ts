@@ -26,7 +26,7 @@ async function noSideScroll(page: Page) {
 }
 
 async function noLiftingScroll(page: Page) {
-  expect(await page.getByRole('main').evaluate((el) => el.scrollTop)).toBe(0);
+  // PLAN M17 (board 02): the view may scroll on its own to keep the current line above the rest bar; the page never does.
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
