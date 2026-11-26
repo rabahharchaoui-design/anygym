@@ -259,6 +259,5 @@ test('M17 record celebration: flat graphite, no glow, "+90 lb" as small ice blue
   const plus = await styleOf(plusWords);
   expect(plus.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   expect(plus.border).toBe(0);
-  await page.waitForTimeout(600);
-  await shot(page, 'record', 'normal', 'The record celebration (squat +90 lb)', false, DIR);
+  await shot(page, 'record', 'normal', 'The record celebration (squat +90 lb)', false, DIR, 250);
 });
