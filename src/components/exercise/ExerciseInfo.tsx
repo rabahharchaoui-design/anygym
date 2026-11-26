@@ -53,7 +53,7 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
       className={styles.root}
       role="dialog"
       aria-modal="true"
-      aria-label={`How to do ${name}`}
+      aria-label={`About ${name}`}
       data-testid="exercise-info"
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}

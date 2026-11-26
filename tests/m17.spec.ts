@@ -144,6 +144,7 @@ for (const big of [false, true]) {
     await expect(info.getByRole('heading', { name: 'Barbell Back Squat' })).toBeVisible();
     // Muscles in one small line (from the catalog), the two frames side by side labelled Start and End.
     await expect(info.getByTestId('info-muscles')).not.toBeEmpty();
+    await page.waitForTimeout(400); // the page's arrival spring has settled
     const frames = info.getByTestId('info-frames').locator('figure');
     await expect(frames).toHaveCount(2);
     await expect(frames.locator('figcaption')).toHaveText(['Start', 'End']);
