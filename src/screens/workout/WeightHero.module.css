@@ -1,14 +1,14 @@
 /* Board 02 (PLAN M17): the bar drawing, then one giant weight with its unit beside it. */
 .hero {
   /* The giant number's step on this screen: big, yet the set lines and "Log set" still fit an SE. */
-  --df-hero: min(clamp(72px, 30vw, 136px), max(64px, calc(var(--app-height, 100vh) * 0.13)));
+  --df-hero: min(clamp(64px, 26vw, 128px), max(56px, calc(var(--app-height, 100vh) * 0.11)));
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .bar {
-  padding: var(--space-2) 0;
+  padding: 0;
   pointer-events: none;
 }
 

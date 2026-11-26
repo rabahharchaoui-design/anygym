@@ -38,7 +38,7 @@ function WeightHeroView({ kind, unit, row, label, colorMode, onPick }: Props) {
     <div className={styles.hero}>
       {plates && (
         <div className={styles.bar} aria-hidden="true" data-testid="hero-bar">
-          <BarPicture unit={row.load?.unit ?? unit} perSide={plates} colorMode={colorMode} horn={kind === 'plate_machine'} barId={row.load?.kind === 'barbell' ? row.load.barId : undefined} maxHeight={short ? 64 : 112} chips={false} />
+          <BarPicture unit={row.load?.unit ?? unit} perSide={plates} colorMode={colorMode} horn={kind === 'plate_machine'} barId={row.load?.kind === 'barbell' ? row.load.barId : undefined} maxHeight={short ? 48 : 80} chips={false} />
         </div>
       )}
       <button

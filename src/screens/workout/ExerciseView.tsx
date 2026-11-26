@@ -187,7 +187,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
                     w.bump();
                   }}
                 >
-                  Add set
+                  + Add set
                 </button>
               </>
             }

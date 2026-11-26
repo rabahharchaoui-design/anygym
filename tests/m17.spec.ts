@@ -65,7 +65,7 @@ for (const big of [false, true]) {
     await expect(view.getByTestId('hero-bar')).toBeVisible();
     const giant = view.getByTestId('weight-hero-value');
     await expect(giant).toHaveText(/^\d+(\.\d+)?$/);
-    expect((await styleOf(giant)).size).toBeGreaterThanOrEqual(64);
+    expect((await styleOf(giant)).size).toBeGreaterThanOrEqual(56);
     await expect(view.getByTestId('weight-hero')).toContainText('lb');
     const first = view.getByTestId('set-todo').first();
     await expect(first.getByTestId('weight-cell')).toHaveText(await giant.innerText());
