@@ -94,7 +94,7 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
         )}
         {(tips.length > 0 || note) && (
           <div className={styles.cues}>
-            <FormTips note={note} tips={tips} testId="info-cues" />
+            <FormTips note={note} tips={tips} testId="info-cues" roomy />
           </div>
         )}
         {sure && info.watchOut && (
