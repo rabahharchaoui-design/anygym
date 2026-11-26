@@ -120,6 +120,7 @@ for (const big of [false, true]) {
 
     // Everything stays reachable: the giant number opens the weight picker, the reps open the
     // stepper, the set number its type, the ⋯ the menu, Add set adds a line.
+    await page.getByRole('button', { name: 'Skip', exact: true }).tap();
     await view.evaluate((el) => el.scrollTo({ top: 0 }));
     await view.getByTestId('weight-hero').tap();
     await expect(page.getByRole('dialog').first()).toBeVisible();

@@ -5,7 +5,7 @@
   /* Board 02 (PLAN M17): short plain lines, "1   185 × 8   ✓". Number, weight, ×, reps, then the
      tick at the right; last time is the one line above the rows (no column). */
   --cols: 48px minmax(48px, max-content) max-content minmax(48px, max-content) minmax(48px, 1fr);
-  --cols-logged: 48px minmax(0, 1fr) max-content 48px;
+  --cols-logged: 48px minmax(max-content, 1fr) max-content 48px;
   flex: 0 1 auto;
   min-height: 0;
   /* The exercise view scrolls as a whole (PLAN 2.2b); the table never clips its own bubbles. */
@@ -16,7 +16,7 @@
 
 .wrap[data-timed] {
   --cols: 48px minmax(0, 1fr) 52px;
-  --cols-logged: 48px minmax(0, 1fr) max-content 48px;
+  --cols-logged: 48px minmax(max-content, 1fr) max-content 48px;
 }
 
 .head {
