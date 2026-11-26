@@ -335,7 +335,7 @@ test.describe('PR badge in the workout and the finish lead line', () => {
     await expect(page.getByTestId('pr-popover')).toHaveText(/^New best: beat 185 lb × 5 from [A-Z][a-z]{2}$/);
     // Gate P9: the same day style as "Last time (Sun)".
     await shot(page, 'workout-pr-popover');
-    await view.getByTestId('set-target').tap(); // a tap anywhere else closes it (PLAN M17: the column header is an empty band now)
+    await page.getByTestId('elapsed').tap(); // a tap anywhere else closes it (PLAN M17: the header clock; the column header is gone)
     await expect(page.getByTestId('pr-popover')).toHaveCount(0);
     // The same 185 × 6 again ties: no badge.
     await expect(view.getByTestId('weight-cell').first()).toHaveText('185');
