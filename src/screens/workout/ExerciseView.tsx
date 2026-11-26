@@ -97,7 +97,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
           {/* Last time in one line, with its day (SPEC 6): every set, exact. A tap copies the same set
               last time into the next row (what the old LAST TIME column did, PLAN M17). */}
           {current?.lastTime ? (
-            <button type="button" className={`${styles.guide} ${styles.guideButton} num pressable`} data-testid="set-last" onClick={() => copyLast(current)} aria-label={`Last time ${lastTimeCell(current.lastTime, gym.unit)}. Copy into set ${current.index + 1}. ${lastTimeNote(lastTime.date, lastTime.sets, Date.now())}`}>
+            <button type="button" className={`${styles.guide} ${styles.guideButton} num pressable`} data-testid="set-last" onClick={() => copyLast(current)} aria-label={`Last time ${lastTimeCell(current.lastTime, gym.unit)}. Copy into set ${current.index + 1}`}>
               {lastTimeNote(lastTime.date, lastTime.sets, Date.now())}
             </button>
           ) : (
