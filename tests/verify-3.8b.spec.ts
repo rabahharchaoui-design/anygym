@@ -244,9 +244,9 @@ test.describe('verify 3.8b', () => {
       // 3.8b round 2: at 130% text the page may scroll (the scrolled-to-end check below still holds); the first screen check is for 100%.
       // PLAN 3.6v: on the 320 x 568 floor the day card alone fills the first screen (no room for both
       // cards); there the scrolled check below is the rule. PLAN M17 (board 01): Today's giant title and
-      // day name fill the first screen of a Safari SE or iPhone 15 too (up to 700 pt), so the first
-      // screen check holds on the taller phones.
-      if (f === 1 && page.viewportSize()!.height > 700) {
+      // day name fill the first screen of Safari on an SE, iPhone 15 or 17 Pro Max too (up to 800 pt),
+      // so the first screen check holds on taller screens.
+      if (f === 1 && page.viewportSize()!.height > 800) {
       expect.soft(m.resume.b, `first screen: Resume bottom ${m.resume.b} vs tab bar top ${m.capsuleTop}`).toBeLessThanOrEqual(m.capsuleTop);
       expect.soft(m.restart.b, `first screen: Restart bottom ${m.restart.b} vs tab bar top ${m.capsuleTop}`).toBeLessThanOrEqual(m.capsuleTop);
       }

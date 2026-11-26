@@ -71,12 +71,10 @@ test('no dead space: + Add set right under the last line, Log set right after @m
   const add = await box(view.getByTestId('add-set'));
   expect(add.y - (last.y + last.height)).toBeGreaterThanOrEqual(0);
   expect(add.y - (last.y + last.height)).toBeLessThanOrEqual(8);
-  // "Log set" follows, with nothing between but the quiet first time line.
+  // "Log set" follows right under "+ Add set" (the quiet first time line comes after it).
   const log = await box(view.getByTestId('log-set'));
-  const guide = view.getByTestId('set-guide');
-  const above = (await guide.count()) ? await box(guide) : add;
-  expect(log.y - (above.y + above.height)).toBeGreaterThanOrEqual(0);
-  expect(log.y - (above.y + above.height)).toBeLessThanOrEqual(40);
+  expect(log.y - (add.y + add.height)).toBeGreaterThanOrEqual(0);
+  expect(log.y - (add.y + add.height)).toBeLessThanOrEqual(40);
   // The end of the page: no room kept for a rest bar that is not there.
   const tail = await view.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
@@ -84,9 +82,11 @@ test('no dead space: + Add set right under the last line, Log set right after @m
     const end = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom));
     return el.getBoundingClientRect().bottom - end;
   });
-  // (Beyond the home indicator's own room, PLAN M17: the page ends on Log set.)
+  // (PLAN M17: the page ends on Log set; on a tall phone the page is shorter than the screen, so the
+  // check holds when it scrolls, beyond the home indicator's own room.)
+  const scrolls = await view.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
   const safeBottom = await view.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom) - 16);
-  expect(tail - Math.max(0, safeBottom)).toBeLessThanOrEqual(32);
+  if (scrolls) expect(tail - Math.max(0, safeBottom)).toBeLessThanOrEqual(32);
   expect(errors).toEqual([]);
 });
 

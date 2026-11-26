@@ -189,13 +189,14 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
                 >
                   + Add set
                 </button>
+                {/* Right under the lines, above the quiet first time line: that line going never moves it. */}
+                {current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} />}
               </>
             }
           />
           <p className={statusShown ? styles.status : frame.srOnly} data-testid="set-status" role="status">
             {statusText}
           </p>
-          {current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} />}
         </div>
       )}
 
