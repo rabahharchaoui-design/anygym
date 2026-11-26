@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SetKind, WorkoutSet } from '../../db/types';
 import { addExtraSet } from '../../lib/extraSets';
 import { lastTimeNote, loggedLastTime, typeOfSet, type PendingRow } from '../../lib/setTable';
@@ -8,13 +8,11 @@ import { Button } from '../../ui/Button';
 import { SetTable } from './SetTable';
 import { SetTypeSheet } from './SetTypeSheet';
 import { ExerciseHead } from './ExerciseHead';
-import { demoFor } from '../../data/exerciseInfo';
-import { useDemoPhotos } from '../../hooks/usePhotos';
-import { useMedia } from '../../hooks/useMedia';
-import { useAfterPaint } from '../../hooks/useAfterPaint';
+import { WeightHero } from './WeightHero';
+import { LogSetButton } from './LogSetButton';
+import type { Rest } from '../../lib/rest';
 import { WeightSheet, type WeightPick } from './WeightSheet';
 import type { Workout } from './useWorkout';
-import { ExerciseExtras } from './ExerciseExtrasLazy';
 import { useExerciseRows } from './useExerciseRows';
 import { useExerciseText } from './useExerciseText';
 import { useLogRow } from './useLogRow';
@@ -40,30 +38,21 @@ type Props = {
   onRemoveSet: (set: WorkoutSet) => void;
   /** A short message with Undo (a row still to do was removed). */
   onUndoable: (text: string, undo: () => void) => void;
+  /** "Exercise 1 of 6" (board 02), when the exercise is in the list. */
+  position?: { n: number; of: number } | null;
+  /** The running rest, for the clock at the top right (board 02). */
+  rest?: Rest | null;
 };
 
-/** Screens too short for the demo hero above the set table (gate s2 round 2). */
-const SHORT_SCREEN = '(max-height: 600px)';
-
 /**
- * The exercise view (SPEC 20.2, 21.1): the demo tile, name and note, "Last time", and the set
- * table already filled with today's targets. Logging a set is one tap on its ✓.
+ * The exercise view (SPEC 20.2, 21.1; Monolith board 02, PLAN M17): "Exercise 1 of 6" and the rest
+ * clock, the name large, the loaded bar and ONE giant weight, "Last time" in one small line, the sets
+ * as short plain lines already filled with today's targets, and "Log set" over the ice blue line.
+ * Logging a set is one tap (Log set, or a line's ✓). The demo is one tap away (the name).
  */
-export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable }: Props) {
+export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null }: Props) {
   const rx = useExerciseRows(w, sessionId, exerciseId);
   const { gym, name, entry, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
-  // Offline and never kept, the photos cannot show: the compact header instead (gate s2), never a
-  // broken or empty picture.
-  const baseDemo = demoFor(exerciseId);
-  const photos = useDemoPhotos(baseDemo);
-  const photosOk = !!baseDemo && photos.kind !== 'none';
-  // The heavy parts below the table mount once the first frame is painted (PLAN 2.2d).
-  const painted = useAfterPaint();
-  // Short screens (the 360 x 640 small Android, the 320 x 568 floor): no room for a hero above five
-  // rows (SPEC 13.5, PLAN 2.2b: the whole set table in the first screen), so the compact header
-  // with the demo as its tile instead; a tap opens the form sheet with the photos.
-  const short = useMedia(SHORT_SCREEN);
-  const hasDemo = photosOk && !short;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
   useEffect(() => warmAudio(), []);
 
@@ -90,8 +79,12 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
   };
 
   return (
-    <main className={frame.exMain} data-hero={hasDemo ? '' : undefined} data-testid={`exercise-${exerciseId}`} aria-label={name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
-      <ExerciseHead name={name} kind={kind} info={info} photosOk={photosOk} hasDemo={hasDemo} note={note} targetText={targetText} entry={entry} onMenu={onMenu} />
+    <main className={frame.exMain} data-testid={`exercise-${exerciseId}`} aria-label={name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+      <ExerciseHead name={name} info={info} note={note} targetText={targetText} entry={entry} position={position} rest={rest} onMenu={onMenu} />
+
+      {kind && kind !== 'timed' && progression && current && (
+        <WeightHero kind={kind} unit={gym.unit} row={current} label={rowName(current)} colorMode={gym.plateColors} onPick={(r) => setPicking({ id: idOf(r), row: r })} />
+      )}
 
       {kind && progression && lastTime && (
         <div className={styles.guides}>
@@ -101,10 +94,17 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
             {beat && why ? <span className={styles.guideWhen}> · {why}</span> : why}
           </p>
           )}
-          {/* Last time in one line, with its day (SPEC 6): every set, exact. */}
-          <p className={`${styles.guide} num`} data-testid="set-last">
-            {lastTimeNote(lastTime.date, lastTime.sets, Date.now())}
-          </p>
+          {/* Last time in one line, with its day (SPEC 6): every set, exact. A tap copies the same set
+              last time into the next row (what the old LAST TIME column did, PLAN M17). */}
+          {current?.lastTime ? (
+            <button type="button" className={`${styles.guide} ${styles.guideButton} num pressable`} data-testid="set-last" onClick={() => copyLast(current)} aria-label={`${lastTimeNote(lastTime.date, lastTime.sets, Date.now())}. Copy into ${rowName(current)}`}>
+              {lastTimeNote(lastTime.date, lastTime.sets, Date.now())}
+            </button>
+          ) : (
+            <p className={`${styles.guide} num`} data-testid="set-last">
+              {lastTimeNote(lastTime.date, lastTime.sets, Date.now())}
+            </p>
+          )}
         </div>
       )}
 
@@ -187,7 +187,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
                     w.bump();
                   }}
                 >
-                  + Add set
+                  Add set
                 </button>
               </>
             }
@@ -195,12 +195,9 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
           <p className={statusShown ? styles.status : frame.srOnly} data-testid="set-status" role="status">
             {statusText}
           </p>
+          {current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} />}
         </div>
       )}
-
-      {/* Below the table, nothing hidden (PLAN 2.2b): the muscles and the form tips, only when sure.
-          PLAN 2.2d: a lazy chunk mounted after the first paint, memoized (a row tap never redraws it). */}
-      <Suspense fallback={null}>{painted && <ExerciseExtras info={info} photosOk={photosOk} known={!!kind} />}</Suspense>
 
       {kind && kind !== 'timed' && (
         <WeightSheet

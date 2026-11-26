@@ -267,8 +267,7 @@ export function SetTable(props: Props) {
           const sendingAt = props.sending?.get(r.index);
           const rowKey = props.keyOf?.(r) ?? `i${r.index}`;
           const cue = !timed && isCurrent && !editingHere && !!props.repsCue;
-          const logLabel = isCurrent && !!props.checkHint && blocked === null && sendingAt === undefined;
-          const sig = JSON.stringify([r, number, isCurrent, blocked, editingHere, editingKey, liveSeconds, hold, nudge, currentNote, groupMark, kind, unit, removable, sendingAt, rowKey, cue, logLabel]);
+          const sig = JSON.stringify([r, number, isCurrent, blocked, editingHere, editingKey, liveSeconds, hold, nudge, currentNote, groupMark, kind, unit, removable, sendingAt, rowKey, cue]);
           return (
             <TodoRow
               key={`row-${r.index}`}
@@ -287,7 +286,6 @@ export function SetTable(props: Props) {
               sendingAt={sendingAt}
               rowKey={rowKey}
               cue={cue}
-              logLabel={logLabel}
               sig={sig}
             />
           );

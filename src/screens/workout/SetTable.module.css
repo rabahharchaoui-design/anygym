@@ -2,8 +2,10 @@
 
 .wrap {
   position: relative;
-  /* The reps cell never drops under a 48 px tap target (the 320 floor): LAST TIME gives way first. */
-  --cols: 48px minmax(0, 1.1fr) minmax(0, 1fr) minmax(48px, 0.8fr) 52px;
+  /* Board 02 (PLAN M17): short plain lines, "1   185 × 8   ✓". Number, weight, ×, reps, then the
+     tick at the right; last time is the one line above the rows (no column). */
+  --cols: 44px minmax(48px, max-content) max-content minmax(44px, max-content) minmax(48px, 1fr);
+  --cols-logged: 44px minmax(0, max-content) max-content minmax(48px, 1fr);
   flex: 0 1 auto;
   min-height: 0;
   /* The exercise view scrolls as a whole (PLAN 2.2b); the table never clips its own bubbles. */
@@ -13,10 +15,13 @@
 }
 
 .wrap[data-timed] {
-  --cols: 48px minmax(0, 1.2fr) minmax(0, 1fr) 52px;
+  --cols: 44px minmax(0, 1fr) 52px;
+  --cols-logged: 44px minmax(0, max-content) max-content minmax(48px, 1fr);
 }
 
 .head {
+  /* No column header on the board's plain lines (PLAN M17). */
+  display: none;
   position: sticky;
   top: 0;
   z-index: 1;
@@ -52,7 +57,8 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--row-gap, 4px);
+  gap: 0;
+  border-top: var(--divider);
 }
 
 .rowGroup {
@@ -61,23 +67,15 @@
   gap: var(--row-gap, 4px);
 }
 
-/* The logged row's middle is one button (tap to edit); it spans LAST TIME to REPS. */
+/* The logged row's middle is one button (tap to edit): "185 × 8" as one short line. */
 .loggedBody {
-  grid-column: 2 / -2;
-  display: grid;
-  grid-template-columns: subgrid;
+  grid-column: 2;
+  display: flex;
   align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
   min-height: 48px;
   text-align: left;
-}
-
-.wrap .loggedBody {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(48px, 0.8fr);
-  gap: 6px;
-}
-
-.wrap[data-timed] .loggedBody {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
 }
 
 /* The short why, in place over the row's left side (absolute: nothing moves), gone in 1.6 s. */

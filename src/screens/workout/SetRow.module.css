@@ -6,11 +6,11 @@
   isolation: isolate;
   display: grid;
   grid-template-columns: var(--cols);
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
-  min-height: 52px;
-  padding: 2px 4px;
-  border-radius: var(--radius-lg);
+  min-height: var(--row-min);
+  padding: 0;
+  border-radius: var(--radius-none);
   background: var(--bg);
   border-bottom: 1px solid var(--hairline);
   transition: background-color var(--dur-fast) var(--ease-out);
@@ -76,10 +76,11 @@
   box-shadow: none;
 }
 
-/* Logged: an accent tint, filled from left to right once when it is checked (SPEC 23.3). */
+/* Logged (board 02, PLAN M17): the plain line with a small tick, no tint. Opaque, so the red Delete
+   behind it only shows where the row moved away (PLAN 2.2d). */
 .row[data-state='logged'] {
-  /* Opaque, so the red Delete behind it only shows where the row moved away (PLAN 2.2d). */
-  background: var(--surface-solid);
+  grid-template-columns: var(--cols-logged);
+  background: var(--bg);
 }
 
 .row[data-state='logged']::before {
@@ -88,7 +89,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  background: none;
   transform-origin: left center;
 }
 
@@ -100,7 +101,7 @@
 
 /* PLAN 2.2d: checked at the tap, while the write runs: the same accent fill and check as a logged row. */
 .row[data-sending] {
-  background: var(--surface-solid);
+  background: var(--bg);
   box-shadow: none;
 }
 
@@ -110,16 +111,16 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  background: none;
   transform-origin: left center;
   animation: fill 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
   animation-delay: calc(var(--since, 0ms) * -1);
 }
 
 .row[data-sending] .checkCircle {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: transparent;
+  background: none;
+  color: var(--text);
   animation: pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   animation-delay: calc(var(--since, 0ms) * -1);
 }
@@ -135,9 +136,11 @@
 
 .cellValue {
   min-width: 0;
-  text-align: center;
-  font-size: clamp(18px, 5.4vw, 22px);
-  font-weight: 700;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: var(--text-mono-value);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-value);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -209,6 +212,8 @@
 }
 
 .checkWrap {
+  grid-column: -2 / -1;
+  justify-self: end;
   position: relative;
   display: flex;
   justify-content: center;
@@ -231,38 +236,27 @@
   border-radius: var(--radius-md);
 }
 
+/* Board 02 (PLAN M17): the ✓ still to do is a small empty square inside its 48 pt tap. */
 .checkCircle {
-  width: 46px;
-  height: 46px;
-  border: 2px solid var(--hairline-strong);
-  color: var(--text-2);
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  border: var(--line-hair) solid var(--line-secondary);
+  border-radius: var(--radius-sm);
+  color: transparent;
   background: transparent;
 }
 
 .row[data-state='current'] .check:not(:disabled) .checkCircle {
-  border-color: var(--accent);
-  color: var(--accent);
-  /* PLAN 2.0l (ui-2.2e #2): a faint accent fill, so the current ✓ reads as the button to press; a
-     logged set's ✓ is solid accent. */
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: var(--text);
 }
 
-/* The first time, "Log" under the check inside the same circle (no size change, nothing moves). */
-.checkCircle[data-labelled] {
-  flex-direction: column;
-  gap: 1px;
-}
-
-.checkCircle[data-labelled] .checkIcon {
-  width: 18px;
-  height: 18px;
-}
-
-.checkLabel {
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.02em;
+/* "185 × 8": the times sign between the two numbers, quiet. */
+.times {
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-size: var(--text-mono-body);
+  font-weight: 700;
 }
 
 /* PLAN 2.0l (ui-2.2e #1): the current row's reps are tappable: a quiet dotted line under the
@@ -292,9 +286,10 @@
 }
 
 .checkDone {
-  justify-self: center;
-  background: var(--accent);
-  color: var(--on-accent);
+  grid-column: -2 / -1;
+  justify-self: end;
+  background: none;
+  color: var(--text);
 }
 
 .checkIcon {
@@ -345,29 +340,16 @@
 /* PLAN 2.2e round 2 (critic B3): the PR chip comes right after the reps, at the reps column's right
    edge (absolute, so nothing in the row moves when it arrives); the reps number moves to the left
    of its cell to make room. Right: the row's padding, the Done column and one gap. */
+/* PLAN M17: the PR chip follows the line's words in its own column, the tick stays at the right. */
 .row .prBadge {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  top: 50%;
-  /* The 48 pt tall button ends 4 pt past the chip, the chip at the reps column's right edge. */
-  right: calc(4px + 52px + 6px - 10px);
-  margin-top: -24px;
 }
 
 .cellValue[data-pr] {
   text-align: left;
   padding-left: 0;
   overflow: visible;
-}
-
-/* The 320 floor (and anything as narrow): the reps column is at its 48 pt minimum, so the chip
-   tightens to its text; "12" and the chip both stay whole. */
-/* PLAN 3.6v: under 370 pt wide the reps column is narrow enough that a chip grown by large text
-   reached back over the reps digits; it sits 3 pt further right there (still clear of the ✓). */
-@media (max-width: 369px) {
-  .row .prBadge {
-    right: calc(4px + 52px + 6px - 13px);
-  }
 }
 
 @media (max-width: 359px) {

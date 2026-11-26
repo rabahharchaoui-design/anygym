@@ -114,6 +114,8 @@ export function WorkoutScreen() {
       onNotice={notice}
       onRemoveSet={(set) => void onDelete(set, true)}
       onUndoable={undoable}
+      position={order.includes(exerciseId) ? { n: order.indexOf(exerciseId) + 1, of: order.length } : null}
+      rest={rest && !w.error ? rest : null}
     />
   ) : (
     <DayList
