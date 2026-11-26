@@ -19,6 +19,12 @@ async function exposed(control: Locator) {
   })).toBe(true);
 }
 
+async function noSideScroll(page: Page) {
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+}
+
 async function noLiftingScroll(page: Page) {
   expect(await page.getByRole('main').evaluate((el) => el.scrollTop)).toBe(0);
   expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -26,7 +32,7 @@ async function noLiftingScroll(page: Page) {
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 }
 
-test('SE 130% text: four plan sets remain exposed beside the demo with rest running', async ({ page }) => {
+test('SE 130% text: the current plan set stays exposed with rest running', async ({ page }) => {
   const errors = watchErrors(page);
   await usePlan(page);
   await seedFinished(page, { 'barbell-back-squat': Array.from({ length: 4 }, () => ({ reps: 10, load: bar185 })) });
@@ -50,24 +56,20 @@ test('SE 130% text: four plan sets remain exposed beside the demo with rest runn
     }
   });
   await expect(view.getByTestId('set-todo')).toHaveCount(3);
-  await noLiftingScroll(page);
+  // PLAN M17 (board 02): the giant weight sits above the lines, so at 130% text on an SE the view
+  // scrolls on its own to keep the current line above the rest bar (the page itself never scrolls).
+  await noSideScroll(page);
   const rest = (await page.getByTestId('rest-timer').boundingBox())!;
-  const rows = page.getByRole('list', { name: 'Sets', exact: true });
-  const box = (await rows.boundingBox())!;
+  const current = view.locator('[data-state="current"]');
+  const box = (await current.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(rest.y + 0.5);
-  // Hero text lets taps pass through to the demo button (pointer-events: none).
-  // It must be visible on screen, but is intentionally not a hit-test target.
-  for (const text of [view.getByRole('heading', { name: 'Barbell Back Squat', exact: true }), view.getByTestId('set-target')]) {
-    await expect(text).toBeVisible();
-    await expect(text).toBeInViewport({ ratio: 1 });
-  }
-  for (const control of await rows.locator('[data-testid="weight-cell"], [data-testid="reps-cell"], [data-testid="check-current"], [data-testid="check"]').all()) {
+  for (const control of await current.locator('[data-testid="weight-cell"], [data-testid="reps-cell"], [data-testid="check-current"]').all()) {
     await exposed(control);
   }
   await exposed(page.getByRole('button', { name: 'Skip', exact: true }));
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(2);
-  await noLiftingScroll(page);
+  await noSideScroll(page);
   expect(errors).toEqual([]);
 });
 

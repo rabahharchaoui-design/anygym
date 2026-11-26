@@ -48,8 +48,12 @@ test('SE: fifth current row and its inline reps stay exposed during rest after f
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     await expect(checkCurrent(view)).toHaveAccessibleName(/^Log set 5:/);
     await fitsOneScreen(page);
-    await exposed(view.getByRole('heading', { name: 'Barbell Back Squat', exact: true }));
-    await exposed(view.getByTestId('set-target'));
+    // PLAN M17 (board 02): the giant weight sits above the lines, so on an SE the view scrolls on its
+    // own to keep a fifth line above the rest bar; the name and set line are then above the fold.
+    if ((await view.evaluate((el) => el.scrollTop)) === 0) {
+      await exposed(view.getByRole('heading', { name: 'Barbell Back Squat', exact: true }));
+      await exposed(view.getByTestId('set-target'));
+    }
     await exposed(view.getByTestId('weight-cell').first());
     await exposed(view.getByTestId('reps-cell').first());
     const reps = Number(await view.getByTestId('reps-cell').first().textContent());
