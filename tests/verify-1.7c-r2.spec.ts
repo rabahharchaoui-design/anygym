@@ -47,12 +47,16 @@ test('H1. real hit areas', async ({ page }) => {
   await page.waitForTimeout(600);
   await navIdle(page);
   await hit(view.getByRole('button', { name: /More for/ }), 'more', bad, true);
-  await hit(view.getByRole('button', { name: '+ Add set' }), 'add-set', bad);
   await hit(page.getByRole('button', { name: 'Finish' }), 'finish', bad);
   await hit(view.getByTestId('check-current'), 'check', bad);
   await hit(view.getByTestId('weight-cell'), 'weight', bad);
   await hit(view.getByTestId('reps-cell'), 'reps', bad);
   await hit(view.getByTestId('set-type'), 'set-type', bad);
+  // PLAN M17 (board 02): "+ Add set" sits under the lines, below the giant weight: on a small phone it
+  // is a scroll away (the probe scrolls it in, as a thumb would).
+  await view.getByRole('button', { name: '+ Add set' }).scrollIntoViewIfNeeded();
+  await hit(view.getByRole('button', { name: '+ Add set' }), 'add-set', bad);
+  await view.evaluate((el) => el.scrollTo({ top: 0 }));
   await view.getByRole('button', { name: /More for/ }).tap();
   const menu = page.getByRole('dialog', { name: /options/ });
   await page.waitForTimeout(500);
