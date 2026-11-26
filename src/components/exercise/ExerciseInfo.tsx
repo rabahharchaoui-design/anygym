@@ -41,7 +41,7 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
   const sure = info.match === 'exact' || info.match === 'variant';
   const tips = sure ? info.cues.slice(0, 3) : [];
   const note = sure ? info.variantNote : null;
-  const nothing = !demo && !info.muscles && tips.length === 0 && !note;
+  const nothing = !info.demo && !info.muscles && tips.length === 0 && !note;
   const last = demo ? demo.webp.length - 1 : 0;
 
   return (
@@ -65,6 +65,11 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
         {info.muscles && (
           <p className={styles.muscles} data-testid="info-muscles">
             {info.muscles.text}
+          </p>
+        )}
+        {info.demo && !demo && photos.kind === 'none' && (
+          <p className={styles.extra} data-testid="demo-soon">
+            Photos show when you are back online
           </p>
         )}
         {demo && (
