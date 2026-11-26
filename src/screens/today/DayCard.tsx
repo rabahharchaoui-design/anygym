@@ -108,22 +108,24 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
       </Button>
 
       <div className={styles.strip} data-room>
-        <p className={styles.stripLabel} data-testid="week-label">
-          {/* A plan with a set length says its week on any schedule; a rotation has no calendar week. */}
-          {plan.weeks ? `Week ${weekIndex + 1} of ${plan.weeks}` : flexible ? 'This rotation' : 'This week'}
+        <p className={styles.stripLabel}>
+          <span data-testid="week-label">
+            {/* A plan with a set length says its week on any schedule; a rotation has no calendar week. */}
+            {plan.weeks ? `Week ${weekIndex + 1} of ${plan.weeks}` : flexible ? 'This rotation' : 'This week'}
+            {/* What a half filled dot means (gate P14): "This week · Day 1 started", from the same part done shares. */}
+            {(() => {
+              const started = plan.days.filter((_, i) => marks.partial[i] !== undefined && !done.has(i)).map((d) => d.n);
+              if (!started.length) return null;
+              return (
+                <span className={styles.stripNote} data-testid="week-started">
+                  {' · '}
+                  {started.length === 1 ? `Day ${started[0]} started` : `Days ${started.join(', ')} started`}
+                </span>
+              );
+            })()}
+          </span>
           {/* Board 01 (PLAN M17): the rotation as one line of words. */}
-          <span className={styles.stripNote} data-testid="week-words">{` · Day ${day.n} of ${plan.days.length}${done.size ? ` · ${done.size} done` : ''}`}</span>
-          {/* What a half filled dot means (gate P14): "This week · Day 1 started", from the same part done shares. */}
-          {(() => {
-            const started = plan.days.filter((_, i) => marks.partial[i] !== undefined && !done.has(i)).map((d) => d.n);
-            if (!started.length) return null;
-            return (
-              <span className={styles.stripNote} data-testid="week-started">
-                {' · '}
-                {started.length === 1 ? `Day ${started[0]} started` : `Days ${started.join(', ')} started`}
-              </span>
-            );
-          })()}
+          <span data-testid="week-words">{` · Day ${day.n} of ${plan.days.length}${done.size ? ` · ${done.size} done` : ''}`}</span>
         </p>
         <ol className={styles.days} aria-label="Days">
           {plan.days.map((d, i) => {
