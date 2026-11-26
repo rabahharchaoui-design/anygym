@@ -49,6 +49,9 @@ test('A. SPEC 20 squat: Start, row, 4 checks, rest bar each time, Nice. Next chi
   await shot(page, 'a-exercise-view');
   await expect(view.getByTestId('set-todo')).toHaveCount(4);
   for (let i = 0; i < 4; i++) {
+    // The double tap guard drops a second tap on the same spot within 350 ms; the view may scroll the
+    // next ✓ to where the last one was (PLAN M17: the giant weight sits above the lines).
+    if (i > 0) await page.waitForTimeout(400);
     await view.getByTestId('check-current').tap();
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     if (i < 3) await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
