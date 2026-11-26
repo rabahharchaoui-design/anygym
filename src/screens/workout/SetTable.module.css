@@ -15,7 +15,7 @@
 }
 
 .wrap[data-timed] {
-  --cols: 44px minmax(0, 1fr) 52px;
+  --cols: 48px minmax(0, 1fr) 52px;
   --cols-logged: 48px minmax(0, 1fr) max-content 48px;
 }
 
