@@ -15,7 +15,7 @@
 .stripNote { font-weight: 500; letter-spacing: normal; text-transform: none; }
 .days { display: flex; justify-content: flex-start; gap: var(--space-1); list-style: none; margin: 0 0 0 calc(var(--space-3) * -1); padding: 0; }
 .dayDot { flex: none; display: flex; justify-content: center; }
-.pipBox { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: var(--tap); min-height: var(--tap); color: inherit; }
+.pipBox { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: var(--tap); min-height: calc(var(--tap) + 1px); color: inherit; }
 /* Board 01 (PLAN M17): the days are plain numbers, no squares or rings; done is ice blue, up next white. */
 .pipMark { display: none; }
 .pip { width: 12px; height: 12px; background: var(--hairline); }

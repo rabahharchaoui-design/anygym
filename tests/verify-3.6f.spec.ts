@@ -125,8 +125,11 @@ for (const scale of [1, 1.3]) test(`flexible intake, five ranked parts, saved re
   // Round 2 (MAJOR 7): the day card says what this day adds, never the whole rotation's total.
   // Round 3 (critic 10): it names the pick the day opens with, and every pick it adds for (PLAN 3.6g2: never "and more").
   await expect(page.getByTestId('day-focus-why')).toHaveText(/^([A-Z][a-z ]+ first today(\. Extra: \d+ sets? for [a-z ]+((,| and) \d+ for [a-z ]+)*)?|Extra today: \d+ sets? for [a-z ]+((,| and) \d+ for [a-z ]+)*)$/);
-  // The title breaks only between its parts: no line starts or ends on a dot.
-  expect(await page.getByTestId('day-card-title').evaluate((h) => [...h.children].slice(1).every((part, i) => {
+  // The title breaks only between its parts: no line starts or ends on a dot. PLAN M17 (board 01): the
+  // day name stands on its own line(s) and the rest is one small line under it, with no dots drawn.
+  const split = await page.getByTestId('day-card-title').evaluate((h) => h.hasAttribute('data-split'));
+  if (split) expect(await page.getByTestId('day-card-title').evaluate((h) => [...h.querySelectorAll('span > span')].filter((d) => d.textContent === '· ').every((d) => getComputedStyle(d).display === 'none'))).toBe(true);
+  else expect(await page.getByTestId('day-card-title').evaluate((h) => [...h.children].slice(1).every((part, i) => {
     const before = h.children[i]!.getBoundingClientRect(), box = part.getBoundingClientRect();
     // On the same line as the part before it (its dot shows between them), or first on a new line (its dot is in the clipped gutter).
     return box.top < before.bottom - 8 && box.bottom > before.top + 8 ? box.left >= before.right - 1 : Math.abs(box.left - h.getBoundingClientRect().left) < 2;
