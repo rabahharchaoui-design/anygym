@@ -33,12 +33,14 @@ function WeightHeroView({ kind, unit, row, label, colorMode, onPick }: Props) {
   // "Just you" is words, not a weight: no unit after it. A kept pick carries its own unit when it differs.
   const words = !/\d/.test(value);
   const shownUnit = !value || words || (row.kept && row.kept.unit !== unit) ? undefined : unit;
-  const plates = platesOf(kind, row);
+  // A short phone (an SE, the 320 floor) keeps its room for the set lines: the number alone, the
+  // drawing is one tap away in the weight picker.
+  const plates = short ? null : platesOf(kind, row);
   return (
     <div className={styles.hero}>
       {plates && (
         <div className={styles.bar} aria-hidden="true" data-testid="hero-bar">
-          <BarPicture unit={row.load?.unit ?? unit} perSide={plates} colorMode={colorMode} horn={kind === 'plate_machine'} barId={row.load?.kind === 'barbell' ? row.load.barId : undefined} maxHeight={short ? 48 : 80} chips={false} />
+          <BarPicture unit={row.load?.unit ?? unit} perSide={plates} colorMode={colorMode} horn={kind === 'plate_machine'} barId={row.load?.kind === 'barbell' ? row.load.barId : undefined} maxHeight={80} chips={false} />
         </div>
       )}
       <button
