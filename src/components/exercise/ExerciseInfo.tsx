@@ -40,9 +40,11 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
   /** The full screen demo (SPEC 4.4: a tap on a photo opens it, the photos loop there). */
   const [full, setFull] = useState(false);
   const demo = info.demo && photos.kind !== 'none' ? info.demo : null;
-  // The catalog's own cues, only for a sure match (a plan's own note is not a form cue).
+  // The catalog's own cues: a sure match, or a catalog exercise whose demo is hidden (its muscles and
+  // cues are still the catalog's). A plan row with no sure match has only the plan's own note, which
+  // the exercise screen already shows under the name: never repeated here as a form cue.
   const sure = info.match === 'exact' || info.match === 'variant';
-  const tips = sure ? info.cues.slice(0, 3) : [];
+  const tips = sure || info.muscles ? info.cues.slice(0, 3) : [];
   const note = sure ? info.variantNote : null;
   const nothing = !info.demo && !info.muscles && tips.length === 0 && !note;
   const last = demo ? demo.webp.length - 1 : 0;
