@@ -165,7 +165,8 @@
 }
 
 .hint {
-  top: 0;
+  /* No column header any more (PLAN M17): the tip rides just over the first line, clear of its numbers. */
+  top: calc(var(--space-5) * -1);
   right: calc(var(--space-2) + 4px);
   z-index: 3;
   justify-content: flex-end;
