@@ -209,8 +209,8 @@ test('speed: a ✓ paints within 100 ms, no layout shift, smooth check and sheet
   await view.getByRole('button', { name: '+ Add set' }).tap();
   await expect(view.getByTestId('set-todo')).toHaveCount(4);
   await expect(checkCurrent(view)).toBeEnabled();
-  await expect(view.getByTestId('muscle-card')).toBeVisible(); // mounted before measuring: on a busy machine it can arrive seconds late and shift the page
-  await page.waitForTimeout(800); // the tips mounted, the audio context warmed while idle
+  await expect(view.getByTestId('log-set')).toBeVisible(); // the whole page mounted before measuring
+  await page.waitForTimeout(800); // the audio context warmed while idle
   // "Painted" is two animation frames: a Chromium host that cannot draw 60 fps adds what its idle page costs (helpers/frames.ts).
   const idle = await idleFrames(page);
   if (chromium) {
@@ -376,10 +376,12 @@ test('reduced motion: crossfades instead of movement @matrix', async ({ page }) 
   await swipe(page, loggedRows(view).first(), -110);
   await expect(loggedRows(view).first().getByTestId('swipe-delete')).toBeVisible();
   expect(await face.evaluate((el) => (el as HTMLElement).style.transition)).toBe('none');
-  // The muscles card arrives without movement (opacity only).
-  const card = view.getByTestId('muscle-card');
-  const anim = await card.evaluate((el) => getComputedStyle(el).animationName);
-  expect(anim).toMatch(/arrive|none/);
+  // Exercise info arrives without movement (opacity only; PLAN M17 moved the muscles there).
+  await page.keyboard.press('Escape');
+  await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+  const info = page.getByTestId('exercise-info');
+  await expect(info).toBeVisible();
+  expect(await info.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
 });
 
 test('one set count after Remove set: set line, day list, done ring, finish lines (critic B2) @matrix', async ({ page }) => {

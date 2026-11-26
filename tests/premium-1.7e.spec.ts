@@ -99,16 +99,16 @@ test('edge swipe back from the exercise view to the day list; a tap on the edge 
   await page.getByTestId('row-barbell-back-squat').tap();
   const view = page.getByTestId('exercise-barbell-back-squat');
   await expect(view.getByTestId('check-current')).toBeEnabled();
-  // The demo tile starts under the edge strip: a plain tap there still opens it.
+  // The name (PLAN M17: the way to exercise info) starts under the edge strip: a plain tap there still opens it.
   const tile = view.getByRole('button', { name: 'How to do Barbell Back Squat' });
   const box = (await tile.boundingBox())!;
   expect(box.x).toBeLessThan(20);
   await page.waitForTimeout(400); // past the arrival guard (double tap protection)
   await navIdle(page);
   await page.mouse.click(box.x + 2, box.y + box.height / 2);
-  const how = page.getByRole('dialog', { name: 'How to' });
+  const how = page.getByTestId('exercise-info');
   await expect(how).toBeVisible();
-  await how.getByRole('button', { name: 'Close', exact: true }).first().tap();
+  await how.getByRole('button', { name: 'Back to workout' }).tap();
   await expect(how).toHaveCount(0);
   await page.waitForTimeout(300);
   await edgeSwipe(page, 220, 120, 300);

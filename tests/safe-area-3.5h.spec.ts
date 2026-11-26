@@ -112,22 +112,19 @@ test.describe('safe areas on every screen @matrix', () => {
     await screen(page, 'weight-sheet', { primary: weight.getByRole('button', { name: 'Done' }) });
     await weight.getByRole('button', { name: 'Done' }).tap();
     await expect(weight).toHaveCount(0);
-    // The full screen demo.
+    // Exercise info (PLAN M17, board 03) and its full screen demo.
     await page.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+    const info = page.getByTestId('exercise-info');
+    await expect(info).toBeVisible();
+    await screen(page, 'exercise-info', { primary: info.getByRole('button', { name: 'Back to workout' }) });
+    await info.getByRole('button', { name: 'Show Barbell Back Squat full screen' }).first().tap();
     const viewer = page.getByTestId('demo-viewer');
-    // Short phones (the 320 x 568 floor) have no hero: the compact tile opens the How to sheet instead.
-    if ((page.viewportSize()?.height ?? 0) < 600) {
-      const sheet = dialog(page, 'How to do Barbell Back Squat');
-      await expect(sheet).toBeVisible();
-      await checkLayout(page);
-      await page.keyboard.press('Escape');
-      await expect(sheet).toHaveCount(0);
-    } else {
-      await expect(viewer).toBeVisible();
-      await screen(page, 'demo-viewer');
-      await page.keyboard.press('Escape');
-      await expect(viewer).toHaveCount(0);
-    }
+    await expect(viewer).toBeVisible();
+    await screen(page, 'demo-viewer');
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(info).toHaveCount(0);
     // The ⋯ menu and Replace.
     await page.getByRole('button', { name: 'More for Barbell Back Squat' }).tap();
     await expect(page.getByTestId('replace-row')).toBeVisible();

@@ -346,7 +346,9 @@ test('long names are fully readable: list title and exercise name wrap, the exer
   await expect(title).toBeVisible();
   await page.waitForTimeout(400);
   expect(await fullyShown(title)).toBe(true);
-  expect((await title.boundingBox())!.height).toBeLessThanOrEqual(3 * 27 + 2);
+  // PLAN M17 (board 02): the name is large; it wraps onto at most three of its own lines.
+  const line = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect((await title.boundingBox())!.height).toBeLessThanOrEqual(3 * line + 2);
   // SPEC 13.5 as PLAN 2.2b set it: the view may scroll below the set table (muscles, tips); the
   // name, every set row and every ✓ fit the first screen on every phone, SE and the 320 floor included.
   await setTableInFirstScreen(page);

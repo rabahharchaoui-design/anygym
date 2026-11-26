@@ -17,14 +17,16 @@ test.beforeEach(() => {
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 0.5);
 
-/** Every visible button in the scope is a 44 pt tap at least. */
+/** Every visible button in the scope is a 44 pt tap at least (read in one pass: a toast may come and go). */
 async function tapTargets(scope: Locator) {
-  for (const el of await scope.locator('button:visible').all()) {
-    const b = await el.boundingBox();
-    if (!b || b.width === 0) continue;
-    expect(b.height, `${await el.getAttribute('aria-label') ?? await el.innerText()} height`).toBeGreaterThanOrEqual(43.5);
-    expect(b.width, `${await el.getAttribute('aria-label') ?? await el.innerText()} width`).toBeGreaterThanOrEqual(43.5);
-  }
+  const small = await scope.locator('button').evaluateAll((els) =>
+    els
+      .map((el) => ({ el: el as HTMLElement, r: el.getBoundingClientRect() }))
+      .filter(({ el, r }) => r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden')
+      .filter(({ r }) => r.width < 43.5 || r.height < 43.5)
+      .map(({ el, r }) => `${el.getAttribute('aria-label') ?? el.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`),
+  );
+  expect(small).toEqual([]);
 }
 
 /** Today's plan day with a squat done 3 days ago (185 lb x 8 x 3), started, the squat open. */
