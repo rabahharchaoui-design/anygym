@@ -61,32 +61,22 @@ const shiftOf = (l: Locator) =>
     return !t || t === 'none' ? 0 : new DOMMatrix(t).m41;
   });
 
-test('no dead space: + Add set one row gap under the last row, the muscle card right after @matrix', async ({ page }) => {
+test('no dead space: + Add set right under the last line, Log set right after @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   const view = await openPlanExercise(page, 'barbell-back-squat');
-  // The 2.2b first screen rule still holds: the name, every row and every ✓ unscrolled.
+  // The first screen rule (PLAN M17: the name and the current line unscrolled).
   await setTableInFirstScreen(page);
-  const rows = page.getByRole('list', { name: 'Sets' });
-  const gap = await rows.evaluate((el) => parseFloat(getComputedStyle(el).rowGap));
-  expect(gap).toBeGreaterThan(0);
+  // Board 02: the lines sit between hairlines with no gap; "+ Add set" follows the last one (no black band).
   const last = await box(view.getByTestId('set-todo').last());
   const add = await box(view.getByTestId('add-set'));
-  // "+ Add set" sits at the normal row gap under the last row (no black band).
-  expect(Math.abs(add.y - (last.y + last.height) - gap)).toBeLessThanOrEqual(1);
-  // The muscle card follows the table area within one row gap.
-  const area = await box(view.getByTestId('table-area'));
-  const card = await box(view.getByTestId('muscle-card'));
-  expect(card.y - (area.y + area.height)).toBeGreaterThanOrEqual(0);
-  expect(card.y - (area.y + area.height)).toBeLessThanOrEqual(gap + 1);
-  // Nothing between "+ Add set" and the card but the quiet first time line.
-  // The line keeps 6 pt clear of the button (its 48 pt hit area, round 4), then the card follows.
+  expect(add.y - (last.y + last.height)).toBeGreaterThanOrEqual(0);
+  expect(add.y - (last.y + last.height)).toBeLessThanOrEqual(8);
+  // "Log set" follows, with nothing between but the quiet first time line.
+  const log = await box(view.getByTestId('log-set'));
   const guide = view.getByTestId('set-guide');
-  if (await guide.count()) {
-    const g = await box(guide);
-    expect(g.y - (add.y + add.height)).toBeGreaterThanOrEqual(0);
-    expect(g.y - (add.y + add.height)).toBeLessThanOrEqual(7);
-    expect(card.y - (g.y + g.height)).toBeLessThanOrEqual(gap + 1);
-  } else expect(card.y - (add.y + add.height)).toBeLessThanOrEqual(gap + 1);
+  const above = (await guide.count()) ? await box(guide) : add;
+  expect(log.y - (above.y + above.height)).toBeGreaterThanOrEqual(0);
+  expect(log.y - (above.y + above.height)).toBeLessThanOrEqual(40);
   // The end of the page: no room kept for a rest bar that is not there.
   const tail = await view.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
@@ -335,24 +325,19 @@ test('speed: a ✓ paints within 100 ms, no layout shift, smooth check and sheet
   if (chromium) expect(sheetGap).toBeLessThanOrEqual(longestBudget(34, idle));
 });
 
-test('transitions: the list tile and the hero share one name, sheets follow the finger @matrix', async ({ page }) => {
+test('transitions: the list row name and the exercise name share one name, sheets follow the finger @matrix', async ({ page }) => {
   const view = await openPlanExercise(page, 'barbell-back-squat');
-  // The hero (or the compact tile on short screens) is the shared element the list tile grows into.
-  const names = await view.locator('[style*="view-transition-name"]').evaluateAll((els) => els.map((el) => ({ name: (el as HTMLElement).style.viewTransitionName, id: (el as HTMLElement).dataset.testid ?? '' })));
-  // Round 2 (critic B1): only the photo flies; the caption (title, gradient, ⋯) rides with its page.
-  expect(names.filter((n) => n.name === 'ex-hero')).toHaveLength(1);
-  const short = page.viewportSize()!.height <= 600;
-  if (!short) {
-    expect(names.find((n) => n.name === 'ex-hero')!.id).toBe('hero-photo');
-    expect(names.map((n) => n.name)).toContain('ex-caption');
-  }
-  // Back: the tile of the exercise just left carries the name, so the hero shrinks into it.
+  // PLAN M17 (board 02, no photo band): the row's name grows into the exercise screen's large name.
+  const names = await view.locator('[style*="view-transition-name"]').evaluateAll((els) => els.map((el) => ({ name: (el as HTMLElement).style.viewTransitionName, tag: el.tagName })));
+  expect(names.filter((n) => n.name === 'ex-hero')).toEqual([{ name: 'ex-hero', tag: 'H2' }]);
+  // Back: the name of the exercise just left carries it, so the large name shrinks into it.
   await page.getByRole('button', { name: 'Back to the list' }).tap();
+  const rowName = page.getByTestId('row-barbell-back-squat').locator('[data-vt-name]');
+  await expect.poll(() => rowName.evaluate((el) => (el as HTMLElement).style.viewTransitionName)).toBe('ex-hero');
+  await expect(rowName).toHaveText('Barbell Back Squat');
+  // PLAN 3.5h: the row's tile still shows the moving demo photo; its start photo is loaded.
   const tile = page.getByTestId('row-barbell-back-squat').getByTestId('thumb');
-  await expect.poll(() => tile.evaluate((el) => (el as HTMLElement).style.viewTransitionName)).toBe('ex-hero');
-  // The tile is the same photo the hero shows (a photo flies into a photo, never an icon).
   await expect(tile).toHaveAttribute('data-photo', '');
-  // PLAN 3.5h: the tile moves like the hero (start and end photos); the start photo is loaded.
   await expect(tile.locator('[data-frame="0"] img')).toHaveJSProperty('complete', true);
   await navIdle(page);
 

@@ -39,7 +39,9 @@ export function ExerciseHead({ name, info, note, targetText, entry, position, re
       {/* The name is the way to the demo and the form cues (board 03): a tap target laid over the
           heading, so the heading keeps the exercise's own name. */}
       <div className={styles.nameWrap}>
-        <h2 className={styles.exName}>{name}</h2>
+        <h2 className={styles.exName} style={{ viewTransitionName: 'ex-hero' }}>
+          {name}
+        </h2>
         <button type="button" className={`${styles.nameButton} pressable`} onClick={() => setOpen(true)} aria-label={`How to do ${name}`} data-testid="ex-info-open" />
       </div>
       <p className={`${styles.exTarget} num`} data-testid="set-target">
