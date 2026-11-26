@@ -58,6 +58,20 @@
   font-size: inherit;
 }
 
+/* Today (board 01, PLAN M17): a small outlined label under the title, no fill, flush left. */
+.pill[data-align='label'] {
+  margin: 0;
+  max-width: 100%;
+}
+
+.pill[data-align='label'] .pillFace {
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border-color: var(--hairline-strong);
+  background: none;
+  font-size: var(--text-mono-caption);
+}
+
 .pillName {
   overflow: hidden;
   text-overflow: ellipsis;

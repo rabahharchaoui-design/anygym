@@ -76,7 +76,8 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
       <p className={styles.planName}>{plan.name}</p>
       {/* PLAN 3.6f: the title breaks only between its parts, and a line never starts or ends on a dot.
           Round 3 (critic 9): on a rest day the headline is the rest day, and the day waits in the line under it. */}
-      <h2 className={`${styles.dayTitle} ${own.title}`} data-testid="day-card-title">
+      {/* Board 01 (PLAN M17): "Next up: Day 1" small, the day name very large and flush left, the time small. */}
+      <h2 className={`${styles.dayTitle} ${own.title}`} data-testid="day-card-title" data-split={resting ? undefined : ''}>
         {resting ? <span data-testid="day-rest">{parts([resting.title, resting.next])}</span> : parts(dayParts)}
       </h2>
       {resting && (
@@ -110,6 +111,8 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
         <p className={styles.stripLabel} data-testid="week-label">
           {/* A plan with a set length says its week on any schedule; a rotation has no calendar week. */}
           {plan.weeks ? `Week ${weekIndex + 1} of ${plan.weeks}` : flexible ? 'This rotation' : 'This week'}
+          {/* Board 01 (PLAN M17): the rotation as one line of words. */}
+          <span className={styles.stripNote} data-testid="week-words">{` · Day ${day.n} of ${plan.days.length}${done.size ? ` · ${done.size} done` : ''}`}</span>
           {/* What a half filled dot means (gate P14): "This week · Day 1 started", from the same part done shares. */}
           {(() => {
             const started = plan.days.filter((_, i) => marks.partial[i] !== undefined && !done.has(i)).map((d) => d.n);

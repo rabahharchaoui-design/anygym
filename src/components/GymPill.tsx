@@ -7,7 +7,8 @@ import styles from './gym/Gym.module.css';
 
 type Props = {
   /** `start` keeps it flush left in a row (the day list), `end` flush right (Today, Run). */
-  align?: 'start' | 'end';
+  /** 'label' (Today, board 01): a small outlined label under the title, flush left. */
+  align?: 'start' | 'end' | 'label';
   /** Where the switch's "Now at … · Undo" goes: the screen's own toast. */
   onToast?: (t: ToastMessage) => void;
   /** Inside a workout: the sheet offers no way out to Settings. */
