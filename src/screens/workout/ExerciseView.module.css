@@ -70,8 +70,11 @@
 
 /* The last time line is a tap that copies it into the next set: it reads as the same quiet line. */
 .guideButton {
+  /* A full 48 pt tap that takes only its line's height in the layout. */
+  position: relative;
   min-height: var(--tap);
-  padding: 0;
+  margin: -15px 0;
+  padding: 15px 0;
   background: none;
   border: 0;
   text-align: left;

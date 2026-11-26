@@ -30,14 +30,22 @@
   grid-template-columns: var(--cols);
   gap: 6px;
   align-items: end;
-  /* One line on most phones; at 320 pt a head may take a second line rather than be cut (PLAN R1 5). */
-  min-height: 24px;
-  padding: 0 4px 4px;
+  /* Only while the first time ✓ tip shows: then it is the tip's room; otherwise no height at all. */
+  min-height: 0;
+  height: 0;
+  padding: 0;
   /* Frosted, no fill (3.5t): rows passing under it blur away; at rest it is the page itself. */
   color: var(--text-2);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.15;
+}
+
+/* The first time ✓ tip floats in the band over the first line (PLAN M17). */
+.wrap:has([data-hint='setCard']) .head {
+  height: auto;
+  min-height: 24px;
+  padding: 0 4px 4px;
 }
 
 /* A head wraps only between words, never inside one and never with an ellipsis (PLAN R1 5). */
@@ -176,11 +184,10 @@
 /* Short screens (the 320 x 568 floor, SPEC 13.4/13.5): a slimmer header and tighter rows so four
    sets and the rest bar still fit; every target stays 48 pt. */
 @media (max-height: 600px) {
-  .head {
+  .wrap:has([data-hint='setCard']) .head {
     min-height: 18px;
     padding-bottom: 2px;
   }
-  .rows,
   .rowGroup {
     gap: var(--row-gap, 2px);
   }
