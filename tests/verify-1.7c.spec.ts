@@ -177,7 +177,8 @@ test('D1. set types W D F, LAST TIME copy, and finish numbers match the db', asy
     // Gate 2: a warm up drops the working target. 3.5d: and its LAST TIME is – (last time is by work set), so the
     // warm up gets its own weight (bar + 25 each side) and reps.
     if (presses === 1) {
-      await expect(row.getByRole('button', { name: /no last time/ })).toBeDisabled();
+      // PLAN M17: last time is the one line above the set lines; with nothing to copy it is not a button.
+      await expect(view.getByRole('button', { name: /Copy into set 1/ })).toHaveCount(0);
       await row.getByTestId('weight-cell').tap();
       const sheet = page.getByRole('dialog', { name: 'Pick the weight' });
       await sheet.getByRole('button', { name: 'Add 25 lb plate to each side' }).tap();
@@ -195,7 +196,7 @@ test('D1. set types W D F, LAST TIME copy, and finish numbers match the db', asy
   await view.getByRole('button', { name: 'More reps' }).tap();
   await view.getByRole('button', { name: 'More reps' }).tap();
   await expect(row4.getByTestId('reps-cell')).toHaveText('12');
-  await row4.getByRole('button', { name: /Copy into set 4/ }).tap();
+  await view.getByRole('button', { name: /Copy into set 4/ }).tap();
   await expect(row4.getByTestId('reps-cell')).toHaveText('10');
   await expect(row4.getByTestId('weight-cell')).toHaveText('185');
   await shot(page, 'd1-after-copy');
@@ -393,11 +394,10 @@ test('E1. one screen: 4 sets with name, last time, rows, checks and the rest bar
     await setTableInFirstScreen(page);
     expect(sc.doc).toBeLessThanOrEqual(0);
     const rest = await rect(page.getByTestId('rest-timer'));
-    for (const t of ['set-todo', 'set-row', 'check-current'] as const) {
-      for (const n of await view.getByTestId(t).count().then((c) => Array.from({ length: c }, (_, k) => k))) {
-        const r = await rect(view.getByTestId(t).nth(n));
-        expect(overlaps(rest, r), `${t} ${n} under rest bar`).toBe(false);
-      }
+    // PLAN M17 (board 02): the giant weight sits above the lines; the current line and its ✓ are
+    // never under the rest bar (the view scrolls them clear on its own).
+    for (const loc of [view.locator('[data-state="current"]'), view.getByTestId('check-current')]) {
+      expect(overlaps(rest, await rect(loc)), 'current line under rest bar').toBe(false);
     }
     expect(overlaps(rest, await rect(view.getByRole('heading', { name: 'Barbell Back Squat' })))).toBe(false);
     expect(overlaps(rest, await rect(view.getByTestId('set-next')))).toBe(false);
