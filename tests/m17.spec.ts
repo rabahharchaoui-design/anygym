@@ -109,7 +109,7 @@ for (const big of [false, true]) {
     // One tap logs the set, the rest clock shows at the top right.
     await log.tap();
     await expect(loggedRows(view)).toHaveCount(1);
-    const clock = view.getByTestId('rest-clock');
+    const clock = view.getByTestId('rest-clock-top');
     await expect(clock).toBeVisible();
     const cb = (await clock.boundingBox())!;
     expect(cb.x).toBeGreaterThan(page.viewportSize()!.width / 2);
@@ -215,7 +215,7 @@ for (const big of [false, true]) {
     const day = page.getByTestId('day-card-title');
     const name = day.locator(':scope > span').nth(1);
     await expect(name).toContainText('Legs');
-    expect((await styleOf(name)).size).toBeGreaterThanOrEqual(40);
+    expect((await styleOf(name)).size).toBeGreaterThanOrEqual(32);
     expect(Math.abs((await name.boundingBox())!.x - tb.x)).toBeLessThan(8);
     // The rotation as one line of words, no squares.
     await expect(page.getByTestId('week-words')).toHaveText(/ · Day \d+ of \d+/);

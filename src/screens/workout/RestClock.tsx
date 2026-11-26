@@ -9,7 +9,7 @@ export function RestClock({ rest }: { rest: Rest }) {
   const now = useNow(250);
   if (isRestDone(rest, now)) return null;
   return (
-    <span className={`${styles.restClock} num`} data-testid="rest-clock" role="timer" aria-label={`Rest ${formatElapsed(remainingSec(rest, now))} left`}>
+    <span className={`${styles.restClock} num`} data-testid="rest-clock-top" role="timer" aria-label={`Rest ${formatElapsed(remainingSec(rest, now))} left`}>
       {formatElapsed(remainingSec(rest, now))}
     </span>
   );
