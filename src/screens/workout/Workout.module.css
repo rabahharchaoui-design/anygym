@@ -61,6 +61,8 @@
   /* No rest bar, no room kept for it (PLAN 2.2d: no empty black band at the end). */
   padding: var(--space-3) var(--pad-r) calc(var(--safe-bottom) + var(--space-4)) var(--pad-l);
   touch-action: pan-y;
+  /* PLAN M17: the exercise name stays pinned at the top; anything scrolled into view lands below it. */
+  scroll-padding-top: calc(var(--text-mono-heading) * 2.4);
 }
 
 /* In a scrolling column nothing gives way: every block keeps its own height. */

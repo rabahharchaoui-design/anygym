@@ -23,3 +23,11 @@
   color: var(--text);
   text-align: left;
 }
+
+/* A short screen keeps the room for the set lines: the number and its unit alone (the line under
+   it says which set; the bar drawing is in the weight picker). */
+@media (max-height: 700px) {
+  .pick [data-field] > :first-child {
+    display: none;
+  }
+}

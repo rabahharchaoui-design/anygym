@@ -64,8 +64,8 @@ for (const big of [false, true]) {
     await expect(view.getByTestId('muscle-card')).toHaveCount(0);
 
     // The loaded bar and ONE giant weight with its unit, from the row the next ✓ logs.
-    // (A short screen, 640 pt tall or less, keeps the room for the set lines: the number alone.)
-    if (page.viewportSize()!.height > 640) await expect(view.getByTestId('hero-bar')).toBeVisible();
+    // (A short screen, 700 pt tall or less, keeps the room for the set lines: the number alone.)
+    if (page.viewportSize()!.height > 700) await expect(view.getByTestId('hero-bar')).toBeVisible();
     else await expect(view.getByTestId('hero-bar')).toHaveCount(0);
     const giant = view.getByTestId('weight-hero-value');
     await expect(giant).toHaveText(/^\d+(\.\d+)?$/);
