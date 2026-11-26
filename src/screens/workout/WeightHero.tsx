@@ -28,12 +28,12 @@ function platesOf(kind: Load['kind'], row: PendingRow): readonly number[] | null
 }
 
 function WeightHeroView({ kind, unit, row, label, colorMode, onPick }: Props) {
-  const short = useMedia('(max-height: 700px)');
+  const short = useMedia('(max-height: 640px)');
   const value = row.kept ? keptCell(row.kept, kind, unit) : weightCell(kind, row.load, row.plates, unit);
   // "Just you" is words, not a weight: no unit after it. A kept pick carries its own unit when it differs.
   const words = !/\d/.test(value);
   const shownUnit = !value || words || (row.kept && row.kept.unit !== unit) ? undefined : unit;
-  // A short phone (an SE, the 320 floor) keeps its room for the set lines: the number alone, the
+  // A short screen (the 320 floor, a small Android) keeps its room for the set lines: the number alone, the
   // drawing is one tap away in the weight picker.
   const plates = short ? null : platesOf(kind, row);
   return (
