@@ -70,7 +70,7 @@
 
 /* The last time line is a tap that copies it into the next set: it reads as the same quiet line. */
 .guideButton {
-  min-height: var(--tap-min);
+  min-height: var(--tap);
   padding: 0;
   background: none;
   border: 0;

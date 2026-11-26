@@ -2,7 +2,7 @@
    inline stepper and the timed hold cell. */
 
 .setNo {
-  width: 44px;
+  width: 48px;
   height: 48px;
   min-height: 48px;
   display: flex;

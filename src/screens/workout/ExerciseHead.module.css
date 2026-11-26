@@ -63,7 +63,7 @@
 .nameButton {
   display: block;
   width: 100%;
-  min-height: var(--tap-min);
+  min-height: var(--tap);
   padding: 0;
   background: none;
   border: 0;
