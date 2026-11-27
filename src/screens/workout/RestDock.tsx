@@ -5,7 +5,6 @@ import { useNow } from '../../hooks/useNow';
 import { REST_STEP_SEC, isRestDone, remainingSec, restFraction, type Rest } from '../../lib/rest';
 import { formatElapsed } from '../../lib/timer';
 import { playTone } from '../../lib/tone';
-import { Odometer } from '../../ui/Odometer';
 import { buzz } from '../../ui/haptics';
 import styles from './RestDock.module.css';
 
@@ -66,7 +65,8 @@ export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
       <div className={styles.restText}>
         <span className={styles.restLabel}>{done ? 'Rest over' : 'Rest'}</span>
         <span className={`${styles.restClock} num`} data-testid="rest-clock">
-          {done ? 'Go' : <Odometer value={formatElapsed(left)} />}
+          {/* Plain tabular numerals (PLAN M17): the rolling digits showed a sliver of the next digit by the label. */}
+          {done ? 'Go' : formatElapsed(left)}
         </span>
       </div>
       <button type="button" className={`${styles.restButton} pressable`} onClick={onShorten} disabled={done} aria-label={`Take off ${REST_STEP_SEC} seconds`}>
