@@ -10,7 +10,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin: calc(-1 * var(--space-2)) 0 var(--space-2);
-  min-height: var(--tap-min);
+  min-height: var(--tap);
 }
 
 /* One quiet line (PLAN 2.0a): "Next up: Day 2 · Chest and triceps  Change". It wraps at 130% text. */
@@ -77,7 +77,7 @@
 
 .share {
   flex: none;
-  min-height: var(--tap-min);
+  min-height: var(--tap);
   min-width: var(--tap);
 }
 
