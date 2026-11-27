@@ -238,7 +238,7 @@ export function SetTable(props: Props) {
       </div>
       {/* Over the column header (never over a row's text), its arrow down on the first row's ✓ (gate
           s2: under the rows it pointed at the last row's ✓). Absolute, so nothing moves when it goes. */}
-      {props.checkHint && <Hint id="setCard" className={styles.hint} point="down" arrow="end" compact />}
+      {props.checkHint && <Hint id="setCard" className={styles.hint} point="down" arrow="end" compact plain />}
       <ol className={styles.rows} aria-label="Sets">
         {fold > 0 && (
           <li data-testid="warmups-done">

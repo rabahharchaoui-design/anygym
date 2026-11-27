@@ -90,6 +90,14 @@ for (const big of [false, true]) {
     expect(sq.width).toBeLessThanOrEqual(30);
     expect((await styleOf(square)).bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
     await expect(view.getByTestId('check-label')).toHaveCount(0);
+    // The first time tip is one small plain line of words: no bubble, no arrow.
+    const tip = page.locator('[data-hint="setCard"]');
+    if (await tip.count()) {
+      const ts = await styleOf(tip);
+      expect(ts.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+      expect(ts.border).toBe(0);
+      expect(await tip.evaluate((el) => getComputedStyle(el, '::after').display)).toBe('none');
+    }
 
     // No dashed Add set box; the ⋯ is the mark alone.
     const add = view.getByTestId('add-set');
