@@ -64,8 +64,15 @@
 }
 
 /* "Log set": big words over the ice blue line, under the set lines. */
+/* Pinned at the bottom of the page (sticky): at the end of a short page it still sits at the bottom
+   (margin-top: auto), so nothing above it ever moves it; on a long page the lines scroll under it. */
 .logSet {
-  margin-top: var(--space-4);
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  padding-top: var(--space-3);
+  background: var(--bg);
 }
 
 /* The last time line is a tap that copies it into the next set: it reads as the same quiet line. */

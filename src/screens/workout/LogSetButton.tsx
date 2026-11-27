@@ -26,7 +26,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked }: Props) {
     else onLog(row);
   };
   return (
-    <div className={styles.logSet}>
+    <div className={styles.logSet} data-log-dock>
       <Button variant="primary" block onClick={onClick} data-testid="log-set" aria-disabled={blocked || undefined}>
         Log set
       </Button>

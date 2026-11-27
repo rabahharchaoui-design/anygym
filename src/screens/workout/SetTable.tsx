@@ -118,9 +118,10 @@ function keepInView(wrap: HTMLElement | null) {
   const pin = hero ? hero.offsetHeight : 0;
   const s = scroller.getBoundingClientRect();
   // PLAN 3.5g: above every bar that floats over the page (the rest bar, the Next in the pair bar).
-  const covers = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="rest-timer"], [data-testid="group-next"]'))
+  const covers = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="rest-timer"], [data-testid="group-next"], [data-log-dock]'))
     .filter((el) => el.offsetHeight > 0)
-    .map(restingTop);
+    // The pinned Log set (sticky) is where it is drawn; the floating bars where they will rest.
+    .map((el) => (el.hasAttribute('data-log-dock') ? el.getBoundingClientRect().top : restingTop(el)));
   const bottom = Math.min(s.bottom, ...covers) - 4;
   const top = s.top + (hero && scroller.scrollTop > 0 ? pin : 0) + head + 4;
   const t = target.getBoundingClientRect();

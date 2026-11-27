@@ -63,6 +63,8 @@
   touch-action: pan-y;
   /* PLAN M17: the exercise name stays pinned at the top; anything scrolled into view lands below it. */
   scroll-padding-top: calc(var(--text-mono-heading) * 4);
+  /* … and above the pinned Log set at the bottom. */
+  scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7));
 }
 
 /* In a scrolling column nothing gives way: every block keeps its own height. */

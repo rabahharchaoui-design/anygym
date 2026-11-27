@@ -8,6 +8,7 @@ import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
 import type { WorkoutEntry } from '../../lib/planWorkout';
 import type { Rest } from '../../lib/rest';
 import { RestClock } from './RestClock';
+import { usePinFits } from './usePinFits';
 import styles from './ExerciseHead.module.css';
 
 type Props = {
@@ -25,6 +26,7 @@ type Props = {
 
 export function ExerciseHead({ name, info, note, targetText, entry, position, rest, onMenu }: Props) {
   const [open, setOpen] = useState(false);
+  const pin = usePinFits<HTMLHeadingElement>();
   return (
     <div className={styles.head} data-testid="ex-head">
       <div className={styles.topLine}>
@@ -39,7 +41,7 @@ export function ExerciseHead({ name, info, note, targetText, entry, position, re
       {/* The name is the way to the demo and the form cues (board 03). The heading keeps the
           exercise's own name; the button inside it says what a tap does. */}
       {/* Pinned at the top once the page scrolls (SPEC 13.5: the name stays on screen with the current line). */}
-      <h2 className={styles.exName} aria-label={name} style={{ viewTransitionName: 'ex-hero' }} data-pin>
+      <h2 className={styles.exName} aria-label={name} style={{ viewTransitionName: 'ex-hero' }} ref={pin.ref} data-pin={pin.fits || undefined}>
         <button type="button" className={`${styles.nameButton} pressable`} onClick={() => setOpen(true)} aria-label={`How to do ${name}`} data-testid="ex-info-open">
           {name}
         </button>
