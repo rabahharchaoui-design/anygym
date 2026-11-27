@@ -7,6 +7,8 @@ import styles from './Bar.module.css';
 type Props = {
   data: FinishData;
   ready: boolean;
+  /** Done works whether or not the screen could read the workout back (it is saved either way, PLAN 1.7f). */
+  canDone: boolean;
   saving: boolean;
   onDone: () => void;
   onChange: () => void;
@@ -19,13 +21,13 @@ type Props = {
  * (BottomCTA owns the safe area), the full width Done, Share beside the quiet "Next up" line (PLAN
  * 2.0a, with Change), every target 44 pt at least. It never animates in, so Done is there at once.
  */
-export function FinishBar({ data, ready, saving, onDone, onChange, onShare, shareNote }: Props) {
+export function FinishBar({ data, ready, canDone, saving, onDone, onChange, onShare, shareNote }: Props) {
   const { nextDay, resting, progress, nextIndex, dayIndex, d, changeFailed } = data;
   return (
     <BottomCTA
       className={styles.bar}
       onPress={onDone}
-      disabled={!ready || saving}
+      disabled={!canDone || saving}
       testId="finish-bar"
       above={
         <>

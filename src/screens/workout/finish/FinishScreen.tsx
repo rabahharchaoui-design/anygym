@@ -80,7 +80,7 @@ export function FinishScreen() {
           </>
         )}
       </main>
-      <FinishBar data={data} ready={ready && !detail.error} saving={saving} onDone={done} onChange={() => setChanging(true)} onShare={() => void share.share()} shareNote={share.note} />
+      <FinishBar data={data} ready={ready && !detail.error} canDone={ready || !!detail.error} saving={saving} onDone={done} onChange={() => setChanging(true)} onShare={() => void share.share()} shareNote={share.note} />
       {data.livePlan && data.state && data.nextDay && (
         <ChangeDaySheet
           open={changing}

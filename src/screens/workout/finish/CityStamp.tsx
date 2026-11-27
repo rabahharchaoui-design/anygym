@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { useCachedArt } from '../../../ui/useCachedArt';
 import styles from './Awards.module.css';
 
 /** Pluto's square cut ice stamp and its bands (public/art-manifest.json stamps, stamp-rounded-rect-ice.png). */
@@ -14,12 +15,14 @@ const band = (b: { x: number; y: number; w: number; h: number }) => ({ left: `${
  * full stamp slam (ink bleed, the ring pulse, the zoom to the passport); stamps are for cities only.
  */
 export function CityStamp({ city, date }: { city: string; date: string }) {
-  const [art, setArt] = useState(true);
+  const [loaded, setArt] = useState(true);
+  const src = useCachedArt(`${import.meta.env.BASE_URL}${STAMP.file}`);
+  const art = loaded && src !== null;
   const caps = city.toUpperCase();
   return (
     <section className={styles.stampSection} aria-label={`New city: ${city}`} data-testid="finish-stamp">
       <div className={styles.stamp} data-seq="stamp" data-art={art || undefined}>
-        {art ? <img className={styles.stampArt} src={`${import.meta.env.BASE_URL}${STAMP.file}`} alt="" width={168} height={168} decoding="async" draggable={false} onError={() => setArt(false)} /> : null}
+        {art && src !== 'wait' ? <img className={styles.stampArt} src={src!} alt="" width={168} height={168} decoding="async" draggable={false} onError={() => setArt(false)} /> : null}
         <span className={styles.stampBand} style={{ ...band(STAMP.city), '--n': Math.max(4, caps.length) } as CSSProperties}>
           <span className={styles.stampCity} data-testid="finish-stamp-city">
             {caps}
