@@ -75,7 +75,7 @@
   touch-action: manipulation;
 }
 
-.share {
+.row .share {
   flex: none;
   min-height: var(--tap);
   min-width: var(--tap);
