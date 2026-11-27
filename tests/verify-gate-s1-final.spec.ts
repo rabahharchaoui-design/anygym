@@ -264,6 +264,8 @@ test('f. partial finish: title, "0 of 12 lifts finished · 1 started", first row
   // PLAN 2.0a: the 4 stretches are not counted (12 working exercises).
   await expect(page.getByTestId('finish-progress')).toHaveText('0 of 12 lifts finished · 1 started');
   await page.waitForTimeout(1500);
+  // PLAN M18b: the list sits under the celebration; scrolled to, the first row shows whole above the pinned bar.
+  await page.getByTestId('finish-exercise').first().scrollIntoViewIfNeeded();
   const first = (await page.getByTestId('finish-exercise').first().boundingBox())!;
   const choices = (await page.getByTestId('finish-next').boundingBox())!;
   expect(first.y).toBeGreaterThanOrEqual(0);
