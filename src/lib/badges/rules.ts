@@ -24,8 +24,8 @@ export type BadgeFacts = {
 
 const cityKey = (c: string | undefined): string => c?.trim() ?? '';
 
-/** The first workout in a city: no earlier workout or finished run has the same town. */
-function newCity(f: BadgeFacts): boolean {
+/** The first workout in a city: no earlier workout or finished run has the same town (the badge, and the finish screen's city stamp). */
+export function newCity(f: BadgeFacts): boolean {
   const city = cityKey(f.workout.city);
   if (!city) return false;
   const at = f.workout.startedAt;
