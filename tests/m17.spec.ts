@@ -116,6 +116,16 @@ for (const big of [false, true]) {
     await expect(loggedRows(view)).toHaveCount(1);
     // With the rest bar up it stays in view, above the bar.
     await expect(page.getByTestId('rest-timer')).toBeVisible();
+    // The rest bar is flat (PLAN M17): no ring, −15, +15 and Skip as words with no box, a 44 pt tap each.
+    const restBar = page.getByTestId('rest-timer');
+    await expect(restBar.locator('svg circle')).toHaveCount(0);
+    for (const b of await restBar.getByRole('button').all()) {
+      const st = await styleOf(b);
+      expect(st.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+      expect(st.border).toBe(0);
+      const bb = (await b.boundingBox())!;
+      expect(Math.min(bb.width, bb.height)).toBeGreaterThanOrEqual(44);
+    }
     await page.waitForTimeout(400);
     await expect(log).toBeInViewport({ ratio: 1 });
     expect((await log.boundingBox())!.y + (await log.boundingBox())!.height).toBeLessThanOrEqual((await page.getByTestId('rest-timer').boundingBox())!.y + 0.5);
