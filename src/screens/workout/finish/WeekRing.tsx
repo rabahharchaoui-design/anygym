@@ -17,12 +17,12 @@ export function WeekRing({ week }: { week: WeekCount }) {
   return (
     <section className={styles.ringSection} aria-label="This week" data-testid="finish-week">
       <div className={styles.ring} data-seq="ring" role="img" aria-label={week.complete ? `Week complete. ${words}` : words}>
-        <span className={styles.track} />
+        <span className={styles.track} data-round="ok" />
         <span className={styles.half} data-side="right">
-          <span className={styles.arc} data-side="right" data-seq="ring-right" data-fraction={fraction} style={turn(end.right)} />
+          <span className={styles.arc} data-side="right" data-round="ok" data-seq="ring-right" data-fraction={fraction} style={turn(end.right)} />
         </span>
         <span className={styles.half} data-side="left">
-          <span className={styles.arc} data-side="left" data-seq="ring-left" data-fraction={fraction} style={turn(end.left)} />
+          <span className={styles.arc} data-side="left" data-round="ok" data-seq="ring-left" data-fraction={fraction} style={turn(end.left)} />
         </span>
         <span className={styles.ringInner} data-seq="ring-words" aria-hidden="true">
           <span className={`${styles.ringCount} num`} data-testid="finish-week-count">

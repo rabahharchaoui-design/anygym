@@ -21,7 +21,7 @@ export function FinishBadges({ earned }: { earned: readonly BadgeId[] }) {
           return (
             <li key={id} className={styles.badge} data-testid="finish-badge" data-badge-id={id} aria-label={badgeLabel(id)}>
               <span className={styles.badgeArt}>
-                <span className={styles.pulse} data-seq="pulse" aria-hidden="true" />
+                <span className={styles.pulse} data-round="ok" data-seq="pulse" aria-hidden="true" />
                 <span className={styles.badgeSpring} data-seq="badge" data-wait="">
                   <BadgePicture id={id} size={96} />
                 </span>

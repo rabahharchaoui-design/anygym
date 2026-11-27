@@ -161,6 +161,7 @@ async function largestText(page: Page) {
   });
 }
 
+// Each check runs on the phones it is about (the doc's two sizes on the iPhone 15 project, fit on the small ones); the others skip it.
 const onlyIn = (...projects: string[]) => test.skip(!projects.includes(test.info().project.name), `runs in ${projects.join(', ')}`);
 
 for (const [size, viewport] of Object.entries(SIZES)) {
