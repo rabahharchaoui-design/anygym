@@ -150,7 +150,7 @@ test('quick workout: picker, first weight, check, double tap, edit, delete with 
   await expect(page).toHaveURL(new RegExp(`#/workout/${sessionId}/done$`));
   await expect(page.getByTestId('finish-sets')).toHaveText('2');
   await expect(page.getByTestId('finish-total')).toHaveText('3,885 lb'); // 185 × 10 + 185 × 11
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0); // no history, no records
+  await expect(page.getByTestId('finish-pr')).toHaveCount(0); // no history, no records (PLAN M18b: the PR rows)
   await page.getByRole('button', { name: 'Done' }).tap();
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByRole('status').filter({ hasText: 'Workout saved · 2 sets' })).toBeVisible();
@@ -352,11 +352,11 @@ test('finish screen calls out records from real history only @matrix', async ({ 
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish' }).tap();
-  // PLAN 2.2e round 2 (critic B4): the record leads the screen; New bests never repeats it.
-  await expect(page.getByTestId('finish-win')).toContainText('Barbell Back Squat');
-  await expect(page.getByTestId('finish-win')).toContainText(/195 lb × \d+, (heaviest ever|your best yet)/);
+  // PLAN M18b (was 2.2e round 2, critic B4): one PR row per lift, never repeated.
+  await expect(page.getByTestId('finish-pr')).toContainText('Barbell Back Squat');
+  await expect(page.getByTestId('finish-pr')).toContainText(/195 lb × \d+, (heaviest ever|your best yet)/);
   await page.waitForTimeout(900);
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+  await expect(page.getByTestId('finish-pr')).toHaveCount(1);
   await shotOn(page, '1.7c', 'finish');
   expect(errors).toEqual([]);
 });

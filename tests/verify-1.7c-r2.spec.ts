@@ -172,7 +172,7 @@ test('S-b. no PR chip when a heavier lift exists in the other unit', async ({ pa
   await expect(view.getByTestId('set-row')).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page.getByTestId('finish-total')).toBeVisible();
-  const chips = await page.getByTestId('pr-chip').allInnerTexts();
+  const chips = await page.getByTestId('finish-pr').allInnerTexts(); // PLAN M18b: every PR row (was the cards under the lead)
   console.log('S-b chips', chips, 'row', await dbAll(page, 'sets').then((l) => l.filter((s: any) => !String(s.id).startsWith('seed-')).map((s: any) => s.load)));
   await shot(page, 'pr-other-unit');
   expect(chips.filter((c) => /heaviest/i.test(c))).toEqual([]);

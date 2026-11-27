@@ -491,8 +491,8 @@ test.describe('verify 3.8b new best badge', () => {
     await page.waitForTimeout(500);
     if (!/\/done$/.test(page.url())) await confirm.tap().catch(() => {});
     await expect(page).toHaveURL(/\/done$/, { timeout: 8000 });
-    await expect(page.getByTestId('finish-win')).toBeVisible();
-    console.log('LEAD', await page.getByTestId('finish-win').innerText());
+    await expect(page.getByTestId('finish-pr').first()).toBeVisible(); // PLAN M18b: the PR rows
+    console.log('LEAD', await page.getByTestId('finish-pr').first().innerText());
     await snap(page, 'b5-finish');
     expect(errors).toEqual([]);
   });
