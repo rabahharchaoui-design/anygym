@@ -71,22 +71,13 @@ test('no dead space: + Add set right under the last line, Log set right after @m
   const add = await box(view.getByTestId('add-set'));
   expect(add.y - (last.y + last.height)).toBeGreaterThanOrEqual(0);
   expect(add.y - (last.y + last.height)).toBeLessThanOrEqual(8);
-  // "Log set" follows right under "+ Add set" (the quiet first time line comes after it).
+  // PLAN M17 (board 02): "Log set" is pinned at the bottom of the view, in the first screen, above
+  // the home indicator's room (the page keeps no room for a rest bar that is not there).
   const log = await box(view.getByTestId('log-set'));
-  expect(log.y - (add.y + add.height)).toBeGreaterThanOrEqual(0);
-  expect(log.y - (add.y + add.height)).toBeLessThanOrEqual(40);
-  // The end of the page: no room kept for a rest bar that is not there.
-  const tail = await view.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-    const kids = [...el.children].filter((c) => (c as HTMLElement).offsetHeight > 0 && getComputedStyle(c).position === 'static');
-    const end = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom));
-    return el.getBoundingClientRect().bottom - end;
-  });
-  // (PLAN M17: the page ends on Log set; on a tall phone the page is shorter than the screen, so the
-  // check holds when it scrolls, beyond the home indicator's own room.)
-  const scrolls = await view.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
-  const safeBottom = await view.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom) - 16);
-  if (scrolls) expect(tail - Math.max(0, safeBottom)).toBeLessThanOrEqual(32);
+  const vb = await box(view);
+  const pad = await view.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  expect(log.y + log.height).toBeLessThanOrEqual(vb.y + vb.height + 0.5);
+  expect(vb.y + vb.height - pad - (log.y + log.height)).toBeLessThanOrEqual(32);
   expect(errors).toEqual([]);
 });
 

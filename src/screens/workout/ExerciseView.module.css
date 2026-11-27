@@ -118,3 +118,20 @@
   margin: 0;
   color: var(--text-2);
 }
+
+/* The one time swipe tip over Log set: its own room while it shows (nothing covers it). */
+.tipSlot {
+  position: relative;
+  height: 0;
+}
+
+.tipSlotReserved {
+  height: 28px;
+}
+
+.swipeHint {
+  top: 0;
+  left: 0;
+  right: 0;
+  justify-content: flex-start;
+}

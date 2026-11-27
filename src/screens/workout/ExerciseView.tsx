@@ -148,6 +148,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
             onBlocked={onBlocked}
             nudge={nudge}
             hideSwipeHint={allDone}
+            tipInDock
             onRemove={removeRow}
             onClaim={claimRow}
             onRemoveId={(id) => latestRemove.current(id)}
@@ -228,7 +229,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
       {/* Board 02: "Log set" is the anchor of the screen, pinned at the bottom above the rest bar and
           the safe area; the set lines scroll under it. It logs the current line, as its square does. */}
-      {kind && progression && current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} />}
+      {kind && progression && current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} swipeTip={logged.length > 0 && !nudge && !allDone} />}
 
     </main>
   );

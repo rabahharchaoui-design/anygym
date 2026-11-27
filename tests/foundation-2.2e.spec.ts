@@ -230,8 +230,9 @@ test.describe('components (#/dev/ui)', () => {
     await expect(badge).toHaveText('New best');
     const chipEl = badge.locator('[data-chip]');
     expect(await chipEl.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/pr-in/);
-    // 3.5t: the accent token (ice blue), never a typed colour.
-    expect(await chipEl.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await tokenColor(page, '--accent'));
+    // 3.5t: the accent token (ice blue), never a typed colour. PLAN M17: small ice blue words, no fill.
+    expect(await chipEl.evaluate((el) => getComputedStyle(el).color)).toBe(await tokenColor(page, '--accent'));
+    expect(await chipEl.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     // Round 2 (critic B3): a real chip, 20 to 22 pt tall with 12 pt text, after the reps; the row pulses once.
     expect(await row.getAttribute('data-pr-fresh')).toBe('');
     await page.waitForTimeout(400); // sprung in

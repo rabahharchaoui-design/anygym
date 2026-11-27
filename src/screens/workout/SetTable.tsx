@@ -87,6 +87,8 @@ type Props = {
   removable?: boolean;
   /** A row's data identity (its draft id when it has one): a row back from Undo opens up again. */
   keyOf?: (row: PendingRow) => string;
+  /** PLAN M17: the swipe tip shows in the pinned Log set block instead of under the rows. */
+  tipInDock?: boolean;
   /** PLAN 2.2e: the record a logged set set (its row shows the PR badge), from real history only. */
   recordOf?: (setId: string) => SetRecord | undefined;
 };
@@ -319,9 +321,12 @@ export function SetTable(props: Props) {
       {/* The tip slot under "+ Add set" (gate P4): the swipe tip never draws over it. Zero height
           and absolute, so nothing moves. Once, with a logged set and no other tip (PLAN 2.2d P1). */}
       {/* PLAN 3.8b: not while the effort question shows, and while it is up it has its own room. */}
-      <div className={`${styles.tipSlot} ${swipeTip && swipeActive ? styles.tipSlotReserved : ''}`}>
-        {swipeTip && <Hint id="swipeSet" className={styles.swipeHint} point="up" compact />}
-      </div>
+      {/* PLAN M17: with the pinned Log set the view shows the swipe tip in Log set's own block. */}
+      {!props.tipInDock && (
+        <div className={`${styles.tipSlot} ${swipeTip && swipeActive ? styles.tipSlotReserved : ''}`}>
+          {swipeTip && <Hint id="swipeSet" className={styles.swipeHint} point="up" compact />}
+        </div>
+      )}
       {props.underRows}
     </div>
   );

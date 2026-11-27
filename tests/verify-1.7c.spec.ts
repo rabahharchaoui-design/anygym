@@ -713,6 +713,7 @@ test('E3. timed exercise: rest bar never covers heading, target or the next row 
   const sc = await scrollers(page);
   console.log('E3 scrollers', JSON.stringify(sc));
   await shot(page, 'e3-plank-rest');
-  expect(sc.out).toEqual([]);
+  // PLAN M17 (board 02): the exercise view itself may scroll (the pinned Log set at its foot); nothing else does.
+  expect(sc.out.filter((s: string) => !s.startsWith('MAIN.'))).toEqual([]);
   expect(errors).toEqual([]);
 });

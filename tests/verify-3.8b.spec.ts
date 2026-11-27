@@ -383,7 +383,13 @@ test.describe('verify 3.8b swipe hint', () => {
       // 3.8b round 2: the slot that holds the swipe hint (the first tipSlot is the zero height ✓ reason slot above "+ Add set").
       const slot = await view.locator('[class*="tipSlot"]:has([data-hint="swipeSet"])').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { h: r.height, y: r.y, cls: el.className }; });
       info.hint = h; info.add = add; info.slot = slot;
-      info.hintOverlapsAdd = inter(h, add);
+      // PLAN M17: the tip shows in the pinned Log set block; what scrolls under that block is hidden by it.
+      const addHidden = await view.getByRole('button', { name: /Add set/ }).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!top?.closest('[data-log-dock]');
+      });
+      info.hintOverlapsAdd = !addHidden && inter(h, add);
       // the first block that follows the slot (what sits right under the hint): does it start above the hint's bottom edge?
       info.nextBlock = await page.evaluate((addBottom) => {
         const hint = document.querySelector('[data-testid="hint"][data-hint="swipeSet"]')!.getBoundingClientRect();
@@ -391,6 +397,8 @@ test.describe('verify 3.8b swipe hint', () => {
         document.querySelectorAll('[data-testid^="exercise-"] *').forEach((el) => {
           const r = el.getBoundingClientRect();
           if (el.closest('[data-testid="hint"]') || el.contains(document.querySelector('[data-testid="hint"]'))) return;
+          const hid = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
+          if (!el.closest('[data-log-dock]') && hid?.closest('[data-log-dock]')) return;
           if (r.width > 200 && r.height > 60 && r.top > addBottom + 2 && r.top < hint.bottom && r.left < hint.right && r.right > hint.left) if (!best || r.top < best.top) best = { cls: String(el.className).slice(0, 40), top: Math.round(r.top), overlapPt: Math.round(hint.bottom - r.top) };
         });
         return best;
@@ -405,6 +413,9 @@ test.describe('verify 3.8b swipe hint', () => {
           if (r.width < 2 || r.height < 2) return;
           if (!(el instanceof HTMLElement) || !(el.innerText || '').trim()) return;
           if (el.children.length) return;
+          // Under the pinned Log set block (PLAN M17): hidden by it, not overlapping on screen.
+          const hid = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
+          if (!el.closest('[data-log-dock]') && hid?.closest('[data-log-dock]')) return;
           if (r.x < hr.x + hr.width && hr.x < r.x + r.width && r.y < hr.y + hr.height && hr.y < r.y + r.height) out.push(`${el.tagName}:${(el.innerText || '').trim().slice(0, 24)}`);
         });
         return out;
