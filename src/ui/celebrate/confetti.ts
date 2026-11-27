@@ -26,13 +26,13 @@ const SAMPLES = 9;
 export function confettiPieces(count: number, width: number, height: number, seed = 18): ConfettiPiece[] {
   const rand = seeded(seed);
   const between = (a: number, b: number) => a + (b - a) * rand();
-  const g = 2.6 * height;
+  const g = 2.2 * height;
   return confettiColors(count).map((color, i) => {
     const square = i % 3 === 0;
     const w = Math.round(between(6, 10));
     const h = square ? w : Math.round(between(10, 16));
     const vx = between(-0.6, 0.6) * width;
-    const vy = between(-1.6, -1.1) * height;
+    const vy = between(-0.9, -0.55) * height;
     const r0 = between(0, 360);
     const spin = between(180, 540) * (rand() < 0.5 ? -1 : 1);
     const phase = between(0, Math.PI * 2);
