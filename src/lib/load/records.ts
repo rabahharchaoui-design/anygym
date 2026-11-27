@@ -71,6 +71,16 @@ export function biggerGain(a: number, b: number): boolean {
   return a === Number.POSITIVE_INFINITY ? b !== a : a - b > 1e-9;
 }
 
+/**
+ * "+12% vs last time" (PLAN M18b): how much more `now` is than `before`, in whole percent rounded
+ * down, or null when there is nothing true to say: no baseline, not more, or under 1% (never "+0%").
+ */
+export function percentMore(now: number, before: number): number | null {
+  if (!Number.isFinite(now) || !Number.isFinite(before) || before <= 0 || !(now > before)) return null;
+  const pct = Math.floor((weightChange(before, now) * 100) / before + 1e-9);
+  return pct >= 1 ? pct : null;
+}
+
 /** How much a weight changed (to − from), exact. */
 export function weightChange(from: number, to: number): number {
   return add(to, -from);
