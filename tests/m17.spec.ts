@@ -126,6 +126,13 @@ for (const big of [false, true]) {
     // Logged: a small tick, no tinted fill.
     const done = loggedRows(view).first().locator('[data-state="logged"]');
     expect((await styleOf(done)).bg).not.toMatch(/rgba\(159, 211, 255/);
+    // "New best" (9 beats last time's 8) is small ice blue words: no fill, no box.
+    const best = loggedRows(view).first().getByTestId('pr-badge').locator('span').first();
+    await expect(best).toHaveText(/New\s*best/);
+    const bs = await best.evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, border: parseFloat(s.borderTopWidth) || 0 }; });
+    expect(bs.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    expect(bs.color).toBe('rgb(159, 211, 255)');
+    expect(bs.border).toBe(0);
     if (!big) await shot(page, 'workout-exercise', 'logged', 'Board 02 after one Log set (rest clock)', false, DIR);
 
     // Everything stays reachable: the giant number opens the weight picker, the reps open the
