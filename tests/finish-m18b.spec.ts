@@ -360,3 +360,44 @@ test.describe('finish celebration fit on small phones @matrix', () => {
     });
   }
 });
+
+// 60 fps (docs/finish-celebration.md, Performance): a requestAnimationFrame recorder over the whole
+// sequence, confetti and count up included. Chromium runs it under 4x CPU slowdown (CDP); WebKit has
+// no CPU throttle, so it runs at full speed there. The numbers are logged for the report (FPS lines);
+// the real iPhone check is still Rabah's on device.
+test.describe('finish celebration frame times @matrix', () => {
+  test.use({ viewport: SIZES.phone });
+  test.beforeEach(() => onlyIn('iPhone 15', 'Pixel 7'));
+  for (const kind of ['pr', 'first'] as const) {
+    test(`frame times through the sequence (${kind})`, async ({ page, browserName }) => {
+      const id = await seed(page, kind);
+      if (browserName === 'chromium') {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      }
+      await page.addInitScript(() => {
+        const w = window as unknown as { __frames: number[] };
+        w.__frames = [];
+        let last = 0;
+        const loop = (t: number) => {
+          if (last) w.__frames.push(t - last);
+          last = t;
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      });
+      await page.goto(`./#/workout/${id}/done`);
+      await expect.poll(() => phase(page), { timeout: 15_000 }).toBe('play');
+      await page.evaluate(() => ((window as unknown as { __frames: number[] }).__frames.length = 0));
+      await expect.poll(() => phase(page), { timeout: 20_000 }).toBe('end');
+      const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames.slice());
+      const sorted = [...frames].sort((a, b) => a - b);
+      const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+      const long = frames.filter((f) => f > 34).length;
+      const line = `FPS ${test.info().project.name} ${browserName === 'chromium' ? '4x CPU slowdown' : 'no throttle (WebKit)'} ${kind}: ${frames.length} frames, p50 ${at(0.5).toFixed(1)} ms, p95 ${at(0.95).toFixed(1)} ms, max ${(sorted.at(-1) ?? 0).toFixed(1)} ms, ${long} over 34 ms`;
+      console.log(line);
+      test.info().annotations.push({ type: 'fps', description: line });
+      expect(frames.length).toBeGreaterThan(30);
+    });
+  }
+});
