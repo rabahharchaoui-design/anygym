@@ -30,7 +30,7 @@ export function PrRows({ prs }: { prs: readonly PrRow[] }) {
                 ) : (
                   <ChevronUp className={styles.prPlus} aria-hidden="true" width={16} height={16} strokeWidth={3} />
                 )}
-                <span className={styles.prWords}>{r.text}</span>
+                <span className={styles.prWords}>{r.heaviest?.text ?? r.text}</span>
               </span>
             </li>
           );

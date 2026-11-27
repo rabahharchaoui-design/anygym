@@ -201,7 +201,9 @@ test.describe('3.6b celebrations', () => {
     const fits = await page.getByTestId('finish-total').evaluate((el) => {
       const tile = el.parentElement!.getBoundingClientRect();
       const r = el.getBoundingClientRect();
-      return { scroll: el.scrollWidth <= el.clientWidth + 1, inside: r.left >= tile.left - 1 && r.right <= tile.right + 1 };
+      // PLAN M18b: the visible face (the rolling digits and the unit) fits the line it sits in.
+      const face = el.querySelector('[aria-hidden="true"]')!.getBoundingClientRect();
+      return { scroll: face.width <= el.clientWidth + 1, inside: r.left >= tile.left - 1 && r.right <= tile.right + 1 };
     });
     expect(fits).toEqual({ scroll: true, inside: true });
     // A record over 1,000 lb: the big number and the gain are grouped like the totals.

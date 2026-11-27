@@ -7,6 +7,7 @@
 // Shots of the end state and three mid sequence frames go to reports/monolith/m18b/.
 import { expect, test, type Page } from './fixtures';
 import { shot } from './helpers/auditShot';
+import { idleFrames } from './helpers/frames';
 
 process.env.AUDIT_DIR ??= 'reports/monolith/m18b';
 process.env.AUDIT_STATUS ??= '/tmp/m18b-shots.md';
@@ -376,26 +377,28 @@ test.describe('finish celebration frame times @matrix', () => {
         const cdp = await page.context().newCDPSession(page);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       }
-      await page.addInitScript(() => {
+      // The host's own floor: an idle page under the same throttle (headless Chromium draws 15 to 30 fps idle here).
+      const idle = await idleFrames(page);
+      await page.goto(`./#/workout/${id}/done`);
+      await expect.poll(() => phase(page), { timeout: 15_000 }).toBe('play');
+      // From the first moment the sequence plays to its end state.
+      await page.evaluate(() => {
         const w = window as unknown as { __frames: number[] };
         w.__frames = [];
         let last = 0;
         const loop = (t: number) => {
           if (last) w.__frames.push(t - last);
           last = t;
-          requestAnimationFrame(loop);
+          if (document.querySelector('[data-phase="play"]')) requestAnimationFrame(loop);
         };
         requestAnimationFrame(loop);
       });
-      await page.goto(`./#/workout/${id}/done`);
-      await expect.poll(() => phase(page), { timeout: 15_000 }).toBe('play');
-      await page.evaluate(() => ((window as unknown as { __frames: number[] }).__frames.length = 0));
       await expect.poll(() => phase(page), { timeout: 20_000 }).toBe('end');
       const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames.slice());
       const sorted = [...frames].sort((a, b) => a - b);
       const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
       const long = frames.filter((f) => f > 34).length;
-      const line = `FPS ${test.info().project.name} ${browserName === 'chromium' ? '4x CPU slowdown' : 'no throttle (WebKit)'} ${kind}: ${frames.length} frames, p50 ${at(0.5).toFixed(1)} ms, p95 ${at(0.95).toFixed(1)} ms, max ${(sorted.at(-1) ?? 0).toFixed(1)} ms, ${long} over 34 ms`;
+      const line = `FPS ${test.info().project.name} ${browserName === 'chromium' ? '4x CPU slowdown' : 'no throttle (WebKit)'} ${kind}: ${frames.length} frames, p50 ${at(0.5).toFixed(1)} ms, p95 ${at(0.95).toFixed(1)} ms, max ${(sorted.at(-1) ?? 0).toFixed(1)} ms, ${long} over 34 ms | idle page p50 ${idle.p50.toFixed(1)} ms, p90 ${idle.p90.toFixed(1)} ms`;
       console.log(line);
       test.info().annotations.push({ type: 'fps', description: line });
       expect(frames.length).toBeGreaterThan(30);
