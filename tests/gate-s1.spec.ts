@@ -267,7 +267,9 @@ test('finish with exercises left: "Workout saved · N sets", progress quiet, one
   await expect(page.getByTestId('finish-title')).toHaveText('Workout saved · 1 set');
   // Never "1 set" against "0 of 16 done": plain, exact.
   await expect(page.getByTestId('finish-progress')).toHaveText(/^0 of \d+ lifts finished · 1 started$/);
-  // The first exercise row is in full view above the pinned Next up line and Done.
+  // The first exercise row comes into full view above the pinned Next up line and Done (PLAN M18b:
+  // the list sits under the celebration, so it scrolls there; it never hides under the bar).
+  await page.getByTestId('finish-exercise').first().scrollIntoViewIfNeeded();
   const firstRow = (await page.getByTestId('finish-exercise').first().boundingBox())!;
   const footerTop = (await page.getByTestId('finish-next').boundingBox())!.y;
   expect(firstRow.y + firstRow.height).toBeLessThanOrEqual(footerTop);
