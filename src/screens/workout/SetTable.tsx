@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { prefersReducedMotion } from '../../ui/motion';
 import type { Load, Unit, WorkoutSet } from '../../db/types';
 import { setNumbers, lastTimeCell, typeOfSet, weightHeader, type PendingRow } from '../../lib/setTable';
 import { SETTLE_MS, doneWarmUps, foldWords, sameSpot, type Tap } from '../../lib/warmUpFold';
@@ -106,7 +105,7 @@ function restingTop(el: HTMLElement): number {
   return parent.getBoundingClientRect().top + parent.clientTop + el.offsetTop;
 }
 
-function keepInView(wrap: HTMLElement | null) {
+function keepInView(wrap: HTMLElement | null, restComing = false) {
   if (!wrap) return;
   const target = wrap.querySelector<HTMLElement>('[data-current-group]');
   const scroller = wrap.closest<HTMLElement>('main');
@@ -122,7 +121,10 @@ function keepInView(wrap: HTMLElement | null) {
     .filter((el) => el.offsetHeight > 0)
     // The pinned Log set (sticky) is where it is drawn; the floating bars where they will rest.
     .map((el) => (el.hasAttribute('data-log-dock') ? el.getBoundingClientRect().top : restingTop(el)));
-  const bottom = Math.min(s.bottom, ...covers) - 4;
+  // PLAN M17: a set was just logged, so the rest bar is coming (it lifts the pinned Log set by its own
+  // height): the row is placed clear of both now, in this frame, so nothing moves when the bar arrives.
+  const restRoom = restComing && !document.querySelector('[data-testid="rest-timer"]') ? parseFloat(getComputedStyle(scroller).getPropertyValue('--rest-height')) || 0 : 0;
+  const bottom = Math.min(s.bottom, ...covers) - restRoom - 4;
   const top = s.top + (hero && scroller.scrollTop > 0 ? pin : 0) + head + 4;
   const t = target.getBoundingClientRect();
   let delta = 0;
@@ -131,10 +133,9 @@ function keepInView(wrap: HTMLElement | null) {
   if (delta > 0 && hero) delta = Math.min(delta, t.top - (s.top + pin + head + 4));
   else if (t.top < top) delta = t.top - top;
   if (Math.abs(delta) < 1) return;
-  scroller.scrollTo({
-    top: scroller.scrollTop + delta,
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-  });
+  // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
+  // thumb after that). The giant weight above the lines makes this scroll common on short phones.
+  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'auto' });
 }
 
 
@@ -154,7 +155,12 @@ export function SetTable(props: Props) {
   // this view is open once it was needed, so the lines never jump up when the tip goes (a fast next ✓
   // would land where the last one was).
   const [band] = useState(() => !!props.checkHint);
-  useLayoutEffect(() => keepInView(ref.current), [current, editing, logged.length]);
+  const loggedBefore = useRef(logged.length);
+  useLayoutEffect(() => {
+    const more = logged.length > loggedBefore.current;
+    loggedBefore.current = logged.length;
+    keepInView(ref.current, more);
+  }, [current, editing, logged.length]);
   // PLAN 3.5g (SPEC 13.5): a check brings the rest bar up; the frame after it is in the page, once
   // more, so the current row ends up above it (3.5w: at once, and nothing moves when it already is).
   useEffect(() => {
