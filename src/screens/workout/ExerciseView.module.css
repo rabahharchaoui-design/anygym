@@ -75,6 +75,19 @@
   background: var(--bg);
 }
 
+/* The page's own bottom room (safe area, rest bar) under the pinned Log set stays empty: the lines
+   that scroll under it never peek out below it. */
+.logSet::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 50vh;
+  background: var(--bg);
+  pointer-events: none;
+}
+
 /* The last time line is a tap that copies it into the next set: it reads as the same quiet line. */
 .guideButton {
   /* A full 48 pt tap that takes only its line's height in the layout. */

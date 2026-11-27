@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from './fixtures';
 import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, seedFinished, usePlan, watchErrors } from './workout-helpers';
 import { DEVICE, shot as auditShot } from './helpers/auditShot';
 import { largestText } from './helpers/largeText';
+import { simulateSafeAreas } from './helpers/layout';
 
 // PLAN M17 (SPEC 20.0): the Monolith boards over the older look. Board 02 (the workout exercise
 // screen), board 03 (exercise info), board 01 (Today's type), the day list leftovers and the record
@@ -10,7 +11,7 @@ import { largestText } from './helpers/largeText';
 
 const DIR = 'reports/monolith/m17';
 /** Shots only at the three judged phones (iPhone 15 Pro, iPhone SE, the 320 floor). */
-const shot: typeof auditShot = (page, ...rest) => (DEVICE[test.info().project.name] ? auditShot(page, ...rest) : Promise.resolve());
+const shot: typeof auditShot = (page, ...rest) => (DEVICE[test.info().project.name] || rest[6] ? auditShot(page, ...rest) : Promise.resolve());
 const SQUAT = 'barbell-back-squat';
 
 test.beforeEach(() => {
@@ -307,4 +308,35 @@ test('M17 record celebration: flat graphite, no glow, "+90 lb" as small ice blue
   expect(plus.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   expect(plus.border).toBe(0);
   await shot(page, 'record', 'normal', 'The record celebration (squat +90 lb)', false, DIR, 250);
+});
+
+// The Home Screen app on an iPhone 15 Pro: 393 x 852 with the safe areas (59 top, 34 bottom), as the
+// board is drawn. The bar drawing, the giant weight, the current line and Log set all in the first screen.
+test('M17 board 02 at the Home Screen size (iPhone 15 Pro, 393 x 852)', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iPhone 15', 'one run at the Home Screen size');
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await simulateSafeAreas(page, { top: 59, bottom: 34, left: 0, right: 0 });
+  const view = await openSquat(page);
+  expect(await view.evaluate((el) => el.scrollTop)).toBe(0);
+  for (const part of [view.getByTestId('hero-bar'), view.getByTestId('weight-hero'), view.locator('[data-state="current"]'), view.getByTestId('log-set')]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  const bottom = 852 - 34;
+  expect((await view.getByTestId('log-set').boundingBox())!.y + (await view.getByTestId('log-set').boundingBox())!.height).toBeLessThanOrEqual(bottom + 0.5);
+  await shot(page, 'workout-exercise', 'normal', 'Board 02 at the Home Screen size', false, DIR, 700, 'iPhone-15-Pro-home');
+  // Logged, with the rest bar and a New best line: Log set and the current line still in view above the bar.
+  await view.getByTestId('log-set').tap();
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect(page.getByTestId('rest-timer')).toBeVisible();
+  await page.waitForTimeout(400);
+  const rest = (await page.getByTestId('rest-timer').boundingBox())!;
+  for (const part of [view.locator('[data-state="current"]'), view.getByTestId('log-set')]) {
+    const b = (await part.boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(rest.y + 0.5);
+  }
+  await expect(loggedRows(view).first().getByTestId('pr-badge')).toBeVisible();
+  await shot(page, 'workout-exercise', 'logged', 'Board 02 at the Home Screen size, after one Log set', false, DIR, 700, 'iPhone-15-Pro-home');
+  expect(errors).toEqual([]);
 });
