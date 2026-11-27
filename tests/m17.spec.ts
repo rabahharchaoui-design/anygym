@@ -82,6 +82,20 @@ for (const big of [false, true]) {
     const errors = watchErrors(page);
     const view = await openSquat(page);
     if (big) await largestText(page);
+    if (big && test.info().project.name === '320 floor') {
+      await page.waitForTimeout(300);
+      // The header stays one compact row (its type holds at any text size), the name is not pinned,
+      // and the current set line with its square and Log set are wholly in the first screen.
+      const clock = (await page.getByTestId('elapsed').boundingBox())!;
+      const finish = (await page.getByRole('button', { name: 'Finish' }).boundingBox())!;
+      expect(finish.height).toBeLessThanOrEqual(60);
+      expect(clock.height).toBeLessThanOrEqual(36);
+      expect(Math.abs(finish.y + finish.height / 2 - (clock.y + clock.height / 2))).toBeLessThanOrEqual(24);
+      await expect(view.locator('[data-pin]')).toHaveCount(0);
+      for (const part of [view.locator('[data-state="current"]'), checkCurrent(view), view.getByTestId('log-set')]) await expect(part).toBeInViewport({ ratio: 1 });
+      const cur = (await view.locator('[data-state="current"]').boundingBox())!;
+      expect(cur.y + cur.height).toBeLessThanOrEqual((await view.getByTestId('log-set').boundingBox())!.y + 0.5);
+    }
 
     // "Exercise 1 of N" small at the top, the name large, no photo band (the demo is one tap away).
     await expect(view.getByTestId('ex-position')).toHaveText(/^Exercise \d+ of \d+$/);
@@ -136,7 +150,8 @@ for (const big of [false, true]) {
     // "Log set" is the anchor: pinned at the bottom, in the first screen without any scroll.
     const log = view.getByTestId('log-set');
     await expect(log).toHaveText('Log set');
-    expect(await view.evaluate((el) => el.scrollTop)).toBe(0);
+    // (At the largest text the view has scrolled itself to keep the current line in sight.)
+    if (!big) expect(await view.evaluate((el) => el.scrollTop)).toBe(0);
     await expect(log).toBeInViewport({ ratio: 1 });
     const line = await log.evaluate((el) => { const a = getComputedStyle(el, '::after'); return { h: parseFloat(a.height), c: a.backgroundColor }; });
     expect(line.h).toBeGreaterThanOrEqual(3);
@@ -186,15 +201,11 @@ for (const big of [false, true]) {
     await page.getByRole('button', { name: 'Skip', exact: true }).tap();
     await expect(page.getByTestId('rest-timer')).toHaveCount(0);
     // Between the pinned name and the pinned Log set (at the largest text on a small phone the page scrolls).
-    // Not probed at the largest text on the 320 floor: there the test's compounding 130% header and Log
-    // set leave Playwright no unobstructed point (reported in PLAN M17); the normal size run checks it.
-    if (!(big && test.info().project.name === '320 floor')) {
-      await view.getByTestId('weight-hero').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-      await view.getByTestId('weight-hero').tap();
-      await expect(page.getByRole('dialog').first()).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-    }
+    await view.getByTestId('weight-hero').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await view.getByTestId('weight-hero').tap();
+    await expect(page.getByRole('dialog').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const todo = view.getByTestId('set-todo');
     const before = await todo.count();
     await add.scrollIntoViewIfNeeded();

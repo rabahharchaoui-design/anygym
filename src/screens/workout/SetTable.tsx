@@ -193,6 +193,18 @@ export function SetTable(props: Props) {
     const f = requestAnimationFrame(() => keepInView(ref.current));
     return () => cancelAnimationFrame(f);
   }, [logged.length]);
+  // PLAN M17: when the page's type changes size (the phone's text size), the current line is kept in sight.
+  useEffect(() => {
+    const el = ref.current?.closest('main')?.querySelector<HTMLElement>('[data-testid="ex-head"] h2') ?? null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) return void (first = false);
+      keepInView(ref.current);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // The rest bar and the pair bar mount on their own clock (a tick after the row): when one
   // arrives over the current row, the row moves clear of it then, not on a timer.
   useEffect(() => {

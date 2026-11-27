@@ -74,3 +74,27 @@
   clip-path: inset(50%);
   pointer-events: none;
 }
+
+/* PLAN M17: a fixed bar holds its type at any text size setting (like a data field's number and the
+   live run's Pause, Button xl): the clock, the count and Finish stay one compact row at the largest
+   text on the 320 floor, so the exercise below keeps its first screen. */
+.clock {
+  font-size: 24px !important;
+  line-height: 1.1 !important;
+}
+
+.statLine {
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+}
+
+.finish {
+  font-size: var(--text-base) !important;
+}
+
+.clock *,
+.statLine *,
+.finish * {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}

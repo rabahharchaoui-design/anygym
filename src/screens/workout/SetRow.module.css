@@ -359,3 +359,13 @@
     letter-spacing: 0;
   }
 }
+
+/* A set line holds its line height at any text size setting (the line's numbers grow with the text,
+   its line spacing never multiplies down the nested parts; PLAN M17, the 320 floor at the largest text). */
+.row {
+  line-height: 1.15 !important;
+}
+
+.row * {
+  line-height: inherit !important;
+}
