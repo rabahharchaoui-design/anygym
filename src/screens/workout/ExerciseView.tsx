@@ -158,6 +158,8 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
             waiting={!!groupNext}
             underRows={
               <>
+                {/* Under "+ Add set" and the tip slots, above the quiet first time line: that line going never moves it. */}
+                {current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} />}
                 {/* First time: one quiet line under the rows, never a guessed weight (SPEC 6 rule 5).
                     Under the rows, so it never moves a ✓ (PLAN 2.0e). */}
                 {/* Hints never stack (gate P5): the amber reason under the table wins. */}
@@ -189,8 +191,6 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
                 >
                   + Add set
                 </button>
-                {/* Right under the lines, above the quiet first time line: that line going never moves it. */}
-                {current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} />}
               </>
             }
           />
