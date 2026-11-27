@@ -29,9 +29,18 @@
   content: attr(data-c);
 }
 
+/* The face is drawn at the number's own size: a text size override on its pieces must never push a
+   fitted number past its edge (PLAN M18b; the number's box holds its size, DataField style). */
+.odo,
+.face,
+.digit,
+.char {
+  font-size: inherit !important;
+}
+
 /* PLAN M18b: the unit after a number, smaller and grey (it never rolls). */
 .char[data-unit] {
-  font-size: 0.34em;
+  font-size: 0.34em !important;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--text-2);

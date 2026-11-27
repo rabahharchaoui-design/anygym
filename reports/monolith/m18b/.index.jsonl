@@ -1,0 +1,54 @@
+{"file":"m18b-frame-250ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-250ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 250 ms"}
+{"file":"m18b-frame-800ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-800ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 800 ms"}
+{"file":"m18b-frame-1500ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-1500ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 1500 ms"}
+{"file":"m18b-frame-250ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-250ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 250 ms"}
+{"file":"m18b-frame-800ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-800ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 800 ms"}
+{"file":"m18b-frame-1500ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-1500ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-SE-iPhone-SE.jpg","group":"m18b","name":"pr-end-SE","dev":"iPhone-SE","how":"pr, end state"}
+{"file":"m18b-first-end-SE-iPhone-SE.jpg","group":"m18b","name":"first-end-SE","dev":"iPhone-SE","how":"first, end state"}
+{"file":"m18b-first-end-phone-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-phone","dev":"iPhone-15-Pro","how":"the first workout, end state"}
+{"file":"m18b-first-end-scrolled-phone-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-scrolled-phone","dev":"iPhone-15-Pro","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-plain-end-phone-iPhone-15-Pro.jpg","group":"m18b","name":"plain-end-phone","dev":"iPhone-15-Pro","how":"a plain workout, end state"}
+{"file":"m18b-frame-250ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-250ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-end-phone-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-phone","dev":"iPhone-15-Pro","how":"a PR, the percent line, end state"}
+{"file":"m18b-frame-800ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-800ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-end-stamp-phone-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-stamp-phone","dev":"iPhone-15-Pro","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-frame-1500ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-1500ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 1500 ms"}
+{"file":"m18b-first-end-max-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-max","dev":"iPhone-15-Pro","how":"the first workout, end state"}
+{"file":"m18b-first-end-scrolled-max-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-scrolled-max","dev":"iPhone-15-Pro","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-plain-end-max-iPhone-15-Pro.jpg","group":"m18b","name":"plain-end-max","dev":"iPhone-15-Pro","how":"a plain workout, end state"}
+{"file":"m18b-frame-250ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-250ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 250 ms"}
+{"file":"m18b-frame-800ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-800ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-end-max-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-max","dev":"iPhone-15-Pro","how":"a PR, the percent line, end state"}
+{"file":"m18b-frame-1500ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-1500ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-stamp-max-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-stamp-max","dev":"iPhone-15-Pro","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-first-end-320-320-floor.jpg","group":"m18b","name":"first-end-320","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-end-320-320-floor.jpg","group":"m18b","name":"pr-end-320","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-first-end-SE-iPhone-SE.jpg","group":"m18b","name":"first-end-SE","dev":"iPhone-SE","how":"first, end state"}
+{"file":"m18b-pr-end-SE-iPhone-SE.jpg","group":"m18b","name":"pr-end-SE","dev":"iPhone-SE","how":"pr, end state"}
+{"file":"m18b-first-end-320-320-floor.jpg","group":"m18b","name":"first-end-320","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-end-320-320-floor.jpg","group":"m18b","name":"pr-end-320","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-first-end-320-320-floor.jpg","group":"m18b","name":"first-end-320","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-first-end-320-320-floor.jpg","group":"m18b","name":"first-end-320","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-first-end-SE-iPhone-SE.jpg","group":"m18b","name":"first-end-SE","dev":"iPhone-SE","how":"first, end state"}
+{"file":"m18b-pr-end-SE-iPhone-SE.jpg","group":"m18b","name":"pr-end-SE","dev":"iPhone-SE","how":"pr, end state"}
+{"file":"m18b-pr-largest-text-SE-iPhone-SE.jpg","group":"m18b","name":"pr-largest-text-SE","dev":"iPhone-SE","how":"pr, largest text"}
+{"file":"m18b-first-end-320-320-floor.jpg","group":"m18b","name":"first-end-320","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-end-320-320-floor.jpg","group":"m18b","name":"pr-end-320","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-pr-largest-text-320-320-floor.jpg","group":"m18b","name":"pr-largest-text-320","dev":"320-floor","how":"pr, largest text"}
+{"file":"m18b-plain-end-phone-iPhone-15-Pro.jpg","group":"m18b","name":"plain-end-phone","dev":"iPhone-15-Pro","how":"a plain workout, end state"}
+{"file":"m18b-frame-250ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-250ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 250 ms"}
+{"file":"m18b-first-end-phone-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-phone","dev":"iPhone-15-Pro","how":"the first workout, end state"}
+{"file":"m18b-pr-end-phone-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-phone","dev":"iPhone-15-Pro","how":"a PR, the percent line, end state"}
+{"file":"m18b-frame-800ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-800ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-scrolled-phone-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-scrolled-phone","dev":"iPhone-15-Pro","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-stamp-phone-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-stamp-phone","dev":"iPhone-15-Pro","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-frame-1500ms-phone-iPhone-15-Pro.jpg","group":"m18b","name":"frame-1500ms-phone","dev":"iPhone-15-Pro","how":"mid sequence, 1500 ms"}
+{"file":"m18b-plain-end-max-iPhone-15-Pro.jpg","group":"m18b","name":"plain-end-max","dev":"iPhone-15-Pro","how":"a plain workout, end state"}
+{"file":"m18b-first-end-max-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-max","dev":"iPhone-15-Pro","how":"the first workout, end state"}
+{"file":"m18b-frame-250ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-250ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-end-max-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-max","dev":"iPhone-15-Pro","how":"a PR, the percent line, end state"}
+{"file":"m18b-first-end-scrolled-max-iPhone-15-Pro.jpg","group":"m18b","name":"first-end-scrolled-max","dev":"iPhone-15-Pro","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-frame-800ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-800ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-end-stamp-max-iPhone-15-Pro.jpg","group":"m18b","name":"pr-end-stamp-max","dev":"iPhone-15-Pro","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-frame-1500ms-max-iPhone-15-Pro.jpg","group":"m18b","name":"frame-1500ms-max","dev":"iPhone-15-Pro","how":"mid sequence, 1500 ms"}

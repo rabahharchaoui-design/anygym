@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import styles from './Sections.module.css';
+import styles from './Awards.module.css';
 
 /** Pluto's square cut ice stamp and its bands (public/art-manifest.json stamps, stamp-rounded-rect-ice.png). */
 const STAMP = { file: 'stamps/stamp-rounded-rect-ice.png', city: { x: 0.216797, y: 0.40918, w: 0.566406, h: 0.109863 }, date: { x: 0.330078, y: 0.536621, w: 0.339844, h: 0.054688 } } as const;

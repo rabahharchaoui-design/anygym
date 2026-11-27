@@ -1,6 +1,7 @@
 import { badgeLabel, badgeName, finishBadges, tierText, type BadgeId } from '../../../lib/badges';
 import { BadgePicture } from '../../../ui/badges/BadgePicture';
-import styles from './Sections.module.css';
+import styles from './Awards.module.css';
+import sections from './Sections.module.css';
 
 /**
  * New badges (docs/finish-celebration.md Sequence 6): only the ones this workout just earned and
@@ -12,8 +13,8 @@ export function FinishBadges({ earned }: { earned: readonly BadgeId[] }) {
   const { shown, more } = finishBadges(earned);
   if (!shown.length) return null;
   return (
-    <section className={styles.section} aria-label="New badges">
-      <h2 className={styles.sectionLabel}>{shown.length + more === 1 ? 'New badge' : 'New badges'}</h2>
+    <section className={sections.section} aria-label="New badges">
+      <h2 className={sections.sectionLabel}>{shown.length + more === 1 ? 'New badge' : 'New badges'}</h2>
       <ul className={styles.badgeList}>
         {shown.map((id) => {
           const tier = tierText(id);

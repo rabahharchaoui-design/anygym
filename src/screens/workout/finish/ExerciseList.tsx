@@ -4,7 +4,7 @@ import type { Session, WorkoutSet } from '../../../db/types';
 import { bestSetOf } from '../../../lib/records';
 import { bestSetLine, formatSession, sameSets } from '../../../lib/setWords';
 import { exerciseNamer } from '../../history/historyWords';
-import styles from './Sections.module.css';
+import styles from './Exercises.module.css';
 
 type Props = { session: Session; sets: WorkoutSet[]; plannedOf: (id: string) => number | undefined };
 
