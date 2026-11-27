@@ -107,6 +107,28 @@ function restingTop(el: HTMLElement): number {
   return parent.getBoundingClientRect().top + parent.clientTop + el.offsetTop;
 }
 
+/**
+ * PLAN M17: when the view scrolls under the pinned name, a line of text is never left cut in half at
+ * the name's lower edge: the scroll goes on until that line is wholly under the name (as long as the
+ * current row stays clear below it). Returns the extra scroll.
+ */
+function cleanEdge(scroller: HTMLElement, pinned: HTMLElement | null, row: DOMRect, delta: number): number {
+  if (!pinned || scroller.scrollTop + delta <= 0) return 0;
+  const edge = pinned.getBoundingClientRect().bottom;
+  let extra = 0;
+  for (const el of Array.from(scroller.querySelectorAll<HTMLElement>('*'))) {
+    if (el.children.length || pinned.contains(el) || el.closest('[data-log-dock]')) continue;
+    if (!(el.textContent ?? '').trim() && !el.closest('[data-testid="hero-bar"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height === 0) continue;
+    const top = r.top - delta;
+    const bottom = r.bottom - delta;
+    if (top < edge && bottom > edge) extra = Math.max(extra, bottom - edge);
+  }
+  // Never at the cost of the current row: it stays wholly below the name.
+  return row.top - delta - extra >= edge + 4 ? Math.ceil(extra) : 0;
+}
+
 function keepInView(wrap: HTMLElement | null, restComing = false) {
   if (!wrap) return;
   const target = wrap.querySelector<HTMLElement>('[data-current-group]');
@@ -134,6 +156,7 @@ function keepInView(wrap: HTMLElement | null, restComing = false) {
   // Scrolled down, the hero folds to its foot: the row must stay below it.
   if (delta > 0 && hero) delta = Math.min(delta, t.top - (s.top + pin + head + 4));
   else if (t.top < top) delta = t.top - top;
+  delta += cleanEdge(scroller, hero, t, delta);
   if (Math.abs(delta) < 1) return;
   // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
   // thumb after that). The giant weight above the lines makes this scroll common on short phones.

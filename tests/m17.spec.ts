@@ -32,6 +32,31 @@ async function tapTargets(scope: Locator) {
   expect(small).toEqual([]);
 }
 
+
+/**
+ * The pinned name sits flush under the header (nothing shows above it) and no line of text is left
+ * cut in half at its lower edge (PLAN M17, round 2).
+ */
+async function pinnedClean(view: Locator) {
+  const bad = await view.evaluate((main) => {
+    const pin = main.querySelector<HTMLElement>('[data-pin]');
+    if (!pin || main.scrollTop === 0) return [];
+    const p = pin.getBoundingClientRect();
+    const m = main.getBoundingClientRect();
+    const out: string[] = [];
+    if (Math.abs(p.top - m.top) > 1) out.push(`pinned name top ${Math.round(p.top)} vs view top ${Math.round(m.top)}`);
+    for (const el of Array.from(main.querySelectorAll<HTMLElement>('*'))) {
+      if (el.children.length || pin.contains(el) || el.closest('[data-log-dock]') || !(el.textContent ?? '').trim()) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height === 0) continue;
+      if (r.top < p.bottom - 0.5 && r.bottom > p.bottom + 0.5) out.push(`"${(el.textContent ?? '').trim().slice(0, 20)}" cut at the name's edge`);
+      if (r.bottom > m.top + 0.5 && Math.max(r.top, m.top) < p.top - 0.5) out.push(`"${(el.textContent ?? '').trim().slice(0, 20)}" above the pinned name`);
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+}
+
 /** Today's plan day with a squat done 3 days ago (185 lb x 8 x 3), started, the squat open. */
 async function openSquat(page: Page) {
   await usePlan(page);
@@ -125,6 +150,8 @@ for (const big of [false, true]) {
     await expect(loggedRows(view)).toHaveCount(1);
     // With the rest bar up it stays in view, above the bar.
     await expect(page.getByTestId('rest-timer')).toBeVisible();
+    await page.waitForTimeout(400);
+    await pinnedClean(view);
     // The rest bar is flat (PLAN M17): no ring, −15, +15 and Skip as words with no box, a 44 pt tap each.
     const restBar = page.getByTestId('rest-timer');
     await expect(restBar.locator('svg circle')).toHaveCount(0);
@@ -337,6 +364,7 @@ test('M17 board 02 at the Home Screen size (iPhone 15 Pro, 393 x 852)', async ({
     expect(b.y + b.height).toBeLessThanOrEqual(rest.y + 0.5);
   }
   await expect(loggedRows(view).first().getByTestId('pr-badge')).toBeVisible();
+  await pinnedClean(view);
   await shot(page, 'workout-exercise', 'logged', 'Board 02 at the Home Screen size, after one Log set', false, DIR, 700, 'iPhone-15-Pro-home');
   expect(errors).toEqual([]);
 });

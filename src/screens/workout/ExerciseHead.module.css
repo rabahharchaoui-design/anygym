@@ -51,6 +51,10 @@
 
 .exName[data-pin] {
   position: sticky;
+  /* Flush under the header: the page's own top padding is taken back, so nothing shows above it. */
+  top: calc(var(--pad-t, 0px) * -1);
+  padding-top: var(--pad-t, 0px);
+  margin-top: calc(var(--pad-t, 0px) * -1);
 }
 
 .exName {
