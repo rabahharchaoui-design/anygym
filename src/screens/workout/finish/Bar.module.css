@@ -1,0 +1,97 @@
+/* The finish screen's pinned foot (PLAN M18b): Next up and Share over the full width Done. Solid
+   graphite under it, so nothing scrolls through; BottomCTA adds the home indicator's inset. */
+.bar {
+  background: var(--bg);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  min-height: var(--tap-min);
+}
+
+/* One quiet line (PLAN 2.0a): "Next up: Day 2 · Chest and triceps  Change". It wraps at 130% text. */
+.next {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nextCopy {
+  min-width: 0;
+}
+
+.nextText {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nextDay {
+  color: var(--text);
+}
+
+.nextWhy {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Words that belong together ("ready Wednesday morning") move to the next line as one. */
+.keep {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* "4 of 17 sets" never breaks apart. */
+.together {
+  white-space: nowrap;
+}
+
+.change {
+  flex: none;
+  position: relative;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.share {
+  flex: none;
+  min-height: var(--tap-min);
+  min-width: var(--tap);
+}
+
+.nextError,
+.shareNote {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.nextError {
+  color: var(--red-text);
+}
+
+.shareNote {
+  color: var(--text-2);
+}

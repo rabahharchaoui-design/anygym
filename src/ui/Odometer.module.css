@@ -29,6 +29,14 @@
   content: attr(data-c);
 }
 
+/* PLAN M18b: the unit after a number, smaller and grey (it never rolls). */
+.char[data-unit] {
+  font-size: 0.34em;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
 /* A hidden "0" sets each digit's box (tabular: every digit is as wide as 0); its face is the strip. */
 .digit {
   --pad: 0.1em;

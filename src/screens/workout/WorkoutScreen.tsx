@@ -9,6 +9,7 @@ import { useNow } from '../../hooks/useNow';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { Toast } from '../../ui/Toast';
 import { useNav } from '../../ui/nav';
+import { preloadFinish } from '../lazyScreens';
 import { deletesFor, recoverSession } from './sessionRecovery';
 import { DayList } from './DayList';
 import { EditSetSheet } from './EditSetSheet';
@@ -52,6 +53,10 @@ export function WorkoutScreen() {
   const go = useNav();
   const reduce = useReducedMotion();
   useWakeLock(true);
+  // PLAN M18b: the finish celebration is its own file; fetch it now so Finish never waits for it.
+  useEffect(() => {
+    void preloadFinish().catch(() => undefined);
+  }, []);
 
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const w = useWorkout(sessionId, hidden);
