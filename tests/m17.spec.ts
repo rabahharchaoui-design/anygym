@@ -52,6 +52,7 @@ const styleOf = (l: Locator) =>
 
 for (const big of [false, true]) {
   test(`M17 board 02: the workout exercise screen${big ? ' (largest text)' : ''} @matrix`, async ({ page }) => {
+    test.setTimeout(60_000); // many steps, slow at the largest text on the 320 floor
     const errors = watchErrors(page);
     const view = await openSquat(page);
     if (big) await largestText(page);
