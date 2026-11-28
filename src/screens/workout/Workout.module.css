@@ -74,9 +74,11 @@
   flex: none;
 }
 
-/* The rest bar floats over the end of the page while it counts: the page keeps room for it then. */
+/* The rest bar floats over the end of the page while it counts: the page keeps room for it then, and
+   a control scrolled into view lands above it and the pinned Log set. */
 .screen[data-resting] .exMain {
   padding-bottom: calc(var(--rest-height) + var(--safe-bottom) + var(--space-4));
+  scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7) + var(--rest-height));
 }
 
 /* 3.5d round 2: the Next in the pair bar takes a rest bar's height of its own, and both show together:

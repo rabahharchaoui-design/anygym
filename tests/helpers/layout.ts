@@ -287,7 +287,7 @@ export async function activeWorkoutProblems(page: Page, parts: ActivePart[] = AC
  * and its ✓ are fully on the screen, uncut and uncovered (call right after opening the workout or
  * starting rest, before checkLayout, which scrolls controls into view).
  */
-export async function checkActiveWorkout(page: Page) {
+export async function checkActiveWorkout(page: Page, parts: ActivePart[] = ACTIVE_PARTS) {
   // Springs settled: the parts stay put for 150 ms.
   await page
     .waitForFunction(
@@ -297,11 +297,11 @@ export async function checkActiveWorkout(page: Page) {
           const a = at();
           setTimeout(() => resolve(at() === a), 150);
         }),
-      ACTIVE_PARTS.map(([, s]) => s),
+      parts.map(([, s]) => s),
       { timeout: 4000 },
     )
     .catch(() => {});
-  expect(await activeWorkoutProblems(page), 'SPEC 13.5: title, current row, reps and ✓ on one screen with no scrolling').toEqual([]);
+  expect(await activeWorkoutProblems(page, parts), 'SPEC 13.5: title, current row, reps and ✓ on one screen with no scrolling').toEqual([]);
 }
 
 // SPEC 13.3 controls audit: tests/helpers/controls.ts (split out in PLAN 3.5h, same behaviour).

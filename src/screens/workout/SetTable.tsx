@@ -114,7 +114,8 @@ function restingTop(el: HTMLElement): number {
  */
 function cleanEdge(scroller: HTMLElement, pinned: HTMLElement | null, row: DOMRect, delta: number): number {
   if (!pinned || scroller.scrollTop + delta <= 0) return 0;
-  const edge = pinned.getBoundingClientRect().bottom;
+  // Where the name's lower edge will be once pinned: flush at the top of the view.
+  const edge = scroller.getBoundingClientRect().top + pinned.offsetHeight;
   let extra = 0;
   for (const el of Array.from(scroller.querySelectorAll<HTMLElement>('*'))) {
     if (el.children.length || pinned.contains(el) || el.closest('[data-log-dock]')) continue;
@@ -156,8 +157,9 @@ function keepInView(wrap: HTMLElement | null, restComing = false) {
   // Scrolled down, the hero folds to its foot: the row must stay below it.
   if (delta > 0 && hero) delta = Math.min(delta, t.top - (s.top + pin + head + 4));
   else if (t.top < top) delta = t.top - top;
-  delta += cleanEdge(scroller, hero, t, delta);
   if (Math.abs(delta) < 1) return;
+  // Only when the view moves anyway (a later call never moves the next ✓ again, 3.5w B3).
+  delta += cleanEdge(scroller, hero, t, delta);
   // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
   // thumb after that). The giant weight above the lines makes this scroll common on short phones.
   scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'auto' });
