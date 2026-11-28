@@ -25,6 +25,8 @@ import { discardWorkout } from '../hooks/discardWorkout';
 import { useLive } from '../hooks/useLive';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';
+import { finishFirst } from '../lib/finishFirst';
+import { appActivity } from '../pwa';
 import { registerTap } from '../lib/secretTaps';
 import { DayCard } from './today/DayCard';
 import { ChangeDaySheet } from './today/ChangeDaySheet';
@@ -219,8 +221,13 @@ export function TodayScreen() {
                 type="button"
                 className={`${styles.update} pressable`}
                 onClick={() =>
-                  void applyUpdate().then((applied) => {
-                    if (!applied) setToast({ id: Date.now(), text: 'Finish your workout first, then update.' });
+                  void applyUpdate().then(async (applied) => {
+                    // PLAN R6 (4): say which one is in the way, a workout or a run (the countdown counts).
+                    if (applied) return;
+                    const words = finishFirst(await appActivity(), 'update');
+                    // Nothing in the way any more (it just ended): one more try, never a wrong reason.
+                    if (words) setToast({ id: Date.now(), text: words });
+                    else void applyUpdate();
                   })
                 }
               >
