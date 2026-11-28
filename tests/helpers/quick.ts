@@ -4,6 +4,8 @@ import { dbAll, dbPut } from '../workout-helpers';
 import { mouseFlick, stillBox } from './touch';
 
 // PLAN 3.5a: shared Quick workout helpers (tests/quick-3.5a.spec.ts and tests/video-3.5a.spec.ts).
+// PLAN Q3a1: the ONE place that knows how a workout is picked on Quick's choose screen (the target
+// rows). Specs that only need "get me into a deck" call pickTarget, so the screen can change under them.
 
 export const PROFILE = { id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle', goals: ['muscle'], experience: '1_2y', minutes: 45 } };
 export const DUMBBELLS = ['dumbbells', 'adjustable_bench'];
@@ -62,6 +64,65 @@ export const counter = () => {
 };
 
 export const card = (page: Page) => page.getByTestId('deck-card');
+
+/** The eight targets of SPEC 20.3, in their base order (Best for today always first). */
+export const TARGETS = ['best', 'push', 'pull', 'legs', 'chest', 'back', 'full', 'abs'] as const;
+export type Target = (typeof TARGETS)[number] | 'plan';
+
+/** Every row on the choose screen ("Your plan" first when a plan day is active, then the eight targets). */
+export const targetRows = (page: Page) => page.locator('[data-stage="choose"] [data-target]');
+/** One row: a target, or "plan" for Your plan. */
+export const targetRow = (page: Page, id: Target) => page.locator(`[data-stage="choose"] [data-target="${id}"]`);
+/** The rows that open a workout (not the ones that say "not available here"), Your plan left out. */
+export const openTargets = (page: Page) => page.locator('[data-stage="choose"] [data-target][data-available="true"]');
+
+/** The choose screen is up with its rows worked out. */
+export async function waitForTargets(page: Page) {
+  await expect(page.getByTestId('target-rows')).toBeVisible();
+}
+
+/** The row ids on screen, in order. */
+export const targetIds = (page: Page) => targetRows(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!));
+
+/**
+ * Opens a workout's curate deck from the choose screen: the row of `id` (default: the first target
+ * that opens one here, Your plan left out) is tapped, and the deck's top card is up.
+ */
+export async function pickTarget(page: Page, id?: Target) {
+  const row = id ? targetRow(page, id) : openTargets(page).first();
+  await expect(row).toBeVisible();
+  await row.tap();
+  await expect(card(page)).toBeVisible();
+}
+
+/** One target row as the person reads it. */
+export type RowRead = { id: string; title: string; fact: string; builds: string; meta: string; missing: string; tag: string; dimmed: boolean; available: boolean; button: boolean; h: number };
+
+export async function readRow(row: Locator): Promise<RowRead> {
+  return row.evaluate((e) => {
+    const t = (id: string) => e.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+    return {
+      id: e.getAttribute('data-target')!,
+      title: t('concept-title'),
+      fact: t('target-fact') || t('concept-why'),
+      builds: t('target-builds'),
+      meta: t('concept-meta'),
+      missing: t('target-missing'),
+      tag: t('target-tag'),
+      dimmed: e.hasAttribute('data-dimmed'),
+      available: e.getAttribute('data-available') !== 'false',
+      button: e.tagName === 'BUTTON',
+      h: e.getBoundingClientRect().height,
+    };
+  });
+}
+
+/** Every row on screen, read. */
+export async function readRows(page: Page): Promise<RowRead[]> {
+  const out: RowRead[] = [];
+  for (const r of await targetRows(page).all()) out.push(await readRow(r));
+  return out;
+}
 
 /**
  * Taps Keep and waits for its real result: the next card is on top, or Ready to go is up. A tap

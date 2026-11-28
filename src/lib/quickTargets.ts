@@ -21,7 +21,7 @@ export type TargetBuild =
 
 /** The words a target that is not available shows. */
 export function missingWords(target: TrainTargetId, reason: TargetMissing, minutes: number): string {
-  const what = target === 'full' ? 'a full body workout' : `a ${TARGET_TITLE[target].toLowerCase()} workout`;
+  const what = target === 'full' ? 'a full body workout' : target === 'abs' ? 'an abs workout' : `a ${TARGET_TITLE[target].toLowerCase()} workout`;
   return reason === 'few-moves' ? `Not enough moves we can show you here for ${what}.` : `${TARGET_TITLE[target]} does not fit ${minutes} min here. Try another time.`;
 }
 
