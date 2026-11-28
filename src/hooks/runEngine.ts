@@ -8,6 +8,8 @@ import { newId } from '../db/ids';
 import type { Run } from '../db/types';
 import type { DistanceUnit } from '../lib/intake/answers';
 import { haversineM, unitMeters } from '../lib/gps';
+import { freePhotoCache } from '../lib/photoWarm';
+import { saveFreeingRoom } from '../lib/storageFull';
 import {
   DEFAULT_VOICE, finishRun, fixFate, fixTime, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, runCues, runVerdict, startLive, toSnapshot,
   type LiveAction, type LiveRun, type RunSetup, type VoiceSettings,
@@ -109,7 +111,10 @@ function save() {
   if (!dirty && face === savedFace) return;
   dirty = false;
   savedFace = face;
-  void queue(() => saveLiveRun(liveRow(live), JSON.stringify(toSnapshot(live, now)))).then(
+  // PLAN R6 (7): storage full frees the cached exercise photos once and saves again; the run wins.
+  const row = liveRow(live);
+  const snapshot = JSON.stringify(toSnapshot(live, now));
+  void queue(() => saveFreeingRoom(() => saveLiveRun(row, snapshot), freePhotoCache)).then(
     () => {
       if (state.autosaveFailed) set({ autosaveFailed: false });
     },
