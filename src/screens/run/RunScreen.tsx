@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { runEngine, useRunEngine } from '../../hooks/useRunEngine';
 import { warmVoicePack } from '../../hooks/voiceWarm';
-import { distanceWithUnit, readLiveAt } from '../../lib/run';
+import { useLiveReading } from '../../hooks/useLiveReading';
+import { distanceWithUnit, type LiveRun as LiveRunState } from '../../lib/run';
 import { formatElapsed } from '../../lib/timer';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { LiveRun } from './LiveRun';
@@ -26,8 +27,17 @@ export function RunScreen() {
 
   if (finished) return <RunSummary finished={finished} reduceMotion={reduceMotion} onDone={runEngine.closeFinished} onDiscard={() => void runEngine.discardFinished()} />;
   if (live && shown) return <LiveRun live={live} wake={engine.wake} saveFailed={engine.saveFailed} autosaveFailed={engine.autosaveFailed} reduceMotion={reduceMotion} onHide={() => setShown(false)} />;
-  // The time as the live screen showed it when it was hidden (PLAN 4.4a).
-  const reading = live ? readLiveAt(live, Date.now()) : null;
-  const going = live && reading ? { readout: `${distanceWithUnit(reading.distanceM, live.unit)} · ${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused' } : null;
-  return <RunStart going={going} onOpen={open} reduceMotion={reduceMotion} />;
+  if (live) return <HiddenRun live={live} onOpen={open} reduceMotion={reduceMotion} />;
+  return <RunStart going={null} onOpen={open} reduceMotion={reduceMotion} />;
+}
+
+/**
+ * The start screen over a run left going behind it. PLAN R6 (8): its card reads the run with the live
+ * screen's own face tick (useLiveReading), so through a GPS outage it counts and holds exactly as the
+ * live screen does, and "Back to the run" never jumps. The tick stops when the card goes.
+ */
+function HiddenRun({ live, onOpen, reduceMotion }: { live: LiveRunState; onOpen: () => void; reduceMotion: boolean }) {
+  const reading = useLiveReading(live);
+  const going = { readout: `${distanceWithUnit(reading.distanceM, live.unit)} · ${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused' };
+  return <RunStart going={going} onOpen={onOpen} reduceMotion={reduceMotion} />;
 }
