@@ -1,11 +1,12 @@
 import { assetUrl } from '../../data/exerciseInfo';
 import type { DemoImages } from '../../lib/exerciseInfo';
-import type { Photos } from '../../hooks/usePhotos';
+import { photoLoadFailed, type Photos } from '../../hooks/usePhotos';
 
 /**
  * One picture: WebP with a JPG fallback online; offline only the URL the cache holds, so nothing
  * ever fails to load (gate s2: a failed load logs an error in WebKit). Sized by its box, so nothing
- * shifts when it loads.
+ * shifts when it loads. PLAN R6 (5): online but the photo does not load (Wi-Fi with no internet): it
+ * hides at once and the demo reads as offline (usePhotos: the kept copies, else the honest note).
  */
 export function Picture({ demo, i, photos, className, alt, lazy = true, fill = false, sync = false }: { demo: DemoImages; i: number; photos: Photos; className: string; alt: string; lazy?: boolean; fill?: boolean; sync?: boolean }) {
   // The blurred fill behind the hero is not a frame of the demo.
@@ -16,7 +17,7 @@ export function Picture({ demo, i, photos, className, alt, lazy = true, fill = f
     return (
       <picture className={className} data-frame={frame} data-hero-fill={fill || undefined} aria-hidden={alt ? undefined : true}>
         <source srcSet={assetUrl(demo.webp[i]!)} type="image/webp" />
-        <img src={assetUrl(demo.jpg[i]!)} alt={alt} loading={lazy ? 'lazy' : undefined} decoding={decoding} width={640} height={427} draggable={false} />
+        <img src={assetUrl(demo.jpg[i]!)} alt={alt} loading={lazy ? 'lazy' : undefined} decoding={decoding} width={640} height={427} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; photoLoadFailed(demo); }} />
       </picture>
     );
   }
