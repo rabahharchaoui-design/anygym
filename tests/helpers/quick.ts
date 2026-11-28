@@ -224,3 +224,30 @@ export async function readIdeas(page: Page): Promise<IdeaRead[]> {
   for (let i = 0, n = await cards.count(); i < n; i++) out.push(await readIdea(page, cards.nth(i)));
   return out;
 }
+
+/**
+ * PLAN Q3a1: what a move needs, read from data/patterns.json (each inner list is "one of these"), by its
+ * catalog id or its plan id; null when the data says nothing (bodyweight, or not in the patterns).
+ */
+export function requiresOf(id: string): string[][] | null {
+  const d = JSON.parse(readFileSync('data/patterns.json', 'utf8')) as { patterns: Record<string, { candidates: { id: string; planId?: string; requires?: string[][] | null }[] }>; planExercises: Record<string, { requires: string[][] | null }> };
+  if (d.planExercises[id]) return d.planExercises[id]!.requires;
+  for (const p of Object.values(d.patterns)) for (const c of p.candidates) if (c.id === id || c.planId === id) return c.requires ?? null;
+  return null;
+}
+
+/** Every move's gear is at this gym (each "one of these" group has one piece here). */
+export const gearMissing = (ids: readonly string[], equipment: readonly string[]) =>
+  ids.flatMap((id) => (requiresOf(id) ?? []).filter((group) => !group.some((g) => equipment.includes(g))).map((group) => `${id} needs ${group.join(' or ')}`));
+
+/** PLAN Q3a1: the open deck's moves in order (the deck the app keeps for a reload, sessionStorage). */
+export async function deckItems(page: Page): Promise<string[]> {
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('anygym.quickDeck'))).not.toBeNull();
+  return page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { items: { id: string }[] } }).deck.items.map((it) => it.id));
+}
+
+/** From an open deck back to the rows. */
+export async function backToRows(page: Page) {
+  await page.getByRole('button', { name: 'Back to the workouts' }).tap();
+  await waitForTargets(page);
+}
