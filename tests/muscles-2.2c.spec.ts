@@ -29,7 +29,9 @@ async function openSquat(page: Page) {
   await expect(view).toBeVisible();
   await page.waitForTimeout(400); // past the arrival guard
   await navIdle(page);
-  const card = view.getByTestId('muscle-card');
+  // PLAN M17: the body pair lives in exercise info (board 03), one tap from the name.
+  await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+  const card = page.getByTestId('exercise-info').getByTestId('muscle-card');
   await card.scrollIntoViewIfNeeded();
   return { view, card };
 }

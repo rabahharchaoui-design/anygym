@@ -90,10 +90,11 @@
 /* "+10 lb": how much more than before. Quiet glass with accent ink, so the number line stays the hero. */
 .plus {
   flex: none;
-  padding: 4px 10px;
-  border-radius: var(--radius-lg);
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  /* Monolith (PLAN M17): small ice blue words, no tinted chip. */
+  padding: 0;
+  border-radius: var(--radius-none);
+  background: none;
+  border: 0;
   color: var(--accent);
   font-family: var(--font-display);
   font-size: var(--text-sm);
@@ -127,10 +128,8 @@
   display: grid;
   place-items: center;
   padding: calc(var(--safe-top) + var(--space-6)) calc(var(--space-6) + var(--safe-right)) calc(var(--safe-bottom) + var(--space-6)) calc(var(--space-6) + var(--safe-left));
-  /* Dark and opaque (cheap to draw, nothing shows through), with one soft light behind the number. */
-  background:
-    radial-gradient(70% 38% at 50% 50%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%),
-    var(--bg);
+  /* Flat graphite and opaque (cheap to draw, nothing shows through); no glow behind the number (PLAN M17). */
+  background: var(--bg);
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;

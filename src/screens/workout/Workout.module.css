@@ -59,8 +59,14 @@
   -webkit-overflow-scrolling: touch;
   /* The end of the page (the tips) always clears the rest bar and the home indicator. */
   /* No rest bar, no room kept for it (PLAN 2.2d: no empty black band at the end). */
-  padding: var(--space-3) var(--pad-r) calc(var(--safe-bottom) + var(--space-4)) var(--pad-l);
+  /* The top padding is a variable: the pinned name takes it back to sit flush under the header. */
+  --pad-t: var(--space-3);
+  padding: var(--pad-t) var(--pad-r) calc(var(--safe-bottom) + var(--space-4)) var(--pad-l);
   touch-action: pan-y;
+  /* PLAN M17: the exercise name stays pinned at the top; anything scrolled into view lands below it. */
+  scroll-padding-top: calc(var(--text-mono-heading) * 4);
+  /* … and above the pinned Log set at the bottom. */
+  scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7));
 }
 
 /* In a scrolling column nothing gives way: every block keeps its own height. */
@@ -68,13 +74,11 @@
   flex: none;
 }
 
-.exMain[data-hero] {
-  padding-top: 0;
-}
-
-/* The rest bar floats over the end of the page while it counts: the page keeps room for it then. */
+/* The rest bar floats over the end of the page while it counts: the page keeps room for it then, and
+   a control scrolled into view lands above it and the pinned Log set. */
 .screen[data-resting] .exMain {
   padding-bottom: calc(var(--rest-height) + var(--safe-bottom) + var(--space-4));
+  scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7) + var(--rest-height));
 }
 
 /* 3.5d round 2: the Next in the pair bar takes a rest bar's height of its own, and both show together:
@@ -105,6 +109,6 @@
   .exMain {
     --page-gap: 4px;
     --row-gap: 2px;
-    padding-top: var(--space-2);
+    --pad-t: var(--space-2);
   }
 }
