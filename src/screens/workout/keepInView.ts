@@ -64,6 +64,8 @@ export function settleEdge(wrap: HTMLElement | null) {
   const pinned = scroller?.querySelector<HTMLElement>('[data-pin]') ?? null;
   const row = wrap?.querySelector<HTMLElement>('[data-current-group]');
   if (!scroller || !pinned || !row || scroller.scrollTop <= 0) return;
+  // Not after the view's own scroll (it lands clean already; 3.5w B3: the next ✓ never moves later).
+  if (performance.now() - Number(scroller.dataset.ownScroll ?? 0) < 600) return;
   const shift = cleanEdge(scroller, pinned, row.getBoundingClientRect(), 0, footTop(scroller));
   if (Math.abs(shift) >= 1) scroller.scrollTo({ top: scroller.scrollTop + shift, behavior: 'auto' });
 }
@@ -100,5 +102,6 @@ export function keepInView(wrap: HTMLElement | null, restComing = false) {
   delta += cleanEdge(scroller, hero, t, delta, bottom);
   // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
   // thumb after that). The giant weight above the lines makes this scroll common on short phones.
+  scroller.dataset.ownScroll = String(performance.now());
   scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'auto' });
 }
