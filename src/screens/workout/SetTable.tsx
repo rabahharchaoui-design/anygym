@@ -7,6 +7,7 @@ import { Hint } from '../../components/hint/Hint';
 import { hints } from '../../lib/hints';
 import type { SetRecord } from '../../lib/records';
 import { LoggedRow, TodoRow, type Api, type Shared } from './SetRows';
+import { keepInView, settleEdge } from './keepInView';
 
 import styles from './SetTable.module.css';
 
@@ -94,79 +95,6 @@ type Props = {
 };
 
 /**
- * Keeps the current row (and its open stepper) in view. Since PLAN 2.2b the exercise view scrolls
- * as a whole (the table no longer has its own scroll), so the view is scrolled, only as far as
- * needed: below the hero's pinned foot and the column header, above the rest bar. Nothing moves
- * when the row is already in view (the usual case: the table fits the first screen). PLAN 3.5w: the
- * bars are read where they will rest (their layout box, not where their entrance has them now), so
- * the one scroll a row needs starts with the check, never half a second later under the thumb.
- */
-function restingTop(el: HTMLElement): number {
-  const parent = el.offsetParent as HTMLElement | null;
-  if (!parent) return el.getBoundingClientRect().top;
-  return parent.getBoundingClientRect().top + parent.clientTop + el.offsetTop;
-}
-
-/**
- * PLAN M17: when the view scrolls under the pinned name, a line of text is never left cut in half at
- * the name's lower edge: the scroll goes on until that line is wholly under the name (as long as the
- * current row stays clear below it). Returns the extra scroll.
- */
-function cleanEdge(scroller: HTMLElement, pinned: HTMLElement | null, row: DOMRect, delta: number): number {
-  if (!pinned || scroller.scrollTop + delta <= 0) return 0;
-  // Where the name's lower edge will be once pinned: flush at the top of the view.
-  const edge = scroller.getBoundingClientRect().top + pinned.offsetHeight;
-  let extra = 0;
-  for (const el of Array.from(scroller.querySelectorAll<HTMLElement>('*'))) {
-    if (el.children.length || pinned.contains(el) || el.closest('[data-log-dock]')) continue;
-    if (!(el.textContent ?? '').trim() && !el.closest('[data-testid="hero-bar"]')) continue;
-    const r = el.getBoundingClientRect();
-    if (r.height === 0) continue;
-    const top = r.top - delta;
-    const bottom = r.bottom - delta;
-    if (top < edge && bottom > edge) extra = Math.max(extra, bottom - edge);
-  }
-  // Never at the cost of the current row: it stays wholly below the name.
-  return row.top - delta - extra >= edge + 4 ? Math.ceil(extra) : 0;
-}
-
-function keepInView(wrap: HTMLElement | null, restComing = false) {
-  if (!wrap) return;
-  const target = wrap.querySelector<HTMLElement>('[data-current-group]');
-  const scroller = wrap.closest<HTMLElement>('main');
-  if (!target || !scroller) return;
-  // PLAN M17: the column header is an empty band that scrolls with the rows; the exercise name stays
-  // pinned at the top once the view scrolls ([data-pin]), so a row must stay below it.
-  const head = 0;
-  const hero = scroller.querySelector<HTMLElement>('[data-pin]');
-  const pin = hero ? hero.offsetHeight : 0;
-  const s = scroller.getBoundingClientRect();
-  // PLAN 3.5g: above every bar that floats over the page (the rest bar, the Next in the pair bar).
-  const covers = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="rest-timer"], [data-testid="group-next"], [data-log-dock]'))
-    .filter((el) => el.offsetHeight > 0)
-    // The pinned Log set (sticky) is where it is drawn; the floating bars where they will rest.
-    .map((el) => (el.hasAttribute('data-log-dock') ? el.getBoundingClientRect().top : restingTop(el)));
-  // PLAN M17: a set was just logged, so the rest bar is coming (it lifts the pinned Log set by its own
-  // height): the row is placed clear of both now, in this frame, so nothing moves when the bar arrives.
-  const restRoom = restComing && !document.querySelector('[data-testid="rest-timer"]') ? parseFloat(getComputedStyle(scroller).getPropertyValue('--rest-height')) || 0 : 0;
-  const bottom = Math.min(s.bottom, ...covers) - restRoom - 4;
-  const top = s.top + (hero && scroller.scrollTop > 0 ? pin : 0) + head + 4;
-  const t = target.getBoundingClientRect();
-  let delta = 0;
-  if (t.bottom > bottom) delta = t.bottom - bottom;
-  // Scrolled down, the hero folds to its foot: the row must stay below it.
-  if (delta > 0 && hero) delta = Math.min(delta, t.top - (s.top + pin + head + 4));
-  else if (t.top < top) delta = t.top - top;
-  if (Math.abs(delta) < 1) return;
-  // Only when the view moves anyway (a later call never moves the next ✓ again, 3.5w B3).
-  delta += cleanEdge(scroller, hero, t, delta);
-  // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
-  // thumb after that). The giant weight above the lines makes this scroll common on short phones.
-  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'auto' });
-}
-
-
-/**
  * The set table (SPEC 20.2, 21.1): SET · LAST TIME · WEIGHT · REPS · ✓ (timed: SET · LAST TIME ·
  * HOLD · ✓). Logged rows first, then the rows still to do, already filled. PLAN 2.2d: each row is
  * memoized on its own data, so a tap re-renders that row, not the table; rows swipe left to delete.
@@ -195,6 +123,21 @@ export function SetTable(props: Props) {
     const f = requestAnimationFrame(() => keepInView(ref.current));
     return () => cancelAnimationFrame(f);
   }, [logged.length]);
+  // PLAN M17: a line never stays cut at the pinned name's edge once the view rests.
+  useEffect(() => {
+    const scroller = ref.current?.closest('main');
+    if (!scroller) return;
+    let t = 0;
+    const onScroll = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => settleEdge(ref.current), 160);
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, []);
   // PLAN M17: when the page's type changes size (the phone's text size), the current line is kept in sight.
   useEffect(() => {
     const el = ref.current?.closest('main')?.querySelector<HTMLElement>('[data-testid="ex-head"] h2') ?? null;
