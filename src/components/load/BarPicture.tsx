@@ -43,7 +43,7 @@ export function BarPicture({ unit, perSide, colorMode, horn = false, barId = 'ol
       <div ref={ref} className={styles.stage}>
         <BarSvg layout={layout} unit={unit} colorMode={colorMode} reduce={reduce} outer={null} onRemove={() => {}} />
       </div>
-      {chips && <PlateChips unit={unit} perSide={perSide} label="Each side" />}
+      {chips && <PlateChips unit={unit} perSide={perSide} label="Each side" colorMode={colorMode} />}
     </div>
   );
 }

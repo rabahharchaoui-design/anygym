@@ -361,6 +361,14 @@ test('M17 board 02 at the Home Screen size (iPhone 15 Pro, 393 x 852)', async ({
   for (const part of [view.getByTestId('hero-bar'), view.getByTestId('weight-hero'), view.locator('[data-state="current"]'), view.getByTestId('log-set')]) {
     await expect(part).toBeInViewport({ ratio: 1 });
   }
+  // The bar drawing is flat (board 02): no gradient, pattern or shadow; the plates white and greys.
+  const bar = view.getByTestId('hero-bar');
+  await expect(bar.locator('linearGradient, radialGradient, pattern, ellipse, filter')).toHaveCount(0);
+  const fills = await bar.locator('[data-plate] rect').evaluateAll((els) => els.map((e) => e.getAttribute('fill') ?? ''));
+  for (const f of fills.filter((x) => x.startsWith('#'))) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16));
+    expect(Math.max(r!, g!, b!) - Math.min(r!, g!, b!), `plate fill ${f} is a grey`).toBeLessThanOrEqual(16);
+  }
   const bottom = 852 - 34;
   expect((await view.getByTestId('log-set').boundingBox())!.y + (await view.getByTestId('log-set').boundingBox())!.height).toBeLessThanOrEqual(bottom + 0.5);
   await shot(page, 'workout-exercise', 'normal', 'Board 02 at the Home Screen size', false, DIR, 700, 'iPhone-15-Pro-home');

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { Unit } from '../../db/types';
+import type { PlateColors, Unit } from '../../db/types';
 import { formatAmount } from '../../lib/load';
-import { PAINT, chipText, sideChips } from '../../lib/plateColors';
+import { chipText, paintOf, sideChips } from '../../lib/plateColors';
 import styles from './PlateChips.module.css';
 
 type Props = {
@@ -21,13 +21,15 @@ type Props = {
    * then the gaps tighten, then the text gets a little smaller (2.0d critic r2).
    */
   fit?: boolean;
+  /** The gym's plate colour setting: the dots match the drawn plates (PLAN M17: white and greys by default). */
+  colorMode?: PlateColors;
 };
 
 /**
  * The quiet "Each side" line (PLAN 2.0d): one small coloured dot per plate size, matching the
  * drawn plates, with its weight and how many ("45 ×2"). No sums, no equals sign.
  */
-export function PlateChips({ unit, perSide, label, empty, className, testId = 'plate-chips', as: Tag = 'p', fit = false }: Props) {
+export function PlateChips({ unit, perSide, label, empty, className, testId = 'plate-chips', as: Tag = 'p', fit = false, colorMode = 'black' }: Props) {
   const chips = sideChips(perSide, unit);
   const ref = useRef<HTMLElement>(null);
   const key = chips.map((c) => `${c.weight}x${c.count}`).join();
@@ -57,7 +59,7 @@ export function PlateChips({ unit, perSide, label, empty, className, testId = 'p
       {chips.length === 0 && empty && <span className={styles.label}>{empty}</span>}
       {chips.map((c) => (
         <span key={c.weight} className={`${styles.chip} num`} data-chip="" data-weight={c.weight} data-count={c.count} data-color={c.color}>
-          <span className={styles.dot} style={{ ['--dot' as string]: PAINT[c.color].fill, ['--edge' as string]: PAINT[c.color].edge ?? 'var(--hairline-strong)' }} aria-hidden="true" />
+          <span className={styles.dot} style={{ ['--dot' as string]: paintOf(c.color, colorMode).fill, ['--edge' as string]: paintOf(c.color, colorMode).edge ?? 'var(--hairline-strong)' }} aria-hidden="true" />
           {chipText(c, formatAmount)}
         </span>
       ))}

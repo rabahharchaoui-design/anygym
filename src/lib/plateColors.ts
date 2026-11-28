@@ -1,6 +1,6 @@
 // Plate colours and the "Each side" chips (PLAN 2.0d). Pure, no React and no weight math:
 // it only names a colour per plate size and groups one side's plates for the quiet chips line.
-import type { Unit } from '../db/types';
+import type { PlateColors, Unit } from '../db/types';
 
 /** The colour families a drawn plate, a tray stripe and a chip can have. */
 export type PlateColor = 'red' | 'blue' | 'yellow' | 'green' | 'white' | 'black' | 'gray' | 'graphite' | 'chrome';
@@ -100,4 +100,16 @@ export function sideChips(perSide: readonly number[], unit: Unit): Chip[] {
 /** A chip's text: "45 ×2" for two, "10" for one. `label` prints the weight ("2.5"). */
 export function chipText(chip: Chip, label: (w: number) => string): string {
   return chip.count > 1 ? `${label(chip.weight)} ×${chip.count}` : label(chip.weight);
+}
+
+/**
+ * Monolith (PLAN M17, the one accent rule): without the gym's "Colored plates" setting, plates are
+ * drawn in white and greys, their size telling them apart: the big ones white, the middle ones grey,
+ * the small ones graphite.
+ */
+export const GREY_OF: Record<PlateColor, PlateColor> = { red: 'white', blue: 'white', yellow: 'gray', green: 'gray', white: 'graphite', black: 'graphite', gray: 'gray', graphite: 'graphite', chrome: 'chrome' };
+
+/** The paint a plate is drawn with: its competition colour when the gym has "Colored plates" on, else white and greys. */
+export function paintOf(color: PlateColor, mode: PlateColors): (typeof PAINT)[PlateColor] {
+  return PAINT[mode === 'color' ? color : GREY_OF[color]];
 }
