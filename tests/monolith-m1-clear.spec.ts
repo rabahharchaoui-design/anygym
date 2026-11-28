@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
-import { card, pastIntake } from './helpers/quick';
+import { card, pastIntake, pickTarget } from './helpers/quick';
 import { openRun } from './helpers/run';
 import { quickWith, usePlan } from './workout-helpers';
 
@@ -36,7 +36,7 @@ test('M1 Quick: the deck Start sits above the tab bar or the screen edge @matrix
   await pastIntake(page);
   await page.getByTestId('build-card').tap();
   await page.getByTestId('min-30').tap();
-  await page.locator('[data-concept]').first().tap();
+  await pickTarget(page);
   await expect(card(page)).toBeVisible();
   await clearsBar(page, page.getByTestId('quick-start').locator('button'), 'Quick Start');
 });

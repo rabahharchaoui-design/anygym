@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, test, type Page } from './fixtures';
 import { simulateSafeAreas } from './helpers/layout';
-import { card, pastIntake } from './helpers/quick';
+import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 import { bar185, exerciseView, quickWith, seedFinished, usePlan } from './workout-helpers';
 
 // Tester PLAN 3.5t: walks every screen and records (to /tmp/v35t/<phone>.jsonl) every distinct drawn
@@ -171,7 +171,7 @@ test('walk 1: Today, plans, viewer, day list, time sheet, history, settings, gym
   await step(page, 'gym-detail', async () => { await page.locator('[data-testid^="gym"]').first().tap(); });
   await step(page, 'gym-equipment', async () => { const l = page.locator('a[href*="/equipment"], [data-testid*="equipment"]').first(); await l.tap(); });
   await step(page, 'settings-import', async () => { await page.goto('./#/settings/import'); });
-  await step(page, 'quick-ideas', async () => { await page.goto('./#/quick?min=30'); await expect(page.locator('[data-concept]').first()).toBeVisible(); });
+  await step(page, 'quick-ideas', async () => { await page.goto('./#/quick?min=30'); await waitForTargets(page); });
   await step(page, 'review', async () => { await page.goto('./#/review'); });
   await step(page, 'review-new-grid', async () => { await page.goto('./#/review/new'); });
   for (const d of ['ui', 'plates', 'loads', 'info', 'muscles']) {
@@ -211,8 +211,8 @@ test('walk 3: Quick ideas, deck, info sheet', async ({ page }) => {
   await pastIntake(page);
   await page.getByTestId('build-card').tap();
   await page.getByTestId('min-30').tap();
-  await step(page, 'quick-ideas2', async () => { await expect(page.locator('[data-concept]').first()).toBeVisible(); });
-  await step(page, 'quick-deck', async () => { await page.locator('[data-concept]').first().tap(); await expect(card(page)).toBeVisible(); });
+  await step(page, 'quick-ideas2', async () => { await waitForTargets(page); });
+  await step(page, 'quick-deck', async () => { await pickTarget(page); await expect(card(page)).toBeVisible(); });
   await step(page, 'quick-deck-info', async () => { await page.getByTestId('deck-info').tap(); });
 });
 
