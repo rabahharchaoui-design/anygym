@@ -70,6 +70,8 @@ let dirty = false;
 let savedFace = -1;
 let writes: Promise<void> = Promise.resolve();
 let restoring: Promise<void> | null = null;
+/** The countdown to GO is on (PLAN R6 3): no run exists yet, but an app update must wait for it. */
+let counting = false;
 /** What the watch said before the run existed (it starts at the countdown): told to the run at GO. */
 let earlyTrouble: 'denied' | 'unavailable' | null = null;
 
@@ -259,17 +261,23 @@ export const runEngine = {
    * one is there at GO. Positions before the run exists are not part of it.
    */
   warmGps(): void {
-    if (state.live || watchId !== null) return;
+    if (state.live) return;
+    counting = true;
+    if (watchId !== null) return;
     earlyTrouble = null;
     startWatch();
   },
   /** The countdown was cancelled: stop looking. */
   coolGps(): void {
+    counting = false;
     if (!state.live) stopWatch();
   },
+  /** The countdown to GO is on: warmGps was called and neither GO nor a cancel came yet. */
+  countingDown: (): boolean => counting,
 
   /** Starts a run now (after the countdown). The row exists from the first moment. */
   start(setup: RunSetup, unit: DistanceUnit): void {
+    counting = false;
     if (state.live) return;
     const live = startLive({ id: newId(), now: Date.now(), setup, unit, autoPause: setup.autoPause });
     dirty = false;
