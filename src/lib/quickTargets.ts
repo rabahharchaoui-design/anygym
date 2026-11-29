@@ -8,7 +8,7 @@ import { focusCard } from './quickFocus';
 import { BUILD, chipOf, newerOf, styleCard, TARGET_TITLE, targetMenu, type QuickTargetId, type TargetEntry, type TrainTargetId } from './quickCards';
 import { buildCard, densityFor, STYLES } from './quickStyles';
 import { fits, gearOf, itemsOf, mainMuscles } from './quickShow';
-import { QUICK_MINUTES, type Concept, type QuickDeps, type QuickInput } from './quick';
+import { QUICK_MINUTES, quickDepsFor, type Concept, type QuickDeps, type QuickInput } from './quick';
 import type { Slot } from './generatorRules';
 import type { LoggedWorkout } from './recovery';
 
@@ -86,7 +86,10 @@ function reasonOf(target: TrainTargetId, input: QuickInput, deps: QuickDeps): Ta
  * The workout a menu entry starts (Best for today: the target it builds), or "not available" with the
  * reason. A built workout always fits the minutes picked (an area day may be shorter: `short`).
  */
-export function buildTarget(entry: Pick<TargetEntry, 'id' | 'builds'>, input: QuickInput, deps: QuickDeps): TargetBuild {
+export function buildTarget(entry: Pick<TargetEntry, 'id' | 'builds'>, input: QuickInput, deps0: QuickDeps): TargetBuild {
+  // Every Quick card's rules for this person (Go easy on, no heavy barbell or bodyweight hang for a newer
+  // lifter), as the style cards had them: the Full body circuit and Abs are built from style pieces.
+  const deps = quickDepsFor(input.base, deps0);
   const c = buildOne(entry.builds, input, deps);
   if (c && fits(c.minutes, input.minutes)) return { ok: true, target: entry.id, builds: entry.builds, concept: c };
   const reason = c ? 'no-fit' : reasonOf(entry.builds, input, deps);
