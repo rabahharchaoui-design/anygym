@@ -24,7 +24,7 @@ export type LoggedWorkout = { at: number; sets: readonly LoggedSet[] };
 /** Group → when it was last trained (the workout's start). A group missing here has no sure date. */
 export type GroupTraining = Partial<Record<RecoveryGroup, number>>;
 
-const counts = (s: LoggedSet): boolean => s.kind === 'work' && !s.uncertain;
+const counts = (s: Pick<LoggedSet, 'kind' | 'uncertain'>): boolean => s.kind === 'work' && !s.uncertain;
 
 /** The groups one workout trained. */
 export function groupsTrained(w: LoggedWorkout): RecoveryGroup[] {
@@ -41,9 +41,11 @@ export function groupsTrained(w: LoggedWorkout): RecoveryGroup[] {
  * out lines, Up next, the rested lines): a primary muscle of at least TRAINED_MIN_SETS counted sets
  * itself. The group's pooled sets decide recovery and card order (groupsTrained) but never name a
  * muscle: 2 curls and 1 pushdown train arms and name neither biceps nor triceps.
+ * PLAN R6 (1): generic over the label, so Today's recovery line (db/coachData.ts, an exercise's own
+ * muscle words) counts with this same rule instead of a copy.
  */
-export function musclesNamed(w: LoggedWorkout): Muscle[] {
-  const sets = new Map<Muscle, number>();
+export function musclesNamed<M extends string = Muscle>(w: { sets: readonly (Pick<LoggedSet, 'kind' | 'uncertain'> & { primary: readonly M[] })[] }): M[] {
+  const sets = new Map<M, number>();
   for (const s of w.sets) {
     if (!counts(s)) continue;
     for (const m of new Set(s.primary)) sets.set(m, (sets.get(m) ?? 0) + 1);

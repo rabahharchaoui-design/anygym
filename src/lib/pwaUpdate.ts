@@ -55,23 +55,31 @@ export function onUpdateReady(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+const readActivity = (check: () => Promise<Activity>): Promise<Activity> => check().catch(() => ({ workout: true, run: false }));
+
+/**
+ * PLAN R6 (3): the one way a waiting new version is applied without a tap. Activity is read, and read
+ * again right before applying, so a workout or run begun while the first read ran is seen (its write
+ * lands before the second read). Anything active, or an unreadable state, keeps the update waiting
+ * behind "Update ready" (applyUpdate checks once more on the tap); a new version not applied takes
+ * over on the next cold open. Resolves true when it applied.
+ */
+export async function applyWhenIdle(checkActivity: () => Promise<Activity>, applyNow: () => void): Promise<boolean> {
+  for (let read = 0; read < 2; read++) {
+    const now = await readActivity(checkActivity);
+    if (!shouldApplyUpdateNow(now.workout, now.run)) {
+      setUpdateReady(applyNow, checkActivity);
+      return false;
+    }
+  }
+  applyNow();
+  return true;
+}
+
 /**
  * The new version took control and the page would reload now (PLAN 1.7k). Activity is checked
  * again at this very moment, not only before asking for the update: a workout or run started in
  * between keeps the page as it is, and the reload waits behind "Update ready". An unreadable state
  * counts as active. Resolves true when it reloaded.
  */
-export async function reloadWhenIdle(checkActivity: () => Promise<Activity>, reload: () => void): Promise<boolean> {
-  let now: Activity;
-  try {
-    now = await checkActivity();
-  } catch {
-    now = { workout: true, run: false };
-  }
-  if (shouldApplyUpdateNow(now.workout, now.run)) {
-    reload();
-    return true;
-  }
-  setUpdateReady(reload, checkActivity);
-  return false;
-}
+export const reloadWhenIdle = (checkActivity: () => Promise<Activity>, reload: () => void): Promise<boolean> => applyWhenIdle(checkActivity, reload);

@@ -14,9 +14,24 @@ export type Photos = { kind: 'net' } | { kind: 'checking' } | { kind: 'cache'; u
 
 const fromAnswer = (urls: (string | null)[]): Photos => (urls[0] ? { kind: 'cache', urls } : { kind: 'none' });
 
+/**
+ * PLAN R6 (5): demos whose photo failed to load while the phone says online (Wi-Fi with no internet).
+ * They read as offline from then on (the kept copies, else the honest note) until the phone is back online.
+ */
+const unreachable = new Set<string>();
+const failures = new Set<() => void>();
+
+/** A photo of this demo failed to load: draw it as offline would, never a broken picture. */
+export function photoLoadFailed(demo: DemoImages): void {
+  const key = framesKey(demoFrames(demo));
+  if (unreachable.has(key)) return;
+  unreachable.add(key);
+  for (const f of failures) f();
+}
+
 function now(frames: readonly Frame[] | null, key: string): Photos {
   if (!frames || frames.length === 0) return { kind: 'none' };
-  if (typeof navigator === 'undefined' || navigator.onLine) return { kind: 'net' };
+  if ((typeof navigator === 'undefined' || navigator.onLine) && !unreachable.has(key)) return { kind: 'net' };
   const known = knownFrames(key);
   return known ? fromAnswer(known) : { kind: 'checking' };
 }
@@ -40,12 +55,16 @@ export function usePhotos(frames: readonly Frame[] | null): Photos {
     // Back online: photos can load (and be kept) again.
     const onOnline = () => {
       forgetFrames();
+      unreachable.clear();
       setSt({ key, p: now(frames, key) });
     };
+    const onFailed = () => kind === 'net' && unreachable.has(key) && setSt({ key, p: now(frames, key) });
     window.addEventListener('online', onOnline);
+    failures.add(onFailed);
     return () => {
       alive = false;
       window.removeEventListener('online', onOnline);
+      failures.delete(onFailed);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, kind]);

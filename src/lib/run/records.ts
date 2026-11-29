@@ -53,7 +53,7 @@ export function happenedBefore(a: Run, b: Run): boolean {
 
 function valueOf(run: Run, def: Def): number | null {
   if (def.distance) return run.distanceM > 0 ? run.distanceM : null;
-  return bestEffortSec(run.points, run.gaps, def.meters);
+  return bestEffortSec(run.points, run.gaps, def.meters, run.shifts);
 }
 
 /** Lower is better for a time; higher is better for the longest run. */

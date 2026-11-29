@@ -1,8 +1,11 @@
 // Best efforts on a stored run (PLAN 4.6, SPEC 12.9). Pure. A time counts only along a continuous
 // stretch: a GPS gap breaks it (that distance has no honest time), and a step faster than the
 // tracker's own speed limit is not a human effort. Nothing here is guessed past the points.
+// PLAN R6 (2): every reader takes the run's stored gaps and shifts. A shift (a move of the estimate, also
+// in Run.gaps, PLAN 4.4f 5) is no lost GPS: the stretch goes on and its time counts, but the estimate's
+// jump adds no meters, so an effort is never faster than the run. A run without shifts reads as before.
 import type { RunPoint } from '../../db/types';
-import { fromRunPoint, haversineM, MAX_SPEED_MPS, type GpsPoint } from '../gps';
+import { dashedGaps, fromRunPoint, haversineM, MAX_SPEED_MPS, type GpsPoint } from '../gps';
 
 /** One sample of a continuous stretch: meters and seconds from the stretch's own start. */
 export type TimedSample = { m: number; sec: number };
@@ -16,12 +19,17 @@ const ordered = (points: readonly RunPoint[]): GpsPoint[] =>
     .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.t))
     .sort((a, b) => a.t - b.t);
 
-const gapAt = (gaps: ReadonlyArray<readonly [number, number]>): Map<number, number> => new Map(gaps.map(([from, to]) => [from, to]));
+type Pairs = ReadonlyArray<readonly [number, number]>;
+/** The run's breaks as the steps read them: real ones (gap or pause) and moves of the estimate. */
+type Breaks = { gaps: Map<number, number>; shifts: Map<number, number> };
+const pairsAt = (pairs: Pairs): Map<number, number> => new Map(pairs.map(([from, to]) => [from, to]));
+const breaksOf = (gaps: Pairs, shifts: Pairs): Breaks => ({ gaps: pairsAt(dashedGaps(gaps, shifts)), shifts: pairsAt(shifts) });
 
 /** A step the clock can stand behind, or null when a gap, a clock error or an impossible speed breaks the stretch. */
-function stepOf(a: GpsPoint, b: GpsPoint, gaps: Map<number, number>): { dist: number; sec: number } | null {
-  if (gaps.get(a.t) === b.t) return null;
+function stepOf(a: GpsPoint, b: GpsPoint, breaks: Breaks): { dist: number; sec: number } | null {
+  if (breaks.gaps.get(a.t) === b.t) return null;
   const sec = (b.t - a.t) / 1000;
+  if (breaks.shifts.get(a.t) === b.t) return sec > 0 ? { dist: 0, sec } : null;
   const dist = haversineM(a, b);
   if (!(sec > 0) || !Number.isFinite(dist) || dist / sec > MAX_SPEED_MPS + 1e-6) return null;
   return { dist, sec };
@@ -33,9 +41,9 @@ function push(seg: TimedSample[], step: { dist: number; sec: number }): TimedSam
 }
 
 /** Every continuous stretch, in order. A break starts a new one; a stretch of one sample is not returned. */
-export function timedSegments(points: readonly RunPoint[], gaps: ReadonlyArray<readonly [number, number]>): TimedSample[][] {
+export function timedSegments(points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = []): TimedSample[][] {
   const pts = ordered(points);
-  const gapsAt = gapAt(gaps);
+  const gapsAt = breaksOf(gaps, shifts);
   const out: TimedSample[][] = [];
   let cur: TimedSample[] = pts.length ? [{ m: 0, sec: 0 }] : [];
   for (let i = 1; i < pts.length; i++) {
@@ -50,10 +58,10 @@ export function timedSegments(points: readonly RunPoint[], gaps: ReadonlyArray<r
 }
 
 /** The stretch from the first point until the first break. Empty when the run has no point. */
-export function stretchFromStart(points: readonly RunPoint[], gaps: ReadonlyArray<readonly [number, number]>): TimedSample[] {
+export function stretchFromStart(points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = []): TimedSample[] {
   const pts = ordered(points);
   if (!pts.length) return [];
-  const gapsAt = gapAt(gaps);
+  const gapsAt = breaksOf(gaps, shifts);
   let cur: TimedSample[] = [{ m: 0, sec: 0 }];
   for (let i = 1; i < pts.length; i++) {
     const step = stepOf(pts[i - 1]!, pts[i]!, gapsAt);
@@ -64,8 +72,8 @@ export function stretchFromStart(points: readonly RunPoint[], gaps: ReadonlyArra
 }
 
 /** How far the run goes from the start before the first break, in meters. */
-export const openMeters = (points: readonly RunPoint[], gaps: ReadonlyArray<readonly [number, number]>): number => {
-  const seg = stretchFromStart(points, gaps);
+export const openMeters = (points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = []): number => {
+  const seg = stretchFromStart(points, gaps, shifts);
   return seg.length ? seg[seg.length - 1]!.m : 0;
 };
 
@@ -88,10 +96,10 @@ function coverSec(seg: readonly TimedSample[], from: number, distanceM: number):
 }
 
 /** Fastest seconds to cover `distanceM` inside any one stretch. Null when no stretch reaches it. */
-export function bestEffortSec(points: readonly RunPoint[], gaps: ReadonlyArray<readonly [number, number]>, distanceM: number): number | null {
+export function bestEffortSec(points: readonly RunPoint[], gaps: Pairs, distanceM: number, shifts: Pairs = []): number | null {
   if (!(distanceM > 0)) return null;
   let best: number | null = null;
-  for (const seg of timedSegments(points, gaps)) {
+  for (const seg of timedSegments(points, gaps, shifts)) {
     let j = 1;
     for (let i = 0; i < seg.length; i++) {
       const need = seg[i]!.m + distanceM;
@@ -105,5 +113,5 @@ export function bestEffortSec(points: readonly RunPoint[], gaps: ReadonlyArray<r
 }
 
 /** Seconds from the start of the run to cover `distanceM`, stopping at the first break. */
-export const timeFromStartSec = (points: readonly RunPoint[], gaps: ReadonlyArray<readonly [number, number]>, distanceM: number): number | null =>
-  coverSec(stretchFromStart(points, gaps), 0, distanceM);
+export const timeFromStartSec = (points: readonly RunPoint[], gaps: Pairs, distanceM: number, shifts: Pairs = []): number | null =>
+  coverSec(stretchFromStart(points, gaps, shifts), 0, distanceM);
