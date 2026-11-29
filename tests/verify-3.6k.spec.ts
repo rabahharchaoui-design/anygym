@@ -87,13 +87,15 @@ test('fresh phone: intake online, then the first workout offline shows every exe
     const offlineThumbs = await page.locator('[data-testid="thumb"][data-photo]').count();
     expect(await photosLoaded(page, '[data-testid="thumb"][data-photo] img')).toBeGreaterThan(0);
 
-    // An exercise with a photo: its hero shows both frames offline.
+    // An exercise with a photo: its exercise info (PLAN M17, board 03) shows both frames offline.
     const first = page.locator('[data-testid^="row-"]:has([data-testid="thumb"][data-photo])').first();
     await first.tap();
-    const hero = page.getByTestId('ex-hero');
+    await page.getByRole('button', { name: /^How to do / }).tap();
+    const hero = page.getByTestId('info-frames');
     await expect(hero).toBeVisible();
-    await expect.poll(() => hero.locator('img').count(), { timeout: 10_000 }).toBeGreaterThan(0);
-    expect(await photosLoaded(page, '[data-testid="ex-hero"] img')).toBeGreaterThan(0);
+    await expect.poll(() => hero.locator('img').count(), { timeout: 10_000 }).toBe(2);
+    expect(await photosLoaded(page, '[data-testid="info-frames"] img')).toBe(2);
+    await page.getByRole('button', { name: 'Back to workout' }).tap();
     await page.goBack();
     await expect(rows.first()).toBeVisible();
 

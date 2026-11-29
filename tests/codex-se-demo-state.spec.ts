@@ -19,14 +19,20 @@ async function exposed(control: Locator) {
   })).toBe(true);
 }
 
-async function noLiftingScroll(page: Page) {
-  expect(await page.getByRole('main').evaluate((el) => el.scrollTop)).toBe(0);
+async function noSideScroll(page: Page) {
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 }
 
-test('SE 130% text: four plan sets remain exposed beside the demo with rest running', async ({ page }) => {
+async function noLiftingScroll(page: Page) {
+  // PLAN M17 (board 02): the view may scroll on its own to keep the current line above the rest bar; the page never does.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.getByRole('main').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+}
+
+test('SE 130% text: the current plan set stays exposed with rest running', async ({ page }) => {
   const errors = watchErrors(page);
   await usePlan(page);
   await seedFinished(page, { 'barbell-back-squat': Array.from({ length: 4 }, () => ({ reps: 10, load: bar185 })) });
@@ -50,24 +56,20 @@ test('SE 130% text: four plan sets remain exposed beside the demo with rest runn
     }
   });
   await expect(view.getByTestId('set-todo')).toHaveCount(3);
-  await noLiftingScroll(page);
+  // PLAN M17 (board 02): the giant weight sits above the lines, so at 130% text on an SE the view
+  // scrolls on its own to keep the current line above the rest bar (the page itself never scrolls).
+  await noSideScroll(page);
   const rest = (await page.getByTestId('rest-timer').boundingBox())!;
-  const rows = page.getByRole('list', { name: 'Sets', exact: true });
-  const box = (await rows.boundingBox())!;
+  const current = view.locator('[data-state="current"]');
+  const box = (await current.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(rest.y + 0.5);
-  // Hero text lets taps pass through to the demo button (pointer-events: none).
-  // It must be visible on screen, but is intentionally not a hit-test target.
-  for (const text of [view.getByRole('heading', { name: 'Barbell Back Squat', exact: true }), view.getByTestId('set-target')]) {
-    await expect(text).toBeVisible();
-    await expect(text).toBeInViewport({ ratio: 1 });
-  }
-  for (const control of await rows.locator('[data-testid="weight-cell"], [data-testid="reps-cell"], [data-testid="check-current"], [data-testid="check"]').all()) {
+  for (const control of await current.locator('[data-testid="weight-cell"], [data-testid="reps-cell"], [data-testid="check-current"]').all()) {
     await exposed(control);
   }
   await exposed(page.getByRole('button', { name: 'Skip', exact: true }));
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(2);
-  await noLiftingScroll(page);
+  await noSideScroll(page);
   expect(errors).toEqual([]);
 });
 
@@ -82,7 +84,10 @@ test('offline demo Close and Back preserve a changed pending row, saved sets and
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await expect(view.getByTestId('weight-cell').first()).toHaveText('185');
-  const photos = view.getByTestId('ex-hero').locator('img[alt$="position"]');
+  // PLAN M17: the photos are in exercise info (board 03), one tap from the name.
+  await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+  const info = page.getByTestId('exercise-info');
+  const photos = info.locator('img[alt$="position"]');
   await expect(photos).toHaveCount(2);
   for (const photo of await photos.all()) {
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -95,6 +100,8 @@ test('offline demo Close and Back preserve a changed pending row, saved sets and
       return (await cache.keys()).some((request) => request.url === img.currentSrc);
     })).toBe(true);
   }
+  await info.getByRole('button', { name: 'Back to workout' }).tap();
+  await expect(info).toHaveCount(0);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   const saved = (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-'));
@@ -116,12 +123,13 @@ test('offline demo Close and Back preserve a changed pending row, saved sets and
   try {
     for (const close of ['button', 'back'] as const) {
       await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
-      const viewer = page.getByTestId('demo-viewer');
+      const viewer = page.getByTestId('exercise-info');
       await expect(viewer).toBeVisible();
+      await expect(viewer.locator('img[alt$="position"]')).toHaveCount(2);
       for (const photo of await viewer.locator('img[alt$="position"]').all()) {
         await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       }
-      if (close === 'button') await viewer.getByRole('button', { name: 'Close', exact: true }).tap();
+      if (close === 'button') await viewer.getByRole('button', { name: 'Back to workout' }).tap();
       else await page.goBack();
       await expect(viewer).toHaveCount(0);
       await expect(page).toHaveURL(route);

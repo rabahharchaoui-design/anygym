@@ -234,11 +234,14 @@ export function TodayScreen() {
                 Update ready
               </button>
             )}
-            {/* PLAN M14: no gear; Settings is the You tab. The gym chip stays (SPEC 19). */}
-            <GymPill onToast={setToast} />
           </div>
         }
-      />
+        giant
+      >
+        {/* PLAN M14: no gear; Settings is the You tab. The gym stays (SPEC 19), as a small outlined
+            label under the title (board 01, PLAN M17). */}
+        <GymPill align="label" onToast={setToast} />
+      </TopBar>
       <div className={styles.stack} ref={stackRef} data-room data-arrive={arrived || undefined} data-ready={data.ready || failed || undefined}>
         {(live.error || schedule.error) && dbOpen ? (
           <LoadError text={failed ? "We couldn't read your saved workouts. Try again, or start a quick workout." : 'Could not load workouts'} onRetry={() => { live.retry(); schedule.retry(); }} />

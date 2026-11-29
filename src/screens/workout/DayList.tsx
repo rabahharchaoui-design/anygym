@@ -6,9 +6,8 @@ import { quickTitleOf } from '../../lib/quick';
 import { Thumb } from './Thumb';
 import { demoFor } from '../../data/exerciseInfo';
 import { swapLine } from '../../lib/swap';
-import { Ring } from '../../ui/Ring';
 import { Button } from '../../ui/Button';
-import { CheckIcon, PlayIcon, XIcon } from '../../ui/icons';
+import { CheckIcon, XIcon } from '../../ui/icons';
 import { MusicLinks } from '../../components/MusicLinks';
 import type { Workout } from './useWorkout';
 import type { ToastMessage } from '../../ui/Toast';
@@ -53,23 +52,26 @@ function ListEffort({ sessionId, exerciseId }: { sessionId: string; exerciseId: 
 }
 
 /** Empty, a ring filling per set done, then a check (SPEC 20.1). */
+/** A row's progress (Monolith, PLAN M17): a small tick when done, "2 of 4" in words while part done, else nothing. */
 function Progress({ done, total }: { done: number; total: number }) {
   const full = total > 0 && done >= total;
+  if (!full && done === 0) return null;
   return (
-    <span className={styles.progress} data-full={full || undefined}>
-      <Ring fraction={total > 0 ? done / total : 0} size={32} stroke={3} glideMs={240} full={full}>
-        {full ? <CheckIcon width={16} height={16} strokeWidth={3} /> : null}
-      </Ring>
+    <span className={`${styles.progress} num`} data-full={full || undefined} aria-hidden="true">
+      {full ? <CheckIcon width={20} height={20} strokeWidth={2.6} /> : `${done} of ${total}`}
     </span>
   );
 }
 
-/** Names the tapped row's tile so it grows into the exercise hero; only one tile has the name. */
+/**
+ * Names the tapped row's exercise name so it grows into the exercise screen's large name (the shared
+ * "ex-hero" transition; PLAN M17: board 02 has no photo band, the name is what flies). Only one has it.
+ */
 function nameHero(row: HTMLElement) {
   const main = row.closest('main');
-  main?.querySelectorAll<HTMLElement>('[data-testid="thumb"]').forEach((t) => (t.style.viewTransitionName = ''));
-  const tile = row.querySelector<HTMLElement>('[data-testid="thumb"]');
-  if (tile) tile.style.viewTransitionName = 'ex-hero';
+  main?.querySelectorAll<HTMLElement>('[data-vt-name]').forEach((t) => (t.style.viewTransitionName = ''));
+  const name = row.querySelector<HTMLElement>('[data-vt-name]');
+  if (name) name.style.viewTransitionName = 'ex-hero';
 }
 
 /**
@@ -158,9 +160,11 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
             void Promise.race([img.decode(), new Promise((r) => window.setTimeout(r, 60))]).then(open, open);
           }}
         >
-          <Thumb name={name} loadType={w.loadTypeOf(e.exerciseId)} photo={demoFor(e.exerciseId)} vtName={e.exerciseId === heroId ? 'ex-hero' : undefined} />
+          <Thumb name={name} loadType={w.loadTypeOf(e.exerciseId)} photo={demoFor(e.exerciseId)} />
           <span className={styles.text}>
-            <span className={styles.name}>{name}</span>
+            <span className={styles.name} data-vt-name style={e.exerciseId === heroId ? { viewTransitionName: 'ex-hero' } : undefined}>
+              {name}
+            </span>
             {e.setsText && <span className={`${styles.sets} num`}>{e.setsText}</span>}
             {/* 3.5b round 4 (M8): inside a Quick pair or circuit the rest is said once, on the group. */}
             {rest !== undefined && rest > 0 && !e.roundRest && <span className={`${styles.rest} num`}>{rest} s rest</span>}
@@ -284,7 +288,6 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
               onOpen(nextEntry.exerciseId);
             }}
           >
-            <PlayIcon width={16} height={16} strokeWidth={2.6} fill="currentColor" aria-hidden="true" />
             {/* One line; a long name ends in "…" on purpose (the full name is the button's label). */}
             <span className={styles.startLabel}>
               <span className={styles.startVerb}>{pillVerb} · </span>

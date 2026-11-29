@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '../fixtures';
 import { runRow } from '../helpers/run';
-import { bar185, checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished } from '../workout-helpers';
+import { bar185, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished } from '../workout-helpers';
 
 test.describe.configure({ retries: 0 });
 
@@ -18,7 +18,7 @@ test('golden: back up to a file, wipe, restore with Replace, History and runs ar
   await quickWith(page, [['incline bench', 'Barbell Incline Bench Press']]);
   const view = exerciseView(page, 'barbell-incline-bench-press');
   for (let n = 1; n <= 2; n++) {
-    await checkCurrent(view).tap();
+    await checkNext(page, view, n);
     await expect(loggedRows(view)).toHaveCount(n);
   }
   await page.getByRole('button', { name: 'Back to the list' }).tap();

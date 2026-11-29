@@ -7,7 +7,7 @@
   min-height: 48px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: 2px;
   border-radius: var(--radius-sm);
@@ -58,6 +58,8 @@
 }
 
 .last {
+  /* PLAN M17: no last time column; "Last time 180 lb × 8" is one line above the rows. */
+  display: none;
   min-width: 0;
   padding-left: 6px;
   color: var(--text-2);

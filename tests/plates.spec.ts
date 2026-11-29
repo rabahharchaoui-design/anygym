@@ -67,8 +67,10 @@ const shot = async (page: Page, name: string, project: string) => {
 const expectRealBar = async (page: Page) => {
   const svg = page.getByTestId('plate-svg');
   expect(await svg.locator('text[transform*="rotate"]').count()).toBe(0);
-  expect(await svg.locator('pattern[id$="-knurl"]').count()).toBe(1);
-  expect(await svg.locator('linearGradient[id$="-chrome"]').count()).toBe(1);
+  // PLAN M17 (board 02): the real parts, drawn flat: shaft, both sleeves and caps; no gradient, texture or shadow.
+  expect(await svg.locator('[data-bar-part="shaft"], [data-bar-part="frame"]').count()).toBe(1);
+  expect(await svg.locator('[data-bar-part="sleeve"]').count()).toBe(2);
+  expect(await svg.locator('linearGradient, radialGradient, pattern, filter').count()).toBe(0);
   // PLAN 2.0d: no numbers printed on the plates and no label row; the screen reader label names every plate.
   expect(await svg.locator('text').count()).toBe(0);
   expect(await svg.locator('[data-under-label]').count()).toBe(0);

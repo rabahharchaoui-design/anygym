@@ -229,7 +229,7 @@ test('a deleted hold is gone from storage at once (1.10c), and a double tap on Q
   expect(errors).toEqual([]);
 });
 
-test('exercise view on every phone: 5 rows, every row and ✓ in the first screen (the page may scroll below the table), rest bar never covers a row @matrix', async ({ page }) => {
+test('exercise view on every phone: 5 rows, the current line and its ✓ in view, rest bar never covers it @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
   await seedFinished(page, { 'barbell-back-squat': Array.from({ length: 5 }, () => ({ reps: 10, load: bar185 })) });
@@ -245,7 +245,9 @@ test('exercise view on every phone: 5 rows, every row and ✓ in the first scree
   await fitsOneScreen(page);
   await shotOn(page, '1.7c', 'exercise-view');
   const rest = (await page.getByTestId('rest-timer').boundingBox())!;
-  for (const el of [view.getByRole('heading', { name: 'Barbell Back Squat' }), view.getByTestId('set-next'), ...[0, 1].map((i) => loggedRows(view).nth(i)), ...[0, 1, 2].map((i) => view.getByTestId('set-todo').nth(i))]) {
+  // PLAN M17 (board 02): the giant weight sits above the lines, so the view scrolls on its own to keep
+  // the current line above the rest bar; the current line and its ✓ are never covered.
+  for (const el of [view.locator('[data-state="current"]'), checkCurrent(view)]) {
     await expect(el).toBeInViewport({ ratio: 1 });
     const box = (await el.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(rest.y + 0.5);
@@ -288,16 +290,18 @@ test('set types, last time copy, the ⋯ menu (rest time, note, reorder, remove 
   await expect(type.getByTestId('set-type-chip')).toHaveText('All out');
   await expect(type).not.toHaveText(/^\d?[WDF]$/);
 
-  // LAST TIME copies that set into the row (row 2: 9 × 135).
-  await expect(view.getByTestId('weight-cell').nth(1)).toHaveText('185');
-  await view.getByRole('button', { name: /^Last time 135 × 9/ }).tap();
-  await expect(view.getByTestId('weight-cell').nth(1)).toHaveText('135');
-  await expect(view.getByTestId('reps-cell').nth(1)).toHaveText('9');
-
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   const first = (await dbAll<{ id: string; kind: string; failure?: boolean }>(page, 'sets')).find((s) => !s.id.startsWith('seed-'))!;
   expect(first).toMatchObject({ kind: 'work', failure: true });
+
+  // LAST TIME copies that set into the current line (row 2: 9 × 135). PLAN M17 (board 02): it is the
+  // one line above the set lines, for the line up next.
+  await expect(view.getByTestId('weight-cell').first()).toHaveText('185');
+  await view.getByRole('button', { name: /^Last time 135 × 9/ }).tap();
+  await expect(view.getByTestId('weight-cell').first()).toHaveText('135');
+  await expect(view.getByTestId('reps-cell').first()).toHaveText('9');
+  await page.getByRole('button', { name: 'Skip' }).tap();
 
   // ⋯ → Rest time 120 → the next set rests 2:00.
   await view.getByRole('button', { name: 'More for Barbell Back Squat' }).tap();
@@ -313,7 +317,6 @@ test('set types, last time copy, the ⋯ menu (rest time, note, reorder, remove 
   await restSheet.getByRole('button', { name: 'More rest' }).tap();
   await restSheet.getByRole('button', { name: 'More rest' }).tap();
   await restSheet.getByRole('button', { name: 'Save' }).tap();
-  await page.getByRole('button', { name: 'Skip' }).tap();
   await checkCurrent(view).tap();
   await expect(page.getByTestId('rest-clock')).toHaveText(/^(2:00|1:59|1:58)$/);
 
