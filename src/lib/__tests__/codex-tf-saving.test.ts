@@ -29,7 +29,7 @@ it.fails('refuses Finish when a failed journal write left a submitted draft only
   // The other context's independently durable mirror already contains the checked row.
   await db.kv.put({ key: DRAFTS_KEY, value: JSON.stringify({ [session.id]: { [rowKey('squat', 0)]: draft } }), at: 1 });
   const put = db.journal.put.bind(db.journal);
-  db.journal.put = (() => Promise.reject(new Error('injected journal write failure'))) as typeof db.journal.put;
+  db.journal.put = (() => Promise.reject(new Error('injected journal write failure'))) as unknown as typeof db.journal.put;
   try {
     expect(await submitRow(session.id, 'squat', draft, { db, storage: null, queue: createLogQueue() })).toBe(false);
   } finally { db.journal.put = put; }

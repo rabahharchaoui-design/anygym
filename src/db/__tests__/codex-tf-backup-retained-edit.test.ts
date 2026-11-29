@@ -31,7 +31,7 @@ it.fails('restores a retained rep and weight correction that arrives during expo
     if (!intercepted && args[0] === 'r') {
       intercepted = true;
       const put = db.journal.put;
-      db.journal.put = (() => Promise.reject(new Error('journal unavailable'))) as typeof put;
+      db.journal.put = (() => Promise.reject(new Error('journal unavailable'))) as unknown as typeof put;
       try {
         await expect(saveMutation(session.id, 'lat-pulldown', correction, db, 2000, null)).rejects.toThrow('journal unavailable');
       } finally { db.journal.put = put; }
