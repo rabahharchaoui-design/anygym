@@ -10,6 +10,11 @@ import { shot } from './helpers/auditShot';
 import { idleFrames } from './helpers/frames';
 
 const SHOTS = 'reports/monolith/m18b';
+/** The shot's phone in its file name: the viewport for the two doc sizes, else the project. */
+const shotDevice = (page: Page) => {
+  const v = page.viewportSize()!;
+  return { 393: '393x852', 440: '440x956', 375: 'iPhone-SE', 320: '320-floor' }[v.width] ?? `${v.width}x${v.height}`;
+};
 process.env.AUDIT_STATUS ??= '/tmp/m18b-shots.md';
 
 const MIN = 60_000;
@@ -162,6 +167,23 @@ async function largestText(page: Page) {
   });
 }
 
+/** The end state is not the only look: three paused moments of the sequence (confetti and hero, the numbers rolling, the ring and PRs). */
+async function framesMidSequence(page: Page) {
+  const id = await seed(page, 'frames');
+  await page.goto(`./#/workout/${id}/done`);
+  await expect.poll(() => phase(page)).toBe('play');
+  await expect(page.getByTestId('finish-confetti')).toHaveCount(1);
+  for (const t of [250, 800, 1500]) {
+    await page.evaluate((ms) => {
+      for (const a of document.getAnimations()) {
+        a.pause();
+        a.currentTime = ms;
+      }
+    }, t);
+    await shot(page, 'm18b', `pr-frame-${t}ms`, `mid sequence, ${t} ms`, false, SHOTS, 700, shotDevice(page));
+  }
+}
+
 // Each check runs on the phones it is about (the doc's two sizes on the iPhone 15 project, fit on the small ones); the others skip it.
 const onlyIn = (...projects: string[]) => test.skip(!projects.includes(test.info().project.name), `runs in ${projects.join(', ')}`);
 
@@ -192,9 +214,9 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await expect(page.getByTestId('finish-stamp')).toHaveCount(0);
       await expect(page.getByTestId('finish-exercise')).toHaveCount(1);
       await fits(page, `first ${size}`);
-      await shot(page, 'm18b', `first-end-${size}`, 'the first workout, end state', false, SHOTS);
+      await shot(page, 'm18b', 'first-end', 'the first workout, end state', false, SHOTS, 700, shotDevice(page));
       await main(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
-      await shot(page, 'm18b', `first-end-scrolled-${size}`, 'the first workout, scrolled to the exercises', false, SHOTS);
+      await shot(page, 'm18b', 'first-end-scrolled', 'the first workout, scrolled to the exercises', false, SHOTS, 700, shotDevice(page));
     });
 
     test(`a PR, +14% vs last time and a new city stamp (${size})`, async ({ page }) => {
@@ -213,9 +235,9 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await expect(page.locator('[data-testid="finish-badge"][data-badge-id="new-pr"]')).toHaveCount(1);
       await expect(page.locator('[data-testid="finish-badge"][data-badge-id="new-city"]')).toHaveCount(1);
       await fits(page, `pr ${size}`);
-      await shot(page, 'm18b', `pr-end-${size}`, 'a PR, the percent line, end state', false, SHOTS);
+      await shot(page, 'm18b', 'pr-end', 'a PR, the percent line, end state', false, SHOTS, 700, shotDevice(page));
       await page.getByTestId('finish-stamp').scrollIntoViewIfNeeded();
-      await shot(page, 'm18b', `pr-end-stamp-${size}`, 'a PR, scrolled to the badges and the stamp', false, SHOTS);
+      await shot(page, 'm18b', 'pr-end-badges-stamp', 'a PR, scrolled to the badges and the stamp', false, SHOTS, 700, shotDevice(page));
     });
 
     test(`a plain workout: a quiet screen, nothing earned, no empty sections (${size})`, async ({ page }) => {
@@ -235,24 +257,10 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await page.getByTestId('finish-exercises-toggle').tap();
       await expect(page.getByTestId('finish-exercise')).toHaveCount(2);
       await fits(page, `plain ${size}`);
-      await shot(page, 'm18b', `plain-end-${size}`, 'a plain workout, end state', false, SHOTS);
+      await shot(page, 'm18b', 'quiet-end', 'a plain workout, end state', false, SHOTS, 700, shotDevice(page));
     });
 
-    test(`three frames mid sequence (${size})`, async ({ page }) => {
-      const id = await seed(page, 'frames');
-      await page.goto(`./#/workout/${id}/done`);
-      await expect.poll(() => phase(page)).toBe('play');
-      await expect(page.getByTestId('finish-confetti')).toHaveCount(1);
-      for (const t of [250, 800, 1500]) {
-        await page.evaluate((ms) => {
-          for (const a of document.getAnimations()) {
-            a.pause();
-            a.currentTime = ms;
-          }
-        }, t);
-        await shot(page, 'm18b', `frame-${t}ms-${size}`, `mid sequence, ${t} ms`, false, SHOTS);
-      }
-    });
+    test(`three frames mid sequence (${size})`, async ({ page }) => framesMidSequence(page));
   });
 }
 
@@ -346,6 +354,7 @@ test.describe('finish celebration behaviour', () => {
 
 test.describe('finish celebration fit on small phones @matrix', () => {
   test.beforeEach(() => onlyIn('iPhone SE', '320 floor'));
+  test('three frames mid sequence', async ({ page }) => framesMidSequence(page));
   for (const kind of ['first', 'pr', 'plain'] as const) {
     test(`${kind}: nothing cut, nothing under the Done bar, largest text too`, async ({ page }) => {
       const id = await seed(page, kind);
@@ -353,12 +362,11 @@ test.describe('finish celebration fit on small phones @matrix', () => {
       await page.getByTestId('finish-hero').tap();
       await settle(page);
       await fits(page, `${kind} normal text`);
-      const dev = test.info().project.name === '320 floor' ? '320' : 'SE';
-      if (kind !== 'plain') await shot(page, 'm18b', `${kind}-end-${dev}`, `${kind}, end state`, false, SHOTS);
+      await shot(page, 'm18b', `${kind === 'plain' ? 'quiet' : kind}-end`, `${kind}, end state`, false, SHOTS, 700, shotDevice(page));
       await largestText(page);
       await fits(page, `${kind} largest text`);
       if (kind !== 'plain') expect(await totalWhole(page), `Total lifted whole with its unit: ${await page.getByTestId('finish-total').evaluate((el) => JSON.stringify(Array.from(el.querySelectorAll('[aria-hidden="true"] > *')).map((c) => [c.getAttribute('data-c'), Math.round(c.getBoundingClientRect().left), Math.round(c.getBoundingClientRect().right)])) + ' w' + innerWidth)}`).toBe(true);
-      if (kind === 'pr') await shot(page, 'm18b', `pr-largest-text-${dev}`, 'pr, largest text', false, SHOTS);
+      if (kind === 'pr') await shot(page, 'm18b', 'pr-largest-text', 'pr, largest text', false, SHOTS, 700, shotDevice(page));
     });
   }
 });
