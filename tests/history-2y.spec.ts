@@ -116,9 +116,15 @@ test.describe('two years of history @matrix', () => {
     await sheet.getByRole('button', { name: 'Barbell Back Squat', exact: true }).tap();
     await sheet.getByRole('button', { name: 'Add 1' }).tap();
     const view = page.getByTestId('exercise-barbell-back-squat');
-    for (const name of expected) await expect(view.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(view.getByRole('button', { name: expected[0]!, exact: true })).toBeVisible();
     await expect(view.getByTestId('check-current')).toBeEnabled();
     console.log(`progression with 2 years: ${Date.now() - t0} ms to a ready exercise view`);
+    // PLAN M17 (board 02): last time is one line for the current line; each set in turn shows its own.
+    for (const name of expected.slice(1)) {
+      await page.waitForTimeout(400); // the double tap guard
+      await view.getByTestId('check-current').tap();
+      await expect(view.getByRole('button', { name, exact: true })).toBeVisible();
+    }
   });
 
   test('Today: a skeleton or the plan card within 150 ms of the screen, the card soon after', async ({ page }) => {

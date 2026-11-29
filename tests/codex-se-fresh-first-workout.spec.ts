@@ -98,7 +98,8 @@ test('fresh SE: complete intake, log three exact squat sets offline without scro
     const beforeLogging = taps;
     for (let n = 1; n <= 3; n++) {
       await setTableInFirstScreen(page);
-      for (const control of await view.locator('[data-testid="weight-cell"], [data-testid="reps-cell"], [data-testid="check-current"]').all()) await exposed(control);
+      // PLAN M17 (board 02): the current line's controls (the giant weight sits above the lines).
+      for (const control of await view.locator('[data-state="current"] [data-testid="weight-cell"], [data-state="current"] [data-testid="reps-cell"], [data-testid="check-current"]').all()) await exposed(control);
       await tap(checkCurrent(view));
       await expect(loggedRows(view)).toHaveCount(n);
       await expect(page.getByTestId('rest-timer')).toBeVisible();

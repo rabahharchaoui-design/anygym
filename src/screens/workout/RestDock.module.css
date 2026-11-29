@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------- rest bar */
-
+/* Monolith (PLAN M17): a flat row, a hairline on top, no ring, no boxes. */
 .rest {
   position: absolute;
   left: 0;
@@ -10,9 +10,28 @@
   align-items: center;
   gap: var(--space-2);
   padding: 6px calc(var(--space-3) + var(--safe-right)) 6px calc(var(--space-4) + var(--safe-left));
-  background: var(--glass-bg-strong);
-  border-top: 1px solid var(--glass-line);
+  background: var(--bg);
+  border-top: var(--divider);
   view-transition-name: workout-dock;
+}
+
+/* The countdown: a thin ice blue line over the hairline that shortens to the left. */
+.restLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--line-hair) * -1);
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 260ms linear;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restLine {
+    transition: none;
+  }
 }
 
 .restText {
@@ -21,18 +40,22 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .restLabel {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--text-mono-label);
   font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
 }
 
 .restClock {
-  font-size: 26px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--text-mono-value);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-value);
   /* "0:00" in tabular numerals: the clock's own width is reserved, so it cannot shrink or shift */
   min-width: 4ch;
   font-variant-numeric: tabular-nums;
@@ -43,27 +66,34 @@
   color: var(--accent);
 }
 
+/* −15, +15, Skip: words, no box, a full 48 pt target. */
 .restButton {
   flex: none;
   min-width: var(--tap);
   height: var(--tap);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--white) 7%, transparent);
-  border: 1px solid var(--glass-line);
-  font-weight: 700;
-  font-size: var(--text-base);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-none);
+  background: none;
+  border: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: var(--weight-heavy);
+  font-size: var(--text-mono-body);
   white-space: nowrap;
+}
+
+.restButton:disabled {
+  color: var(--text-disabled);
 }
 
 /* Narrow phones (SE, large text): tighter gaps and padding; every button keeps its 48pt target. */
 @media (max-width: 400px) {
   .rest {
-    gap: 6px;
+    gap: 2px;
     padding-left: calc(var(--space-3) + var(--safe-left));
     padding-right: calc(var(--space-2) + var(--safe-right));
   }
   .restButton {
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
   }
 }

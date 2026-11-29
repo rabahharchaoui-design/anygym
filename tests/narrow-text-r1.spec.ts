@@ -44,9 +44,11 @@ async function largestText(page: Page) {
   });
 }
 
-test('R1 (5) the set table heads fit at 320 pt: nothing cut off, no word broken @matrix', async ({ page }) => {
+test('R1 (5) the set lines fit at 320 pt: nothing cut off, no word broken @matrix', async ({ page }) => {
   await quickWith(page, [['dumbbell bench', 'Dumbbell Bench Press']]);
-  const heads = page.locator('[data-head] > span');
+  // PLAN M17 (board 02): the set lines have no column heads any more; their numbers must fit instead.
+  await expect(page.locator('[data-head]')).toBeHidden();
+  const heads = page.locator('[data-testid="set-todo"] [data-testid="weight-cell"], [data-testid="set-todo"] [data-testid="reps-cell"]');
   await expect(heads.first()).toBeVisible();
   expect(await cutOff(heads)).toEqual([]);
   expect(await brokenWords(heads)).toEqual([]);

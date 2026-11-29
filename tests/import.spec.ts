@@ -199,9 +199,11 @@ test.describe('1.11 import history', () => {
     const back = page.getByRole('button', { name: 'Back to the list' });
     if (!(await back.isVisible())) await page.getByText('Barbell Back Squat').first().tap();
     // LAST TIME: the newest imported workout set by set (the unsure 6 is left out); one target line.
+    // PLAN M17 (board 02): last time is one line above the set lines, for the current line.
     await expect(page.getByRole('button', { name: 'Last time 185 × 8. Copy into set 1', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Last time 185 × 8. Copy into set 2', exact: true })).toBeVisible();
     await expect(page.getByTestId('set-next')).toContainText('Beat last time:');
+    await page.getByTestId('check-current').tap();
+    await expect(page.getByRole('button', { name: 'Last time 185 × 8. Copy into set 2', exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   });
 

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
 
 // Shared helpers for the PLAN 1.7c workout flow (day list → exercise view → set table).
 
@@ -115,6 +116,15 @@ export const exerciseView = (page: Page, id: string) => page.getByTestId(`exerci
 /** The ✓ of the current (first not logged) row. */
 export const checkCurrent = (scope: Page | Locator) => scope.getByTestId('check-current');
 export const loggedRows = (scope: Page | Locator) => scope.getByTestId('set-row');
+/**
+ * Logs the current row the way a lifter does: the n-th set (n > 1) is never tapped within SAME_SPOT_MS
+ * of the last ✓. Since M17 the view scrolls the next row's ✓ under the last one's spot at once, and a tap
+ * there that soon is the second tap of a double tap, which logs nothing by design (PLAN 3.5g).
+ */
+export async function checkNext(page: Page, view: Locator, n: number) {
+  if (n > 1) await page.waitForTimeout(SAME_SPOT_MS + 30);
+  await checkCurrent(view).tap();
+}
 
 /** Screenshots for the item report, only on the given profiles. */
 export async function shotOn(page: Page, dir: string, name: string, profiles = ['iPhone SE', 'iPhone 17 Pro Max']) {
@@ -141,15 +151,19 @@ export async function fitsOneScreen(page: Page) {
 }
 
 /**
- * PLAN 2.2b (G, Nov 1): the exercise view may scroll below the set table (the muscle card and the
- * form tips), so "main never scrolls" no longer holds. What must hold, unscrolled: the exercise
- * name, every set row and every ✓ fully in the first screen, and no sideways scroll.
+ * PLAN 2.2b (G, Nov 1): the exercise view may scroll below the set table, so "main never scrolls"
+ * no longer holds. PLAN M17 (board 02): the loaded bar and the giant weight sit above the set lines,
+ * so what must hold, with no scroll by hand, is the exercise name, the current line and its ✓ fully
+ * on screen, and no sideways scroll (the lines below it may need a scroll on a small phone).
  */
 export async function setTableInFirstScreen(page: Page) {
   const main = page.getByRole('main');
-  expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
-  const parts = main.locator('h2, [data-testid="set-todo"], [data-testid="set-row"], [data-testid="check-current"], [data-testid="check"]');
-  for (const part of await parts.all()) await expect(part).toBeInViewport({ ratio: 1 });
+  // (The view itself may have scrolled on its own to keep the current line above the rest bar; the
+  // name stays pinned at its top, PLAN M17.)
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const current = main.locator('[data-state="current"]');
+  const parts = [main.locator('h2'), ...((await current.count()) ? [current, current.getByTestId('check-current')] : [])];
+  for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
 

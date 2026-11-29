@@ -118,6 +118,7 @@ export const LoggedRow = memo(
                 {cells.weight || '–'}
               </span>
             )}
+            {!timed && <span className={row.times} aria-hidden="true">×</span>}
             <span className={`${row.cellValue} num`} data-testid="saved-amount" data-pr={record ? '' : undefined}>
               {cells.amount || '–'}
             </span>
@@ -154,8 +155,6 @@ type TodoProps = Shared & {
   rowKey: string;
   /** PLAN 2.0l: the reps number shows it can be changed (a dotted underline). */
   cue: boolean;
-  /** PLAN 2.0l (ui-2.2e #2): the first time, the current ✓ says "Log" under it. */
-  logLabel: boolean;
   sig: string;
 };
 
@@ -210,6 +209,7 @@ export const TodoRow = memo(
               {weight ? <WeightFace value={weight} /> : isCurrent ? 'Pick' : '–'}
             </button>
           )}
+          {!timed && <span className={row.times} aria-hidden="true">×</span>}
           {timer ? (
             // Always exactly what the ✓ will log: before the start the target (or a tap to
             // start), running the time so far against the target, stopped the time held.
@@ -258,14 +258,9 @@ export const TodoRow = memo(
               aria-label={blocked ? `Set ${n}: ${blocked}` : `Log set ${n}: ${timed ? `${shownSeconds ?? 0} s` : formatSet({ reps: r.reps, load: r.load ?? undefined })}`}
               data-testid={isCurrent ? 'check-current' : 'check'}
             >
-              <span className={row.checkCircle} data-labelled={p.logLabel ? '' : undefined}>
+              {/* Board 02 (PLAN M17): a small empty square; the words "Log set" are the big action under the rows. */}
+              <span className={row.checkCircle}>
                 <DrawnCheck draw={p.sendingAt !== undefined} className={row.checkIcon} />
-                {/* Words for the first time (PLAN 2.0l): the outlined ✓ is the action. Inside the circle, so nothing moves when it goes. */}
-                {p.logLabel && (
-                  <span className={row.checkLabel} aria-hidden="true" data-testid="check-label">
-                    Log
-                  </span>
-                )}
               </span>
             </button>
           </span>

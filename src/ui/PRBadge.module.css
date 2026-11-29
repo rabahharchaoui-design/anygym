@@ -1,5 +1,5 @@
-/* PLAN 2.2e round 2 (critic B3): the PR chip. Accent with black text, 22 pt tall, 12 pt bold text,
-   inside a 48 pt transparent button (SPEC 13.3). Springs in once; the row pulses once (below). */
+/* PLAN 2.2e round 2 (critic B3): the PR mark inside a 48 pt transparent button (SPEC 13.3). Monolith
+   (PLAN M17): small ice blue words, no fill, no box. Springs in once; the row pulses once (below). */
 .hit {
   min-width: 48px;
   height: 48px;
@@ -22,12 +22,12 @@
   height: 26px;
   padding: 0 4px;
   text-align: center;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: var(--radius-none);
+  background: none;
+  color: var(--accent);
   font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
   line-height: 1.05;
   letter-spacing: 0;
   -webkit-tap-highlight-color: transparent;
@@ -63,7 +63,7 @@
     box-shadow: inset 0 0 0 0 transparent;
   }
   25% {
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 95%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 95%, transparent);
   }
   100% {
     box-shadow: inset 0 0 0 2px transparent;
