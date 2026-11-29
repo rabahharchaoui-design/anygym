@@ -32,3 +32,9 @@ export function weekCount(workouts: readonly WorkoutFact[], t: number, goal: num
   const count = workoutsInWeek(workouts, t);
   return { count, goal, complete: count >= goal };
 }
+
+/** How full the weekly ring is, 0 to 1 (PLAN M18b): the count over the goal, full at or past it. */
+export function weekFraction(week: WeekCount): number {
+  if (!(week.goal > 0) || !(week.count > 0)) return 0;
+  return week.count >= week.goal ? 1 : week.count / week.goal;
+}

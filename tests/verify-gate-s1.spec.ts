@@ -168,7 +168,7 @@ test('7+3 aliases: shown once; history under either id merges (LAST TIME, PR, da
   expect(sets.map((s) => s.id).filter((i) => i.startsWith('alias-') || i.startsWith('seed-')).length).toBe(4);
   expect(JSON.stringify(sets.filter((s) => s.id === 'alias-a-0'))).toContain('"exerciseId":"barbell-bent-over-row"');
   expect(JSON.stringify(sets.filter((s) => s.id === 'alias-b-0'))).toContain('"exerciseId":"bent-over-barbell-row"');
-  const chips = (await page.getByTestId('pr-chip').allTextContents()).join('|');
+  const chips = (await page.getByTestId('finish-pr').allTextContents()).join('|'); // PLAN M18b: every PR row
   console.log('PR chips:', chips);
   expect(chips).toBe('');
   await page.goto('./#/history');

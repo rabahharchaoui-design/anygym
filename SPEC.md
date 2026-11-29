@@ -473,6 +473,12 @@ A real feeling passport. Opening it is a moment:
 - Comeback: at least 14 whole calendar days with no workout before this one. Early bird: started 4:00 to 6:59 AM; night owl: started 9 PM to 3:59 AM, phone time, only with a believable Time.
 - Badges (ids are the art slugs): first-workout, streak-3, streak-7, streak-30, week-complete, new-pr, early-bird, night-owl, new-city (the gym's town, never the phone's location), comeback; tiered workouts 10 / 50 / 100 and lifted 1k / 10k / 100k lb over counted workouts. Each is stored once, with the date of the save that earned it, and travels in backups.
 
+### 17.2 The finish celebration (PLAN M18b, docs/finish-celebration.md)
+- Plays once per workout, ever (a reload, a second visit, Finish then Undo then Finish show the end state at once); never with reduced motion (one short fade, the numbers at once, no confetti or springs). A tap anywhere lands on the exact end state.
+- "+X% vs last time" sits under Total lifted only against a true last time: the latest earlier workout that is the same plan day (same plan family and day) or, off a plan, exactly the same lifts; only when more was lifted, in whole percent rounded down, at least 1%. Otherwise the line is absent.
+- Every section says something true or is not drawn: the week ring for a workout that counts, PR rows only for new records, the streak from one week reaching the goal, badges only when this workout just earned and stored them (at most 3, one per tiered family, then "+N more"), the city stamp only for the first workout or run in the gym's town.
+- The exercise list is collapsible and open by default. Done, Share and Next up are pinned above the home indicator. Share makes a picture with the stats, the new badges and the date only.
+
 ## 18. Accounts and reminders (optional, after the first workout) — 100% free stack (G's choice)
 - After the first finished workout: one friendly card "Save your progress and get reminders" with Continue with Google and Continue with email. "Not now" is always there and never nags more than once a week.
 - Sign in: Firebase Authentication on the free Spark plan (Google sign in plus email link sign in; Firebase sends the sign in emails itself, so no domain is needed). Add rabahharchaoui-design.github.io as an authorized domain.

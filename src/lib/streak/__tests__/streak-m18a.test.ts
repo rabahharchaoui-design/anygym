@@ -170,3 +170,14 @@ describe('clockOf: early bird and night owl on the phone clock', () => {
     expect(clockOf({ id: 'imp', startedAt: 5, endedAt: 6, imported: true, workSets: 3, liftedLb: 0 })).toBeNull();
   });
 });
+
+describe('weekFraction (PLAN M18b, the weekly ring)', () => {
+  it('count over goal, full at or past the goal, empty when nothing or no goal', async () => {
+    const { weekFraction } = await import('../index');
+    expect(weekFraction({ count: 1, goal: 4, complete: false })).toBe(0.25);
+    expect(weekFraction({ count: 4, goal: 4, complete: true })).toBe(1);
+    expect(weekFraction({ count: 6, goal: 4, complete: true })).toBe(1);
+    expect(weekFraction({ count: 0, goal: 3, complete: false })).toBe(0);
+    expect(weekFraction({ count: 2, goal: 0, complete: true })).toBe(0);
+  });
+});

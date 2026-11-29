@@ -22,6 +22,12 @@ export const RunScreen = run.Screen;
 export const RunDetail = lazyScreen(() => import('./history/RunDetail').then((m) => m.RunDetail)).Screen;
 export const RunRecords = lazyScreen(() => import('./history/RunRecords').then((m) => m.RunRecords)).Screen;
 
+// PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.
+const finish = lazyScreen(() => import('./workout/finish/FinishScreen').then((m) => m.FinishScreen));
+export const FinishScreen = finish.Screen;
+/** The finish screen's file, fetched while a workout is open so Finish never waits for it. */
+export const preloadFinish = finish.preload;
+
 /** The Run tab's file, fetched right after the app starts so it is there before the tab is tapped. */
 export const preloadRun = run.preload;
 

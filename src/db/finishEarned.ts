@@ -4,10 +4,12 @@
 // once ever, dated with the workout's save. A workout still going, imported or with warm ups only
 // earns nothing, and a number the app does not know (the Time of an imported workout) is null.
 import { planById } from '../data/plans';
-import { earnedBy, type EarnedBadge } from '../lib/badges';
+import { samePlanFamily } from '../data/planFamily';
+import { earnedBy, newCity, type BadgeFacts, type EarnedBadge } from '../lib/badges';
 import { totalLifted } from '../lib/load';
 import { prRows, type PrRow } from '../lib/prRows';
 import { countsAsWorkout, weekCount, weeklyGoal, weekStreak, type WeekCount, type WorkoutFact } from '../lib/streak';
+import { vsLastPercent, type ComparableWorkout } from '../lib/vsLast';
 import { sessionTime, type WorkoutTime } from '../lib/workoutTime';
 import { isWorkSet, workSetCount } from '../lib/workSets';
 import { awardBadges, badgesOfSession } from './badges';
@@ -31,9 +33,15 @@ export type WorkoutEarned = {
   prs: PrRow[];
   /** The badges this workout earned (stored now when they were not yet), in catalog order. */
   badges: EarnedBadge[];
+  /** PLAN M18b: whole percent more lifted than the true last time (lib/vsLast), or null: no line. */
+  vsLast: number | null;
+  /** PLAN M18b: the gym's town when this is the first workout or run there (the new-city rule), else null. */
+  newCity: string | null;
+  /** When Finish saved it (the share image's date), or null while it is not saved. */
+  savedAt: number | null;
 };
 
-type Context = { facts: WorkoutFact[]; goal: number; runs: { city?: string; startedAt: number; endedAt?: number }[] };
+type Context = { facts: WorkoutFact[]; comparable: ComparableWorkout[]; goal: number; runs: { city?: string; startedAt: number; endedAt?: number }[] };
 
 /** Every saved workout as facts, the weekly goal and the runs' cities. */
 async function context(db: AnyGymDB): Promise<Context> {
@@ -46,7 +54,12 @@ async function context(db: AnyGymDB): Promise<Context> {
     const city = cityOf.get(s.gymId);
     return { id: s.id, startedAt: s.startedAt, ...(s.endedAt !== undefined ? { endedAt: s.endedAt } : {}), imported: s.imported, workSets: workSetCount(own), liftedLb: totalLifted(own.filter(isWorkSet), 'lb'), ...(city ? { city } : {}) };
   });
-  return { facts, goal: weeklyGoal(planById(state?.planId)?.daysPerWeek), runs: runs.map((r) => ({ ...(r.city ? { city: r.city } : {}), startedAt: r.startedAt, ...(r.endedAt !== undefined ? { endedAt: r.endedAt } : {}) })) };
+  // The same workouts as "is it the same one as last time" reads them (lib/vsLast), in lb for all.
+  const comparable = sessions.map((s, i): ComparableWorkout => {
+    const work = (bySession.get(s.id) ?? []).filter(isWorkSet);
+    return { id: s.id, startedAt: s.startedAt, counts: countsAsWorkout(facts[i]!), ...(s.planId ? { planId: s.planId } : {}), ...(s.dayId ? { dayId: s.dayId } : {}), exercises: [...new Set(work.map((x) => x.exerciseId))], lifted: facts[i]!.liftedLb };
+  });
+  return { facts, comparable, goal: weeklyGoal(planById(state?.planId)?.daysPerWeek), runs: runs.map((r) => ({ ...(r.city ? { city: r.city } : {}), startedAt: r.startedAt, ...(r.endedAt !== undefined ? { endedAt: r.endedAt } : {}) })) };
 }
 
 /**
@@ -62,7 +75,9 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
   const counted = countsAsWorkout(fact);
   const prs = counted ? prRows(groups) : [];
   const upTo = ctx.facts.filter((f) => f.startedAt <= session.startedAt);
-  if (counted && session.endedAt !== undefined) await awardBadges(earnedBy({ workout: fact, workouts: ctx.facts, runs: ctx.runs, prs: prs.length, goal: ctx.goal }), sessionId, session.endedAt, db);
+  const facts: BadgeFacts = { workout: fact, workouts: ctx.facts, runs: ctx.runs, prs: prs.length, goal: ctx.goal };
+  if (counted && session.endedAt !== undefined) await awardBadges(earnedBy(facts), sessionId, session.endedAt, db);
+  const mine = ctx.comparable.find((c) => c.id === sessionId)!;
   return {
     time: sessionTime(session),
     sets: workSetCount(sets),
@@ -72,6 +87,9 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
     streakWeeks: counted ? weekStreak(upTo, session.startedAt, ctx.goal) : 0,
     prs,
     badges: await badgesOfSession(sessionId, db),
+    vsLast: counted ? vsLastPercent(mine, ctx.comparable, samePlanFamily) : null,
+    newCity: counted && newCity(facts) ? fact.city! : null,
+    savedAt: session.endedAt ?? null,
   };
 }
 

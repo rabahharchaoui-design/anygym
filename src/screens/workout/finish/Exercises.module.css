@@ -1,0 +1,93 @@
+/* PLAN M18b: the finish screen's exercise list, collapsible. */
+.sectionLabel {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-mono-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* The exercises: a header that opens and closes the list, then quiet hairline rows. */
+.exercises {
+  display: flex;
+  flex-direction: column;
+}
+
+.listToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.listCount {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.listChevron {
+  margin-left: auto;
+  color: var(--text-2);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.listChevron[data-open] {
+  transform: rotate(180deg);
+}
+
+.exerciseList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--divider);
+}
+
+/* A name never breaks inside a word; when it and the sets do not fit side by side, the sets go under it. */
+.exerciseRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  padding: 12px 0;
+  font-weight: 600;
+}
+
+.exerciseRow + .exerciseRow {
+  border-top: var(--divider);
+}
+
+.exerciseName {
+  flex: 1 1 min(100%, 11em);
+  min-width: min(100%, min-content);
+  overflow-wrap: break-word;
+}
+
+.exerciseTitle {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.exerciseBest {
+  flex: none;
+  max-width: 100%;
+  margin-left: auto;
+  color: var(--text);
+}
+
+.exerciseLeft {
+  display: block;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
