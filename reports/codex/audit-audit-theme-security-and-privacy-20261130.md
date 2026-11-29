@@ -1,0 +1,13 @@
+# Codex audit audit-theme-security-and-privacy-20261130 (Nov 30 01:41, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN: Map requests reveal the area of a run to the tile provider.** [RunMapGl.tsx:174](/Users/rabah/projects/anygym-codex-build2/src/screens/run/RunMapGl.tsx:174), [mapStyle.ts:82](/Users/rabah/projects/anygym-codex-build2/src/lib/run/mapStyle.ts:82)  
+   Open Run with location permission and a network connection. The map centers at street level on the phone and requests corresponding tiles from OpenFreeMap. The provider can infer the viewed area from the tile coordinates and associate requests with the connection’s IP address; viewing a saved run similarly requests tiles around its route. The exact GPS track is not sent as a track. SPEC §12.10 calls for OpenFreeMap tiles, but §0 promises user data stays on the phone.  
+   **Exact fix:** Resolve that spec conflict. To honor the on-device promise, use offline map data and prevent location-dependent tile requests; otherwise disclose the tile requests and their privacy implications before use. Add a network-interception test that opens live and saved maps and checks the agreed behavior.  
+   **Existing tests:** [mapStyle.test.ts:47](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/mapStyle.test.ts:47) confirms the external tile host; it does not test location disclosure.
+
+2. **MINOR — STILL OPEN: The share card can show a visit back to the start despite saying the door stays private.** [privacy.ts:52](/Users/rabah/projects/anygym-codex-build2/src/lib/run/privacy.ts:52), [RunShare.tsx:74](/Users/rabah/projects/anygym-codex-build2/src/screens/run/RunShare.tsx:74)  
+   Start at home, run a 1 km loop back past the door, then continue another 1 km and finish. With “Hide start and end” on, the card removes 200 m of travel from each end, but retains the middle pass by the door. Its route shape and city can still help someone identify that location, despite the switch’s promise.  
+   **Exact fix:** Also remove or split all visible route segments inside a 200 m radius of the original start and finish, including segments that cross those areas between recorded points. Add a loop-and-crossing test that checks no retained segment enters either zone, and adjust the wording to avoid guaranteeing privacy from route matching.  
+   **Existing tests:** [finish-4.6.test.ts:183](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/finish-4.6.test.ts:183) covers distance trimming on a straight route and a separate GPS gap; it does not cover returning to the start.
+
+This was a read-only source review. I did not run tests or reproduce the network requests on a device.

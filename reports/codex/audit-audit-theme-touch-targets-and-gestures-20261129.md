@@ -1,0 +1,11 @@
+# Codex audit audit-theme-touch-targets-and-gestures-20261129 (Nov 29 16:43, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — A vertical scroll at the left edge can activate a control.** [EdgeSwipe.tsx:64](/Users/rabah/projects/anygym-codex-build2/src/ui/EdgeSwipe.tsx:64), [EdgeSwipe.tsx:75](/Users/rabah/projects/anygym-codex-build2/src/ui/EdgeSwipe.tsx:75), [EdgeSwipe.module.css:8](/Users/rabah/projects/anygym-codex-build2/src/ui/EdgeSwipe.module.css:8)  
+   On a pushed screen, start a quick vertical scroll within the leftmost 20 pixels and release over a button. The strip blocks native scrolling, and the handler checks horizontal movement but ignores vertical movement when deciding the gesture was a tap. It can therefore click the button under the release point.  
+   **Fix:** Track both axes, allow vertical panning, and forward a tap only when movement in both directions stays within tap slop. Add an iPhone WebKit touch test that scrolls from the edge over a button and verifies the page scrolls without activating it. **Existing coverage:** [edge.spec.ts:312](/Users/rabah/projects/anygym-codex-build2/tests/edge.spec.ts:312) checks a stationary tap through the strip, not a vertical gesture.
+
+2. **MINOR — STILL OPEN — Reduced motion disables sheet swipe-to-dismiss.** [Sheet.tsx:172](/Users/rabah/projects/anygym-codex-build2/src/ui/Sheet.tsx:172)  
+   Turn on Reduce Motion on the iPhone, open a sheet, and swipe its grabber down. Nothing happens because dragging is disabled entirely. The user must tap Close instead.  
+   **Fix:** Keep the drag gesture enabled under reduced motion and close without the sliding animation when the dismissal threshold is reached. Add a WebKit test with reduced motion enabled that drags the grabber down and checks that the sheet closes. **Existing coverage:** The reduced-motion tests I found cover other controls and run-page changes, but not sheet dismissal.
+
+These findings are from read-only source and test inspection. I did not run the app or tests, so physical iPhone behavior remains unverified.

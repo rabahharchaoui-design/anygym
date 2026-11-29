@@ -1,0 +1,5 @@
+# Codex audit audit-commits-20261129-2 (Nov 29 17:12, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — commit `7be970e0`, [src/screens/workout/usePinFits.ts:18](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/usePinFits.ts:18).** On a 320-point screen, a two-line exercise name loses its pinned position. If the view scrolls to show the current set, the name can disappear, although SPEC 13.5 requires the exercise name and current set on one screen. The same commit removes the title from the 320-point test at [tests/matrix.spec.ts:199](/Users/rabah/projects/anygym-codex-build2/tests/matrix.spec.ts:199), so that test can pass with the name offscreen. Keep the name visible alongside the current set at 320 points and restore the title assertion, including at 130% text.
+
+2. **MINOR — STILL OPEN — commit `7be970e0`, [tests/verify-1.7c.spec.ts:148](/Users/rabah/projects/anygym-codex-build2/tests/verify-1.7c.spec.ts:148).** This commit touches a test file that is now 722 lines long. CLAUDE.md requires files over 400 lines to be split when next touched. Split the test into focused files, keeping its existing coverage and shared helpers.
