@@ -14,6 +14,8 @@ type Props = {
   arrow?: 'center' | 'end';
   /** Compact: one short line that fits over a column header (the set table). */
   compact?: boolean;
+  /** Monolith (PLAN M17): one small plain line of words, no bubble, no arrow. */
+  plain?: boolean;
 };
 
 const POP = { type: 'spring', visualDuration: 0.22, bounce: 0.2 } as const;
@@ -22,7 +24,7 @@ const POP = { type: 'spring', visualDuration: 0.22, bounce: 0.2 } as const;
  * First time hint (SPEC 13.5): one short line in a soft bubble, shown once. Any tap anywhere
  * dismisses it, so it never blocks the control underneath (it does not take pointer events).
  */
-export function Hint({ id, className, point = 'down', arrow = 'center', compact = false }: Props) {
+export function Hint({ id, className, point = 'down', arrow = 'center', compact = false, plain = false }: Props) {
   const reduce = useReducedMotion();
   const active = useSyncExternalStore(hints.subscribe, hints.active, () => null) === id;
 
@@ -51,6 +53,7 @@ export function Hint({ id, className, point = 'down', arrow = 'center', compact 
             data-point={point}
             data-arrow={arrow}
             data-compact={compact || undefined}
+            data-plain={plain || undefined}
             data-testid="hint"
             data-hint={id}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: point === 'down' ? 4 : -4 }}

@@ -227,6 +227,9 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
 
   // Log the other 3 sets: "Nice. Next: …", back to the list with the leg press lit.
   for (let i = 0; i < 3; i++) {
+    // The double tap guard drops a second tap on the same spot within 350 ms; on an SE the view
+    // scrolls the next ✓ to where the last one was (PLAN M17: the giant weight sits above the lines).
+    await page.waitForTimeout(400);
     await squat.getByTestId('check-current').tap();
     await expect(squat.getByTestId('set-row')).toHaveCount(i + 2);
   }
@@ -346,7 +349,9 @@ test('long names are fully readable: list title and exercise name wrap, the exer
   await expect(title).toBeVisible();
   await page.waitForTimeout(400);
   expect(await fullyShown(title)).toBe(true);
-  expect((await title.boundingBox())!.height).toBeLessThanOrEqual(3 * 27 + 2);
+  // PLAN M17 (board 02): the name is large; it wraps onto at most three of its own lines.
+  const line = await title.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect((await title.boundingBox())!.height).toBeLessThanOrEqual(3 * line + 2);
   // SPEC 13.5 as PLAN 2.2b set it: the view may scroll below the set table (muscles, tips); the
   // name, every set row and every ✓ fit the first screen on every phone, SE and the 320 floor included.
   await setTableInFirstScreen(page);

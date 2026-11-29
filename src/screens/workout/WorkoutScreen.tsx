@@ -119,6 +119,8 @@ export function WorkoutScreen() {
       onNotice={notice}
       onRemoveSet={(set) => void onDelete(set, true)}
       onUndoable={undoable}
+      position={order.includes(exerciseId) ? { n: order.indexOf(exerciseId) + 1, of: order.length } : null}
+      rest={rest && !w.error ? rest : null}
     />
   ) : (
     <DayList
@@ -167,10 +169,10 @@ export function WorkoutScreen() {
       />
 
       {/* On the day list the toast stacks above the floating Start pill, never over it (round 3, P3;
-          the pill rides var(--rest-height) + 2 × 8 px above the bottom and is 52 px tall). */}
+          the pill rides var(--rest-height) + 2 × 8 px above the bottom and is 56 px tall). */}
       <Toast
         toast={toast}
-        bottom={!exerciseId && !w.isQuick && !!w.nextId && !w.error ? 'calc(var(--rest-height) + 2 * var(--space-2) + 52px + 8px)' : (rest && !w.error) || pairNext ? `calc(var(--rest-height) * ${rest && !w.error && pairNext ? 2 : 1} + 8px)` : '8px'}
+        bottom={!exerciseId && !w.isQuick && !!w.nextId && !w.error ? 'calc(var(--rest-height) + 2 * var(--space-2) + 56px + 8px)' : (rest && !w.error) || pairNext ? `calc(var(--rest-height) * ${rest && !w.error && pairNext ? 2 : 1} + 8px)` : '8px'}
       />
 
       <ExercisePicker open={picking || autoOpen} onClose={closePicker} gym={w.gym} added={ids} onAdd={(list) => void add(list)} />

@@ -1,10 +1,10 @@
 import { expect, test, type Page } from './fixtures';
 import { navIdle, usePlan, watchErrors } from './workout-helpers';
-import { closeFormSheet, demoPicture, openDemoViewer } from './helpers/demo';
+import { closeFormSheet, openDemoViewer, openInfo } from './helpers/demo';
 
-// PLAN 2.3: what each exercise shows (SPEC 4.4). Since PLAN 2.2b it is all on the exercise page
-// (demo hero, muscles, How to, Watch out, Good for) with a full screen demo viewer; the sheet is
-// left for match none (tests/exercise-screen-2.2b.spec.ts covers the layout).
+// PLAN 2.3: what each exercise shows (SPEC 4.4). Since PLAN M17 (board 03) it is all in exercise
+// info, one tap from the exercise screen's name (the frames side by side, muscles, How to, Watch out,
+// Good for), and a tap on a frame opens the full screen demo viewer.
 // Day 1 of the five day split has a variant (Barbell Back Squat), an exact match (Machine Lying
 // Leg Curl) and a match none (Decline Bench Sit Up).
 
@@ -25,38 +25,37 @@ async function openExercise(page: Page, id: string) {
   return view;
 }
 
-/** The set table's rows and their ✓ sit fully in the first screen, unscrolled (SPEC 13.5, PLAN 2.2b). */
+/** The current row and its ✓ sit fully in the first screen, unscrolled (SPEC 13.5; board 02 puts the giant weight above the rows). */
 async function tableOnScreen(page: Page) {
   const vh = page.viewportSize()!.height;
   await expect(page.getByTestId('check-current')).toBeVisible();
   const main = page.getByRole('main');
   expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
-  const list = (await page.getByRole('list', { name: 'Sets' }).boundingBox())!;
-  expect(list.y + list.height).toBeLessThanOrEqual(vh);
+  const check = (await page.getByTestId('check-current').boundingBox())!;
+  expect(check.y + check.height).toBeLessThanOrEqual(vh);
 }
 
-// The full screen viewer: the hero's tap, or under 600 pt tall the tile, then the sheet's photo.
+// The full screen viewer: the name opens exercise info, a tap on a frame opens the viewer.
 const openViewer = openDemoViewer;
 
 test('variant: photos, the map caveat as a note, numbered cues, watch out and good for, all on the page', async ({ page }) => {
   const errors = watchErrors(page);
   const view = await openExercise(page, 'barbell-back-squat');
-  // The hero, or under 600 pt tall the compact header's tile: the same two frames either way.
-  const hero = demoPicture(page, view);
-  await expect(hero).toBeVisible();
-  // Two frames (webp with a jpg fallback) plus the blurred fill behind them, from the app's own files.
-  await expect(hero.locator('[data-frame] source[type="image/webp"]')).toHaveCount(2);
-  await expect(hero.locator('[data-frame] img')).toHaveCount(2);
-  await expect(hero.locator('[data-frame] img').first()).toHaveAttribute('src', /ex\/Barbell_Squat\/0\.jpg\?v=[0-9a-z]+$/);
   await expect(view.getByTestId('cue-line')).toHaveCount(0);
   await tableOnScreen(page);
-  await expect(view.getByTestId('variant-note')).toContainText('Plan uses a wide stance');
-  const cues = view.getByTestId('form-tips').locator('li');
+  // Exercise info: the two frames (webp with a jpg fallback), from the app's own files.
+  const info = await openInfo(page, 'Barbell Back Squat');
+  const frames = info.getByTestId('info-frames');
+  await expect(frames.locator('[data-frame] source[type="image/webp"]')).toHaveCount(2);
+  await expect(frames.locator('[data-frame] img')).toHaveCount(2);
+  await expect(frames.locator('[data-frame] img').first()).toHaveAttribute('src', /ex\/Barbell_Squat\/0\.jpg\?v=[0-9a-z]+$/);
+  await expect(info.getByTestId('variant-note')).toContainText('Plan uses a wide stance');
+  const cues = info.getByTestId('info-cues').locator('li');
   expect(await cues.count()).toBeGreaterThanOrEqual(2);
   expect(await cues.count()).toBeLessThanOrEqual(3);
-  await expect(view.getByTestId('watch-out')).toBeVisible();
-  await expect(view.getByTestId('good-for')).toBeVisible();
-  await expect(view.getByTestId('muscle-pair')).toBeVisible();
+  await expect(info.getByTestId('watch-out')).toBeAttached();
+  await expect(info.getByTestId('good-for')).toBeAttached();
+  await expect(info.getByTestId('muscle-pair')).toBeAttached();
   await shot(page, 'collapsed-variant');
 
   // The viewer: no "1 / 2" counter, no dots, no Form details (nothing is left to show there).
@@ -89,28 +88,26 @@ test('the crossfade timing is 1.35 s, 0.15 s, 1.35 s, 0.15 s', async ({ page }) 
 
 test('exact: demo, muscles, cues and good for on the page', async ({ page }) => {
   const errors = watchErrors(page);
-  const view = await openExercise(page, 'machine-lying-leg-curl');
-  await expect(demoPicture(page, view)).toBeVisible();
-  await expect(view.getByTestId('form-tips')).toContainText('Lie face down');
+  await openExercise(page, 'machine-lying-leg-curl');
   await tableOnScreen(page);
-  await expect(view.getByTestId('muscle-line')).toContainText('Hamstrings');
-  await expect(view.getByTestId('form-tips').locator('li')).toHaveCount(3);
-  await expect(view.getByTestId('good-for')).toContainText('hamstrings');
+  const info = await openInfo(page, 'Machine Lying Leg Curl');
+  await expect(info.getByTestId('info-frames').locator('img')).toHaveCount(2);
+  await expect(info.getByTestId('info-cues')).toContainText('Lie face down');
+  await expect(info.getByTestId('info-muscles')).toContainText('Hamstrings');
+  await expect(info.getByTestId('info-cues').locator('li')).toHaveCount(3);
+  await expect(info.getByTestId('good-for')).toContainText('hamstrings');
   await shot(page, 'collapsed-exact');
   expect(errors).toEqual([]);
 });
 
-test('match none: "Demo coming soon", no photos, no muscle map, no tips', async ({ page }) => {
+test('match none: the honest empty state, no photos, no muscle map, no tips', async ({ page }) => {
   const errors = watchErrors(page);
   const view = await openExercise(page, 'decline-bench-sit-up');
-  await expect(view.getByTestId('demo-hero')).toHaveCount(0);
-  await expect(view.getByTestId('form-tips')).toHaveCount(0);
-  await expect(view.getByTestId('thumb')).toBeVisible();
+  await expect(view.locator('img, picture')).toHaveCount(0);
   await shot(page, 'collapsed-none');
-  await view.getByRole('button', { name: 'How to do Decline Bench Sit Up' }).tap();
-  const sheet = page.getByTestId('exercise-sheet');
-  await expect(sheet).toHaveAttribute('data-match', 'none');
-  await expect(sheet.getByTestId('demo-soon')).toContainText('Demo coming soon');
+  const sheet = await openInfo(page, 'Decline Bench Sit Up');
+  await expect(sheet).toContainText("We only show form we're sure of.");
+  await expect(sheet.getByTestId('info-cues')).toHaveCount(0);
   await expect(sheet.locator('img, picture')).toHaveCount(0);
   await expect(sheet.getByTestId('muscle-pair')).toHaveCount(0);
   await expect(sheet.getByTestId('muscle-map-empty')).toHaveCount(0);

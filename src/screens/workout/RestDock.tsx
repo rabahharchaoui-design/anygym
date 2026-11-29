@@ -5,9 +5,6 @@ import { useNow } from '../../hooks/useNow';
 import { REST_STEP_SEC, isRestDone, remainingSec, restFraction, type Rest } from '../../lib/rest';
 import { formatElapsed } from '../../lib/timer';
 import { playTone } from '../../lib/tone';
-import { Ring } from '../../ui/Ring';
-import { Odometer } from '../../ui/Odometer';
-import { CheckIcon } from '../../ui/icons';
 import { buzz } from '../../ui/haptics';
 import styles from './RestDock.module.css';
 
@@ -22,7 +19,7 @@ type Props = {
 /** How long "Rest over" stays before the bar goes away. */
 const DONE_LINGER_MS = 2500;
 
-/** Rest timer (SPEC 5.1, 21.1): a slim bar at the bottom with a ring countdown, −15, +15 and Skip, a soft tone at 0. */
+/** Rest timer (SPEC 5.1, 21.1; Monolith PLAN M17): a flat row at the bottom, a hairline on top, "Rest" small, the clock large, −15, +15 and Skip as words, the countdown a thin ice blue line that shortens; a soft tone at 0. */
 export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
   const reduce = useReducedMotion();
   const now = useNow(250);
@@ -63,13 +60,13 @@ export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, transition: { duration: 0.16 } }}
       transition={reduce ? FADE : SHEET_SPRING}
     >
-      <Ring fraction={fraction} size={44} stroke={5} glideMs={260} full={done}>
-        {done ? <CheckIcon width={20} height={20} strokeWidth={3} /> : null}
-      </Ring>
+      {/* Monolith (PLAN M17): the countdown is a thin ice blue line along the top that shortens. */}
+      <span className={styles.restLine} aria-hidden="true" style={{ transform: `scaleX(${done ? 0 : fraction})` }} />
       <div className={styles.restText}>
         <span className={styles.restLabel}>{done ? 'Rest over' : 'Rest'}</span>
         <span className={`${styles.restClock} num`} data-testid="rest-clock">
-          {done ? 'Go' : <Odometer value={formatElapsed(left)} />}
+          {/* Plain tabular numerals (PLAN M17): the rolling digits showed a sliver of the next digit by the label. */}
+          {done ? 'Go' : formatElapsed(left)}
         </span>
       </div>
       <button type="button" className={`${styles.restButton} pressable`} onClick={onShorten} disabled={done} aria-label={`Take off ${REST_STEP_SEC} seconds`}>

@@ -1,0 +1,11 @@
+# Codex audit audit-screen-workout-20261129 (Nov 29 03:25, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — [useLogRow.ts:63](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/useLogRow.ts:63), [useAfterSet.ts:40](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/useAfterSet.ts:40)**  
+   A delayed set save runs the callback captured when it was tapped, even after the user moves to another exercise. For example, check the last set of A, move to B while A’s save is delayed, and log B. If A’s save finishes last, it replaces B’s rest timer and can show A’s “Nice. Next” message over B. The route check in the chip only prevents its automatic navigation; it does not prevent the stale message or timer.  
+   **Fix:** keep the saved set, but make rest and completion UI respect the current route and the order in which sets were submitted. Add a test that delays A’s write, logs B, then releases A and checks that B’s timer and screen remain correct.
+
+2. **MINOR — STILL OPEN — [ExerciseView.tsx:94](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/ExerciseView.tsx:94), [SetTable.tsx:209](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/SetTable.tsx:209)**  
+   The exercise screen still shows the photo hero and five-column set table. SPEC 20.0 calls for the Monolith board 02 layout: a large weight, short set lines, and a “Log set” action, with the demo one tap away. Opening a mapped exercise such as a barbell squat therefore shows the older screen at both requested widths. This is already tracked as open item M17 in PLAN.  
+   **Fix:** implement the M17 workout layout while preserving the existing logging and editing actions. Add screen checks at 393×852 and 320 pixels wide for the new layout and its controls.
+
+The audit was read-only. I did not run the existing test commands because their wrappers write logs or test artifacts. The layout finding is based on the code and specification; I did not verify clipping visually at either viewport.

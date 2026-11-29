@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from './fixtures';
-import { checkActiveWorkout, checkControls, checkLayout, matrixShot, simulateSafeAreas } from './helpers/layout';
+import { ACTIVE_PARTS, checkActiveWorkout, checkControls, checkLayout, matrixShot, simulateSafeAreas } from './helpers/layout';
 import { checkContrast } from './helpers/contrast';
 import { bar185, seedFinished, usePlan } from './workout-helpers';
 
@@ -190,12 +190,21 @@ test.describe('every screen fits every phone @matrix', () => {
     await page.getByTestId('row-barbell-back-squat').tap();
     const view = page.getByTestId('exercise-barbell-back-squat');
     await expect(view.getByTestId('check-current')).toBeEnabled();
+    // PLAN M17 (board 02): the giant weight sits above the lines; with text this large the view keeps
+    // the current line in sight by its own scroll (the name stays pinned at its top). The text is
+    // scaled after the view settled, so that scroll is done here the way the view does it.
+    const keep = () => view.locator('[data-state="current"]').scrollIntoViewIfNeeded();
+    // On the 320 floor at this size the name is not pinned (PLAN M17 round 2: the weight, the current
+    // line and Log set keep the room), so there the title may have scrolled away with the page.
+    const parts = page.viewportSize()!.width < 340 ? ACTIVE_PARTS.filter(([n]) => n !== 'title') : ACTIVE_PARTS;
     await scaleText(page);
-    await checkActiveWorkout(page);
+    await keep();
+    await checkActiveWorkout(page, parts);
     await view.getByTestId('check-current').tap();
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     await scaleText(page);
-    await checkActiveWorkout(page);
+    await keep();
+    await checkActiveWorkout(page, parts);
   });
 });
 

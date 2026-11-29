@@ -47,12 +47,16 @@ test('H1. real hit areas', async ({ page }) => {
   await page.waitForTimeout(600);
   await navIdle(page);
   await hit(view.getByRole('button', { name: /More for/ }), 'more', bad, true);
-  await hit(view.getByRole('button', { name: '+ Add set' }), 'add-set', bad);
   await hit(page.getByRole('button', { name: 'Finish' }), 'finish', bad);
   await hit(view.getByTestId('check-current'), 'check', bad);
   await hit(view.getByTestId('weight-cell'), 'weight', bad);
   await hit(view.getByTestId('reps-cell'), 'reps', bad);
   await hit(view.getByTestId('set-type'), 'set-type', bad);
+  // PLAN M17 (board 02): "+ Add set" sits under the lines, below the giant weight: on a small phone it
+  // is a scroll away (the probe scrolls it in, as a thumb would).
+  await view.getByRole('button', { name: '+ Add set' }).scrollIntoViewIfNeeded();
+  await hit(view.getByRole('button', { name: '+ Add set' }), 'add-set', bad);
+  await view.evaluate((el) => el.scrollTo({ top: 0 }));
   await view.getByRole('button', { name: /More for/ }).tap();
   const menu = page.getByRole('dialog', { name: /options/ });
   await page.waitForTimeout(500);
@@ -135,13 +139,17 @@ test('S-a. LAST TIME skips last time\'s warm up (3.5d: by work set number)', asy
   const view = page.getByTestId('exercise-barbell-back-squat');
   await page.waitForTimeout(600);
   await navIdle(page);
-  const lasts = await view.getByRole('button', { name: /Copy into set|no last time/ }).allInnerTexts();
-  console.log('LAST cells', JSON.stringify(lasts), '| weights', await view.getByTestId('weight-cell').allInnerTexts(), '| types', await view.getByTestId('set-type').allInnerTexts());
+  // PLAN M17 (board 02): last time is one line above the set lines; its tap copies the same set last
+  // time into the current line, and its name says which ("Last time 185 × 10. Copy into set 1").
+  const copy = view.getByRole('button', { name: /Copy into set/ });
+  const first = (await copy.getAttribute('aria-label'))!;
   await shot(page, 'last-warmup');
   // 3.5d: LAST TIME is by work set number: set 1 shows last time's first working set, never its warm up.
-  expect(lasts[0]).not.toMatch(/W|95/);
-  expect(lasts[0]).toContain('185');
-  expect(lasts[1]).toContain('185');
+  expect(first).toMatch(/^Last time [^.]*185[^.]*\. Copy into set 1/);
+  expect(first.split('. Copy')[0]).not.toMatch(/W|95/);
+  await view.getByTestId('check-current').tap();
+  await expect(view.getByTestId('set-row')).toHaveCount(1);
+  await expect(copy).toHaveAccessibleName(/^Last time [^.]*185[^.]*\. Copy into set 2/);
   expect(errors).toEqual([]);
 });
 

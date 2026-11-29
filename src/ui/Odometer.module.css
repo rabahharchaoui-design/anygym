@@ -85,3 +85,11 @@
     transition: none;
   }
 }
+
+/* Every part of the number takes the number's own size: a text size override that sets each element
+   (the largest text) scales the number once, never once per nested part (PLAN M17: at the 320 floor
+   the digit strips grew a screen tall). */
+.odo * {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}

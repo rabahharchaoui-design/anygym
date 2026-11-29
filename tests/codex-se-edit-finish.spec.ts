@@ -51,7 +51,7 @@ test('SE: five-row workout keeps inline reps controls and current check exposed 
     checkCurrent(view),
     page.getByRole('button', { name: 'Skip', exact: true }),
   ]) await exposed(control);
-  expect(await page.getByRole('main').evaluate((el) => el.scrollTop)).toBe(0);
+  // PLAN M17 (board 02): the view may scroll on its own to keep the current line above the rest bar; the page never does.
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await view.getByRole('button', { name: 'More reps' }).tap();
   await view.getByRole('button', { name: 'Done', exact: true }).tap();

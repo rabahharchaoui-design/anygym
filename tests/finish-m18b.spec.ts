@@ -9,7 +9,7 @@ import { expect, test, type Page } from './fixtures';
 import { shot } from './helpers/auditShot';
 import { idleFrames } from './helpers/frames';
 
-process.env.AUDIT_DIR ??= 'reports/monolith/m18b';
+const SHOTS = 'reports/monolith/m18b';
 process.env.AUDIT_STATUS ??= '/tmp/m18b-shots.md';
 
 const MIN = 60_000;
@@ -192,9 +192,9 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await expect(page.getByTestId('finish-stamp')).toHaveCount(0);
       await expect(page.getByTestId('finish-exercise')).toHaveCount(1);
       await fits(page, `first ${size}`);
-      await shot(page, 'm18b', `first-end-${size}`, 'the first workout, end state');
+      await shot(page, 'm18b', `first-end-${size}`, 'the first workout, end state', false, SHOTS);
       await main(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
-      await shot(page, 'm18b', `first-end-scrolled-${size}`, 'the first workout, scrolled to the exercises');
+      await shot(page, 'm18b', `first-end-scrolled-${size}`, 'the first workout, scrolled to the exercises', false, SHOTS);
     });
 
     test(`a PR, +14% vs last time and a new city stamp (${size})`, async ({ page }) => {
@@ -213,9 +213,9 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await expect(page.locator('[data-testid="finish-badge"][data-badge-id="new-pr"]')).toHaveCount(1);
       await expect(page.locator('[data-testid="finish-badge"][data-badge-id="new-city"]')).toHaveCount(1);
       await fits(page, `pr ${size}`);
-      await shot(page, 'm18b', `pr-end-${size}`, 'a PR, the percent line, end state');
+      await shot(page, 'm18b', `pr-end-${size}`, 'a PR, the percent line, end state', false, SHOTS);
       await page.getByTestId('finish-stamp').scrollIntoViewIfNeeded();
-      await shot(page, 'm18b', `pr-end-stamp-${size}`, 'a PR, scrolled to the badges and the stamp');
+      await shot(page, 'm18b', `pr-end-stamp-${size}`, 'a PR, scrolled to the badges and the stamp', false, SHOTS);
     });
 
     test(`a plain workout: a quiet screen, nothing earned, no empty sections (${size})`, async ({ page }) => {
@@ -235,7 +235,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await page.getByTestId('finish-exercises-toggle').tap();
       await expect(page.getByTestId('finish-exercise')).toHaveCount(2);
       await fits(page, `plain ${size}`);
-      await shot(page, 'm18b', `plain-end-${size}`, 'a plain workout, end state');
+      await shot(page, 'm18b', `plain-end-${size}`, 'a plain workout, end state', false, SHOTS);
     });
 
     test(`three frames mid sequence (${size})`, async ({ page }) => {
@@ -250,7 +250,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
             a.currentTime = ms;
           }
         }, t);
-        await shot(page, 'm18b', `frame-${t}ms-${size}`, `mid sequence, ${t} ms`);
+        await shot(page, 'm18b', `frame-${t}ms-${size}`, `mid sequence, ${t} ms`, false, SHOTS);
       }
     });
   });
@@ -354,11 +354,11 @@ test.describe('finish celebration fit on small phones @matrix', () => {
       await settle(page);
       await fits(page, `${kind} normal text`);
       const dev = test.info().project.name === '320 floor' ? '320' : 'SE';
-      if (kind !== 'plain') await shot(page, 'm18b', `${kind}-end-${dev}`, `${kind}, end state`);
+      if (kind !== 'plain') await shot(page, 'm18b', `${kind}-end-${dev}`, `${kind}, end state`, false, SHOTS);
       await largestText(page);
       await fits(page, `${kind} largest text`);
       if (kind !== 'plain') expect(await totalWhole(page), `Total lifted whole with its unit: ${await page.getByTestId('finish-total').evaluate((el) => JSON.stringify(Array.from(el.querySelectorAll('[aria-hidden="true"] > *')).map((c) => [c.getAttribute('data-c'), Math.round(c.getBoundingClientRect().left), Math.round(c.getBoundingClientRect().right)])) + ' w' + innerWidth)}`).toBe(true);
-      if (kind === 'pr') await shot(page, 'm18b', `pr-largest-text-${dev}`, 'pr, largest text');
+      if (kind === 'pr') await shot(page, 'm18b', `pr-largest-text-${dev}`, 'pr, largest text', false, SHOTS);
     });
   }
 });

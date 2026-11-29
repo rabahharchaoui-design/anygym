@@ -86,3 +86,18 @@
     line-height: 17px;
   }
 }
+
+/* Monolith (PLAN M17): one small plain line of words in the ice blue, no bubble, no arrow. */
+.bubble[data-plain] {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: var(--text-mono-caption);
+  font-weight: 600;
+}
+
+.bubble[data-plain]::after {
+  display: none;
+}

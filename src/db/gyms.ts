@@ -78,8 +78,9 @@ export function machineStartFor(gym: Pick<Gym, 'equipmentWeights'>, machineId: s
 }
 
 export function defaultPlateColors(_unit: Unit): PlateColors {
-  // PLAN 2.0d: picture first plates are colour coded in every unit; black iron stays a Settings choice.
-  return 'color';
+  // PLAN M17 (Monolith's one accent rule): plates are drawn flat in white and greys; the competition
+  // colours are the user's choice in Settings ("Colored plates"). A gym saved before keeps its setting.
+  return 'black';
 }
 
 /** Full gym dumbbell range. A starting point the user edits, like every preset. */

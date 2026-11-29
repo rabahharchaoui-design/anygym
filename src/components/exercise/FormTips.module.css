@@ -8,6 +8,7 @@
   overflow-wrap: anywhere;
 }
 
+/* Monolith board 03 (PLAN M17): each cue a row between hairlines, its number big and heavy. */
 .tips {
   margin: 0;
   padding: 0;
@@ -15,13 +16,17 @@
   counter-reset: tip;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  border-top: var(--divider);
 }
 
 .tip {
   counter-increment: tip;
   position: relative;
-  padding-left: 30px;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: var(--divider);
   font-size: 15px;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -29,17 +34,24 @@
 
 .tip::before {
   content: counter(tip);
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
+  flex: none;
+  min-width: 1ch;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-mono-body);
+  font-weight: var(--weight-heavy);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+/* Exercise info (board 03): each cue a tall row, the number heavier still. */
+.tips[data-roomy] > .tip {
+  gap: var(--space-5);
+  min-height: var(--row-min);
+  padding: var(--space-4) 0;
+  font-size: var(--text-mono-body);
+}
+
+.tips[data-roomy] > .tip::before {
+  font-size: var(--text-mono-value);
 }

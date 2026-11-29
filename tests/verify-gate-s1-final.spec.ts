@@ -322,6 +322,9 @@ test('3. data exactness after one full flow: totals equal sumLoad, orders increa
   await page.waitForTimeout(800);
   await expect(loggedRows(squat)).toHaveCount(1);
   for (let i = 2; i <= 4; i++) {
+    // The app drops a second tap on the same spot within 350 ms (the double tap guard); on an SE the
+    // view scrolls the next ✓ to where the last one was (PLAN M17: the giant weight sits above the lines).
+    await page.waitForTimeout(400);
     await checkCurrent(squat).tap();
     await expect(loggedRows(squat)).toHaveCount(i);
   }

@@ -3,8 +3,8 @@ import { expect, test, type Page } from './fixtures';
 
 // PLAN D0: G's Nov 19 hand review hides 39 catalog demos (8 wrong demo, 31 fix cues). Each one, opened
 // in a workout's exercise screen, shows the honest empty state: no photo anywhere, the equipment tile,
-// "Demo coming soon" in its sheet, and its text cues when the catalog has them. An approved one shows
-// its photos.
+// "Demo coming soon" in its exercise info (PLAN M17, board 03; the honest empty state when nothing at
+// all is sure), and its text cues when the catalog has them. An approved one shows its photos.
 
 const review = JSON.parse(readFileSync('data/reviews/demo-review-2026-11-19.json', 'utf8')) as { decisions: Record<string, { verdict: string }> };
 const catalog = JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exercises: { id: string; name: string }[] };
@@ -62,15 +62,19 @@ test('every demo G hid shows the honest empty state with its cues in the exercis
       await ask.getByRole('button', { name: 'Close', exact: true }).tap();
       await expect(ask).toHaveCount(0);
     }
-    // Its sheet: "Demo coming soon" in place of the photos, and the catalog's own cues when it has them.
+    // Exercise info: "Demo coming soon" in place of the photos (or the honest empty state when nothing
+    // is sure), and the catalog's own cues when it has them.
     await view.getByTestId('ex-head').getByRole('button', { name: `How to do ${name}` }).tap();
-    const sheet = page.getByTestId('exercise-sheet');
+    const sheet = page.getByTestId('exercise-info');
     await expect(sheet, id).toBeVisible();
-    await expect(sheet.getByTestId('demo-soon'), id).toContainText('Demo coming soon');
+    if (await sheet.getByTestId('demo-soon').count()) await expect(sheet.getByTestId('demo-soon'), id).toContainText('Demo coming soon');
+    else await expect(sheet, id).toContainText("We only show form we're sure of.");
     await expect(sheet.locator('img'), id).toHaveCount(0);
     const cues = (cueFile.exercises[id]?.cues ?? []).map((c) => c.text);
-    if (cues.length) for (const cue of cues) await expect(sheet.getByTestId('cues'), id).toContainText(cue);
-    else await expect(sheet.getByTestId('cues'), id).toHaveCount(0);
+    if (cues.length) for (const cue of cues) await expect(sheet.getByTestId('info-cues'), id).toContainText(cue);
+    else await expect(sheet.getByTestId('info-cues'), id).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Back to workout' }).tap();
+    await expect(sheet, id).toHaveCount(0);
   }
   expect(errors).toEqual([]);
 });
@@ -80,8 +84,10 @@ test('an approved demo shows its photos, a hidden one in the same workout does n
   const sid = await seedWorkout(page, ['Barbell_Squat', 'Barbell_Deadlift', 'Russian_Twist']);
   await page.goto(`./#/workout/${sid}/Barbell_Squat`);
   const squat = page.getByTestId('exercise-Barbell_Squat');
-  await expect(squat.getByTestId('ex-hero')).toBeVisible();
-  await expect(squat.locator('img[alt$="start position"]')).toHaveJSProperty('complete', true);
+  // PLAN M17: the photos are in exercise info (board 03), one tap from the name.
+  await squat.getByRole('button', { name: /^How to do / }).tap();
+  const info = page.getByTestId('exercise-info');
+  await expect(info.locator('img[alt$="start position"]')).toHaveJSProperty('complete', true);
   for (const id of ['Barbell_Deadlift', 'Russian_Twist']) {
     await page.goto(`./#/workout/${sid}/${id}`);
     await expect(page.getByTestId(`exercise-${id}`).getByTestId('ex-head')).toBeVisible();
@@ -102,9 +108,12 @@ test('plans are unaffected: a plan row whose demo G hid stays in the workout wit
     await expect(view).toBeVisible();
     await expect(view.getByTestId('ex-hero')).toHaveCount(0);
     await expect(page.locator('img[alt$="start position"]')).toHaveCount(0);
-    // The How to card on the page keeps the catalog's cues (a sure match), and the muscle card.
-    const tips = view.getByTestId('form-tips');
+    // Exercise info keeps the catalog's cues (a sure match), and the muscles.
+    await view.getByRole('button', { name: /^How to do / }).tap();
+    const info = page.getByTestId('exercise-info');
+    const tips = info.getByTestId('info-cues');
     for (const cue of cueFile.exercises[catalogId]!.cues.map((c) => c.text)) await expect(tips).toContainText(cue);
-    await expect(view.getByTestId('muscle-card')).toBeVisible();
+    await expect(info.getByTestId('info-muscles')).toBeVisible();
+    await expect(info.getByTestId('muscle-card')).toBeAttached();
   }
 });
