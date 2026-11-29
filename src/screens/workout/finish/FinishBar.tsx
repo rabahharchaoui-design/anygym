@@ -18,8 +18,9 @@ type Props = {
 
 /**
  * The pinned foot (docs/finish-celebration.md Sequence 7): always on screen above the home indicator
- * (BottomCTA owns the safe area), the full width Done, Share beside the quiet "Next up" line (PLAN
- * 2.0a, with Change), every target 44 pt at least. It never animates in, so Done is there at once.
+ * (BottomCTA owns the safe area): "Done" in big words over the full width ice line and "Share" in
+ * small quiet words at the right of the same row (one row, about 80 pt plus the safe area), the quiet
+ * "Next up" line above them on a plan day (PLAN 2.0a, with Change), every target 44 pt at least. It never animates in, so Done is there at once.
  */
 export function FinishBar({ data, ready, canDone, saving, onDone, onChange, onShare, shareNote }: Props) {
   const { nextDay, resting, progress, nextIndex, dayIndex, d, changeFailed } = data;
@@ -31,8 +32,8 @@ export function FinishBar({ data, ready, canDone, saving, onDone, onChange, onSh
       testId="finish-bar"
       above={
         <>
-          <div className={styles.row}>
-            {nextDay && d ? (
+          {nextDay && d ? (
+            <div className={styles.row}>
               <div className={styles.next}>
                 <div className={styles.nextCopy}>
                   <p className={styles.nextText} data-testid="finish-next" aria-live="polite">
@@ -53,13 +54,12 @@ export function FinishBar({ data, ready, canDone, saving, onDone, onChange, onSh
                   Change
                 </button>
               </div>
-            ) : (
-              <span className={styles.next} />
-            )}
-            <Button variant="quiet" size="md" className={styles.share} onClick={onShare} disabled={!ready} data-testid="finish-share">
-              Share
-            </Button>
-          </div>
+            </div>
+          ) : null}
+          {/* On Done's row, right aligned on its baseline, over the end of its line (one row, not two). */}
+          <Button variant="quiet" size="md" className={styles.share} onClick={onShare} disabled={!ready} data-testid="finish-share">
+            Share
+          </Button>
           {changeFailed && (
             <p className={styles.nextError} role="status">
               Could not change the day. Try again.

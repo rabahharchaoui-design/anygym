@@ -28,3 +28,124 @@
 {"file":"m18b-pr-end-320-floor.jpg","group":"m18b","name":"pr-end","dev":"320-floor","how":"pr, end state"}
 {"file":"m18b-quiet-end-320-floor.jpg","group":"m18b","name":"quiet-end","dev":"320-floor","how":"plain, end state"}
 {"file":"m18b-pr-largest-text-320-floor.jpg","group":"m18b","name":"pr-largest-text","dev":"320-floor","how":"pr, largest text"}
+{"file":"m18b-pr-frame-250ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-250ms","dev":"iPhone-SE","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-800ms","dev":"iPhone-SE","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"iPhone-SE","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-frame-250ms-393x852.jpg","group":"m18b","name":"pr-frame-250ms","dev":"393x852","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-393x852.jpg","group":"m18b","name":"pr-frame-800ms","dev":"393x852","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-393x852.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"393x852","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-frame-250ms-440x956.jpg","group":"m18b","name":"pr-frame-250ms","dev":"440x956","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-440x956.jpg","group":"m18b","name":"pr-frame-800ms","dev":"440x956","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-440x956.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"440x956","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-frame-250ms-320-floor.jpg","group":"m18b","name":"pr-frame-250ms","dev":"320-floor","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-320-floor.jpg","group":"m18b","name":"pr-frame-800ms","dev":"320-floor","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-320-floor.jpg","group":"m18b","name":"first-end","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-320-floor.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"320-floor","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-320-floor.jpg","group":"m18b","name":"pr-end","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-quiet-end-320-floor.jpg","group":"m18b","name":"quiet-end","dev":"320-floor","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-320-floor.jpg","group":"m18b","name":"pr-largest-text","dev":"320-floor","how":"pr, largest text"}
+{"file":"m18b-pr-frame-250ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-250ms","dev":"iPhone-SE","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-800ms","dev":"iPhone-SE","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-iPhone-SE.jpg","group":"m18b","name":"first-end","dev":"iPhone-SE","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"iPhone-SE","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-iPhone-SE.jpg","group":"m18b","name":"pr-end","dev":"iPhone-SE","how":"pr, end state"}
+{"file":"m18b-quiet-end-iPhone-SE.jpg","group":"m18b","name":"quiet-end","dev":"iPhone-SE","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-iPhone-SE.jpg","group":"m18b","name":"pr-largest-text","dev":"iPhone-SE","how":"pr, largest text"}
+{"file":"m18b-first-end-393x852.jpg","group":"m18b","name":"first-end","dev":"393x852","how":"the first workout, end state"}
+{"file":"m18b-pr-end-393x852.jpg","group":"m18b","name":"pr-end","dev":"393x852","how":"a PR, the percent line, end state"}
+{"file":"m18b-first-end-scrolled-393x852.jpg","group":"m18b","name":"first-end-scrolled","dev":"393x852","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-badges-stamp-393x852.jpg","group":"m18b","name":"pr-end-badges-stamp","dev":"393x852","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-pr-frame-250ms-393x852.jpg","group":"m18b","name":"pr-frame-250ms","dev":"393x852","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-393x852.jpg","group":"m18b","name":"pr-frame-800ms","dev":"393x852","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-393x852.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"393x852","how":"mid sequence, 1500 ms"}
+{"file":"m18b-quiet-end-393x852.jpg","group":"m18b","name":"quiet-end","dev":"393x852","how":"a plain workout, end state"}
+{"file":"m18b-first-end-440x956.jpg","group":"m18b","name":"first-end","dev":"440x956","how":"the first workout, end state"}
+{"file":"m18b-first-end-scrolled-440x956.jpg","group":"m18b","name":"first-end-scrolled","dev":"440x956","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-440x956.jpg","group":"m18b","name":"pr-end","dev":"440x956","how":"a PR, the percent line, end state"}
+{"file":"m18b-pr-end-badges-stamp-440x956.jpg","group":"m18b","name":"pr-end-badges-stamp","dev":"440x956","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-pr-frame-250ms-440x956.jpg","group":"m18b","name":"pr-frame-250ms","dev":"440x956","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-440x956.jpg","group":"m18b","name":"pr-frame-800ms","dev":"440x956","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-440x956.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"440x956","how":"mid sequence, 1500 ms"}
+{"file":"m18b-quiet-end-440x956.jpg","group":"m18b","name":"quiet-end","dev":"440x956","how":"a plain workout, end state"}
+{"file":"m18b-pr-frame-250ms-320-floor.jpg","group":"m18b","name":"pr-frame-250ms","dev":"320-floor","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-320-floor.jpg","group":"m18b","name":"pr-frame-800ms","dev":"320-floor","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-320-floor.jpg","group":"m18b","name":"first-end","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-320-floor.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"320-floor","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-320-floor.jpg","group":"m18b","name":"pr-end","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-quiet-end-320-floor.jpg","group":"m18b","name":"quiet-end","dev":"320-floor","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-320-floor.jpg","group":"m18b","name":"pr-largest-text","dev":"320-floor","how":"pr, largest text"}
+{"file":"m18b-pr-frame-250ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-250ms","dev":"iPhone-SE","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-800ms","dev":"iPhone-SE","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-iPhone-SE.jpg","group":"m18b","name":"first-end","dev":"iPhone-SE","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"iPhone-SE","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-iPhone-SE.jpg","group":"m18b","name":"pr-end","dev":"iPhone-SE","how":"pr, end state"}
+{"file":"m18b-quiet-end-iPhone-SE.jpg","group":"m18b","name":"quiet-end","dev":"iPhone-SE","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-iPhone-SE.jpg","group":"m18b","name":"pr-largest-text","dev":"iPhone-SE","how":"pr, largest text"}
+{"file":"m18b-first-end-393x852.jpg","group":"m18b","name":"first-end","dev":"393x852","how":"the first workout, end state"}
+{"file":"m18b-pr-end-393x852.jpg","group":"m18b","name":"pr-end","dev":"393x852","how":"a PR, the percent line, end state"}
+{"file":"m18b-first-end-scrolled-393x852.jpg","group":"m18b","name":"first-end-scrolled","dev":"393x852","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-badges-stamp-393x852.jpg","group":"m18b","name":"pr-end-badges-stamp","dev":"393x852","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-pr-frame-250ms-393x852.jpg","group":"m18b","name":"pr-frame-250ms","dev":"393x852","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-393x852.jpg","group":"m18b","name":"pr-frame-800ms","dev":"393x852","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-393x852.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"393x852","how":"mid sequence, 1500 ms"}
+{"file":"m18b-quiet-end-393x852.jpg","group":"m18b","name":"quiet-end","dev":"393x852","how":"a plain workout, end state"}
+{"file":"m18b-first-end-440x956.jpg","group":"m18b","name":"first-end","dev":"440x956","how":"the first workout, end state"}
+{"file":"m18b-first-end-scrolled-440x956.jpg","group":"m18b","name":"first-end-scrolled","dev":"440x956","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-440x956.jpg","group":"m18b","name":"pr-end","dev":"440x956","how":"a PR, the percent line, end state"}
+{"file":"m18b-pr-end-badges-stamp-440x956.jpg","group":"m18b","name":"pr-end-badges-stamp","dev":"440x956","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-pr-frame-250ms-440x956.jpg","group":"m18b","name":"pr-frame-250ms","dev":"440x956","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-440x956.jpg","group":"m18b","name":"pr-frame-800ms","dev":"440x956","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-440x956.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"440x956","how":"mid sequence, 1500 ms"}
+{"file":"m18b-quiet-end-440x956.jpg","group":"m18b","name":"quiet-end","dev":"440x956","how":"a plain workout, end state"}
+{"file":"m18b-pr-frame-250ms-320-floor.jpg","group":"m18b","name":"pr-frame-250ms","dev":"320-floor","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-320-floor.jpg","group":"m18b","name":"pr-frame-800ms","dev":"320-floor","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-320-floor.jpg","group":"m18b","name":"first-end","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-320-floor.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"320-floor","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-320-floor.jpg","group":"m18b","name":"pr-end","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-quiet-end-320-floor.jpg","group":"m18b","name":"quiet-end","dev":"320-floor","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-320-floor.jpg","group":"m18b","name":"pr-largest-text","dev":"320-floor","how":"pr, largest text"}
+{"file":"m18b-pr-frame-250ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-250ms","dev":"iPhone-SE","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-800ms","dev":"iPhone-SE","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"iPhone-SE","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-frame-250ms-393x852.jpg","group":"m18b","name":"pr-frame-250ms","dev":"393x852","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-393x852.jpg","group":"m18b","name":"pr-frame-800ms","dev":"393x852","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-393x852.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"393x852","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-frame-250ms-440x956.jpg","group":"m18b","name":"pr-frame-250ms","dev":"440x956","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-440x956.jpg","group":"m18b","name":"pr-frame-800ms","dev":"440x956","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-440x956.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"440x956","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-frame-250ms-320-floor.jpg","group":"m18b","name":"pr-frame-250ms","dev":"320-floor","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-320-floor.jpg","group":"m18b","name":"pr-frame-800ms","dev":"320-floor","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-320-floor.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"320-floor","how":"mid sequence, 1500 ms"}
+{"file":"m18b-first-end-320-floor.jpg","group":"m18b","name":"first-end","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-end-320-floor.jpg","group":"m18b","name":"pr-end","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-quiet-end-320-floor.jpg","group":"m18b","name":"quiet-end","dev":"320-floor","how":"plain, end state"}
+{"file":"m18b-pr-frame-250ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-250ms","dev":"iPhone-SE","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-800ms","dev":"iPhone-SE","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-iPhone-SE.jpg","group":"m18b","name":"first-end","dev":"iPhone-SE","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-iPhone-SE.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"iPhone-SE","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-iPhone-SE.jpg","group":"m18b","name":"pr-end","dev":"iPhone-SE","how":"pr, end state"}
+{"file":"m18b-quiet-end-iPhone-SE.jpg","group":"m18b","name":"quiet-end","dev":"iPhone-SE","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-iPhone-SE.jpg","group":"m18b","name":"pr-largest-text","dev":"iPhone-SE","how":"pr, largest text"}
+{"file":"m18b-first-end-393x852.jpg","group":"m18b","name":"first-end","dev":"393x852","how":"the first workout, end state"}
+{"file":"m18b-pr-end-393x852.jpg","group":"m18b","name":"pr-end","dev":"393x852","how":"a PR, the percent line, end state"}
+{"file":"m18b-first-end-scrolled-393x852.jpg","group":"m18b","name":"first-end-scrolled","dev":"393x852","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-badges-stamp-393x852.jpg","group":"m18b","name":"pr-end-badges-stamp","dev":"393x852","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-pr-frame-250ms-393x852.jpg","group":"m18b","name":"pr-frame-250ms","dev":"393x852","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-393x852.jpg","group":"m18b","name":"pr-frame-800ms","dev":"393x852","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-393x852.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"393x852","how":"mid sequence, 1500 ms"}
+{"file":"m18b-quiet-end-393x852.jpg","group":"m18b","name":"quiet-end","dev":"393x852","how":"a plain workout, end state"}
+{"file":"m18b-first-end-440x956.jpg","group":"m18b","name":"first-end","dev":"440x956","how":"the first workout, end state"}
+{"file":"m18b-first-end-scrolled-440x956.jpg","group":"m18b","name":"first-end-scrolled","dev":"440x956","how":"the first workout, scrolled to the exercises"}
+{"file":"m18b-pr-end-440x956.jpg","group":"m18b","name":"pr-end","dev":"440x956","how":"a PR, the percent line, end state"}
+{"file":"m18b-pr-end-badges-stamp-440x956.jpg","group":"m18b","name":"pr-end-badges-stamp","dev":"440x956","how":"a PR, scrolled to the badges and the stamp"}
+{"file":"m18b-pr-frame-250ms-440x956.jpg","group":"m18b","name":"pr-frame-250ms","dev":"440x956","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-440x956.jpg","group":"m18b","name":"pr-frame-800ms","dev":"440x956","how":"mid sequence, 800 ms"}
+{"file":"m18b-pr-frame-1500ms-440x956.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"440x956","how":"mid sequence, 1500 ms"}
+{"file":"m18b-quiet-end-440x956.jpg","group":"m18b","name":"quiet-end","dev":"440x956","how":"a plain workout, end state"}
+{"file":"m18b-pr-frame-250ms-320-floor.jpg","group":"m18b","name":"pr-frame-250ms","dev":"320-floor","how":"mid sequence, 250 ms"}
+{"file":"m18b-pr-frame-800ms-320-floor.jpg","group":"m18b","name":"pr-frame-800ms","dev":"320-floor","how":"mid sequence, 800 ms"}
+{"file":"m18b-first-end-320-floor.jpg","group":"m18b","name":"first-end","dev":"320-floor","how":"first, end state"}
+{"file":"m18b-pr-frame-1500ms-320-floor.jpg","group":"m18b","name":"pr-frame-1500ms","dev":"320-floor","how":"mid sequence, 1500 ms"}
+{"file":"m18b-pr-end-320-floor.jpg","group":"m18b","name":"pr-end","dev":"320-floor","how":"pr, end state"}
+{"file":"m18b-quiet-end-320-floor.jpg","group":"m18b","name":"quiet-end","dev":"320-floor","how":"plain, end state"}
+{"file":"m18b-pr-largest-text-320-floor.jpg","group":"m18b","name":"pr-largest-text","dev":"320-floor","how":"pr, largest text"}

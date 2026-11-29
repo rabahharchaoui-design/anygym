@@ -149,6 +149,28 @@ async function fits(page: Page, what: string) {
   expect(box.height).toBeGreaterThanOrEqual(44);
   const share = (await page.getByTestId('finish-share').boundingBox())!;
   expect(share.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(share.width).toBeGreaterThanOrEqual(44);
+  // One row (orchestrator, M18b judgement): Done and Share side by side, Share at the right on Done's
+  // baseline, the bar about 80 pt plus the safe area (a quick workout has no Next up line above them).
+  const bar = (await page.getByTestId('finish-bar').boundingBox())!;
+  const vp = page.viewportSize()!;
+  console.log(`BAR ${test.info().project.name} ${vp.width}x${vp.height} ${what}: ${bar.height.toFixed(1)} pt`);
+  const stacked = share.y + share.height <= box.y + 1;
+  const largeAtFloor = what.includes('largest') && vp.width <= 320;
+  if (!(stacked && largeAtFloor)) {
+    expect(stacked, 'Share on Done\'s row').toBe(false);
+    expect(Math.abs(share.y + share.height - (box.y + box.height)), 'Share ends on Done\'s line').toBeLessThanOrEqual(8);
+    expect(share.x, 'Share right of Done\'s words').toBeGreaterThan(box.x + 80);
+    expect(bar.height, 'the bar about 80 pt').toBeLessThanOrEqual(what.includes('largest') ? 100 : 88);
+  }
+  // The two words on one baseline (the bottoms of their glyph boxes within a few points).
+  // Inter's descender is 0.242 em: the baseline is the text box's bottom less that.
+  const bottomOf = (name: string) => page.getByRole('button', { name, exact: true }).evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().bottom - 0.242 * parseFloat(getComputedStyle(el).fontSize); });
+  if (!stacked) expect(Math.abs((await bottomOf('Done')) - (await bottomOf('Share'))), 'Share on Done\'s baseline').toBeLessThanOrEqual(3);
+  // Nothing of the summary under the bar, and the two targets do not overlap.
+  const doneWords = await page.getByRole('button', { name: 'Done', exact: true }).evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; });
+  expect(doneWords, 'Done\'s words clear of Share').toBeLessThanOrEqual(share.x);
 }
 
 /** The Total lifted face, every glyph inside the screen (the M18a leftover: "58,320 l" at 320 with largest text). */
