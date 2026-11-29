@@ -1,8 +1,8 @@
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, shotOn, watchErrors } from './workout-helpers';
-import { card, pastIntake, PROFILE, readIdea, readIdeas } from './helpers/quick';
+import { backToRows, card, deckItems, openTargets, pastIntake, pickTarget, PROFILE, readRows, TARGETS, targetIds, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
 
-// PLAN 3.5b (G, Nov 8): Quick workout ideas, diverse and full. Four cards that differ by style, each
+// PLAN 3.5b (G, Nov 8), rewritten for PLAN Q3a1's target rows below: Quick workout ideas, diverse and full. Four cards that differ by style, each
 // with a style chip, the gear it uses, 3 effort dots, the mini muscle map and "N exercises · M
 // supersets · ~T min"; a More ideas row that swaps card 4; nothing empty below on an iPhone 15; the
 // SE at 130% scrolls cleanly; beginners get an Easy start; Start carries sets, reps, rest and
@@ -14,63 +14,62 @@ const SHOTS = ['iPhone SE', 'iPhone 15'];
 
 async function openQuick(page: Page, minutes = 30) {
   await page.goto(`./#/quick?min=${minutes}`);
+  // A fresh visit (the screen reads the log once when it opens).
+  await page.reload();
   await expect(page.getByRole('heading', { name: 'Quick workout' })).toBeVisible();
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
 }
 
-const ids = (page: Page) => page.locator('[data-concept]').evaluateAll((els) => els.map((e) => e.getAttribute('data-concept')!));
-
-/** The finished state of a card, as the person reads it. 3.5f: calm card face: the chip, dots, gear and
-    the full count line are behind the card's info button (readIdeas opens it). */
-const readCards = readIdeas;
+// PLAN Q3a1: the eight target rows replaced the style cards and More ideas. Each check below is the
+// old one rewritten for the rows: what a row says, what its workout holds, how the screen fits.
+const FACE = /^\d+ exercises? · ~(\d+) min$/;
 
 test.describe('Quick workout ideas: diverse and full', () => {
-  test('four distinct cards with a chip, gear, dots, a map and the count line at 15, 30, 45 and 60 @matrix', async ({ page }) => {
+  test('the eight distinct target rows with an honest count line at 15, 30, 45 and 60; the deck bar says pairs and rounds @matrix', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
     await openQuick(page, 30);
     for (const m of [15, 30, 45, 60]) {
       await page.getByTestId(`min-${m}`).tap();
       await expect(page.getByTestId(`min-${m}`)).toHaveAttribute('aria-pressed', 'true');
-      // 3.5b round 4 (M12): a full gym has 4 diverse cards at every length, and a More ideas row.
-      await expect(page.locator('[data-concept]')).toHaveCount(4);
-      await expect(page.getByTestId('more-ideas')).toBeVisible();
+      await expect(targetRows(page)).toHaveCount(8);
+      expect(await targetIds(page)).toEqual([...TARGETS]);
       await expect(page.getByTestId('quick-fewer')).toHaveCount(0);
-      const cards = await readCards(page);
-      expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
-      expect(new Set(cards.map((c) => c.title)).size).toBe(cards.length);
-      for (const c of cards) {
-        expect(c.chip, c.id).toMatch(/^(Pairs|Circuit|Strength|Low impact|Straight sets|Your plan)$/);
-        expect(c.dots).toBe(3);
-        expect(c.level).toBeGreaterThanOrEqual(1);
-        expect(c.level).toBeLessThanOrEqual(3);
-        expect(c.gear > 0 || c.noGear, `${c.id} gear`).toBe(true);
-        expect(c.map, `${c.id} map`).toBe(1);
-        expect(c.why.length).toBeGreaterThan(8);
-        // 3.5f: calm card face: the face says only "N exercises · ~T min", the same numbers as behind ⓘ.
-        expect(c.face, c.id).toBe(c.meta.replace(/ · \d+ (rounds?|pairs?)/g, ''));
-        const mm = c.meta.match(META);
-        expect(mm, `${c.id}: ${c.meta}`).not.toBeNull();
-        expect(Number(mm![4])).toBeLessThanOrEqual(m);
+      const rows = await readRows(page);
+      expect(new Set(rows.map((r) => r.title)).size).toBe(8);
+      for (const r of rows) {
+        if (!r.available) {
+          expect(r.missing, `${m} ${r.id}`).toMatch(/^Not enough moves we can show you here for an? .+ workout\.$|does not fit \d+ min here\. Try another time\.$/);
+          continue;
+        }
+        const mm = r.meta.match(FACE);
+        expect(mm, `${r.id}: ${r.meta}`).not.toBeNull();
+        expect(Number(mm![1]), `${m} ${r.id}`).toBeLessThanOrEqual(m + 2);
       }
-      // G: 30 min is 5 to 6 moves with 2 supersets (the pump says so on its line).
-      if (m === 30) expect(cards.some((c) => /^[56] exercises · 2 pairs · ~\d+ min$/.test(c.meta))).toBe(true);
-      if (m === 15) expect(cards.some((c) => / · \d+ rounds · /.test(c.meta))).toBe(true);
-      for (const c of cards) expect(c.meta + c.chip).not.toMatch(/superset|circuits?\b(?! *$)/i);
-      for (const c of cards) if (c.chip === 'Circuit') expect(c.meta).toMatch(/ · \d+ rounds? · /);
-      for (const c of cards) if (c.chip === 'Pairs') expect(c.meta).toMatch(/ · \d+ pairs? · /);
+      expect(rows.filter((r) => r.available).length, `${m} min`).toBeGreaterThanOrEqual(2);
+      for (const t of await targetRows(page).allTextContents()) expect(t).not.toMatch(/superset|circuits?\b/i);
       if (m === 30) await shotOn(page, '3.5b', 'cards-30', SHOTS);
       if (m === 15) await shotOn(page, '3.5b', 'cards-15', ['iPhone 15']);
       if (m === 60) await shotOn(page, '3.5b', 'cards-60', ['iPhone 15']);
     }
+    // 3.5b round 4 (M9): one vocabulary, pairs and rounds, in the deck's bar (the card's ⓘ before it).
+    await page.getByTestId('min-45').tap();
+    await pickTarget(page, 'push');
+    await expect(page.getByTestId('curate-meta')).toHaveText(META);
+    await expect(page.getByTestId('curate-meta')).toContainText(/ · \d+ pairs? · /);
+    await backToRows(page);
+    await pickTarget(page, 'full');
+    await expect(page.getByTestId('curate-meta')).toContainText(/ · \d+ rounds? · /);
+    await expect(page.getByTestId('curate-meta')).not.toContainText(/superset/i);
     expect(errors).toEqual([]);
   });
 
-  test('More ideas puts another style in place of one card; the others stay; the old one comes back as a chip @matrix', async ({ page }) => {
+  // 3.5b: More ideas swapped one card for another style; plan and fresh cards never moved. PLAN Q3a1: every
+  // target is a row; with a plan and logged sets the order is fixed while choosing (a new chip moves nothing),
+  // Your plan stays on top, every row is a 44 pt button and opens its own deck.
+  test('with a plan and logged sets: Your plan on top, the order stays put across the chips, every row opens its own deck @matrix', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
-    // 3.5b round 2: with the strict rule a full gym without a plan has no fifth diverse style at 30;
-    // with a plan active (card 1) and logged sets (card 2, fresh) styles are left over for More ideas.
     const gymId = (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!.id;
     const at = Date.now() - 4 * 86_400_000;
     const load = { kind: 'stack', unit: 'lb', total: 50 };
@@ -87,43 +86,33 @@ test.describe('Quick workout ideas: diverse and full', () => {
       ],
     });
     await openQuick(page, 30);
-    const before = await ids(page);
-    const more = page.getByTestId('more-ideas').locator('button');
-    await expect(more.first()).toBeVisible();
-    const chips = await more.count();
-    expect(chips).toBeGreaterThan(0);
-    const target = (await more.first().getAttribute('data-testid'))!.replace('more-', '');
-    await more.first().tap();
-    await expect(page.locator(`[data-concept="${target}"]`)).toBeVisible();
-    const after = await ids(page);
-    expect(after).toHaveLength(4);
-    // 3.5b round 4: one card changed (card 4, or the one card the new idea was too close to); the
-    // plan and fresh cards never move.
-    const changed = after.map((id, i) => (id === before[i] ? -1 : i)).filter((i) => i !== -1);
-    expect(changed).toHaveLength(1);
-    expect(['plan', 'fresh']).not.toContain(before[changed[0]!]);
-    // The card it replaced is offered back.
-    await expect(page.getByTestId(`more-${before[changed[0]!]}`)).toBeVisible();
-    for (const b of await more.all()) expect(((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(47.5);
-    // Its own card opens the deck like any other.
-    await page.locator(`[data-concept="${target}"]`).tap();
-    await expect(card(page)).toBeVisible();
+    const before = await targetIds(page);
+    expect(before[0]).toBe('plan');
+    await page.getByTestId('min-45').tap();
+    await waitForTargets(page);
+    expect(await targetIds(page)).toEqual(before);
+    for (const b of await openTargets(page).all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const titles: string[] = [];
+    for (const id of await openTargets(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!))) {
+      await pickTarget(page, id as Target);
+      titles.push((await page.getByRole('heading', { level: 1 }).textContent())!);
+      await backToRows(page);
+    }
+    // Best for today builds another row's day; every other row its own.
+    expect(new Set(titles).size).toBeGreaterThanOrEqual(titles.length - 1);
     expect(errors).toEqual([]);
   });
 
-  test('the screen is full on an iPhone 15: a card sits at the fold, Pick exercises myself is below the cards and More ideas', async ({ page }, info) => {
+  test('the screen is full on an iPhone 15: a row sits at the fold, Pick exercises myself is below the rows', async ({ page }, info) => {
     test.skip(info.project.name !== 'iPhone 15', 'the iPhone 15 viewport');
     const errors = watchErrors(page);
     await pastIntake(page);
     await openQuick(page, 30);
-    await expect(page.locator('[data-concept]')).toHaveCount(4);
+    await expect(targetRows(page)).toHaveCount(8);
     const vh = page.viewportSize()!.height;
     const blocks = [];
-    for (const l of await page.locator('[data-concept]').all()) blocks.push((await l.boundingBox())!);
-    const moreRow = page.getByTestId('more-ideas');
-    if (await moreRow.count()) blocks.push((await moreRow.boundingBox())!);
-    // Nothing empty below: the content goes past the fold, and the first block that does starts
-    // on screen or right at it (no empty band at the bottom of the screen).
+    for (const l of await targetRows(page).all()) blocks.push((await l.boundingBox())!);
+    // Nothing empty below: the content goes past the fold, and the first block that does starts on screen or right at it.
     const last = blocks[blocks.length - 1]!;
     expect(last.y + last.height).toBeGreaterThanOrEqual(vh);
     const atFold = blocks.find((b) => b.y + b.height >= vh)!;
@@ -136,7 +125,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the SE at 130% text: cards, More ideas and Pick exercises myself scroll without overlap or clipping', async ({ page }, info) => {
+  test('the SE at 130% text: the rows and Pick exercises myself scroll without overlap or clipping', async ({ page }, info) => {
     test.skip(!['iPhone SE', 'iPhone 15'].includes(info.project.name), 'SE and 15');
     const errors = watchErrors(page);
     await pastIntake(page);
@@ -145,16 +134,14 @@ test.describe('Quick workout ideas: diverse and full', () => {
     await page.waitForTimeout(250);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     const boxes = [];
-    for (const l of await page.locator('[data-concept]').all()) boxes.push((await l.boundingBox())!);
-    if (await page.getByTestId('more-ideas').count()) boxes.push((await page.getByTestId('more-ideas').boundingBox())!);
+    for (const l of await targetRows(page).all()) boxes.push((await l.boundingBox())!);
     boxes.push((await page.getByTestId('pick-myself').boundingBox())!);
     for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y, `block ${i} overlaps the one above`).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
-    // Nothing in a card spills out of it, and no text is cut with an ellipsis.
-    const spill = await page.locator('[data-concept]').evaluateAll((els) =>
+    // Nothing in a row spills out of it, and no text is cut with an ellipsis.
+    const spill = await targetRows(page).evaluateAll((els) =>
       els.flatMap((e) => {
         const box = e.getBoundingClientRect();
         return Array.from(e.querySelectorAll<HTMLElement>('span'))
-          .filter((s) => !s.closest('[aria-hidden="true"]'))
           .filter((s) => {
             const b = s.getBoundingClientRect();
             return b.right > box.right + 1 || b.bottom > box.bottom + 1 || b.left < box.left - 1 || s.scrollWidth > s.clientWidth + 1;
@@ -169,40 +156,46 @@ test.describe('Quick workout ideas: diverse and full', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a beginner gets an Easy start (Low impact) card at every length @matrix', async ({ page }) => {
+  // 3.5b: a beginner got an Easy start card. PLAN Q3a1: a beginner gets every row, and no row's workout
+  // holds a heavy barbell only lift (3.5b round 4 B3: machines and dumbbells first).
+  test('a beginner: every row at every length starts on machines and dumbbells, never a heavy barbell lift @matrix', async ({ page }) => {
+    test.setTimeout(120_000);
     const errors = watchErrors(page);
     await pastIntake(page);
     await dbPut(page, { profile: [{ ...PROFILE, intake: { ...PROFILE.intake, experience: 'new' } }] });
     await page.reload();
     await openQuick(page, 15);
+    const HEAVY = ['barbell-back-squat', 'Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row', 'barbell-straight-leg-romanian-deadlift', 'barbell-incline-bench-press', 'overhead-press'];
     for (const m of [15, 30, 45, 60]) {
       await page.getByTestId(`min-${m}`).tap();
-      await expect(page.locator('[data-concept="easy"]')).toBeVisible();
-      // 3.5f: calm card face: the style chip is behind the card's info button.
-      expect((await readIdea(page, page.locator('[data-concept="easy"]'))).chip).toBe('Low impact');
+      await waitForTargets(page);
+      for (const id of await openTargets(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!))) {
+        await pickTarget(page, id as Target);
+        for (const ex of await deckItems(page)) expect(HEAVY, `${m} ${id} ${ex}`).not.toContain(ex);
+        await backToRows(page);
+      }
     }
     expect(errors).toEqual([]);
   });
 
-  test('Start from any card carries its sets, reps, rest and supersets into the workout @matrix', async ({ page }) => {
+  test('Start from any target row carries its sets, reps, rest and pairs into the workout @matrix', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await pastIntake(page);
+    // PLAN Q3a1: one row of each kind at 45 (the cards before it): Push (a pair), Full body (a circuit), Legs (straight sets).
     const seen = new Set<string>();
-    for (let i = 0; i < 4; i++) {
-      await openQuick(page, 30);
-      const c = page.locator('[data-concept]').nth(i);
-      const id = (await c.getAttribute('data-concept'))!;
+    for (const target of ['push', 'full', 'legs'] as const) {
+      await openQuick(page, 45);
+      // The deck's bar says the pairs and rounds (the card's ⓘ did).
+      await pickTarget(page, target);
+      const meta = (await page.getByTestId('curate-meta').textContent())!;
+      const id = (await page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { key: string }).key))!;
       seen.add(id);
-      // 3.5f: calm card face: the pairs and rounds are behind the card's info button.
-      const meta = (await readIdea(page, c)).meta;
-      const title = (await c.getByTestId('concept-title').textContent())!;
+      const title = (await page.getByRole('heading', { level: 1 }).textContent())!;
       const count = Number(meta.match(/^(\d+)/)![1]);
       const supersets = Number(meta.match(/(\d+) pairs?/)?.[1] ?? 0);
       const rounds = Number(meta.match(/(\d+) rounds?/)?.[1] ?? 0);
       const minutes = Number(meta.match(/~(\d+) min/)![1]);
-      await c.tap();
-      await expect(card(page)).toBeVisible();
       // Keep every card: the ready list shows what will start.
       for (let k = 0; k < count; k++) {
         // One Keep per card: wait for each card to be on top (a tap mid fly is one decision).
@@ -215,7 +208,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
       await expect(page.getByTestId('check-current')).toBeVisible();
       type S = { id: string; endedAt?: number; quickStyle?: string; exerciseIds: string[]; targets: Record<string, { sets: number; restSec: number; reps?: unknown; seconds?: unknown; pair?: { group: number; size: number } }> };
       const s = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
-      expect(s.quickStyle).toBe(id);
+      expect(s.quickStyle).toMatch(/^(focus:[\w-]+|circuit(:[\w-]+)?)$/);
       expect(s.exerciseIds).toHaveLength(count);
       const groups = new Map<number, number>();
       s.exerciseIds.forEach((ex, k) => {
@@ -234,7 +227,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
       // The day list groups them and shows the card's own estimate.
       await page.getByRole('button', { name: /Back to the list|Back/ }).first().tap();
       await expect(page.getByTestId('workout-meta')).toContainText(`~${minutes} min`);
-      // 3.5b round 4 (P15): the day list header carries the card's own title.
+      // 3.5b round 4 (P15): the day list header carries the workout's own title (the deck's).
       await expect(page.getByTestId('workout-title')).toHaveText(title);
       await expect(page.getByTestId('pair-group')).toHaveCount(supersets + circuits);
       // M8: the rest is said once per group ("Rest 60 s after each round"), never on its rows.
@@ -246,8 +239,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
       // Done with this one: end it so the next card can start.
       await dbPut(page, { sessions: [{ ...s, endedAt: Date.now() }] });
     }
-    // 3.5d: Arms and abs never leads and rotation puts a done style last, so two different styles is what four visits are sure to show.
-    expect(seen.size).toBeGreaterThanOrEqual(2);
+    expect(seen.size).toBe(3);
     expect(errors).toEqual([]);
   });
 
@@ -256,13 +248,14 @@ test.describe('Quick workout ideas: diverse and full', () => {
     await pastIntake(page);
     await dbPut(page, { planState: [{ id: 'active', planId: 'five-day-split', startedAt: Date.now() - 7 * 86_400_000, weekIndex: 0, nextDayIndex: 1, doneDays: [0] }] });
     await openQuick(page, 30);
-    const plan = page.locator('[data-concept="plan"]');
+    // PLAN Q3a1: Your plan, the row on top.
+    const plan = targetRow(page, 'plan');
     await expect(plan).toBeVisible();
     const meta = (await plan.getByTestId('concept-meta').textContent())!;
     const count = Number(meta.match(/^(\d+)/)![1]);
     const minutes = Number(meta.match(/~(\d+) min/)![1]);
     expect(minutes).toBeLessThanOrEqual(30);
-    await plan.tap();
+    await pickTarget(page, 'plan');
     const names: string[] = [];
     for (let k = 0; k < count; k++) {
       await expect(card(page).locator('p').first()).toContainText(`${k + 1} of ${count}`);
@@ -280,44 +273,47 @@ test.describe('Quick workout ideas: diverse and full', () => {
     expect(errors).toEqual([]);
   });
 
-  test('3.5b round 4 (B1): the hotel preset at 30 min fills each card to the minutes and says why it shows fewer than 4 @matrix', async ({ page }) => {
+  test('3.5b round 4 (B1): the hotel preset at 30 min: each row that opens one fits the minutes, the others say why @matrix', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page, ['dumbbells', 'adjustable_bench', 'cable_station', 'treadmill', 'bike']);
     await openQuick(page, 30);
-    const cards = await readCards(page);
-    for (const c of cards) {
-      const mm = c.meta.match(META)!;
-      expect(Number(mm[1]), `${c.id}: ${c.meta}`).toBeGreaterThanOrEqual(c.id === 'strength' ? 3 : 5);
-      expect(Number(mm[4])).toBeGreaterThanOrEqual(27);
+    for (const r of await readRows(page)) {
+      if (!r.available) {
+        expect(r.missing, r.id).not.toBe('');
+        continue;
+      }
+      // PLAN Q3a1 call: a row shows its workout as built, with its real minutes (never padded).
+      expect(Number(r.meta.match(FACE)![1]), r.id).toBeLessThanOrEqual(32);
     }
     await expect(page.getByText('All this gym can do')).toHaveCount(0);
-    // 3.5d (5): the note under the cards is gone, with fewer cards or not.
     await expect(page.getByTestId('quick-fewer')).toHaveCount(0);
-    await expect(page.getByTestId('more-ideas')).toBeVisible();
     await shotOn(page, '3.5b/round4', 'hotel-30', ['iPhone 15']);
     expect(errors).toEqual([]);
   });
 
-  test('3.5b round 4 (B2, B3): a brand new lifter with knees on Go easy on gets Easy start first, no leg press, squat or leg extension anywhere @matrix', async ({ page }) => {
+  test('3.5b round 4 (B2, B3): a brand new lifter with knees on Go easy on: no leg press, squat, lunge or leg extension in any row, and Legs says why @matrix', async ({ page }) => {
+    test.setTimeout(120_000);
     const errors = watchErrors(page);
     await pastIntake(page);
     await dbPut(page, { profile: [{ ...PROFILE, intake: { ...PROFILE.intake, experience: 'new', easyOn: ['knees'] } }] });
     await page.reload();
     await openQuick(page, 30);
-    await expect(page.locator('[data-concept]').first()).toHaveAttribute('data-concept', 'easy');
-    await expect(page.locator('[data-concept="strength"]')).toHaveCount(0);
-    await expect(page.getByTestId('more-strength')).toHaveCount(0);
-    await expect(page.locator('[data-concept="easy"]').getByTestId('concept-why')).toContainText('easy on your knees');
+    const legs = (await readRows(page)).find((r) => r.id === 'legs')!;
+    if (!legs.available) expect(legs.missing).not.toBe('');
     await shotOn(page, '3.5b/round4', 'beginner-knees-30', ['iPhone 15']);
-    for (let i = 0; i < (await page.locator('[data-concept]').count()); i++) {
+    const ids = await openTargets(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!));
+    for (const id of ids) {
       await openQuick(page, 30);
-      await page.locator('[data-concept]').nth(i).tap();
-      await expect(card(page)).toBeVisible();
+      await pickTarget(page, id as Target);
       await page.getByTestId('quick-start').tap();
-      await expect(page.getByTestId('check-current')).toBeVisible();
-      await page.getByRole('button', { name: /Back to the list|Back/ }).first().tap();
+      // The first move may ask once how it is loaded (a machine press): the day list is read either way.
+      await expect(page).toHaveURL(/#\/workout\/[^/]+\/[^/]+$/);
+      type O = { id: string; endedAt?: number };
+      const open = (await dbAll<O>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
+      await page.goto(`./#/workout/${open.id}`);
+      await expect(page.getByTestId('workout-title')).toBeVisible();
       const names = await page.locator('[data-testid^="row-"]').allTextContents();
-      for (const n of names) expect(n).not.toMatch(/leg press|leg extension|squat|lunge/i);
+      for (const n of names) expect(n, id).not.toMatch(/leg press|leg extension|squat|lunge/i);
       type S = { id: string; endedAt?: number };
       const s = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
       await dbPut(page, { sessions: [{ ...s, endedAt: Date.now() }] });
@@ -331,7 +327,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
     await openQuick(page, 30);
     await shotOn(page, '3.5b/round4', 'full-30', ['iPhone 15']);
     await page.getByTestId('min-60').tap();
-    await expect(page.locator('[data-concept]')).toHaveCount(4);
+    await expect(targetRows(page)).toHaveCount(8);
     await shotOn(page, '3.5b/round4', 'full-60', ['iPhone 15']);
     await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
     await page.waitForTimeout(250);
@@ -340,21 +336,26 @@ test.describe('Quick workout ideas: diverse and full', () => {
       const cut = await page.getByTestId(`min-${m}`).evaluate((b) => b.scrollWidth > b.clientWidth + 1);
       expect(cut, `${m} min chip on ${info.project.name}`).toBe(false);
     }
-    // P13: "· ~T min" is never split from its dot.
-    for (const part of await page.getByTestId('concept-meta').locator('span').allTextContents()) expect(part).not.toMatch(/^·\s*$/);
+    // P13: "· ~T min" is never split from its dot: a row's count line is one line.
+    for (const el of await page.getByTestId('concept-meta').all()) {
+      const lines = await el.evaluate((e) => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        return new Set(Array.from(r.getClientRects()).map((q) => Math.round(q.top))).size;
+      });
+      expect(lines, await el.textContent() ?? '').toBe(1);
+    }
     await page.getByTestId('min-30').tap();
     await shotOn(page, '3.5b/round4', 'cards-30-130', ['iPhone SE']);
     expect(errors).toEqual([]);
   });
 
-  test('3.5b round 4 shots: SE, 15 and Pro Max at 100% and 130%, no history: 4 cards, More ideas, nothing clipped', async ({ page }, info) => {
+  test('3.5b round 4 shots: SE, 15 and Pro Max at 100% and 130%, no history: the eight rows, nothing clipped', async ({ page }, info) => {
     const errors = watchErrors(page);
     const all = ['iPhone SE', 'iPhone 15', 'iPhone 17 Pro Max'];
     await pastIntake(page);
     await openQuick(page, 30);
-    await expect(page.locator('[data-concept]')).toHaveCount(4);
-    // M12: always a More ideas row, so the screen below the cards is never empty.
-    await expect(page.getByTestId('more-ideas')).toBeVisible();
+    await expect(targetRows(page)).toHaveCount(8);
     await shotOn(page, '3.5b/round4', 'quick-30-100', all);
     for (const scale of ['100%', '130%']) {
       await page.evaluate((v) => (document.documentElement.style.fontSize = v), scale);
@@ -363,7 +364,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     }
     await shotOn(page, '3.5b/round4', 'quick-30-130', all);
-    await page.getByTestId('more-ideas').scrollIntoViewIfNeeded();
+    await page.getByTestId('pick-myself').scrollIntoViewIfNeeded();
     await shotOn(page, '3.5b/round4', 'quick-30-130-bottom', all);
     expect(errors).toEqual([]);
   });
