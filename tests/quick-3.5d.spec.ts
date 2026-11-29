@@ -148,7 +148,7 @@ test.describe('3.5d Quick', () => {
     expect(paired, JSON.stringify(items)).toBeDefined();
     await page.getByTestId('quick-start').tap();
     await expect(page.getByTestId('exercise-view').or(page.locator('[data-testid^="exercise-"]')).first()).toBeVisible();
-    type S = { endedAt?: number; exerciseIds: string[] };
+    type S = { id: string; endedAt?: number; exerciseIds: string[] };
     const sess = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
     // Weights from last time, so the first tap logs a set (a first time lift asks for a weight).
     const gymId = (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!.id;

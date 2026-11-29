@@ -251,3 +251,12 @@ export async function backToRows(page: Page) {
   await page.getByRole('button', { name: 'Back to the workouts' }).tap();
   await waitForTargets(page);
 }
+
+/** PLAN Q3a1: the open deck's first move that starts a pair or circuit (its group has a later member). */
+export async function firstGrouped(page: Page): Promise<string> {
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('anygym.quickDeck'))).not.toBeNull();
+  const items = await page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { items: { id: string; group?: number }[] } }).deck.items);
+  const first = items.find((it, i) => it.group !== undefined && items.slice(i + 1).some((o) => o.group === it.group));
+  expect(first, JSON.stringify(items)).toBeDefined();
+  return first!.id;
+}
