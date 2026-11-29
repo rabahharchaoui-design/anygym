@@ -42,7 +42,11 @@ async function recordSelection(page: Page): Promise<Recorded[]> {
   });
   await page.locator('[data-concept]').first().getByTestId('concept-pick').tap();
   await expect(page.locator('[data-stage="deck"] h1')).toBeVisible();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => {
+    const deck = document.querySelector('[data-stage="deck"]');
+    return deck && deck.getAnimations({ subtree: true }).every((animation) =>
+      !Number.isFinite(animation.effect?.getComputedTiming().endTime) || animation.playState === 'finished' || animation.playState === 'idle');
+  });
   return page.evaluate(() => (window as unknown as { __q6: Recorded[] }).__q6);
 }
 
@@ -52,7 +56,11 @@ async function choose(page: Page) {
   await expect(page.locator('[data-concept]').first().getByTestId('concept-title')).toBeVisible();
   await expect(page.locator('[data-concept]').first().getByTestId('mini-map')).toBeVisible();
   await expect(page.locator('[data-concept]').first().locator('[data-testid=mini-map] [data-role=primary]').first()).toBeAttached();
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => {
+    const choose = document.querySelector('[data-stage="choose"]');
+    return choose && choose.getAnimations({ subtree: true }).every((animation) =>
+      !Number.isFinite(animation.effect?.getComputedTiming().endTime) || animation.playState === 'finished' || animation.playState === 'idle');
+  });
 }
 
 test('Q6 target type grows into the matching deck title @matrix', async ({ page }) => {
