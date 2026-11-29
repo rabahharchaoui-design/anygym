@@ -1,6 +1,6 @@
 // GOLDEN 2: log sets, finish, and the result shows in History.
 import { expect, test, type Page } from '../fixtures';
-import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, quickWith, seedFinished } from '../workout-helpers';
+import { bar185, checkNext, dbAll, exerciseView, loggedRows, quickWith, seedFinished } from '../workout-helpers';
 
 test.describe.configure({ retries: 0 });
 
@@ -33,7 +33,7 @@ async function journey(page: Page) {
   await quickWith(page, [['incline bench', 'Barbell Incline Bench Press']]);
   const view = exerciseView(page, 'barbell-incline-bench-press');
   for (let n = 1; n <= 3; n++) {
-    await checkCurrent(view).tap();
+    await checkNext(page, view, n);
     await expect(loggedRows(view)).toHaveCount(n);
   }
   await page.getByRole('button', { name: 'Back to the list' }).tap();

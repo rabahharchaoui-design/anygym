@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
 
 // Shared helpers for the PLAN 1.7c workout flow (day list → exercise view → set table).
 
@@ -115,6 +116,15 @@ export const exerciseView = (page: Page, id: string) => page.getByTestId(`exerci
 /** The ✓ of the current (first not logged) row. */
 export const checkCurrent = (scope: Page | Locator) => scope.getByTestId('check-current');
 export const loggedRows = (scope: Page | Locator) => scope.getByTestId('set-row');
+/**
+ * Logs the current row the way a lifter does: the n-th set (n > 1) is never tapped within SAME_SPOT_MS
+ * of the last ✓. Since M17 the view scrolls the next row's ✓ under the last one's spot at once, and a tap
+ * there that soon is the second tap of a double tap, which logs nothing by design (PLAN 3.5g).
+ */
+export async function checkNext(page: Page, view: Locator, n: number) {
+  if (n > 1) await page.waitForTimeout(SAME_SPOT_MS + 30);
+  await checkCurrent(view).tap();
+}
 
 /** Screenshots for the item report, only on the given profiles. */
 export async function shotOn(page: Page, dir: string, name: string, profiles = ['iPhone SE', 'iPhone 17 Pro Max']) {
