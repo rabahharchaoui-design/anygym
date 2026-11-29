@@ -1,10 +1,11 @@
-/* A Monolith list row (SPEC 10): flat graphite, giant type, a hairline under it, no box. */
+/* A Monolith list row (SPEC 10): flat graphite, giant type, a hairline under it, no box. Sizes are in
+   rem (36 and 14 px at a 16 px root), so the phone's larger text grows them. */
 .row {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   width: 100%;
-  min-height: 64px;
+  min-height: 4rem;
   margin: 0;
   padding: var(--space-3) 0;
   border: 0;
@@ -40,7 +41,7 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: var(--text-mono-heading);
+  font-size: 2.25rem;
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -49,7 +50,7 @@
 
 .line {
   color: var(--text-2);
-  font-size: var(--text-mono-caption);
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: break-word;
@@ -61,7 +62,7 @@
   max-width: 40%;
   padding-top: 0.5em;
   color: var(--accent);
-  font-size: var(--text-mono-caption);
+  font-size: 0.875rem;
   font-weight: 700;
   text-align: right;
 }
