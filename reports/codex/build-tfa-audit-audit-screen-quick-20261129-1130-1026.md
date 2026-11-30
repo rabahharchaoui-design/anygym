@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep only 'a hidden exercise is absent when the same idea is reopened'; drop 'all eight targets' and 'Pick exercises myself' (they test features PLAN Q3a1 and Q8 have not built yet) and 'Undo hide' (unverified).
 # Codex tests job tfa-audit-audit-screen-quick-20261129 on codex-build-tfa-audit-audit-screen-quick-20261129-1130-1026 ( 1 file changed, 72 insertions(+))
 
 Added [tests/codex-tfa-quick-audit.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-quick-audit.spec.ts), with a named expected failure for each of the report’s four MAJOR findings.

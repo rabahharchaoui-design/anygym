@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. a partial or swapped plan day is treated as the 'last time' for the vs-last percent (vsLast.ts:30-34). Real by the no bad data rule; the helper read it as partly deliberate: mention to G when merging.
 # Codex tests job tfa-audit-audit-commits-20261130-2 on codex-build-tfa-audit-audit-commits-20261130-2-1130-0955 ( 1 file changed, 22 insertions(+))
 
 Finding **1** is still open. I added two expected-failure tests in [codex-tfa-plan-volume-comparison.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-plan-volume-comparison.test.ts):

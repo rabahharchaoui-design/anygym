@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. stopped time counts in fastest 5 km and ghost comparison (efforts.ts uses timestamps; Run.timedM unused). Real; keep this, not #9.
 # Codex tests job tfa-audit-audit-theme-numbers-units-and-rounding-202 on codex-build-tfa-audit-audit-theme-numbers-units-and-rounding-202-1130-1153 ( 1 file changed, 42 insertions(+))
 
 Added [codex-tfa-auto-pause-efforts.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/codex-tfa-auto-pause-efforts.test.ts) for the report’s only MAJOR finding.

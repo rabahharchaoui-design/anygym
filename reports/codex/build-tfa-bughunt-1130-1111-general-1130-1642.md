@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: copies of #24's tests plus the removed-draft duplicate.
 # Codex tests job tfa-bughunt-1130-1111-general on codex-build-tfa-bughunt-1130-1111-general-1130-1642 ( 4 files changed, 100 insertions(+))
 
 Added four test files covering findings **3, 7, 8, and 9**. All are marked as expected failures.

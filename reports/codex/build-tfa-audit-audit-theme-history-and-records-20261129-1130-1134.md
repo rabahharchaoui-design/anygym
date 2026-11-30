@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep src/lib/run/__tests__/codex-tfa-uneven-record.test.ts (fastest 5 km window never starts between samples, efforts.ts); drop tests/codex-tfa-warmup-uncertainty.spec.ts (same bug as #5 test 1).
 # Codex tests job tfa-audit-audit-theme-history-and-records-20261129 on codex-build-tfa-audit-audit-theme-history-and-records-20261129-1130-1134 ( 2 files changed, 41 insertions(+))
 
 Both MAJOR findings remain open and now have named expected-failure tests.

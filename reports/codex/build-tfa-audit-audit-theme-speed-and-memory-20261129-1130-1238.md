@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: wall clock budget (2 s, performance.now) and a 100 x 7200 point fixture in unit and phone specs: slow and flaky by design.
 # Codex tests job tfa-audit-audit-theme-speed-and-memory-20261129 on codex-build-tfa-audit-audit-theme-speed-and-memory-20261129-1130-1238 ( 2 files changed, 81 insertions(+))
 
 The audit has one MAJOR finding, and it remains reproducible: run records become slow with a long GPS history.

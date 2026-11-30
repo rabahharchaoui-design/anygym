@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: dumbbell-unit spec copy plus draft-removal duplicate.
 # Codex tests job tfa-bughunt-1130-0604-weights on codex-build-tfa-bughunt-1130-0604-weights-1130-1628 ( 2 files changed, 42 insertions(+))
 
 Added two expected-failure tests. Both reproduce their report findings, and both passed when run in their final expected-failure form.

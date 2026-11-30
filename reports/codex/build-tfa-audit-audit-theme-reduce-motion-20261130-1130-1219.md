@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: bug real (TabBar.tsx:23,48-51 reads reduced motion once). Replace waitForTimeout(400) and waitForTimeout(900) with polls or navIdle before merge.
 # Codex tests job tfa-audit-audit-theme-reduce-motion-20261130 on codex-build-tfa-audit-audit-theme-reduce-motion-20261130-1130-1219 ( 1 file changed, 40 insertions(+))
 
 Added [codex-tfa-live-tab-motion.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-live-tab-motion.spec.ts:5) for **finding 1**, the report’s only major finding. It checks that the tab indicator jumps without sliding when Reduce Motion is enabled after the app opens.

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep src/db/__tests__/codex-tfa-intake-rebuild.test.ts and src/lib/__tests__/codex-tfa-intake-skip.test.ts; drop tests/codex-tfa-intake-skip.spec.ts (48 line brittle walk through every intake step; #2 covers the same bug from a seeded draft).
 # Codex tests job tfa-audit-audit-theme-intake-and-onboarding-20261130 on codex-build-tfa-audit-audit-theme-intake-and-onboarding-20261130-1130-1146 ( 3 files changed, 104 insertions(+))
 
 Both major findings are still open. I added three tests and marked each as an expected failure:

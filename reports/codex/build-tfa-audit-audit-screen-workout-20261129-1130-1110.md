@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. useAfterSet: a late save of an earlier exercise replaces the later exercise's rest timer and chip. Real, deterministic, reason comments present.
 # Codex tests job tfa-audit-audit-screen-workout-20261129 on codex-build-tfa-audit-audit-screen-workout-20261129-1130-1110 ( 1 file changed, 51 insertions(+))
 
 Added [codex-tfa-delayed-set-ui.test.ts](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/__tests__/codex-tfa-delayed-set-ui.test.ts) for the report’s one MAJOR finding, **#1: a delayed save can overwrite the current exercise’s rest and completion UI**.

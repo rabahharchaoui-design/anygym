@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: expects a backup to restore an unfinished run, but backup.ts:36-37 drops unfinished runs on purpose; its it.fails at line 25 and 29 have no reason comment. Needs G's decision. Duplicate of #39.
 # Codex tests job tfa-audit-audit-theme-backup-and-restore-20261130 on codex-build-tfa-audit-audit-theme-backup-and-restore-20261130-1130-1115 ( 1 file changed, 55 insertions(+))
 
 Added [codex-tfa-live-run-backup.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-live-run-backup.test.ts) for the report’s sole MAJOR finding, **finding 1**. It tests both Replace and Merge with an unfinished run containing a recorded route and timing snapshot, and checks that the recovered run is paused.

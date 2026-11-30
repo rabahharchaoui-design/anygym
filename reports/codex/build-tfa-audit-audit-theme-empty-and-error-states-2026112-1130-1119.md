@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep test 1 (run setup read failure has no Retry, useRunSetup.ts:20-23); drop test 2 (preview read failure), which is the same as #11's test.
 # Codex tests job tfa-audit-audit-theme-empty-and-error-states-2026112 on codex-build-tfa-audit-audit-theme-empty-and-error-states-2026112-1130-1119 ( 1 file changed, 56 insertions(+))
 
 Added [codex-tfa-read-errors.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-read-errors.spec.ts), with one named expected-failure test for each MAJOR finding:

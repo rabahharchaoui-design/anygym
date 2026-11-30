@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. History: imported uncertain warm-up shows no Not sure (HistoryDetail.tsx:63) and imported workouts list in reverse order (db/history.ts:224). Both real, locators exist.
 # Codex tests job tfa-audit-audit-screen-history-20261129 on codex-build-tfa-audit-audit-screen-history-20261129-1130-1002 ( 1 file changed, 44 insertions(+))
 
 Added [codex-tfa-history-import.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-history-import.spec.ts) with named expected failures for both MAJOR findings:

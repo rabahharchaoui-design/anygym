@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: runs 'playwright test --list' inside Vitest (slow, 30 s), checks a harness limit documented in tests/helpers/monkey.ts:19-20.
 # Codex tests job tfa-bughunt-1129-0134-tests on codex-build-tfa-bughunt-1129-0134-tests-1130-1551 ( 2 files changed, 54 insertions(+))
 
 Added two expected-failure tests:

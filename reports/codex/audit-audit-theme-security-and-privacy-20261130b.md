@@ -1,0 +1,7 @@
+# Codex audit audit-theme-security-and-privacy-20261130b (Nov 30 22:31, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — A report can send a screenshot of a workout despite promising it never sends workouts.** [ReportProblemSheet.tsx:14](/Users/rabah/projects/anygym-codex-build2/src/screens/settings/ReportProblemSheet.tsx:14), [ReportProblemSheet.tsx:98](/Users/rabah/projects/anygym-codex-build2/src/screens/settings/ReportProblemSheet.tsx:98)  
+   **Counterexample:** Take a screenshot of a workout or run route, attach it in Report a problem, and send it. The selected image is sent, although the disclosure says “Never your workouts, names or anything personal.” The same promise also conflicts with personal details a user types in the report.  
+   **Fix:** Change the disclosure to say that the written message and selected screenshot are sent as provided and may contain personal information; clarify that the automatically attached diagnostic fields exclude workout history and names. Add a test for that distinction. **Existing tests:** [report-1.11a.spec.ts:38](/Users/rabah/projects/anygym-codex-build2/tests/report-1.11a.spec.ts:38) asserts the current wording, and [report-1.11a.spec.ts:75](/Users/rabah/projects/anygym-codex-build2/tests/report-1.11a.spec.ts:75) covers attaching and sending a screenshot.
+
+This was a read-only source review; I did not run tests or reproduce the report on a device.

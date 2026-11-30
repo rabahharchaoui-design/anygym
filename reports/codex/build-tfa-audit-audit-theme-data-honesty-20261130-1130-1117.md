@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: duplicate of #12 (same auto-pause cause, weaker: second test passes when no result is returned).
 # Codex tests job tfa-audit-audit-theme-data-honesty-20261130 on codex-build-tfa-audit-audit-theme-data-honesty-20261130-1130-1117 ( 1 file changed, 39 insertions(+))
 
 Added [codex-tfa-autopause-efforts.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-autopause-efforts.test.ts) for finding 1, the report’s only MAJOR finding. It tests a recorded run with a two-minute auto-pause.
