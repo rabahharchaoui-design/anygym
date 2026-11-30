@@ -51,6 +51,21 @@ function weekScheme(sessions: readonly LiftSession[]): Scheme | 'short' | null {
 /** PLAN R4 (5): two weeks' schemes are one: the same set count, top of range and whole weight. */
 const sameScheme = (a: Scheme, b: Scheme): boolean => a.sets === b.sets && a.top === b.top && sameResistance(a.load, b.load);
 
+/**
+ * PLAN R7 (1): "N sets fell short of X reps" built from every workout of the week that missed, each
+ * with its own range bottom ("2 sets fell short of 8 reps and 1 set fell short of 6 reps"), newest
+ * first. null when no set fell short.
+ */
+function shortfall(sessions: readonly LiftSession[]): string | null {
+  const byBottom = new Map<number, number>();
+  for (const s of sessions) {
+    const n = missedCount(s.sets, s.range);
+    if (n > 0 && s.range) byBottom.set(s.range[0], (byBottom.get(s.range[0]) ?? 0) + n);
+  }
+  if (!byBottom.size) return null;
+  return [...byBottom].map(([bottom, n]) => `${plural(n, 'set', 'sets')} fell short of ${bottom} reps`).join(' and ');
+}
+
 /** Every workout marked Easy. */
 const allEasy = (sessions: readonly LiftSession[]): boolean => sessions.length > 0 && sessions.every((s) => s.effort === 'easy');
 
@@ -70,11 +85,14 @@ export function liftVerdict(lift: Lift, changes: readonly ChangeRecord[], now: n
   if (!at || at.unit !== setup.unit) return null;
   const base = { key: lift.key, exerciseId: lift.exerciseId, name: lift.name };
   const hold = (why: string) => ({ hold: { ...base, reason: `Holding steady: ${why}` } });
-  const missed = inWeek.reduce((n, s) => n + missedCount(s.sets, s.range), 0);
-  const range = latest.range;
-  if (missed > 0) return hold(`${plural(missed, 'set', 'sets')} fell short of ${range[0]} reps`);
+  const short = shortfall(inWeek);
+  if (short) return hold(short);
   const scheme = weekScheme(inWeek);
-  if (scheme === 'short') return hold(`aim for ${range[1]} reps on every set first`);
+  if (scheme === 'short') {
+    // PLAN R7 (1): "aim for R reps" only when every workout of the week had that top; else no line.
+    const top = latest.range[1];
+    return inWeek.every((s) => s.range?.[1] === top) ? hold(`aim for ${top} reps on every set first`) : null;
+  }
   if (!scheme) return null;
   if (latest.effort === 'hard') return hold('it felt hard, so one more week at this weight');
   const easy = latest.effort === 'easy';
