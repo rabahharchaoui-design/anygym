@@ -3,7 +3,7 @@
 // JSON is untouched, reduced motion, 320 wide, 48 pt targets. Shots: reports/shots/3.4a/verify/.
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
-import { dbAll, dbPut, exerciseView, seedFinished, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { checkNext, dbAll, dbPut, exerciseView, seedFinished, shotOn, usePlan, watchErrors } from './workout-helpers';
 
 type Gym = { id: string; isActive: boolean };
 type Sess = { id: string; exerciseIds: string[] };
@@ -28,7 +28,7 @@ test('real tap path: Today > Quick workout > search > Add > 3 checks > Up next; 
   await sheet.getByRole('button', { name: 'Add 1' }).tap();
   const view = exerciseView(page, 'dumbbell-bench-press');
   for (let i = 0; i < 3; i++) {
-    await view.getByTestId('check-current').tap();
+    await checkNext(page, view, i + 1); // M17 double tap guard
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }
   const card = page.getByTestId('up-next');
