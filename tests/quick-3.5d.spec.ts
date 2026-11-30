@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, shotOn } from './workout-helpers';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, shotOn } from './workout-helpers';
 import { pastIntake } from './helpers/quick';
+import { lastTimeNow } from './helpers/last-time';
 
 // PLAN 3.5d: logging and Quick deck fixes. LAST TIME lines up by work set number and is – on warm up
 // rows (set 1 keeps its last time after warm ups are logged); a warm up starts no rest timer; a More
@@ -29,12 +30,15 @@ test.describe('3.5d logging', () => {
     const view = exerciseView(page, 'barbell-back-squat');
     const todo = view.getByTestId('set-todo');
     await expect(todo.getByTestId('weight-cell')).toHaveText(['45', '90', '140', '185', '185', '185']);
-    const lastOf = (row: ReturnType<typeof todo.nth>) => row.getByRole('button', { name: /last time/i }).innerText();
-    expect(await Promise.all([0, 1, 2, 3, 4, 5].map((i) => lastOf(todo.nth(i))))).toEqual(['–', '–', '–', '185 × 10', '185 × 9', '185 × 8']);
+    // Since M17 one line lists last time's work sets and the current row's copy button names its own set:
+    // a warm up row has none ("–"), the first working set has the first of them.
+    await expect(view.getByTestId('set-last')).toContainText('185 lb × 10, 9, 8');
+    expect(await lastTimeNow(view)).toBe('–');
     await shotOn(page, '3.5d', 'last-time-before', ['iPhone 15', 'iPhone SE']);
     // Log the three warm ups: no rest timer after any of them.
     for (let i = 1; i <= 3; i++) {
-      await checkCurrent(view).tap();
+      expect(await lastTimeNow(view)).toBe('–');
+      await checkNext(page, view, i);
       await expect(loggedRows(view)).toHaveCount(i);
     }
     await page.waitForTimeout(500);
@@ -45,11 +49,11 @@ test.describe('3.5d logging', () => {
     await view.getByTestId('warmups-done').getByRole('button').tap();
     expect(await Promise.all([0, 1, 2].map(loggedLast))).toEqual(['–', '–', '–']);
     // Set 1 (the first working set) still shows its own last time, after logging it too.
-    await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText('185 × 10');
-    await checkCurrent(view).tap();
+    expect(await lastTimeNow(view)).toBe('185 × 10');
+    await checkNext(page, view, 4);
     await expect(loggedRows(view)).toHaveCount(4);
     expect(await loggedLast(3)).toBe('185 × 10');
-    await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText('185 × 9');
+    await expect.poll(() => lastTimeNow(view)).toBe('185 × 9');
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     await shotOn(page, '3.5d', 'last-time-after', ['iPhone 15', 'iPhone SE']);
   });
@@ -61,9 +65,8 @@ test.describe('3.5d round 3 logging', () => {
     await quickWith(page, [['back squat', 'Barbell Back Squat']]);
     const view = exerciseView(page, 'barbell-back-squat');
     for (let i = 1; i <= 6; i++) {
-      await checkCurrent(view).tap();
+      await checkNext(page, view, i);
       await expect(loggedRows(view)).toHaveCount(i);
-      await page.waitForTimeout(300);
     }
     await expect(view.getByTestId('set-todo')).toHaveCount(0);
     await expect(view.getByTestId('set-target')).toHaveText('All 3 sets done');
