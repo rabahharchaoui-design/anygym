@@ -38,8 +38,10 @@ async function problems(page: Page): Promise<string[]> {
       const clamp = (s as unknown as Record<string, string>).webkitLineClamp;
       if (clamp && clamp !== 'none') bad.push(`LINE-CLAMP ${clamp} on ${e.tagName}.${e.className}`);
       if (own || /^H[1-6]$/.test(e.tagName)) {
+        // PLAN HT1: a History row title is one line with a clean ellipsis at every width (the link's own
+        // text is the whole title for VoiceOver), so it is allowed to be cut, like data-truncate-ok.
         // data-truncate-ok: a one line label that ends in "…" by design, its full text in the control's name.
-        const hides = !e.closest('[data-truncate-ok]') && (/(hidden|clip)/.test(s.overflowX) || /(hidden|clip)/.test(s.overflowY) || s.textOverflow === 'ellipsis');
+        const hides = !e.closest('[data-truncate-ok]') && !(/_rowTitle_/.test(e.className) && e.closest('a[data-testid^="history-row"]')) && (/(hidden|clip)/.test(s.overflowX) || /(hidden|clip)/.test(s.overflowY) || s.textOverflow === 'ellipsis');
         if (hides && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`CLIP ${e.tagName}.${e.className} "${(e.textContent ?? '').trim().slice(0, 30)}" ${e.scrollWidth}x${e.scrollHeight}>${e.clientWidth}x${e.clientHeight}`);
         // an ancestor that clips this text
         for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
