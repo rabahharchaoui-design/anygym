@@ -91,7 +91,15 @@ test('r3: long title fits on SE', async ({ page }) => {
   await page.waitForTimeout(450);
   expect(await fullyShown(title)).toBe(true);
   await page.screenshot({ path: `reports/shots/1.10/r3-title-${test.info().project.name.replace(/ /g, '-')}.png` });
-  expect(await page.getByRole('main').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  // PLAN M17: the view's set lines may scroll inside it (the name stays pinned); the page itself never does,
+  // nothing goes sideways, and the long title still leaves the current line's Log set on the screen.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const log = view.getByTestId('check-current');
+  await expect(log).toBeVisible();
+  const lb = (await log.boundingBox())!;
+  expect(lb.y).toBeGreaterThanOrEqual(0);
+  expect(lb.y + lb.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   expect(errors).toEqual([]);
 });
 
