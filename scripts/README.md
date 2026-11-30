@@ -73,7 +73,11 @@ a saved reset expires within 24 h.
 - Run: `npm run tools:usage`. Dry run: `npm run tools:usage -- --dry-run`
 
 **cleanup.sh** (daily 4:00): rotates `/tmp/anygym-logs`, removes AnyGym test logs in /tmp older than 7
-days and Playwright `test-results/` and `playwright-report/` older than 3 days. Nothing else, ever.
+days and Playwright `test-results/` and `playwright-report/` older than 3 days, and (G, Nov 30) removes old
+AnyGym worktrees with plain `git worktree remove` (never `--force`) when all of these hold: untouched for
+48 h, HEAD on a branch, no tracked changes, not in use, not on a RUNgeo branch, and not the main repo or the
+Grok, Codex or ship worktrees; then `git worktree prune`. Branches are never deleted. What it frees goes to
+`~/.config/anygym/cleanup.log`; under 50 GB free it alerts. Nothing else, ever.
 - Run: `npm run tools:cleanup`. Dry run first: `npm run tools:cleanup -- --dry-run`
 
 **heartbeat-check.sh** (every 30 min, own 120 s timeout): the dead-man check. Alerts when a job's
@@ -101,7 +105,8 @@ Install or remove the jobs (idempotent, touches only com.anygym.tools.*):
   (`~/bin/anygym-push.sh`, set up by `.anygym-ntfy.sh`); its topic stays in a local file, never here.
 - Digest: `~/.config/anygym/digest/`. Usage: `~/.config/anygym/usage.csv`. Locks: `~/.config/anygym/locks/`.
 - Machine values: `~/.config/anygym/local.env` (outside the repo, never committed): `LOOP_LOG`,
-  `STALL_MINUTES`, `CODEX_UNUSED_PCT`, `CODEX_RESET_EXPIRES`, `ANYGYM_PUSH`.
+  `STALL_MINUTES`, `CODEX_UNUSED_PCT`, `CODEX_RESET_EXPIRES`, `CODEX_SAVED_RESETS`, `CODEX_PACE`, `ANYGYM_PUSH`,
+  `CLEANUP_KEEP` (worktree paths the nightly cleanup must keep).
 
 ## Python
 
@@ -119,7 +124,7 @@ packages. No virtualenv is needed; if `.venv/` exists the scripts use it.
    limit is stale, cleared and logged.
 4. Heartbeats are written to a temp file and moved into place.
 5. Never destructive: no push, reset, clean or checkout of anyone's work, no deletes outside the log
-   folder and the job's own files, no killing or restarting Claude, Codex, launch agents or tmux.
+   folder, the job's own files and the nightly worktree rule above, no killing or restarting Claude, Codex, launch agents or tmux.
 6. Logs stay in /tmp (never committed), rotated as above.
 7. Under 5 GB free disk, heavy work is skipped with an alert.
 8. One alert path, at most once an hour per alert.
