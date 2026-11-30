@@ -254,8 +254,8 @@ test.describe('3.5f the deck in Quick workout', () => {
   });
 
   // Round 2 (G's rule 5, calm card face), PLAN Q3a1: the rows replaced the cards. A row's face is its
-  // name, its fact (only from the log) and "N exercises · ~T min": no map, style chip, effort, gear or
-  // short reason, and no ⓘ (Monolith: no round buttons); the row is a 44 pt button. What the ⓘ sheet
+  // name, its fact (only from the log) and "N exercises · ~T min" (and why, when it is short): no map,
+  // style chip, effort or gear, and no ⓘ (Monolith: no round buttons); the row is a 44 pt button. What the ⓘ sheet
   // held, the count and minutes, is what the deck's bar says when the row opens.
   for (const pct of [100, 130])
     test(`calm target rows at ${pct}%: name, fact and count line on the face, the same count in the deck`, async ({ page }) => {
@@ -269,7 +269,9 @@ test.describe('3.5f the deck in Quick workout', () => {
       await expect(targetRows(page)).toHaveCount(8);
       for (const r of await openTargets(page).all()) {
         await expect(r.getByTestId('concept-meta')).toHaveText(/^\d+ exercises? · ~\d+ min$/);
-        for (const id of ['mini-map', 'style-chip', 'effort', 'concept-gear', 'concept-short', 'concept-info']) await expect(r.getByTestId(id)).toHaveCount(0);
+        for (const id of ['mini-map', 'style-chip', 'effort', 'concept-gear', 'concept-info']) await expect(r.getByTestId(id)).toHaveCount(0);
+        // A short workout's reason (the ⓘ sheet's line before) is on the row only when it is short.
+        if (await r.getByTestId('concept-short').count()) expect(Number((await r.getByTestId('concept-meta').textContent())!.match(/~(\d+) min/)![1])).toBeLessThan(30);
         const box = (await r.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
       }

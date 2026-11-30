@@ -1,8 +1,9 @@
 // PLAN Q3a1 (SPEC 20.3): Quick's choose list. "Your plan" on top when a plan day is active, then the
 // eight targets from useQuickTargets in its order, as giant type rows (Monolith). Every word about
 // recovery (Recommended, "Trained yesterday", the no history line) and every "not available" reason
-// comes from the hook; this file only lays them out. A row is tapped, never swiped.
-import { countLine, type Concept } from '../../lib/quick';
+// comes from the hook; a workout shorter than the chip says why in the lib's own words (shortLine).
+// This file only lays them out. A row is tapped, never swiped.
+import { countLine, shortLine, type Concept } from '../../lib/quick';
 import { TARGET_TITLE } from '../../lib/quickCards';
 import type { TargetRow } from '../../lib/quickTargets';
 import { Skeleton } from '../../ui/Skeleton';
@@ -35,12 +36,12 @@ export function TargetRows({ plan, rows, onPick }: Props) {
       {plan && (
         <TypeRow
           title={plan.title}
-          lines={[plan.line, countLine(plan.items, plan.minutes)]}
+          lines={[plan.line, countLine(plan.items, plan.minutes), shortLine(plan)]}
           onPress={() => onPick(targetKey('plan'), plan)}
           testId="concept-plan"
           data={{ 'data-concept': 'plan', 'data-target': 'plan', 'data-key': targetKey('plan') }}
           titleTestId="concept-title"
-          lineTestIds={['concept-why', 'concept-meta']}
+          lineTestIds={['concept-why', 'concept-meta', 'concept-short']}
         />
       )}
       {rows.map(({ entry, build }) => {
@@ -54,14 +55,14 @@ export function TargetRows({ plan, rows, onPick }: Props) {
           <TypeRow
             key={key}
             title={entry.title}
-            lines={[entry.fact ?? entry.line, builds, countLine(build.concept.items, build.concept.minutes)]}
+            lines={[entry.fact ?? entry.line, builds, countLine(build.concept.items, build.concept.minutes), shortLine(build.concept)]}
             tag={entry.recommended ? RECOMMENDED : null}
             dimmed={entry.dimmed}
             onPress={() => onPick(key, build.concept)}
             testId={`target-${entry.id}`}
             data={data}
             titleTestId="concept-title"
-            lineTestIds={['target-fact', 'target-builds', 'concept-meta']}
+            lineTestIds={['target-fact', 'target-builds', 'concept-meta', 'concept-short']}
             tagTestId="target-tag"
           />
         );
