@@ -100,7 +100,10 @@ test.describe('every screen fits every phone @matrix', () => {
     await matrixShot(page, 'exercise-view');
     await view.getByTestId('check-current').tap();
     await expect(page.getByTestId('rest-timer')).toBeVisible();
-    await checkActiveWorkout(page);
+    // PLAN M17 round 2 (the same rule as the 130% check below): on the 320 floor the name is not pinned, so
+    // after the first Log set the view's own scroll puts the next line above the rest bar and the title may
+    // have scrolled away; the title, the current row, its reps and the Log set hold everywhere else.
+    await checkActiveWorkout(page, page.viewportSize()!.width < 340 ? ACTIVE_PARTS.filter(([n]) => n !== 'title') : ACTIVE_PARTS);
     // SPEC 13.4: the rest bar never covers the next ✓.
     await checkLayout(page, { primary: view.getByTestId('check-current') });
     await checkControls(page);
