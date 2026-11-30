@@ -13,10 +13,10 @@ import styles from './Badges.module.css';
 
 export function BadgesScreen() {
   const [selected, setSelected] = useState<BadgeEntry | null>(null);
-  const data = useLive(async () => {
+  const data = useLive(() => db.transaction('r', [db.badges, db.sessions, db.sets, db.gyms, db.runs, db.planState], async () => {
     const [owned, context] = await Promise.all([listBadges(), badgeContext(db)]);
     return { owned, entries: badgeProgress(owned, context.facts, context.goal, Date.now()) };
-  }, []);
+  }), []);
   const owned = new Map(data.data?.owned.map((b) => [b.id, b]));
   const date = (at: number) => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   return <>
