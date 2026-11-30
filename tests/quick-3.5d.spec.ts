@@ -158,7 +158,8 @@ test.describe('3.5d Quick', () => {
       await expect(page.getByRole('button', { name: /^Set 1, Warm up: .* Edit$/ })).toBeVisible();
       await expect(page.getByTestId('group-next')).toHaveCount(0);
     }
-    await checkCurrent(page).tap();
+    // M17 double tap guard: after a warm up the next ✓ is under the last one's spot; checkNext waits it out.
+    await checkNext(page, page.locator('body'), (await page.getByRole('button', { name: /^Set 1, Warm up: .* Edit$/ }).count()) > 0 ? 2 : 1);
     const next = page.getByTestId('group-next');
     await expect(next).toBeVisible();
     await expect(next).toContainText('Next in the pair:');
