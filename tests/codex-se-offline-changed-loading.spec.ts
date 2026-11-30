@@ -50,6 +50,9 @@ test('offline SE: changing a logged machine from plates to pin preserves both lo
     const [original] = await dbAll<WorkoutSet>(page, 'sets');
     expect(original).toMatchObject({ reps: 8, load: { kind: 'plate_machine', unit: 'lb', total: 90, barWeight: 0, perSide: [45], collars: 0 } });
 
+    // PLAN M17: after a Log set the view scrolls the next line up and the top line (with the ⋯) goes with
+    // it; one scroll back to the top, as a thumb would, and the ⋯ is whole and uncovered.
+    await page.getByRole('main').evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }));
     await exposed(view.getByRole('button', { name: 'More for Leg Press', exact: true }));
     await view.getByRole('button', { name: 'More for Leg Press', exact: true }).tap();
     await page.getByRole('dialog', { name: 'Leg Press options', exact: true })

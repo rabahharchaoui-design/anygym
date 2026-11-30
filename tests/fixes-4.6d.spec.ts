@@ -56,6 +56,9 @@ test('a continuous run has no dashed caption', async ({ page, context }) => {
   await expect(page.getByText(caption)).toHaveCount(0);
 });
 
+// R6: Today names a muscle only after 3 of its own sets, so each seeded exercise gets three.
+const threeSets = (exerciseId: string) => [0, 1, 2].map((i) => ({ id: `s${i}`, sessionId: 'y', exerciseId, order: i, kind: 'work', reps: 8, load: { kind: 'bodyweight', unit: 'lb', total: 0 }, uncertain: false }));
+
 test('Today names a muscle supported by yesterday and the next plan day', async ({ page }) => {
   await page.goto('./');
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
@@ -66,12 +69,12 @@ test('Today names a muscle supported by yesterday and the next plan day', async 
   await dbPut(page, {
     planState: [{ id: 'active', planId: 'five-day-split', startedAt: 1, weekIndex: 0, nextDayIndex: 3, doneDays: [] }],
     sessions: [{ id: 'y', gymId: gym.id, startedAt: yesterday.getTime(), endedAt: yesterday.getTime() + 1000, imported: false }],
-    sets: [{ id: 's', sessionId: 'y', exerciseId: 'hip-abductor', order: 0, kind: 'work', reps: 8, load: { kind: 'bodyweight', unit: 'lb', total: 0 }, uncertain: false }],
+    sets: threeSets('hip-abductor'),
   });
   await page.reload();
   await expect(page.getByTestId('coach-line')).toContainText('outer hips yesterday');
   // The same glute drawing alone does not turn glutes into outer hips.
-  await dbPut(page, { sets: [{ id: 's', sessionId: 'y', exerciseId: 'Barbell_Glute_Bridge', order: 0, kind: 'work', reps: 8, load: { kind: 'bodyweight', unit: 'lb', total: 0 }, uncertain: false }] });
+  await dbPut(page, { sets: threeSets('Barbell_Glute_Bridge') });
   await page.reload();
   await expect(page.getByTestId('coach-line')).toHaveCount(0);
 });

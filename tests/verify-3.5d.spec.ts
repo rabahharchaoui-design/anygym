@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, usePlan, watchErrors } from './workout-helpers';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, usePlan, watchErrors } from './workout-helpers';
 import { backToRows, firstGrouped, logFirstWorkSet, openTargets, pastIntake, pickTarget, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
+import { lastTimeNow, warmUpRows } from './helpers/last-time';
 
 // Tester checks for PLAN 3.5d (independent of tests/quick-3.5d.spec.ts).
 const SHOT = 'reports/shots/3.5d-verify';
@@ -33,24 +34,24 @@ for (const exp of ['1_2y', '3y']) {
     const todo = view.getByTestId('set-todo');
     await expect(todo.first().getByTestId('weight-cell')).toHaveText('45');
     const n = await todo.count();
-    const lastOf = (i: number) => todo.nth(i).getByRole('button', { name: /last time/i }).innerText();
-    const before = await Promise.all(Array.from({ length: n }, (_, i) => lastOf(i)));
-    const warm = before.filter((x) => x === '–').length;
-    expect(warm, `warm up rows ${before}`).toBeGreaterThan(0);
-    expect(before.slice(warm)).toEqual(['185 × 10', '185 × 9', '185 × 8']);
-    const t0 = Date.now();
-    for (let i = 1; i <= warm; i++) {
-      await checkCurrent(view).tap();
+    const warm = await warmUpRows(view);
+    expect(warm, 'warm up rows').toBeGreaterThan(0);
+    // The one line above the sets lists last time's work sets (what the old LAST TIME column showed per row).
+    await expect(view.getByTestId('set-last')).toContainText('185 lb × 10, 9, 8');
+    // By work set: a warm up row has none, the work rows line up 10, 9, 8 (checked on each current row).
+    const seen: string[] = [];
+    for (let i = 1; i <= n; i++) {
+      seen.push(await lastTimeNow(view));
+      await checkNext(page, view, i);
       await expect(loggedRows(view)).toHaveCount(i);
-      // a warm up row: no rest timer
-      await page.waitForTimeout(250);
-      await expect(page.getByTestId('rest-timer')).toHaveCount(0);
+      if (i <= warm) {
+        // a warm up row: no rest timer
+        await page.waitForTimeout(250);
+        await expect(page.getByTestId('rest-timer')).toHaveCount(0);
+      }
     }
-    for (let i = 0; i < 3; i++) {
-      await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText(['185 × 10', '185 × 9', '185 × 8'][i]!);
-      await checkCurrent(view).tap();
-      await expect(loggedRows(view)).toHaveCount(warm + i + 1);
-    }
+    expect(seen, `last time per row ${seen}`).toEqual([...Array(warm).fill('–'), '185 × 10', '185 × 9', '185 × 8']);
+    const t0 = Date.now();
     // 3.5g: the finished warm ups fold into one row (still in the table, hidden): read every row's text.
     const logged = await Promise.all(Array.from({ length: warm + 3 }, (_, i) => loggedRows(view).nth(i).locator('button[aria-label$="Edit"] span').first().evaluate((el) => (el.textContent ?? '').trim())));
     expect(logged).toEqual([...Array(warm).fill('–'), '185 × 10', '185 × 9', '185 × 8']);
@@ -74,15 +75,13 @@ test('check 2: a lift without warm ups (new lifter) lines last time up by row', 
   await quickWith(page, [['back squat', 'Barbell Back Squat']]);
   const view = exerciseView(page, 'barbell-back-squat');
   const todo = view.getByTestId('set-todo');
-  await expect(todo.first().getByRole('button', { name: /last time/i })).toBeVisible();
+  await expect(view.getByTestId('set-last')).toBeVisible();
+  await expect(view.getByTestId('set-last')).toContainText('185 lb × 10, 9, 8');
   await expect(todo.first().getByTestId('weight-cell')).not.toHaveText('45');
-  const n = await todo.count();
-  const l = await Promise.all(Array.from({ length: n }, (_, i) => todo.nth(i).getByRole('button', { name: /last time/i }).innerText()));
-  console.log('INFO new lifter last time', l);
-  expect(l[0]).toBe('185 × 10');
-  await checkCurrent(view).tap();
+  expect(await lastTimeNow(view)).toBe('185 × 10');
+  await checkNext(page, view, 1);
   await expect(loggedRows(view)).toHaveCount(1);
-  await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText('185 × 9');
+  await expect.poll(() => lastTimeNow(view)).toBe('185 × 9');
   await shot(page, 'lasttime-new');
 });
 
@@ -343,13 +342,10 @@ test('r2 check 3: 3 warm ups + 3 work sets count 3 on the header, finish tiles, 
   const view = exerciseView(page, 'barbell-back-squat');
   const todo = view.getByTestId('set-todo');
   await expect(todo.first()).toBeVisible();
-  const n = await todo.count();
-  const lasts = await Promise.all(Array.from({ length: n }, (_, i) => todo.nth(i).getByRole('button', { name: /last time/i }).innerText()));
-  const warm = lasts.filter((x) => x === '–').length;
+  const warm = await warmUpRows(view);
   for (let i = 1; i <= warm + 3; i++) {
-    await checkCurrent(view).tap();
+    await checkNext(page, view, i);
     await expect(loggedRows(view)).toHaveCount(i);
-    await page.waitForTimeout(150);
   }
   const hdr = await page.getByRole('main').innerText();
   console.log('INFO warm rows', warm, 'header text', hdr.slice(0, 300).replace(/\n/g, ' | '));

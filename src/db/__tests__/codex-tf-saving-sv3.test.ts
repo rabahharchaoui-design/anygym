@@ -38,6 +38,7 @@ afterEach(async () => {
 
 // SPEC 0, 13.1 and 13.3; PLAN SV3, saving audit finding 4.
 describe('Discard and Undo preserve pending input', () => {
+  // Known bug (PLAN SV3): Discard does not refuse when a failed submission lives only in the durable draft mirror; kept as an expected failure until fixed.
   it.fails('refuses Discard when a failed submission survives only in the durable draft mirror', async () => {
     let m = await modules();
     expect(globalThis.localStorage).toBeUndefined();
@@ -56,6 +57,7 @@ describe('Discard and Undo preserve pending input', () => {
     expect(await m.db.sessions.get(session.id)).toMatchObject({ id: session.id });
   });
 
+  // Known bug (PLAN SV3): Undo reports success even when restoring the draft cannot commit; kept as an expected failure until fixed.
   it.fails('does not report Undo success if restoring the draft cannot commit', async () => {
     let m = await modules();
     expect(globalThis.localStorage).toBeUndefined();
@@ -83,6 +85,7 @@ describe('Discard and Undo preserve pending input', () => {
 
 // SPEC 0 and 13.1; PLAN SV3, saving audit finding 7: the later correction wins.
 describe('stale Keep deleted after a restored set is corrected', () => {
+  // Known bug (PLAN SV3): a stale Keep deletes a restored set after a later edit; kept as an expected failure until fixed.
   it.fails.each(['values', 'type'] as const)('preserves a later %s edit', async (edit) => {
     const m = await modules();
     const session = await m.startWorkout('g', m.db, 1000);

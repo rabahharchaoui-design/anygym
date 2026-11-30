@@ -2,7 +2,7 @@
 // chip's automatic return fired sent two steps back, past the workout list to Today. A tap, a double
 // tap, or a tap the moment the list shows must always leave the workout on its list.
 import { expect, test, type Page } from './fixtures';
-import { bar185, checkCurrent, exerciseView, loggedRows, quickWith, seedFinished } from './workout-helpers';
+import { bar185, checkNext, exerciseView, loggedRows, quickWith, seedFinished } from './workout-helpers';
 
 const EX = 'barbell-incline-bench-press';
 
@@ -42,7 +42,8 @@ async function onExercise(page: Page, sets: number) {
   await quickWith(page, [['incline bench', 'Barbell Incline Bench Press']]);
   const view = exerciseView(page, EX);
   for (let n = 1; n <= sets; n++) {
-    await checkCurrent(view).tap();
+    // M17 double tap guard: wait out the same-spot window before logging the next set.
+    await checkNext(page, view, n);
     await expect(loggedRows(view)).toHaveCount(n);
   }
   return view;

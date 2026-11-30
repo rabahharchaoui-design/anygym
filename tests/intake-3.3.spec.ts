@@ -2,6 +2,7 @@ import { expect, guardContext, test, type Locator, type Page } from './fixtures'
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
 import { chooseSchedule, pickFocusArea } from './helpers/intakeAnswers';
 import { quickWith } from './workout-helpers';
+import { openInfo } from './helpers/demo';
 
 // PLAN 3.3: the intake funnel (SPEC 14). A brand new phone opens it; anyone with a profile, a
 // workout or a plan never sees it again by itself. One question per screen, single choice screens
@@ -1151,6 +1152,8 @@ test('P1: unpicked says it is optional; the first muscle map asks once, saved to
   });
   await page.goto('about:blank');
   await quickWith(page, [['bench', 'Dumbbell Bench Press']]);
+  // PLAN M17: the muscle map lives on the exercise info page now, so the first map asks there.
+  await openInfo(page, 'Dumbbell Bench Press');
   const ask = page.getByTestId('body-ask');
   await ask.scrollIntoViewIfNeeded();
   await expect(ask).toBeVisible();
@@ -1160,6 +1163,7 @@ test('P1: unpicked says it is optional; the first muscle map asks once, saved to
   await expect(ask).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('anygym.muscleBody'))).toBe('female');
   await page.reload();
+  await openInfo(page, 'Dumbbell Bench Press');
   await expect(page.getByTestId('muscle-pair').first()).toBeAttached();
   await expect(page.getByTestId('body-ask')).toHaveCount(0);
 });
@@ -1167,8 +1171,10 @@ test('P1: unpicked says it is optional; the first muscle map asks once, saved to
 test('P1: asked once even if ignored', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('anygym.intakeDone', '1'));
   await quickWith(page, [['bench', 'Dumbbell Bench Press']]);
+  await openInfo(page, 'Dumbbell Bench Press');
   await expect(page.getByTestId('body-ask')).toBeAttached();
   await page.reload();
+  await openInfo(page, 'Dumbbell Bench Press');
   await expect(page.getByTestId('muscle-pair').first()).toBeAttached();
   await expect(page.getByTestId('body-ask')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('anygym.muscleBody'))).toBeNull();

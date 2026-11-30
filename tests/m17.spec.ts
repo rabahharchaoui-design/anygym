@@ -337,14 +337,20 @@ test('M17 record celebration: flat graphite, no glow, "+90 lb" as small ice blue
   const sessions = await page.evaluate(() => new Promise<string[]>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const t = q.result.transaction('sessions').objectStore('sessions').getAllKeys(); t.onsuccess = () => { q.result.close(); r(t.result as string[]); }; }; }));
   const id = sessions.sort().at(-1)!;
   await page.goto(`./#/workout/${id}/done`);
-  const big = page.getByTestId('celebrate-big');
-  await expect(big).toBeVisible();
-  const plusWords = big.locator('[class*="plus"]');
+  // PLAN M18b: the old celebration block is gone; the record is a New PR row on the finish screen
+  // (flat graphite, no glow) with "+90 lb" as small ice blue words beside a chevron.
+  const row = page.getByTestId('finish-pr');
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toBeVisible();
+  const plusWords = row.getByTestId('finish-pr-plus');
   await expect(plusWords).toHaveText('+90 lb');
-  expect((await styleOf(big)).image).toBe('none');
+  const flat = await styleOf(row);
+  expect(flat.image).toBe('none');
+  expect(flat.shadow).toBe('none');
   const plus = await styleOf(plusWords);
   expect(plus.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   expect(plus.border).toBe(0);
+  expect(plus.size).toBeLessThan((await styleOf(row.locator('[class*="prHero"]'))).size);
   await shot(page, 'record', 'normal', 'The record celebration (squat +90 lb)', false, DIR, 250);
 });
 

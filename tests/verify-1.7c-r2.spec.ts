@@ -10,11 +10,13 @@ const shot = async (page: Page, name: string) => {
 const askDialog = (page: Page) => page.getByRole('dialog', { name: 'How do you load this?' });
 
 /** Real hit area: box >= 48 and the element under 9 points of the box (corners, edge midpoints, centre) is the button itself. */
-async function hit(l: Locator, label: string, bad: string[], round = false) {
+async function hit(l: Locator, label: string, bad: string[], round = false, centered = false) {
   const n = await l.count();
   if (n === 0) return void bad.push(`${label} MISSING`);
   for (let i = 0; i < Math.min(n, 3); i++) {
-    const r = await l.nth(i).evaluate((el, round) => {
+    const r = await l.nth(i).evaluate((el, [round, centered]) => {
+      // PLAN M17: a row far down can sit under the pinned Log set until the view scrolls; a thumb scrolls it in first.
+      if (centered) el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
       const b = el.getBoundingClientRect();
       const pts: Array<[number, number]> = [];
       for (const fx of [0.12, 0.5, 0.88]) for (const fy of [0.12, 0.5, 0.88]) if (!round || fx === 0.5 || fy === 0.5) pts.push([b.left + b.width * fx, b.top + b.height * fy]);
@@ -23,7 +25,7 @@ async function hit(l: Locator, label: string, bad: string[], round = false) {
         return !top || !(el === top || el.contains(top));
       }).length;
       return { w: b.width, h: b.height, outside };
-    }, round);
+    }, [round, centered] as const);
     if (r.w < 48 || r.h < 48) bad.push(`${label}#${i} ${Math.round(r.w)}x${Math.round(r.h)}`);
     if (r.outside) bad.push(`${label}#${i} ${r.outside}/9 points hit something else`);
   }
@@ -49,9 +51,9 @@ test('H1. real hit areas', async ({ page }) => {
   await hit(view.getByRole('button', { name: /More for/ }), 'more', bad, true);
   await hit(page.getByRole('button', { name: 'Finish' }), 'finish', bad);
   await hit(view.getByTestId('check-current'), 'check', bad);
-  await hit(view.getByTestId('weight-cell'), 'weight', bad);
-  await hit(view.getByTestId('reps-cell'), 'reps', bad);
-  await hit(view.getByTestId('set-type'), 'set-type', bad);
+  await hit(view.getByTestId('weight-cell'), 'weight', bad, false, true);
+  await hit(view.getByTestId('reps-cell'), 'reps', bad, false, true);
+  await hit(view.getByTestId('set-type'), 'set-type', bad, false, true);
   // PLAN M17 (board 02): "+ Add set" sits under the lines, below the giant weight: on a small phone it
   // is a scroll away (the probe scrolls it in, as a thumb would).
   await view.getByRole('button', { name: '+ Add set' }).scrollIntoViewIfNeeded();

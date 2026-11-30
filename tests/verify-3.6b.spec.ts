@@ -2,7 +2,7 @@
 import { mkdirSync, appendFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, insetsOf, simulateSafeAreas } from './helpers/layout';
-import { checkCurrent, dbAll, dbPut, exerciseView, fillReps, loggedRows, pickExercises, seedFinished, watchErrors, type SeedSet } from './workout-helpers';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, fillReps, loggedRows, pickExercises, seedFinished, watchErrors, type SeedSet } from './workout-helpers';
 
 const SHOTS = 'reports/shots/3.6b-verify';
 mkdirSync(SHOTS, { recursive: true });
@@ -191,9 +191,9 @@ test('SMALL: three fast sets right after a record set all log', async ({ page })
   await pickExercises(page, [['back squat', 'Barbell Back Squat']]);
   const view = exerciseView(page, SQ);
   await fillReps(view, view.getByTestId('set-todo').first(), 6);
-  // As fast as the app allows: each tap follows the last row appearing. A tap that comes before the table has moved to the next row is the same spot, the double tap the app drops by design.
+  // As fast as the app allows: each tap follows the last row appearing, after the M17 double tap guard's window (a tap sooner at the same spot is the second tap of a double tap, dropped by design).
   for (let i = 0; i < 3; i++) {
-    await checkCurrent(view).tap();
+    await checkNext(page, view, i + 1);
     await expect(loggedRows(view)).toHaveCount(i + 1);
   }
   await expect(loggedRows(view)).toHaveCount(3);

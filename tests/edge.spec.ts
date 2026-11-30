@@ -124,6 +124,9 @@ test.describe('edge cases @matrix', () => {
     const view = page.getByTestId(`exercise-${long}`);
     const title = view.getByRole('heading', { level: 2, name: long });
     await expect(title).toBeVisible();
+    // PLAN M17: a long name does not pin and the view scrolls the current set into view, so bring the
+    // name back first; the check is that it wraps whole, never cut.
+    await title.scrollIntoViewIfNeeded();
     expect(await fullyShown(title)).toBe(true);
     await nothingWider(page.locator('body'));
     await noSideScroll(page);

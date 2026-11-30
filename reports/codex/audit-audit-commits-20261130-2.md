@@ -1,0 +1,9 @@
+# Codex audit audit-commits-20261130-2 (Nov 30 05:31, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — commit `46667fcf`, `src/lib/vsLast.ts:31`.** Plan workouts are treated as comparable solely because they have the same plan and day, even if the lifter changed or skipped exercises. For example, a partial session lifting 1,000 lb followed by the full same day lifting 5,000 lb shows “+400% vs last time,” despite comparing different work. Require the same set of logged exercises for plan days too, and add a test for a partial or swapped plan day followed by the full day.
+
+2. **MINOR — STILL OPEN — commit `f45f149f`, `src/hooks/usePhotos.ts:27`.** A failed photo stays in `unreachable` until an `online` event. If Wi-Fi reports online throughout an internet outage, the connection can recover without that event; reopening the exercise still shows the offline state for the rest of the app session. Retry failed demos when they are reopened or when connectivity is successfully restored, and test an online-reported outage followed by recovery without an `online` event.
+
+3. **MINOR — STILL OPEN — commit `8925fdb1`, `src/lib/photoWarm.ts:15`.** Deleting the photo cache leaves `photoCache`’s remembered lookup results intact. For example, after an offline demo lookup remembers a cached photo, a storage-full run save deletes that cache; reopening the demo offline still attempts to load the deleted URL instead of showing the no-photo state. Clear remembered frame lookups when the cache is deleted, and test that sequence.
+
+4. **MINOR — STILL OPEN — commits `7be970e0` and `46667fcf`, `tests/verify-1.7c.spec.ts:403` and `tests/finish-m18b.spec.ts:400`.** The touched test files are 722 and 437 lines respectively. `CLAUDE.md` requires a file over 400 lines to be split when next touched. Split each into focused test files while preserving the existing coverage.

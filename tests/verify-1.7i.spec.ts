@@ -290,7 +290,9 @@ test('(f2) a saved single weight under a dumbbell each heading says total', asyn
   await dbPut(page, { exerciseSettings: [{ exerciseId: 'single-arm-dumbbell-row', gymId: '', loadType: 'dumbbell_each' }] });
   await page.reload();
   await expect(view.getByTestId('set-row')).toHaveCount(1);
-  await expect(view.getByText(/^lb each$/i).first()).toBeVisible();
+  // PLAN M17: the column heading is no longer drawn (sets are plain lines), so what says "total" under an
+  // each exercise is the row's own word; the heading stays in the page as "lb each" for the reader.
+  await expect(view.locator('[data-head]')).toContainText('lb each');
   await shot(page, 'f2-total');
   await expect(loggedRows(view).first().getByTestId('saved-weight')).toHaveText('50 total');
   expect((await sets(page))[0]).toEqual(saved);
