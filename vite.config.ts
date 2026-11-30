@@ -179,6 +179,12 @@ export default defineConfig({
         // (purgeOnQuotaError); they fill again as photos show and the Run tab saves the voice.
         runtimeCaching: [
           {
+            // Badge pictures are kept when viewed, without increasing the first download.
+            urlPattern: /\/badges\/badge-[^/]+\.png$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'badge-art', expiration: { maxEntries: 40, purgeOnQuotaError: true } },
+          },
+          {
             // A RegExp, never a closure: the matcher is copied into sw.js as source text, where BASE
             // does not exist (gate s2: `${BASE}` threw there, so no photo was ever kept or served).
             // PLAN 4.4b (12), 4.6c (2): each photo URL carries its own file's hash (lib/photoVersion.ts), so a

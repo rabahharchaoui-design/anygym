@@ -15,7 +15,7 @@ import { LoadsDevScreen } from './screens/dev/LoadsDevScreen';
 import { InfoDevScreen } from './screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
 import { UiDevScreen } from './screens/dev/UiDevScreen';
-import { CandidateReviewScreen, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
@@ -93,6 +93,7 @@ export function App() {
           <Route path="plans/place/:placeId" element={<PlacePlans />} />
           <Route path="plans/place/:placeId/:planId" element={<PlanViewer />} />
           <Route path="settings" element={<SettingsScreen />} />
+          <Route path="settings/badges" element={<BadgesScreen />} />
           <Route path="settings/import" element={<ImportReview />} />
           <Route path="settings/gyms" element={<GymsScreen />} />
           <Route path="settings/gyms/:gymId" element={<GymDetail />} />

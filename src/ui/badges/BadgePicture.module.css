@@ -32,3 +32,5 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+.fallback { width: 75%; height: 75%; background: var(--titanium); border-radius: var(--radius-none); }
