@@ -200,10 +200,11 @@ test('M18a Time "125 min" beside the widest Total lifted ("58,320 lb"): still wh
   await seed(page);
   for (const large of [false, true]) await finishTime(page, 'time-heavy', '125 min', { large, motion: 'no-preference' });
   await expect(page.getByTestId('finish-total')).toHaveText('58,320 lb');
-  // Known, for M18b's stats redesign (not the Time): at largest text on the 320 floor the unit of a
-  // 5 digit Total lifted ("58,320 l") is cut by its tile's ellipsis. Noted, not asserted here.
+  // PLAN M18b fixed the leftover (a 5 digit Total lifted lost its unit, "58,320 l", at 320 with the
+  // largest text): the stacked number fits its width with the unit, so it is asserted now.
+  await page.getByTestId('finish-total').scrollIntoViewIfNeeded();
   const total = await seen(page.getByTestId('finish-total'));
-  if (total.problems.length) test.info().annotations.push({ type: 'M18b', description: `Total lifted cut: ${total.problems.join('; ')}` });
+  expect(total.problems, `Total lifted cut: ${total.problems.join('; ')}`).toEqual([]);
 });
 
 test('M18a Time: a count up cut short (the screen left, the tab hidden) still lands on the right digits @matrix', async ({ page, context }) => {
@@ -217,6 +218,8 @@ test('M18a Time: a count up cut short (the screen left, the tab hidden) still la
     await expect(value).toHaveText(words);
     await page.goto('./#/history');
     await page.goto(`./#/workout/${ids[minutes]}/done`);
+    // PLAN M18b: Time is the third stacked number, under the fold of a short phone: scrolled to, as a person would.
+    await value.scrollIntoViewIfNeeded();
     await settled(value, words);
     expect((await seen(value)).problems).toEqual([]);
     // The tab hidden mid count up (another tab in front), then shown again.
@@ -237,6 +240,7 @@ test('M18a Time: a count up cut short (the screen left, the tab hidden) still la
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect(value).toHaveText(words);
+    await value.scrollIntoViewIfNeeded();
     await settled(value, words);
     expect((await seen(value)).problems).toEqual([]);
   }

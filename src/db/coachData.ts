@@ -15,6 +15,7 @@ import { QUICK_DEFAULT, dayWorkout, repRangeOf } from '../lib/planWorkout';
 import { dayIndexOf } from '../lib/plans';
 import { keptDayOf, movesOn } from '../lib/finishPlan';
 import { planProgress } from './workoutFinish';
+import { musclesNamed } from '../lib/recovery';
 import { barForName } from '../lib/loadTypeRule';
 import { SWAP_DATA, candidateBarOf } from '../data/patterns';
 import { planById } from '../data/plans';
@@ -269,7 +270,7 @@ function nextDayIds(planState: PlanState | undefined): string[] {
   return dayWorkout(plan, index, planState.weekIndex).filter((e) => !e.warmup && !e.finisher).map((e) => e.exerciseId);
 }
 
-/** Main muscles of yesterday's logged working sets, and of the next plan day (sure muscles only, in each exercise's own words). */
+/** Main muscles yesterday's workouts trained (3 working sets of their own), and of the next plan day (sure muscles only, in each exercise's own words). */
 function recoveryRegions(recent: readonly Session[], sets: readonly WorkoutSet[], planState: PlanState | undefined, now: number): CoachData['recovery'] {
   const plan = planById(planState?.planId);
   if (!plan || !planState) return undefined;
@@ -277,8 +278,11 @@ function recoveryRegions(recent: readonly Session[], sets: readonly WorkoutSet[]
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
   const ids = new Set(recent.filter((s) => s.startedAt >= yesterday.getTime() && s.startedAt < today).map((s) => s.id));
+  // PLAN R6 (1): a muscle is named only as src/lib/recovery names it (3 of its own working sets in one workout).
+  const bySession = new Map<string, WorkoutSet[]>();
+  for (const x of sets) if (ids.has(x.sessionId)) bySession.set(x.sessionId, [...(bySession.get(x.sessionId) ?? []), x]);
   const done = new Set<string>();
-  for (const x of sets) if (ids.has(x.sessionId) && x.kind === 'work' && !x.uncertain) for (const w of primaryWords(x.exerciseId)) done.add(w);
+  for (const rows of bySession.values()) for (const w of musclesNamed({ sets: rows.map((x) => ({ kind: x.kind, uncertain: x.uncertain, primary: primaryWords(x.exerciseId) })) })) done.add(w);
   const index = Math.max(0, Math.min(planState.nextDayIndex, plan.days.length - 1));
   const next = new Set<string>();
   for (const e of dayWorkout(plan, index, planState.weekIndex)) if (!e.warmup && !e.finisher) for (const w of primaryWords(e.exerciseId)) next.add(w);

@@ -1,0 +1,218 @@
+/* The celebration's sections (PLAN M18b): the week ring, PR rows, the streak, badges, the city stamp
+   and the exercises. Hairlines and type only: no cards, boxes, glass or glow. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionLabel {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-mono-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* The weekly ring: 160 pt, a 12 pt ice arc over a titanium track. */
+.ringSection {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ring {
+  --ring: 160px;
+  --stroke: 12px;
+  position: relative;
+  width: var(--ring);
+  height: var(--ring);
+  flex: none;
+}
+
+.track,
+.arc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: var(--stroke) solid var(--titanium);
+}
+
+.track {
+  opacity: 0.35;
+}
+
+/* Each half shows only its side; the arc inside it is a half ring turned into view. */
+.half {
+  position: absolute;
+  inset: 0;
+}
+
+.half[data-side='right'] {
+  clip-path: inset(0 0 0 50%);
+}
+
+.half[data-side='left'] {
+  clip-path: inset(0 50% 0 0);
+}
+
+.arc {
+  border-color: var(--accent);
+  transform-origin: 50% 50%;
+}
+
+.arc[data-side='right'] {
+  clip-path: inset(0 50% 0 0);
+}
+
+.arc[data-side='left'] {
+  clip-path: inset(0 0 0 50%);
+}
+
+.ringInner {
+  position: absolute;
+  inset: var(--stroke);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.ringCount {
+  font-size: 44px;
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ringOf {
+  color: var(--text-2);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.ringLabel {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.weekDone {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-mono-heading-pair);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1.1;
+}
+
+/* PR rows: an ice bar at the left, the name, the new set huge, the chevron and what it added. */
+.prList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: var(--divider);
+}
+
+.pr {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+  border-bottom: var(--divider);
+}
+
+.pr::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  width: var(--bar-primary);
+  background: var(--accent);
+}
+
+.prName {
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.prHero {
+  font-size: min(var(--text-mono-heading), calc(100cqi / 6.5));
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.prMore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.prPlus {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.prWords {
+  min-width: 0;
+}
+
+/* The streak: the flame art at 48 pt, the count beside it. */
+.streak {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.flame {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.streakWords {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.streakCount {
+  font-size: var(--text-mono-heading);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1;
+}
+
+.streakUnit {
+  color: var(--text-2);
+  font-size: var(--text-mono-body);
+  font-weight: 700;
+}
+

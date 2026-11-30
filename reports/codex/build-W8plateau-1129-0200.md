@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item W8plateau
 Branch: codex-build-W8plateau-1129-0200 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-W8plateau-1129-0200
 Changes:  4 files changed, 35 insertions(+), 5 deletions(-)
@@ -22,3 +22,5 @@ Verification:
 - Phone helper for `tests/gate-3.5g.spec.ts`: no failures reported.
 
 The named audit report was absent from this checkout, so I could not verify its exact counterexample. No commit was made.
+## Fix round (Nov 29 06:33)
+Codex made no changes. Left for Claude's review.

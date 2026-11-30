@@ -232,7 +232,7 @@ test('D1. set types W D F, LAST TIME copy, and finish numbers match the db', asy
   expect(Number(shown.replace(/[^\d.]/g, ''))).toBe(expectTotal);
   const dm = Math.round(((ss.endedAt ?? 0) - ss.startedAt) / 60000);
   expect(mins).toBe(dm < 1 ? '<1 min' : `${dm} min`);
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+  await expect(page.getByTestId('finish-pr')).toHaveCount(0); // PLAN M18b: the PR rows
   expect(errors).toEqual([]);
 });
 
@@ -265,13 +265,13 @@ test('D2. PR chips: previous best 185 x 10, now 190 x 10 gives the heaviest chip
   console.log('D2 sets', JSON.stringify(sets.map((s) => [s.reps, s.load.total])));
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page.getByTestId('finish-total')).toBeVisible();
-  const chips = await page.getByTestId('pr-chip').allInnerTexts();
+  const chips = await page.getByTestId('finish-pr').allInnerTexts();
   console.log('D2 chips', chips);
   await shot(page, 'd2-finish-pr');
-  // PLAN 2.2e round 2 (critic B4): the one record leads the screen and New bests never repeats it.
-  expect(chips).toHaveLength(0);
-  await expect(page.getByTestId('finish-win')).toContainText('190 lb');
-  await expect(page.getByTestId('finish-win')).toContainText(/heaviest ever|your best yet/);
+  // PLAN M18b (was 2.2e round 2, critic B4): the one record is one PR row, never repeated.
+  expect(chips).toHaveLength(1);
+  await expect(page.getByTestId('finish-pr')).toContainText('190 lb');
+  await expect(page.getByTestId('finish-pr')).toContainText(/heaviest ever|your best yet/);
   expect(errors).toEqual([]);
 });
 
@@ -349,7 +349,7 @@ test('D4. first ever workout has no PR chips', async ({ page }) => {
   await expect(view.getByTestId('set-row')).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page.getByTestId('finish-total')).toBeVisible();
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+  await expect(page.getByTestId('finish-pr')).toHaveCount(0); // PLAN M18b: the PR rows
   console.log('D4 total', await page.getByTestId('finish-total').innerText());
   await shot(page, 'd4-finish-nohistory');
   expect(errors).toEqual([]);

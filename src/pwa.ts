@@ -4,12 +4,13 @@ import { registerSW } from 'virtual:pwa-register';
 import { getActiveRun } from './db/runs';
 import { getActiveSession } from './db/workouts';
 import { liveRunInMemory } from './lib/liveRunProbe';
-import { reloadWhenIdle, setUpdateReady, shouldApplyUpdateNow, type Activity } from './lib/pwaUpdate';
+import { applyWhenIdle, reloadWhenIdle, type Activity } from './lib/pwaUpdate';
 
 export async function appActivity(): Promise<Activity> {
   try {
     const [session, run] = await Promise.all([getActiveSession(), getActiveRun()]);
     // A run in memory counts even when no row was saved yet (PLAN 4.6c 1): a reload would lose it.
+    // So does the countdown before GO (PLAN R6 3): read after the storage, right before deciding.
     return { workout: !!session, run: !!run || liveRunInMemory() };
   } catch {
     // Storage unreadable: be safe and wait for a tap.
@@ -26,12 +27,10 @@ export function registerAppUpdates(): void {
     onNeedReload() {
       void reloadWhenIdle(appActivity, () => window.location.reload());
     },
+    // PLAN R6 (3): applying removes the old files, so it never happens under a workout or run (the
+    // countdown included); activity is read again right before (lib/pwaUpdate applyWhenIdle).
     onNeedRefresh() {
-      void appActivity().then(({ workout, run }) => {
-        const apply = () => void updateSW(true);
-        if (shouldApplyUpdateNow(workout, run)) apply();
-        else setUpdateReady(apply, appActivity);
-      });
+      void applyWhenIdle(appActivity, () => void updateSW(true));
     },
     onRegisteredSW(_url, registration) {
       // Home Screen apps stay open for days: look for a new version whenever the app comes back.

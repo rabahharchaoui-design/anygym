@@ -88,3 +88,49 @@ export const STAGGER = 0.06;
 
 export const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * PLAN M18b: the finish celebration, about 2.5 s in all (docs/finish-celebration.md, Sequence).
+ * Every time is ms from the screen landing; a tap anywhere jumps to the end state. Transforms and
+ * opacity only (WAAPI, compositor). Reduced motion: one FADE, numbers at once, no confetti or springs.
+ */
+export const FINISH = {
+  /** 1. Flat confetti from the headline: about 40 pieces, one burst, settled off screen. */
+  confettiMs: 1200,
+  confettiCount: 40,
+  /** 2. The workout name, then "Nice work.", then the stats one after another. */
+  kickerAt: 0,
+  heroAt: 60,
+  heroMs: 420,
+  statsAt: 260,
+  statStagger: 120,
+  statMs: 360,
+  vsLastAt: 900,
+  /** 3. The weekly ring fills after the confetti, 600 ms ease out. */
+  ringAt: 1200,
+  ringMs: 600,
+  /** 4, 5. PR rows, then the streak. */
+  prsAt: 1300,
+  prStagger: 80,
+  streakAt: 1650,
+  /** 6. Badges: 0.6 to 1.08 to 1.0 in about 450 ms, 250 ms apart, one ice ring pulse each. */
+  badgesAt: 1750,
+  badgeMs: 450,
+  badgeStagger: 250,
+  pulseMs: 600,
+  /** 8. The city stamp: a thunk rotating in at -8 degrees. */
+  stampAt: 2100,
+  stampMs: 320,
+  stampTurn: -8,
+  /** Everything else (the exercise list, the Done bar) rises once the sequence is done. */
+  restAt: 2300,
+  /** The whole sequence: after this the screen is in its end state. */
+  totalMs: 2500,
+  /** The badge waits this long for its picture to decode, then shows its name in type. */
+  artWaitMs: 1500,
+  /** The light haptic of one badge (navigator.vibrate). */
+  hapticMs: 12,
+} as const;
+
+/** CSS cubic beziers for WAAPI: the strong ease out, and the badge's overshoot (to 1.08, back to 1). */
+export const EASE_CSS = { out: `cubic-bezier(${EASE.out.join(', ')})`, inOut: `cubic-bezier(${EASE.inOut.join(', ')})` } as const;

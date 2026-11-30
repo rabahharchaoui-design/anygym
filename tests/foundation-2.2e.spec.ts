@@ -365,23 +365,25 @@ test.describe('PR badge in the workout and the finish lead line', () => {
     expect(await loggedRows(view).first().getByTestId('pr-badge').getAttribute('data-fresh')).toBeNull();
     await page.getByRole('button', { name: 'Finish' }).tap();
     await expect(page).toHaveURL(/\/done$/);
-    const win = page.getByTestId('finish-win');
+    const win = page.getByTestId('finish-pr'); // PLAN M18b: the PR row (was the lead card)
     // Two lines (critic P8): the exercise, then what it did.
     const name = win.getByText('Barbell Back Squat', { exact: true });
     const detail = win.getByText('185 lb × 7, your best yet', { exact: true });
     await expect(detail).toBeVisible();
     expect((await box(detail)).y).toBeGreaterThan((await box(name)).y);
-    // It leads: above the numbers.
-    expect((await box(win)).y).toBeLessThan((await box(page.getByTestId('finish-duration'))).y);
+    // PLAN M18b order: the hero and its numbers first, the PR rows under them.
+    expect((await box(win)).y).toBeGreaterThan((await box(page.getByTestId('finish-duration'))).y);
     // One order everywhere (critic B4): weight × reps; New bests never repeats the lead.
     // The count, then the best set named as the best (round 3, critic P6; 3.6z A16).
     await expect(page.getByTestId('finish-exercise')).toContainText('3 sets · best 185 lb × 7');
-    // One size for the three stat tiles (round 3, critic P4), never under 22 pt.
-    const sizes = await page.locator('[data-testid="finish-duration"], [data-testid="finish-sets"], [data-testid="finish-total"]').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
-    expect(new Set(sizes).size).toBe(1);
-    expect(sizes[0]).toBeGreaterThanOrEqual(22);
+    // PLAN M18b: three stacked numbers, Total lifted biggest, then Sets, then Time, never under 22 pt.
+    const size = (id: string) => page.getByTestId(id).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    const [total, sets, time] = [await size('finish-total'), await size('finish-sets'), await size('finish-duration')];
+    expect(total).toBeGreaterThan(sets);
+    expect(sets).toBeGreaterThan(time);
+    expect(time).toBeGreaterThanOrEqual(22);
     await page.waitForTimeout(900);
-    await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+    await expect(page.getByTestId('finish-pr')).toHaveCount(1); // one record, one row
     await shot(page, 'finish-win');
     expect(errors).toEqual([]);
   });
@@ -422,8 +424,7 @@ test.describe('PR badge in the workout and the finish lead line', () => {
     await page.getByRole('button', { name: 'Finish' }).tap();
     await expect(page.getByTestId('finish-title')).toHaveText('Workout saved');
     await page.waitForTimeout(300);
-    await expect(page.getByTestId('finish-win')).toHaveCount(0);
-    await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+    await expect(page.getByTestId('finish-pr')).toHaveCount(0); // PLAN M18b: the PR rows
     await shot(page, 'finish-plain');
     expect(errors).toEqual([]);
   });
@@ -735,7 +736,7 @@ test.describe('speed budget (PLAN 2.2e point 4)', () => {
       const loop = () => {
         const root = document.documentElement;
         if (root.dataset.nav && location.hash.endsWith('/done') && !w.__fin) {
-          const ids = ['finish-title', 'finish-win', 'finish-duration', 'finish-sets', 'finish-exercise'];
+          const ids = ['finish-title', 'finish-pr', 'finish-duration', 'finish-sets', 'finish-exercise'];
           w.__fin = {
             flat: root.dataset.navFlat !== undefined,
             parts: ids.filter((id) => document.querySelector(`[data-testid="${id}"]`)),
@@ -753,7 +754,7 @@ test.describe('speed budget (PLAN 2.2e point 4)', () => {
     // Browsers without View Transitions slide with Motion (nothing to snapshot).
     if (fin) {
       expect(fin.flat).toBe(true);
-      expect(fin.parts).toEqual(['finish-title', 'finish-win', 'finish-duration', 'finish-sets', 'finish-exercise']);
+      expect(fin.parts).toEqual(['finish-title', 'finish-pr', 'finish-duration', 'finish-sets', 'finish-exercise']);
       expect(Math.min(...fin.opacity)).toBe(1);
       const rule = await page.evaluate(() => [...document.styleSheets].flatMap((sh) => [...sh.cssRules].map((r) => r.cssText)).find((t) => t.includes('data-nav-flat')) ?? '');
       expect(rule).toMatch(/view-transition-name: none !important/);

@@ -131,4 +131,33 @@ describe('workoutEarned', () => {
     db.close();
     expect(await awardOnSave('missing', db)).toEqual([]);
   });
+
+  // PLAN M18b
+  it('vs last time: the same lifts as the latest earlier workout, whole percent more; else null (never 0)', async () => {
+    expect((await earned(await workout(local(11, 2), [5, 5])))!.vsLast).toBeNull(); // no last time
+    const more = await workout(local(11, 4), [5, 5, 5]); // 2025 vs 1350 lb
+    expect((await earned(more))!.vsLast).toBe(50);
+    const same = await workout(local(11, 6), [5, 5, 5]);
+    expect((await earned(same))!.vsLast).toBeNull(); // equal: no line
+    const less = await workout(local(11, 8), [5]);
+    expect((await earned(less))!.vsLast).toBeNull(); // lower: no line
+  });
+  it('vs last time: a plan day compares with that plan day only', async () => {
+    const a = await workout(local(11, 2), [5, 5]);
+    await db.sessions.update(a, { planId: 'ppl', dayId: 'push' });
+    const b = await workout(local(11, 4), [5, 5, 5]); // a quick workout with the same lift
+    expect((await earned(b))!.vsLast).toBeNull(); // not the same workout as a plan day
+    const c = await workout(local(11, 6), [5, 5, 5]);
+    await db.sessions.update(c, { planId: 'ppl', dayId: 'push' });
+    expect((await earned(c))!.vsLast).toBe(50);
+  });
+  it('newCity: the gym\u2019s town on the first workout there only; savedAt is the save', async () => {
+    await db.gyms.put({ id: 'osaka', name: 'Hotel', city: 'Osaka' } as never);
+    const first = await workout(local(11, 2), [5], 135, 30, 'osaka');
+    const e = (await earned(first))!;
+    expect(e.newCity).toBe('Osaka');
+    expect(e.savedAt).toBe(local(11, 2) + 30 * MIN);
+    expect((await earned(await workout(local(11, 4), [5], 135, 30, 'osaka')))!.newCity).toBeNull();
+    expect((await earned(await workout(local(11, 6), [5])))!.newCity).toBeNull(); // no town on the gym
+  });
 });

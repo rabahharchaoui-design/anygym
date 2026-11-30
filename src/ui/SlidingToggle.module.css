@@ -47,7 +47,13 @@
   color: var(--text-2);
   font-size: clamp(15px, 4.4vw, 18px);
   font-weight: 500;
-  white-space: nowrap;
+  /* PLAN R6 (6): a long label ("Feet and inches", "Never (12)") wraps to a second line inside its
+     own segment at the 320 floor with the largest text, never over its neighbour; words never break.
+     A toggle sized to its words still lays out on one line (its columns take the longest label). */
+  white-space: normal;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: normal;
   -webkit-tap-highlight-color: transparent;
   transition:
     color var(--dur-fast) var(--ease-out),

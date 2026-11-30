@@ -32,3 +32,11 @@ export function numberEm(text: string, size: DataFieldSize): number {
   const raw = chars.reduce((sum, ch) => sum + advance(ch) + TRACKING[size], 0);
   return Math.max(FIGURE, raw) * SAFETY;
 }
+
+/** PLAN M18b: how much smaller a unit is drawn after a number (Odometer's unit, 0.34 em). */
+export const UNIT_SCALE = 0.34;
+
+/** The printed width in em of a number and its smaller unit after it ("58,320" and " lb"). */
+export function numberUnitEm(value: string, unit: string, size: DataFieldSize): number {
+  return numberEm(value, size) + (unit ? numberEm(` ${unit}`, size) * UNIT_SCALE : 0);
+}

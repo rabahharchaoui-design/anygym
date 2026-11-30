@@ -1,5 +1,0 @@
-I'll audit the offline and app-update path against the spec, starting with the project docs and the newest reports so I don't repeat findings already listed.
-
-The newest PWA report is from Nov 28. I'll read that, the latest Codex notes, and the spec sections that cover updates, cache, and storage.
-
-The Nov 28 PWA audit already covers the update race and the wrong toast. I'll read the newer reports and the update, cache, migration, and backup code for anything they do not name.

@@ -6,6 +6,8 @@
 // a hairline, then time and pace heavy and white, the mark at the foot. Colours come from the
 // tokens; sizes follow the SPEC 10 type scale at the card's 1080 px width (2.5x a 430 px phone).
 import type { Poster } from '../../lib/run';
+import { splitPrinted } from '../../lib/printedUnit';
+import { canvasColors as colors, fitSize, numberWithUnit, track, type CanvasCtx as Ctx } from '../../ui/canvasType';
 
 export const POSTER_W = 1080;
 export const POSTER_H = 1350;
@@ -32,53 +34,6 @@ const L = {
   footSize: 32,
   markTrack: 0.14,
 } as const;
-
-type Colors = { bg: string; text: string; text2: string; accent: string; hairline: string };
-
-function colors(): Colors {
-  const css = getComputedStyle(document.documentElement);
-  const read = (token: string) => css.getPropertyValue(token).trim();
-  return { bg: read('--bg'), text: read('--text'), text2: read('--text-2'), accent: read('--accent'), hairline: read('--hairline') };
-}
-
-type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
-
-/** Letter spacing where the browser has it (Safari 18 and newer); plain spacing elsewhere. */
-const track = (ctx: Ctx, em: number, px: number) => {
-  if ('letterSpacing' in ctx) ctx.letterSpacing = `${(em * px).toFixed(1)}px`;
-};
-
-/** The largest size up to `max` at which `text` fits `width` (layout only: it measures, it never changes the text). */
-function fitSize(ctx: Ctx, text: string, weight: number, max: number, width: number, family: string): number {
-  ctx.font = `${weight} ${max}px ${family}`;
-  const w = ctx.measureText(text).width;
-  return w <= width ? max : Math.floor((max * width) / w);
-}
-
-/** A number and its printed unit ("99.99 mi", "6:11 /km"), drawn as two runs: the unit smaller and grey. */
-function splitUnit(printed: string): [string, string] {
-  const at = printed.lastIndexOf(' ');
-  return at > 0 ? [printed.slice(0, at), printed.slice(at + 1)] : [printed, ''];
-}
-
-/** Draws `value unit` from `x` on `y`; returns the x where it ends. */
-function numberWithUnit(ctx: Ctx, c: Colors, family: string, printed: string, x: number, y: number, size: number, unitSize: number, tracking: number): number {
-  const [value, unit] = splitUnit(printed);
-  ctx.fillStyle = c.text;
-  ctx.font = `900 ${size}px ${family}`;
-  track(ctx, tracking, size);
-  ctx.fillText(value, x, y);
-  let end = x + ctx.measureText(value).width;
-  if (unit) {
-    ctx.fillStyle = c.text2;
-    ctx.font = `700 ${unitSize}px ${family}`;
-    track(ctx, 0, unitSize);
-    const gap = unitSize * 0.25;
-    ctx.fillText(unit, end + gap, y);
-    end += gap + ctx.measureText(unit).width;
-  }
-  return end;
-}
 
 /** Paints `poster` on `canvas` (it is resized to POSTER_W by POSTER_H). */
 export function drawPoster(canvas: HTMLCanvasElement, poster: Poster): void {
@@ -121,7 +76,7 @@ export function drawPoster(canvas: HTMLCanvasElement, poster: Poster): void {
   }
 
   // The distance: the hero, as big as the width allows.
-  const [dist, distUnit] = splitUnit(poster.distance);
+  const [dist, distUnit] = splitPrinted(poster.distance);
   ctx.font = `700 ${L.unitSize}px ${family}`;
   const unitW = distUnit ? ctx.measureText(distUnit).width + L.unitSize * 0.25 : 0;
   const distSize = fitSize(ctx, dist, 900, L.distSize, width - unitW, family);

@@ -15,7 +15,8 @@ export const toRunShifts = (breaks: readonly TrackBreak[]): Array<[number, numbe
 
 /**
  * The breaks the line is drawn dashed across: a GPS gap or a pause, never a shift of the estimate
- * (no GPS was lost there; the line goes on). Distance and pace still read every break in Run.gaps.
+ * (no GPS was lost there; the line goes on). The tracker's distance and pace still break at every one;
+ * best efforts and the ghost race (run/efforts.ts) go on across a shift without its meters (PLAN R6 2).
  */
 export function dashedGaps(gaps: ReadonlyArray<readonly [number, number]>, shifts: ReadonlyArray<readonly [number, number]> = []): ReadonlyArray<readonly [number, number]> {
   if (!shifts.length) return gaps;

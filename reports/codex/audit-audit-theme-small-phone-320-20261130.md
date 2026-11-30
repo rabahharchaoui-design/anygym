@@ -1,0 +1,7 @@
+# Codex audit audit-theme-small-phone-320-20261130 (Nov 30 00:33, read only, from s4-run)
+
+1. **MINOR — STILL OPEN: Total lifted can be cut off on the finish screen.** [Finish.module.css:74](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/Finish.module.css:74), [Finish.module.css:87](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/Finish.module.css:87). At 320 × 568 with text enlarged to 130%, finish a workout with **12 sets of 12 reps at 405 lb**: the total is **58,320 lb**, but its tile can cut off the unit. The three-column grid gives the total the space left after Time and Sets, and the value uses an ellipsis. **Fix:** allow the stats to wrap or give Total lifted a full-width row when the values do not fit. Add an assertion that every visible character of `58,320 lb` fits at 320 px and 130% text.
+
+   **Existing coverage:** [finish-time-m18a.spec.ts:198](/Users/rabah/projects/anygym-codex-build2/tests/finish-time-m18a.spec.ts:198) uses this exact workout and checks the Time value, but records clipping of Total lifted as an annotation instead of failing.
+
+This was a read-only source and test review. I did not run the UI or verify the layout on a device, and I cannot claim every app state was exhaustively checked.

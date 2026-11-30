@@ -1,0 +1,5 @@
+# Codex audit audit-theme-touch-targets-and-gestures-20261130 (Nov 30 01:40, read only, from s4-run)
+
+1. **MINOR — STILL OPEN: A vertical scroll at the left edge can trigger a control.** In [EdgeSwipe.tsx:64](/Users/rabah/projects/anygym-codex-build2/src/ui/EdgeSwipe.tsx:64), movement is judged only by its horizontal distance. On a pushed screen, start a quick vertical scroll within the leftmost 20 px and release over a button: the strip blocks the scroll, then treats the gesture as a tap and clicks the button under the release point. **Fix:** distinguish vertical movement from a tap, and let vertical gestures scroll without forwarding a click. Add a touch test that drags vertically from the strip over a button and checks that the page scrolls and the button does not fire. The existing [edge test](/Users/rabah/projects/anygym-codex-build2/tests/edge.spec.ts:314) covers a stationary tap through the strip, but not a vertical drag.
+
+This finding is from source review; I did not run the app or tests. No files were changed.

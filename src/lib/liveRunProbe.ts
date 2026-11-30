@@ -8,7 +8,7 @@ export function setLiveRunProbe(fn: (() => boolean) | null): void {
   probe = fn;
 }
 
-/** True while a run is going in memory, saved or not (its first save may have failed). */
+/** True while a run is going in memory, saved or not (its first save may have failed), or counting down to GO (PLAN R6 3). */
 export function liveRunInMemory(): boolean {
   return probe?.() ?? false;
 }

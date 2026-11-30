@@ -184,6 +184,7 @@ HARD RULES
 - Never touch other repos on this machine (especially ~/projects/kgeu-flight).
 - Never put a secret in client code (no keys, tokens or topics in src, public files or VITE_ variables); anything secret goes behind the Worker as a Cloudflare secret. The secret scan (scripts/secret-scan.mjs) runs in every build and must stay green.
 - Keep terminal output short. No long logs or code dumps.
+- SCREENSHOT EVIDENCE (G, Nov 30): ordinary test runs write screenshots and videos to the ignored test-results/shots/<run>/ (newest 3 runs kept), so reports/shots, reports/monolith and reports/videos only change on purpose. When the builder or tester takes the screenshots or videos that are an item's evidence, run that spec with SHOTS_EVIDENCE=1 (e.g. `SHOTS_EVIDENCE=1 npx playwright test tests/verify-<id>.spec.ts`) and commit only those files.
 - If you hit a usage limit, just stop. The launcher resumes you later and you pick up from PLAN.md.
 
 UNATTENDED RUN RULES (you run headless, nobody is watching)

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { expect, it } from 'vitest';
+import type { EarnedBadge } from '../../lib/badges/award';
 import { AnyGymDB } from '../schema';
 
 // Frozen from the shipped v4 schema at e3394d85, not the current schema constants.
@@ -43,7 +44,7 @@ it('opens a frozen v4 database, preserving all rows while renaming only the old 
       expect(await current.table(table).toArray(), table).toEqual(expected);
     }
     expect(await current.badges.toArray()).toEqual([]);
-    const badge = { id: 'first-workout', earnedAt: 1234, sessionId: 's1' };
+    const badge: EarnedBadge = { id: 'first-workout', earnedAt: 1234, sessionId: 's1' };
     await current.badges.add(badge);
     expect(await current.badges.get(badge.id)).toEqual(badge);
   } finally {

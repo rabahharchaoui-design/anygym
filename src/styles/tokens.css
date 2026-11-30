@@ -40,6 +40,7 @@
   --bar-disabled: #2e3034;
   --ring-track: #2a2c30;
   --accent: #9fd3ff;
+  --titanium: #8a9099; /* Monolith titanium (docs/finish-celebration.md): confetti, the ring track, a badge fallback */
   --accent-hi: #9fd3ff; /* flat: an accent fill has no lit top any more */
   --on-accent: #0f1114;
   --amber: #ffb020;

@@ -1,4 +1,5 @@
 import { defineConfig, devices, type Project } from '@playwright/test';
+import { startShotsRun } from './tests/helpers/evidence';
 
 // PW_PORT, PW_NO_BUILD and PW_DIST (a copied dist folder) let several runs share one build on their own ports.
 const PORT = Number(process.env.PW_PORT ?? 4173);
@@ -23,8 +24,14 @@ const MATRIX: Array<[string, NonNullable<Project['use']>]> = [
   ['320 floor', { ...devices['iPhone SE'], browserName: 'webkit' }],
 ];
 
+// G, Nov 30: ordinary runs put screenshots and videos in test-results/shots/<run> (newest 3 kept);
+// SHOTS_EVIDENCE=1 sends them to reports/ as evidence. Playwright's own output moves to test-results/pw,
+// because Playwright wipes its outputDir at the start of every run.
+startShotsRun();
+
 export default defineConfig({
   testDir: 'tests',
+  outputDir: 'test-results/pw',
   // The live site check runs only via `npm run test:live`.
   testIgnore: 'live_check.spec.ts',
   fullyParallel: true,
