@@ -62,9 +62,9 @@ export function deloadSignal(lifts: readonly Lift[], dates: readonly number[], c
   if (most(twice.length, recent.length)) return { why: 'missed', text: 'Most lifts missed reps two workouts in a row. A lighter week helps you bounce back.' };
   const week = lastWeek(now);
   const ofWeek = recent.map((l) => l.sessions.filter((s) => s.date >= week.start && s.date < week.end)).filter((s) => s.length > 0);
-  const tapped = ofWeek.filter((s) => s[0]!.effort !== undefined);
-  const hard = tapped.filter((s) => s[0]!.effort === 'hard');
-  if (most(hard.length, tapped.length)) return { why: 'hard', text: 'Most lifts felt hard last week. A lighter week helps you recover.' };
+  // PLAN R7 (2): most of ALL the week's lifts; a lift with no effort tap does not count as hard.
+  const hard = ofWeek.filter((s) => s[0]!.effort === 'hard');
+  if (most(hard.length, ofWeek.length)) return { why: 'hard', text: 'Most lifts felt hard last week. A lighter week helps you recover.' };
   const drops = ofWeek.filter((s) => s.some(sharpDrop));
   if (most(drops.length, ofWeek.length)) return { why: 'drop', text: 'Your reps dropped fast set to set on most lifts last week. A lighter week helps you recover.' };
   return null;
