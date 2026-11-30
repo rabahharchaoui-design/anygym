@@ -144,6 +144,9 @@ test.describe('Q3a1 Quick target rows', () => {
     });
     expect(tag).toEqual({ color: 'rgb(159, 211, 255)', bg: 'rgba(0, 0, 0, 0)', border: 0, radius: 0 });
     await shotIn(page, SHOTS, 'quick-history');
+    await page.getByTestId('pick-myself').scrollIntoViewIfNeeded();
+    await shotIn(page, SHOTS, 'quick-history-end');
+    await targetRow(page, 'best').scrollIntoViewIfNeeded();
     // A dimmed row still opens its own workout: the deck holds Chest day's moves.
     await pickTarget(page, 'chest');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chest day');
@@ -203,6 +206,8 @@ test.describe('Q3a1 Quick target rows', () => {
     }
     for (const id of ['push', 'pull'] as const) expect((await readRow(targetRow(page, id))).available, id).toBe(true);
     await shotIn(page, SHOTS, 'quick-hotel');
+    await targetRow(page, 'chest').scrollIntoViewIfNeeded();
+    await shotIn(page, SHOTS, 'quick-hotel-not-available');
   });
 
   for (const big of [false, true])
