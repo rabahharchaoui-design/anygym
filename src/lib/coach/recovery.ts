@@ -2,7 +2,7 @@
 // weeks (so the 6th is lighter), or when most lifts missed reps two workouts in a row, felt Hard all
 // week, or lost reps sharply set to set. A "Welcome back" week after 7+ days off. A plateau on one
 // lift changes only that lift. Every lighter weight comes from load.ts (about 90%, loadable here).
-import { comparableWeight, scaledTarget, weightChange } from '../load';
+import { comparableWeight, sameResistance, scaledTarget, weightChange } from '../load';
 import { liftClass, weighted } from './classify';
 import { allTop, changeWords, lastPicked, missedCount, sameWeight, sharpDrop, toWeight, weightWords } from './sets';
 import { sessionEstimate, spread } from './strength';
@@ -134,7 +134,8 @@ export function plateauOf(lift: Lift, now: number): Plateau | null {
   const pa = lastPicked(a);
   const pb = lastPicked(b);
   if (!pa || !pb || pa.unit !== setup.unit) return null;
-  const same = pa.unit === pb.unit && Math.abs(weightChange(pa.value, pb.value)) < 0.01;
+  // PLAN R7 (6): the app's same-weight rule, the whole resistance (a stack's add-on counts).
+  const same = sameResistance(pa.load, pb.load);
   // Hard twice in a row at the same weight is a plateau even at the top of the range (Codex 3.8 #4:
   // level up holds a Hard lift, so this is its action). Otherwise a lift at the top is earning a raise.
   const hardTwice = a.effort === 'hard' && b.effort === 'hard' && same;
@@ -145,8 +146,11 @@ export function plateauOf(lift: Lift, now: number): Plateau | null {
     flat = est.every((e): e is number => e !== null) && spread(est as number[]) < FLAT;
   }
   if (!hardTwice && !flat) return null;
-  const at = weightWords(lift.loadKind, pa.value, pa.unit);
-  const text = hardTwice ? `${lift.name} felt hard twice in a row at ${at}.` : `${lift.name} has been stuck around ${at} for 3 workouts.`;
+  const at = weightWords(lift.loadKind, comparableWeight(pa.load, pa.unit), pa.unit);
+  // PLAN R7 (6): "stuck around X" only when all 3 workouts were at that weight; else no number.
+  const pc = lastPicked(c);
+  const oneWeight = !!pc && same && sameResistance(pa.load, pc.load);
+  const text = hardTwice ? `${lift.name} felt hard twice in a row at ${at}.` : oneWeight ? `${lift.name} has been stuck around ${at} for 3 workouts.` : `${lift.name} has been stuck for 3 workouts.`;
   const cardId = `plateau:${lift.key}:${a.sessionId}`;
   const base = { key: lift.key, cardId, name: lift.name, text };
   if (!hardTwice && lift.variation) return { ...base, action: { kind: 'variation', ...lift.variation } };
