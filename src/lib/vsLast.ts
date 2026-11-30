@@ -1,8 +1,9 @@
 // "+X% vs last time" under Total lifted (PLAN M18b, docs/finish-celebration.md Sequence 2). Only
 // against a TRUE last time: the latest earlier workout that counts (finished here, a working set)
-// and is the same workout, either the same plan day (the same plan family and day) or, off a plan,
-// exactly the same lifts. Anything else (a first time, another day, a changed list, nothing lifted
-// either time, not more) says nothing: the line is absent, never "+0%" or a guess. Pure.
+// and is the same workout: exactly the same lifts and, on a plan, the same plan day (the same plan
+// family and day). PLAN R7 (3): a partial or swapped plan day, or another day of a rebuilt plan that
+// shares a day id, is not the same workout. Anything else (a first time, another day, a changed list,
+// nothing lifted either time, not more) says nothing: the line is absent, never "+0%" or a guess. Pure.
 import { percentMore } from './load';
 
 export type ComparableWorkout = {
@@ -24,12 +25,13 @@ const sameLifts = (a: readonly string[], b: readonly string[]): boolean => {
   return x.size > 0 && x.size === y.size && [...x].every((id) => y.has(id));
 };
 
-/** The same workout: the same plan day, or (neither on a plan day) exactly the same lifts. */
+/** The same workout: exactly the same lifts, and on a plan day the same plan day too. */
 function sameWorkout(a: ComparableWorkout, b: ComparableWorkout, samePlan: (x: string, y: string) => boolean): boolean {
+  if (!sameLifts(a.exercises, b.exercises)) return false;
   const aDay = !!(a.planId && a.dayId);
   const bDay = !!(b.planId && b.dayId);
   if (aDay || bDay) return aDay && bDay && a.dayId === b.dayId && samePlan(a.planId!, b.planId!);
-  return sameLifts(a.exercises, b.exercises);
+  return true;
 }
 
 /** The latest earlier workout that is truly the same one as `now`, or undefined. */
