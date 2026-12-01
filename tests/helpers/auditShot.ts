@@ -17,3 +17,14 @@ export async function shot(page: Page, group: string, name: string, how: string,
   appendFileSync(STATUS, `${group}/${name} ${dev} ok\n`);
 }
 export const note = (line: string) => appendFileSync(STATUS, `${line}\n`);
+
+/**
+ * An item's own shots (PLAN Q3a1): `<dir>/<name>-<project>.jpg`, any project (the 320 floor and the
+ * Pro Max too), the same JPEG settings as the audit.
+ */
+export async function shotIn(page: Page, dir: string, name: string, full = false) {
+  mkdirSync(dir, { recursive: true });
+  await page.waitForTimeout(400);
+  const dev = DEVICE[test.info().project.name] ?? test.info().project.name.replace(/\s+/g, '-');
+  await page.screenshot({ path: `${dir}/${name}-${dev}.jpg`, type: 'jpeg', quality: 70, fullPage: full });
+}

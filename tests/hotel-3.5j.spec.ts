@@ -6,7 +6,7 @@
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
 import { dbAll, dbPut, exerciseView, shotOn, watchErrors } from './workout-helpers';
-import { pastIntake, readIdeas } from './helpers/quick';
+import { backToRows, deckItems, gearMissing, pastIntake, pickTarget, readRows, targetRows, waitForTargets, type Target } from './helpers/quick';
 
 const SHOTS = '3.5j';
 const PHONES = ['iPhone SE', 'iPhone 15'];
@@ -103,22 +103,28 @@ test('the test now line: + New gym, Hotel gym, his equipment, dumbbells max 22 k
   for (const m of [30, 45]) {
     await page.getByTestId(`min-${m}`).tap();
     await expect(page.getByTestId(`min-${m}`)).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-concept]')).toHaveCount(4);
-    await expect(page.getByTestId('quick-fewer')).toHaveCount(0);
-    for (const c of await readIdeas(page)) {
-      const [, count, minutes] = c.meta.match(/^(\d+) exercises? .*~(\d+) min$/)!.map(Number);
-      // Strength focus is fewer and heavier on purpose; every other card holds 5 to 7 moves.
-      if (c.id !== 'strength') expect(count, `${m} ${c.id}`).toBeGreaterThanOrEqual(5);
-      expect(count, `${m} ${c.id}`).toBeLessThanOrEqual(7);
-      expect(minutes, `${m} ${c.id}`).toBeLessThanOrEqual(m + 2);
-      if (!c.short.length) expect(minutes, `${m} ${c.id}`).toBeGreaterThanOrEqual(m - 2);
-      for (const g of c.gearIcons) expect(G_GEAR, `${m} ${c.id} gear`).toContain(g);
+    // PLAN Q3a1: the eight target rows (the 4 style cards before it). Each one that opens a workout here
+    // says its true count and fits the minutes, and every move in it uses his gear; one that cannot says why.
+    await waitForTargets(page);
+    await expect(targetRows(page)).toHaveCount(8);
+    for (const r of await readRows(page)) {
+      if (!r.available) {
+        expect(r.missing, `${m} ${r.id}`).not.toBe('');
+        continue;
+      }
+      const [, count, minutes] = r.meta.match(/^(\d+) exercises? · ~(\d+) min$/)!.map(Number);
+      expect(minutes, `${m} ${r.id}`).toBeLessThanOrEqual(m + 2);
+      await pickTarget(page, r.id as Target);
+      const ids = await deckItems(page);
+      expect(ids.length, `${m} ${r.id}`).toBe(count);
+      expect(gearMissing(ids, G_GEAR), `${m} ${r.id} gear`).toEqual([]);
+      await backToRows(page);
     }
     await shotOn(page, SHOTS, `quick-${m}`, PHONES);
   }
 
-  // A workout from the first card (every card here has dumbbell work).
-  await page.locator('[data-concept]').first().tap();
+  // A workout from the first row that opens one (every one here has dumbbell work).
+  await pickTarget(page);
   await page.getByTestId('quick-start').tap();
   await expect(page.getByTestId('check-current')).toBeVisible();
   const s = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
@@ -218,7 +224,7 @@ test('+ New gym sheet at 130% text: the picker, the rack and Add fit; kg gym kee
   expect(errors).toEqual([]);
 });
 
-test('once G approves treadmill and stairs moves on this phone: a 5 min warm up opens the cards that have room, and starts as a timed row', async ({ page }) => {
+test('once G approves treadmill and stairs moves on this phone: a 5 min warm up opens a target workout that has room, and starts as a timed row', async ({ page }) => {
   const errors = watchErrors(page);
   await pastIntake(page);
   const active = (await gyms(page)).find((g) => g.isActive)!;
@@ -228,13 +234,25 @@ test('once G approves treadmill and stairs moves on this phone: a 5 min warm up 
   });
   await page.reload();
   await page.goto('./#/quick?min=45');
-  await expect(page.locator('[data-concept]')).toHaveCount(4);
-  const ideas = await readIdeas(page);
-  // The warm up's machine leads the gear line.
-  const warm = ideas.filter((c) => c.gearIcons[0] === 'treadmill' || c.gearIcons[0] === 'stair_climber');
-  expect(warm.length, ideas.map((c) => `${c.id} ${c.gearIcons.join('/')}`).join(' | ')).toBeGreaterThan(0);
+  // PLAN Q3a1: the rows' workouts (the style cards before it): one that has room opens on the warm up.
+  await waitForTargets(page);
+  let warm: string | null = null;
+  const seen: string[] = [];
+  for (const r of await readRows(page)) {
+    if (!r.available || r.id === 'best') continue;
+    await pickTarget(page, r.id as Target);
+    const ids = await deckItems(page);
+    seen.push(`${r.id} ${ids[0]}`);
+    if (['Running_Treadmill', 'Walking_Treadmill', 'Stairmaster'].includes(ids[0]!)) {
+      warm = r.id;
+      break;
+    }
+    await backToRows(page);
+  }
+  expect(warm, seen.join(' | ')).not.toBeNull();
+  await backToRows(page);
   await shotOn(page, SHOTS, 'quick-45-cardio', PHONES);
-  await page.locator(`[data-concept="${warm[0]!.id}"]`).tap();
+  await pickTarget(page, warm as Target);
   await expect(page.getByTestId('deck-name')).toHaveText(/Treadmill|Stairmaster/);
   await expect(page.getByTestId('deck-sets')).toHaveText('5 min');
   await shotOn(page, SHOTS, 'deck-warm-up', PHONES);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { pastIntake } from './helpers/quick';
+import { pastIntake, targetRow, waitForTargets } from './helpers/quick';
 
 test.use({ viewport: { width: 393, height: 852 } });
 
@@ -40,7 +40,8 @@ async function recordSelection(page: Page): Promise<Recorded[]> {
     };
     requestAnimationFrame(sample);
   });
-  await page.locator('[data-concept]').first().getByTestId('concept-pick').tap();
+  // PLAN Q3a1: the Push target row (the first idea card before it).
+  await targetRow(page, 'push').tap();
   await expect(page.locator('[data-stage="deck"] h1')).toBeVisible();
   await page.waitForFunction(() => {
     const deck = document.querySelector('[data-stage="deck"]');
@@ -53,9 +54,9 @@ async function recordSelection(page: Page): Promise<Recorded[]> {
 async function choose(page: Page) {
   await pastIntake(page);
   await page.goto('./#/quick?min=30');
-  await expect(page.locator('[data-concept]').first().getByTestId('concept-title')).toBeVisible();
-  await expect(page.locator('[data-concept]').first().getByTestId('mini-map')).toBeVisible();
-  await expect(page.locator('[data-concept]').first().locator('[data-testid=mini-map] [data-role=primary]').first()).toBeAttached();
+  // PLAN Q3a1: the target rows (no mini map on a row yet: Q6 decides where the map fills).
+  await waitForTargets(page);
+  await expect(targetRow(page, 'push').getByTestId('concept-title')).toBeVisible();
   await page.waitForFunction(() => {
     const choose = document.querySelector('[data-stage="choose"]');
     return choose && choose.getAnimations({ subtree: true }).every((animation) =>
@@ -67,9 +68,10 @@ test('Q6 target type grows into the matching deck title @matrix', async ({ page 
   // PLAN Q6 audit: the exercise card expands, but the tapped target type does not grow into the title.
   test.fail();
   await choose(page);
-  const title = await page.locator('[data-concept]').first().getByTestId('concept-title').innerText();
+  const title = await targetRow(page, 'push').getByTestId('concept-title').innerText();
   const animations = await recordSelection(page);
-  await expect(page.locator('[data-stage="deck"] h1')).toHaveText(title);
+  // The row says "Push", the deck "Push day".
+  await expect(page.locator('[data-stage="deck"] h1')).toContainText(title);
   expect(animations.filter((a) => a.target === 'deck-title' && a.properties.some((p) => ['transform', 'scale', 'translate'].includes(p))), 'the target title grows into the deck title').not.toEqual([]);
 });
 
