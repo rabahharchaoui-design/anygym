@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { dbAll, dbPut, usePlan, watchErrors } from './workout-helpers';
-import { card, longPress, pastIntake, PROFILE, swipe } from './helpers/quick';
+import { card, longPress, openTargets, pastIntake, pickTarget, PROFILE, swipe, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
 
 // PLAN 3.5f: swipe to curate everywhere it helps. The one shared deck in its four places (Quick
 // workout, Preview of today's plan day before Start, the intake's love / never screen, Replace),
@@ -34,14 +34,13 @@ async function expectFact(scope: Page | Locator) {
 
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 
-// PLAN D0: with G's 99 sure demos Strength focus is a 45 chip card (the 30 row holds the other styles).
-async function openDeck(page: Page, concept: string, minutes: 15 | 30 | 45 | 60 = 30) {
+// PLAN Q3a1: a target row's deck (the Chest row at 45 holds the barbell work the Strength card held).
+async function openDeck(page: Page, target: Target, minutes: 15 | 30 | 45 | 60 = 30) {
   await page.getByTestId('build-card').tap();
   await page.getByTestId(`min-${minutes}`).tap();
   await expect(page.getByTestId(`min-${minutes}`)).toHaveAttribute('aria-pressed', 'true');
-  await page.locator(`[data-concept="${concept}"]`).first().tap();
-  await expect(card(page)).toBeVisible();
-  // PLAN 3.5w: the card grows in from the idea card for 240 ms; sizes are read once it has landed.
+  await pickTarget(page, target);
+  // PLAN 3.5w: the card grows in from the row for 240 ms; sizes are read once it has landed.
   await expect.poll(() => card(page).evaluate((el) => el.getAnimations().length)).toBe(0);
 }
 
@@ -60,7 +59,7 @@ test.describe('3.5f the deck in Quick workout', () => {
   test('a calm card: name, sets x reps, one curated why line; the rest behind the info button', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
-    await openDeck(page, 'strength', 45);
+    await openDeck(page, 'chest', 45);
     // Three things on the face, no badges: the name, sets x reps and the why line.
     await expect(name(page)).toBeVisible();
     await expect(page.getByTestId('deck-sets')).toContainText(/\d+ sets? × /);
@@ -108,7 +107,7 @@ test.describe('3.5f the deck in Quick workout', () => {
   test('many lefts: from the third left on a slot the line offers "Show me 6", a tap uses one, and the end is said honestly', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
-    await openDeck(page, 'strength', 45);
+    await openDeck(page, 'chest', 45);
     const seen: string[] = [];
     // A card with a deep enough pool (3 lefts and still a choice): the line above the card offers "Show me N".
     const six = page.getByTestId('six-sheet');
@@ -184,7 +183,7 @@ test.describe('3.5f the deck in Quick workout', () => {
   test('3 lefts on one move across workouts ask once "Hide it for good?"', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
-    await openDeck(page, 'strength', 45);
+    await openDeck(page, 'chest', 45);
     // The first card that has something to swap in.
     for (let guard = 0; guard < 8; guard++) {
       await page.getByTestId('deck-swap').tap();
@@ -205,8 +204,7 @@ test.describe('3.5f the deck in Quick workout', () => {
     await dbPut(page, { profile: [{ ...PROFILE, dislikes: { lefts: { [id]: ['deck-1', 'deck-2'] } } }] });
     await page.reload();
     await page.getByTestId('min-45').tap();
-    await page.locator('[data-concept="strength"]').first().tap();
-    await expect(card(page)).toBeVisible();
+    await pickTarget(page, 'chest');
     // Its card again.
     let found = false;
     for (let guard = 0; guard < 12 && !found; guard++) {
@@ -233,17 +231,17 @@ test.describe('3.5f the deck in Quick workout', () => {
     expect(errors).toEqual([]);
   });
 
-  test('an area day from More ideas: a big lift first, laid out by the smart structure', async ({ page }) => {
+  // PLAN Q3a1: the Chest row (the Chest day chip of More ideas before it) opens the same area day.
+  test('an area day from the Chest row: a big lift first, laid out by the smart structure', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
     await page.getByTestId('build-card').tap();
     await page.getByTestId('min-45').tap();
-    await page.getByTestId('more-focus-chest').tap();
-    const chest = page.locator('[data-concept="focus"]');
-    await expect(chest.getByTestId('concept-title')).toHaveText('Chest day');
+    const chest = targetRow(page, 'chest');
+    await expect(chest.getByTestId('concept-title')).toHaveText('Chest');
     await shot(page, 'quick-choose');
-    await chest.tap();
-    await expect(card(page)).toBeVisible();
+    await pickTarget(page, 'chest');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chest day');
     // The first card is the big lift, and its line says why it goes first.
     const fact = await expectFact(page);
     expect(fact.id).toBe('first-chest');
@@ -255,55 +253,44 @@ test.describe('3.5f the deck in Quick workout', () => {
     expect(errors).toEqual([]);
   });
 
-  // Round 2 (G's rule 5, calm card face): an idea card shows its title, one why line and
-  // "N exercises · ~T min" with the mini map; the style, effort, pairs and rounds, a short card's
-  // reason and the gear are behind its ⓘ (48 pt).
+  // Round 2 (G's rule 5, calm card face), PLAN Q3a1: the rows replaced the cards. A row's face is its
+  // name, its fact (only from the log) and "N exercises · ~T min" (and why, when it is short): no map,
+  // style chip, effort or gear, and no ⓘ (Monolith: no round buttons); the row is a 44 pt button. What the ⓘ sheet
+  // held, the count and minutes, is what the deck's bar says when the row opens.
   for (const pct of [100, 130])
-    test(`calm idea cards at ${pct}%: three things on the face, the rest behind ⓘ`, async ({ page }) => {
+    test(`calm target rows at ${pct}%: name, fact and count line on the face, the same count in the deck`, async ({ page }) => {
       const errors = watchErrors(page);
       await pastIntake(page);
       await page.getByTestId('build-card').tap();
       await page.getByTestId('min-30').tap();
-      await expect(page.locator('[data-concept]').first()).toBeVisible();
+      await waitForTargets(page);
       if (pct !== 100) await page.evaluate((p) => (document.documentElement.style.fontSize = `${p}%`), pct);
       await page.waitForTimeout(200);
-      const cards = page.locator('[data-concept]');
-      expect(await cards.count()).toBeLessThanOrEqual(4);
-      await expect(page.getByTestId('more-ideas')).toBeVisible();
-      for (const c of await cards.all()) {
-        await expect(c.getByTestId('concept-meta')).toHaveText(/^\d+ exercises? · ~\d+ min$/);
-        await expect(c.getByTestId('concept-why')).not.toHaveText('');
-        await expect(c.getByTestId('mini-map')).toHaveCount(1);
-        for (const id of ['style-chip', 'effort', 'concept-gear', 'concept-short']) await expect(c.getByTestId(id)).toHaveCount(0);
-        const box = (await c.getByTestId('concept-info').boundingBox())!;
-        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+      await expect(targetRows(page)).toHaveCount(8);
+      for (const r of await openTargets(page).all()) {
+        await expect(r.getByTestId('concept-meta')).toHaveText(/^\d+ exercises? · ~\d+ min$/);
+        for (const id of ['mini-map', 'style-chip', 'effort', 'concept-gear', 'concept-info']) await expect(r.getByTestId(id)).toHaveCount(0);
+        // A short workout's reason (the ⓘ sheet's line before) is on the row only when it is short.
+        if (await r.getByTestId('concept-short').count()) expect(Number((await r.getByTestId('concept-meta').textContent())!.match(/~(\d+) min/)![1])).toBeLessThan(30);
+        const box = (await r.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
       }
       await noSideScroll(page);
       await shot(page, `round2/idea-cards-${pct}`);
-      const first = cards.first();
-      const title = (await first.getByTestId('concept-title').textContent())!;
-      await first.getByTestId('concept-info').tap();
-      const sheet = page.getByTestId('idea-sheet');
-      await expect(sheet).toBeVisible();
-      await expect(page.getByRole('dialog', { name: `More about ${title}` })).toBeVisible();
-      await expect(sheet.getByTestId('style-chip')).not.toHaveText('');
-      await expect(sheet.getByTestId('effort').locator('span')).toHaveCount(3);
-      await expect(sheet.getByTestId('idea-meta')).toHaveText(/^\d+ exercises? (· \d+ (rounds?|pairs?) )*· ~\d+ min$/);
-      await expect(sheet.getByTestId('concept-gear')).toHaveAttribute('aria-label', /^(Uses .+|No equipment)$/);
+      const first = openTargets(page).first();
+      const meta = (await first.getByTestId('concept-meta').textContent())!;
+      const [, n, min] = meta.match(/^(\d+) exercises? · ~(\d+) min$/)!;
+      await pickTarget(page);
+      await expect(page.getByTestId('curate-meta')).toContainText(`${n} exercise`);
+      await expect(page.getByTestId('curate-meta')).toContainText(`~${min} min`);
       await shot(page, `round2/idea-info-${pct}`);
-      await page.keyboard.press('Escape');
-      await expect(sheet).toHaveCount(0);
-      // The ⓘ never picks the card; the card still does.
-      await expect(page.getByTestId('deck-card')).toHaveCount(0);
-      await first.tap();
-      await expect(card(page)).toBeVisible();
       expect(errors).toEqual([]);
     });
 
   test('a reload mid deck comes back to the same card with its swaps; Back or Start clears it', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
-    await openDeck(page, 'strength', 45);
+    await openDeck(page, 'chest', 45);
     // The minutes picked are in the URL.
     await expect(page).toHaveURL(/[?&]min=45\b/);
     await page.getByTestId('deck-keep').tap();
@@ -320,14 +307,13 @@ test.describe('3.5f the deck in Quick workout', () => {
     await expect(page).toHaveURL(/[?&]min=45\b/);
     // Back: the ideas, and a reload stays there.
     await page.getByRole('button', { name: 'Back to the workouts' }).tap();
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
+    await waitForTargets(page);
     await page.reload();
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
+    await waitForTargets(page);
     await expect(page.getByTestId('deck-card')).toHaveCount(0);
     await expect(page.getByTestId('min-45')).toHaveAttribute('aria-pressed', 'true');
     // Start: the deck is done with (nothing kept for a reload).
-    await page.locator('[data-concept="strength"]').first().tap();
-    await expect(card(page)).toBeVisible();
+    await pickTarget(page, 'chest');
     await page.getByTestId('quick-start').tap();
     await expect(page).toHaveURL(/#\/workout\//);
     expect(await page.evaluate(() => sessionStorage.getItem('anygym.quickDeck'))).toBeNull();
@@ -336,7 +322,7 @@ test.describe('3.5f the deck in Quick workout', () => {
 
   test('large text (130%) on the deck: nothing clipped sideways, Start in reach', async ({ page }) => {
     await pastIntake(page);
-    await openDeck(page, 'strength', 45);
+    await openDeck(page, 'chest', 45);
     await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
     await page.waitForTimeout(200);
     await noSideScroll(page);

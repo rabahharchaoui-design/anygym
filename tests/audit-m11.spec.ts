@@ -3,7 +3,7 @@ import { DEVICE, note, shot } from './helpers/auditShot';
 import { firstFix, holdFor, live, move, openRun, wake } from './helpers/run';
 import { stubTiles } from './helpers/tiles';
 import { join } from 'node:path';
-import { card, pastIntake } from './helpers/quick';
+import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 import { seedHistory } from './helpers/history-fixture';
 import { runRow } from './helpers/run';
 import { bar185, dbPut, exerciseView, seedFinished, usePlan } from './workout-helpers';
@@ -338,13 +338,13 @@ test('quick', async ({ page }) => {
   await page.getByTestId('build-card').tap();
   await shot(page, G, '02-time-step', 'Today, tap the build card: Quick, how much time');
   await page.getByTestId('min-30').tap();
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
-  await shot(page, G, '03-ideas', 'Quick, tap 30 min: idea cards', true);
-  await page.locator('[data-concept]').first().getByTestId('concept-info').tap();
-  await expect(page.getByTestId('idea-sheet')).toBeVisible();
-  await shot(page, G, '04-idea-sheet', 'idea card, tap info: idea sheet');
-  await page.keyboard.press('Escape');
-  await page.locator('[data-concept]').first().tap();
+  await waitForTargets(page);
+  await shot(page, G, '03-ideas', 'Quick, tap 30 min: the target rows (PLAN Q3a1)', true);
+  // PLAN Q3a1: rows have no info sheet (the idea sheet went with the cards); the end of the list instead.
+  await page.getByTestId('pick-myself').scrollIntoViewIfNeeded();
+  await shot(page, G, '04-rows-end', 'the target rows scrolled to the end: Abs not available, Pick exercises myself');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await pickTarget(page);
   await expect(card(page)).toBeVisible();
   await shot(page, G, '05-deck', 'tap an idea: exercise deck, first card');
   for (let i = 0; i < 12 && !(await page.getByTestId('ready-list').isVisible()); i++) {

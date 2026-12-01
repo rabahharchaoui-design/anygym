@@ -1,7 +1,7 @@
 // GOLDEN 4: a hotel gym. Settings, + New gym, Hotel gym, Make active, then Quick workout fits that gym.
 import { expect, test } from '../fixtures';
 import { dbAll } from '../workout-helpers';
-import { pastIntake, readIdeas } from '../helpers/quick';
+import { gearMissing, openTargets, pastIntake, pickTarget, waitForTargets } from '../helpers/quick';
 
 test.describe.configure({ retries: 0 });
 
@@ -30,11 +30,11 @@ test('golden: switch to a hotel gym and Quick workout fits what is there', async
   await expect(page.getByRole('heading', { name: 'Quick workout' })).toBeVisible();
   await page.getByTestId('min-30').tap();
   await expect(page.getByTestId('min-30')).toHaveAttribute('aria-pressed', 'true');
-  const ideas = await readIdeas(page);
-  expect(ideas.length).toBeGreaterThan(0);
-  for (const idea of ideas) for (const g of idea.gearIcons) expect(hotel.equipment, `${idea.id} uses ${g}`).toContain(g);
-
-  await page.locator('[data-concept]').first().tap();
+  // PLAN Q3a1: the target rows (the idea cards before it); some open a workout here, and the ones that
+  // cannot say so. Every move started uses only gear this hotel has (patterns.json), as the cards' gear icons did.
+  await waitForTargets(page);
+  expect(await openTargets(page).count()).toBeGreaterThan(0);
+  await pickTarget(page);
   await page.getByTestId('quick-start').tap();
   await expect(page.getByTestId('check-current')).toBeVisible();
   const started = (await dbAll<Sess>(page, 'sessions')).find((s) => s.endedAt === undefined)!;
@@ -42,4 +42,5 @@ test('golden: switch to a hotel gym and Quick workout fits what is there', async
   expect(started.exerciseIds.length).toBeGreaterThan(0);
   // Nothing that needs a barbell or a rack in a hotel room.
   for (const id of started.exerciseIds) expect(id, id).not.toMatch(/^barbell-/);
+  expect(gearMissing(started.exerciseIds, hotel.equipment)).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { watchErrors } from './workout-helpers';
-import { card, DUMBBELLS, longPress, pastIntake } from './helpers/quick';
+import { card, DUMBBELLS, longPress, pastIntake, pickTarget } from './helpers/quick';
 
 const dir = 'reports/shots/3.8a-verify';
 const eyebrow = (page: Page) => card(page).locator('p').first();
@@ -22,7 +22,7 @@ for (const scale of [100, 130]) {
       const errors = watchErrors(page);
       await pastIntake(page);
       await page.getByTestId('build-card').tap();
-      await page.locator('[data-concept]').first().tap();
+      await pickTarget(page);
       await expect(card(page)).toBeVisible();
       if (scale !== 100) await page.evaluate((s) => { document.documentElement.style.fontSize = s + "%"; }, scale);
       const name = (await page.getByTestId('deck-name').textContent())!;
@@ -44,18 +44,18 @@ for (const scale of [100, 130]) {
       const errors = watchErrors(page);
       await pastIntake(page, DUMBBELLS);
       await page.getByTestId('build-card').tap();
-      // PLAN 3.5b: the Arms and abs finisher holds the overhead triceps extension here (was Push).
-      // 3.5d: Arms and abs is a 15 and 30 minute card only (the intake's 45 has none).
+      // PLAN Q3a1: the Pull row holds a dumbbell triceps extension here (the Arms and abs card before it).
       await page.getByTestId('min-30').tap();
-      await page.locator('[data-concept="armsAbs"]').tap();
+      await pickTarget(page, 'pull');
       const total = Number((await page.getByTestId('curate-meta').textContent())!.match(/^(\d+)/)![1]);
-      const NAME = 'Dumbbell Single Arm Overhead Tricep Extension';
+      const ID = 'Lying_Dumbbell_Tricep_Extension';
       for (let i = 0; i < total; i++) {
         await expect(eyebrow(page)).toContainText(`${i + 1} of`);
-        if ((await page.getByTestId('deck-name').textContent()) === NAME) break;
+        if ((await card(page).getAttribute('data-exercise')) === ID) break;
         await page.getByTestId('deck-keep').tap();
       }
-      await expect(page.getByTestId('deck-name')).toHaveText(NAME);
+      await expect(card(page)).toHaveAttribute('data-exercise', ID);
+      const NAME = (await page.getByTestId('deck-name').textContent())!;
       if (scale !== 100) await page.evaluate((s) => { document.documentElement.style.fontSize = s + "%"; }, scale);
       // 3.5f round 3 (B1): the deck offers Replace's whole list now: left until the slot runs out.
       let now = NAME;

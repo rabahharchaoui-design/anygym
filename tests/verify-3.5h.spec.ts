@@ -3,6 +3,7 @@ import { expect, test, type Page } from './fixtures';
 import { idleFrames, idleNote, p90Budget } from './helpers/frames';
 import { insetsOf, simulateSafeAreas } from './helpers/layout';
 import { bar185, dbAll, exerciseView, navIdle, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { pickTarget } from './helpers/quick';
 
 // Tester sweep for PLAN 3.5h (independent of tests/safe-area-3.5h.spec.ts): the workout header
 // (timer and Finish) and three sheets with the phone's real insets, status strip colour, a document
@@ -180,7 +181,7 @@ test('deck: no layout shift while the demo loops, only top and next move, frame 
   const { pastIntake, card, swipe } = await import('./helpers/quick');
   await pastIntake(page);
   await page.getByTestId('build-card').tap();
-  await page.locator('[data-concept]').first().tap();
+  await pickTarget(page);
   await expect(card(page)).toBeVisible();
   const demo = card(page).getByTestId('deck-demo');
   await expect(demo.locator('[data-frame="1"] img')).toHaveCount(1);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, watchErrors } from './workout-helpers';
-import { pastIntake } from './helpers/quick';
+import { openTargets, pastIntake, pickTarget, waitForTargets, type Target } from './helpers/quick';
 
 const G_GEAR = ['treadmill', 'elliptical', 'stair_climber', 'leg_extension', 'leg_curl', 'chest_press_machine', 'shoulder_press_machine', 'flat_bench', 'adjustable_bench', 'dumbbells', 'kettlebells', 'yoga_mat', 'lat_pulldown', 'cable_station'];
 
@@ -13,6 +13,7 @@ async function seedGym(page: Page, unit: 'lb' | 'kg', max: number, step: number,
 
 
 for (const [unit, max, step] of [['kg', 22, 2], ['lb', 45, 5]] as const) {
+  // PLAN Q3a1: the target rows that open a workout (the 4 style cards before it), each started once.
   test(`cards at 30 and 45 for G's gym (${unit} rack)`, async ({ page }) => {
     test.setTimeout(180_000);
     const errors = watchErrors(page);
@@ -20,17 +21,16 @@ for (const [unit, max, step] of [['kg', 22, 2], ['lb', 45, 5]] as const) {
     await seedGym(page, unit, max, step);
     const lines: string[] = [];
     for (const m of [30, 45]) {
-      // Starting a workout moves the rotation on (PLAN 3.5j: rotation only then), so each visit takes the
-      // card in its own place: the one the person would tap.
-      for (let i = 0; i < 4; i++) {
+      await page.goto(`./#/quick?min=${m}`);
+      await waitForTargets(page);
+      const ids = await openTargets(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!));
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) {
         const p2 = await page.context().newPage();
         await p2.goto(`./#/quick?min=${m}`);
-        await expect(p2.locator('[data-concept]')).toHaveCount(4);
-        await p2.waitForTimeout(500);
-        const card = p2.locator('[data-concept]').nth(i);
-        const id = await card.getAttribute('data-concept');
-        const head = ((await card.textContent()) ?? '').replace(/\s+/g, ' ');
-        await card.tap();
+        await waitForTargets(p2);
+        const head = ((await p2.locator(`[data-target="${id}"]`).textContent()) ?? '').replace(/\s+/g, ' ');
+        await pickTarget(p2, id as Target);
         await p2.getByTestId('quick-start').tap();
         await expect(p2).toHaveURL(/#\/workout\//);
         const open = (await dbAll<{ exerciseIds: string[]; endedAt?: number }>(p2, 'sessions')).filter((x) => x.endedAt === undefined).at(-1)!;
@@ -95,21 +95,16 @@ for (const [unit, max, step, each] of cases) {
 const CAND_IDS = new Set<string>((JSON.parse(readFileSync('data/catalog-candidates.json', 'utf8')) as { candidates: Array<{ id: string }> }).candidates.map((c) => c.id));
 
 async function listCards(page: Page, m: number): Promise<Array<{ id: string; head: string; ids: string[]; first: string }>> {
+  // PLAN Q3a1: every target row that opens a workout (the style cards before it).
   await page.goto(`./#/quick?min=${m}`);
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
-  await page.waitForTimeout(800);
-  const heads = await page.locator('[data-concept]').evaluateAll((els) => els.map((e) => [e.getAttribute('data-concept')!, (e.textContent ?? '').replace(/\s+/g, ' ')]));
+  await waitForTargets(page);
+  const heads = await openTargets(page).evaluateAll((els) => els.map((e) => [e.getAttribute('data-target')!, (e.textContent ?? '').replace(/\s+/g, ' ')]));
   const out: Array<{ id: string; head: string; ids: string[]; first: string }> = [];
   for (const [id, head] of heads) {
     const p2 = await page.context().newPage();
     await p2.goto(`./#/quick?min=${m}`);
-    await expect(p2.locator('[data-concept]').first()).toBeVisible();
-    await p2.waitForTimeout(500);
-    if (!(await p2.locator(`[data-concept="${id}"]`).count())) {
-      await p2.close();
-      continue;
-    }
-    await p2.locator(`[data-concept="${id}"]`).tap();
+    await waitForTargets(p2);
+    await pickTarget(p2, id as Target);
     await p2.getByTestId('quick-start').tap();
     await expect(p2).toHaveURL(/#\/workout\//);
     const open = (await dbAll<{ exerciseIds: string[]; endedAt?: number }>(p2, 'sessions')).filter((x) => x.endedAt === undefined).at(-1)!;

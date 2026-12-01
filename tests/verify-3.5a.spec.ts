@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, seedFinished, usePlan, watchErrors, bar185 } from './workout-helpers';
 import { sureDemo } from './helpers/demoOracle';
-import { card, DUMBBELLS, hideEveryMove, longPress, pastIntake, PROFILE, swipe } from './helpers/quick';
+import { card, DUMBBELLS, hideEveryMove, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRows, swipe, targetIds, waitForTargets } from './helpers/quick';
 
 // PLAN 3.5a verifier (independent of the builder's tests): reads data/*.json itself.
 const patterns = JSON.parse(readFileSync('data/patterns.json', 'utf8')) as {
@@ -105,12 +105,14 @@ test.describe('3.5a verify', () => {
       const equipment = await gymEquipment(page);
       await page.goto('./#/quick?min=45');
       await page.reload();
-      await expect(page.locator('[data-concept]').first()).toBeVisible();
-      const n = await page.locator('[data-concept]').count();
+      await waitForTargets(page);
+      // PLAN Q3a1: every target row that opens a workout (the concept cards before it).
+      const n = await openTargets(page).count();
       const tag = eq ? (eq.length === 2 ? 'db' : 'dbk') : 'full';
       await shot(page, `concepts-${tag}`);
       for (let c = 0; c < n; c++) {
-        await page.locator('[data-concept]').nth(c).tap();
+        await openTargets(page).nth(c).tap();
+        await expect(card(page)).toBeVisible();
         const title = await page.getByRole('heading').first().textContent();
         const seen = await walk(page, true, tag === 'dbk' && project() === 'iPhone-SE');
         const pats = new Set<string>();
@@ -128,7 +130,10 @@ test.describe('3.5a verify', () => {
     expect(errors).toEqual([]);
   });
 
-  test('3b. plan + fresh concepts are true', async ({ page }) => {
+  // PLAN Q3a1: the plan card is the Your plan row; the fresh card's job is Best for today's now (it builds
+  // a target rested past its window). Rewritten: Your plan on top and true; Best for today not dimmed,
+  // no "Trained" fact, and no chest move in its deck; the chest rows dimmed with the true fact.
+  test('3b. Your plan row and Best for today are true', async ({ page }) => {
     const errors = watchErrors(page);
     await usePlan(page);
     const dayTitle = (await page.getByTestId('day-card-title').textContent())!;
@@ -140,28 +145,23 @@ test.describe('3.5a verify', () => {
     expect(old).toBeTruthy();
     await page.reload();
     await page.getByTestId('build-card').tap();
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
-    const ids = await page.locator('[data-concept]').evaluateAll((els) => els.map((e) => e.getAttribute('data-concept')));
-    console.log('plan day on Today:', dayTitle, '| concepts:', ids.join(','));
-    expect(ids).toContain('plan');
-    expect(ids).toContain('fresh');
+    await waitForTargets(page);
+    const ids = await targetIds(page);
+    console.log('plan day on Today:', dayTitle, '| rows:', ids.join(','));
+    expect(ids[0]).toBe('plan');
     await shot(page, 'concepts-plan-fresh');
-    const planTitle = await page.locator('[data-concept="plan"]').textContent();
-    console.log('plan card:', planTitle);
-    const fresh = page.locator('[data-concept="fresh"]');
-    console.log('fresh card:', await fresh.textContent());
-    await expect(fresh).toContainText("Hit what's fresh");
-    await fresh.tap();
+    const rows = await readRows(page);
+    const best = rows.find((r) => r.id === 'best')!;
+    expect(best).toMatchObject({ dimmed: false, available: true });
+    expect(best.fact).not.toMatch(/Trained/);
+    for (const r of rows.filter((x) => x.id === 'chest' || x.id === 'push')) expect(r, r.id).toMatchObject({ dimmed: true, fact: 'Trained yesterday' });
+    await pickTarget(page, 'best');
     await shot(page, 'deck-fresh-first');
     const seen = await walk(page);
-    console.log('fresh items:', seen.map((s) => `${s.name} (${s.why})`).join(' ; '));
-    for (const s of seen) {
-      // 3.5b round 2: rear shoulders (a reverse fly) are not worked by an incline bench, so they are fresh.
-      expect.soft(s.why, s.id).not.toMatch(/chest|triceps|front delt|(?<!rear )shoulder/i);
-      expect.soft(s.id).not.toMatch(/bench|press|(?<!reverse-)fly|dip|tricep|pushdown/i);
-    }
+    console.log('best items:', seen.map((s) => `${s.name} (${s.why})`).join(' ; '));
+    for (const s of seen) expect.soft(['horizontal push', 'chest isolation'], s.id).not.toContain(String(facts(s.id).pattern));
     await page.getByRole('button', { name: 'Back to the workouts' }).tap();
-    await page.locator('[data-concept="plan"]').tap();
+    await pickTarget(page, 'plan');
     const planSeen = await walk(page, true);
     console.log('plan items:', planSeen.map((s) => `${s.name} ${s.sets}`).join(' ; '));
     for (const s of planSeen) expect.soft(sureDemo(s.id), `plan ${s.id} demo`).toBe(true);
@@ -169,20 +169,21 @@ test.describe('3.5a verify', () => {
     expect(errors).toEqual([]);
   });
 
-  test('3c. no plan, no recent: no plan or fresh card; fewer than 3 is the empty state', async ({ page }) => {
+  test('3c. no plan, no log: no Your plan row and no recovery words; fewer than 3 is the empty state', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page);
     await page.goto('./#/quick?min=30');
     await page.reload();
-    const ids = await page.locator('[data-concept]').evaluateAll((els) => els.map((e) => e.getAttribute('data-concept')));
+    await waitForTargets(page);
+    const ids = await targetIds(page);
     expect(ids).not.toContain('plan');
-    expect(ids).not.toContain('fresh');
+    for (const r of await readRows(page)) expect(r.tag + r.fact, r.id).not.toMatch(/Recommended|Trained/);
     // 1 item gym: only kettlebells
     await pastIntake(page, ['kettlebells']);
     await page.goto('./#/quick?min=30');
     await page.reload();
-    await expect(page.getByTestId('quick-empty').or(page.locator('[data-concept]').first())).toBeVisible();
-    console.log('kettlebell gym concepts:', await page.locator('[data-concept]').count());
+    await expect(page.getByTestId('quick-empty').or(page.getByTestId('target-rows'))).toBeVisible();
+    console.log('kettlebell gym rows that open:', await openTargets(page).count());
     // PLAN D0: a gym with no equipment still has bodyweight moves with demos, so the empty state needs every move hidden (helpers/quick.ts).
     await pastIntake(page, []);
     await hideEveryMove(page);
@@ -203,7 +204,7 @@ test.describe('3.5a verify', () => {
     const hist0 = { sets: (await dbAll(page, 'sets')).length, sessions: (await dbAll(page, 'sessions')).length };
     await page.goto('./#/quick?min=45');
     await page.reload();
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     const equipment = await gymEquipment(page);
     // Buttons first.
     const a0 = (await card(page).getAttribute('data-exercise'))!;
@@ -312,7 +313,8 @@ test.describe('3.5a verify', () => {
     const before = await dbAll<{ id: string; nextDayIndex?: number }>(page, 'planState');
     await page.reload();
     await page.getByTestId('build-card').tap();
-    await page.locator('[data-concept="plan"]').tap();
+    // PLAN Q3a1: the Your plan row (the plan card before it).
+    await pickTarget(page, 'plan');
     await page.getByTestId('deck-swap').tap();
     await page.getByTestId('quick-start').tap();
     await expect(page.getByTestId('check-current')).toBeVisible();
@@ -347,7 +349,7 @@ test.describe('3.5a verify', () => {
     await pastIntake(page);
     await page.goto('./#/quick?min=45');
     await page.reload();
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await expect(card(page)).toBeVisible();
     await page.waitForTimeout(500);
     const runs: number[] = [];
@@ -386,7 +388,9 @@ test.describe('3.5a verify', () => {
     await pastIntake(page);
     await page.goto('./#/quick?min=45');
     await page.reload();
-    await page.locator('[data-concept]').first().dblclick();
+    // PLAN Q3a1: a double tap on the first target row opens one deck.
+    await waitForTargets(page);
+    await openTargets(page).first().dblclick();
     await expect(card(page)).toBeVisible();
     const total = Number((await page.getByTestId('curate-meta').textContent())!.match(/^(\d+)/)![1]);
     await page.getByTestId('deck-keep').dblclick();
@@ -400,20 +404,20 @@ test.describe('3.5a verify', () => {
     await expect(card(page).locator('p').first()).toHaveText(pos!);
     expect((await dbAll(page, 'sessions')).filter((x) => (x as { endedAt?: number }).endedAt === undefined)).toHaveLength(0);
     await page.getByRole('button', { name: 'Back to the workouts' }).tap();
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
+    await waitForTargets(page);
     // back mid action
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await page.getByTestId('deck-swap').tap();
     await page.getByRole('button', { name: 'Back to the workouts' }).tap();
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
+    await waitForTargets(page);
     // offline start
     // Round 2: offline only once the service worker holds the app, or an offline reload has nothing to load.
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) {
       await page.reload();
-      await expect(page.locator('[data-concept]').first()).toBeVisible();
+      await waitForTargets(page);
     }
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await context.setOffline(true);
     await page.getByTestId('quick-start').dblclick();
     await expect(page.getByTestId('check-current')).toBeVisible();
@@ -425,7 +429,7 @@ test.describe('3.5a verify', () => {
     // go back to Today, open build card again: the active workout is not duplicated
     await page.goto('./#/quick?min=45');
     await page.reload();
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await page.getByTestId('quick-start').tap();
     await page.waitForTimeout(500);
     expect((await dbAll<{ endedAt?: number }>(page, 'sessions')).filter((x) => x.endedAt === undefined)).toHaveLength(1);
@@ -437,7 +441,7 @@ test.describe('3.5a verify', () => {
     await pastIntake(page);
     await page.goto('./#/quick?min=45');
     await page.reload();
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
+    await waitForTargets(page);
     const sizes: Record<string, string> = {};
     const measure = async (label: string, sel: string) => {
       const loc = page.locator(sel);
@@ -451,11 +455,12 @@ test.describe('3.5a verify', () => {
       }
     };
     await measure('chip', '[data-testid^="min-"]');
-    await measure('concept', '[data-concept]');
+    // PLAN Q3a1: the target rows that open a workout (the concept cards before it).
+    await measure('concept', '[data-stage="choose"] [data-target][data-available="true"]');
     await measure('myself', '[data-testid="pick-myself"]');
     await measure('back', 'button[aria-label^="Back"]');
     await shot(page, 'choose');
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await measure('keep', '[data-testid="deck-keep"]');
     await measure('swap', '[data-testid="deck-swap"]');
     await measure('never', '[data-testid="deck-never"]');
@@ -491,7 +496,7 @@ test.describe('3.5a verify reduced motion', () => {
     await pastIntake(page);
     await page.goto('./#/quick?min=45');
     await page.reload();
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await expect(card(page)).toBeVisible();
     await page.evaluate(() => {
       const w = window as unknown as { __t: string[]; __o: string[]; __s: boolean };
@@ -538,7 +543,7 @@ test.describe('3.5a verify round 2', () => {
     await page.evaluate(() => { document.documentElement.style.fontSize = '130%'; });
     await page.waitForTimeout(400);
     await shot(page, 'choose-r130');
-    await page.locator('[data-concept]').first().tap();
+    await pickTarget(page);
     await expect(card(page)).toBeVisible();
     await page.waitForTimeout(600);
     await shot(page, 'deck-r130');
@@ -563,19 +568,20 @@ test.describe('3.5a verify round 2', () => {
     expect(errors).toEqual([]);
   });
 
-  test('r2e. overhead tricep extension photo shows the dumbbell', async ({ page }) => {
+  // PLAN Q3a1: the Arms and abs card went with the style cards; the Pull row holds this gym's dumbbell triceps extension.
+  test('r2e. the dumbbell tricep extension photo shows the dumbbell', async ({ page }) => {
     await pastIntake(page, DUMBBELLS);
-    // 3.5b round 4: at 45 this gym has one card (the pump); the Arms and abs finisher is the 30 chip's.
     await page.goto('./#/quick?min=30');
     await page.reload();
-    // PLAN 3.5b: the Arms and abs finisher holds it here (cards differ by style and rotate per visit).
-    await page.locator('[data-concept="armsAbs"]').tap();
+    await pickTarget(page, 'pull');
+    const ID = 'Lying_Dumbbell_Tricep_Extension';
     for (let i = 0; i < 8; i++) {
-      if ((await card(page).getAttribute('data-exercise')) === 'dumbbell-single-arm-overhead-tricep-extension') break;
+      if ((await card(page).getAttribute('data-exercise')) === ID) break;
       await page.getByTestId('deck-keep').tap();
       await page.waitForTimeout(450);
     }
-    await expect(card(page)).toHaveAttribute('data-exercise', 'dumbbell-single-arm-overhead-tricep-extension');
+    await expect(card(page)).toHaveAttribute('data-exercise', ID);
+    await expect(card(page).locator('[data-demo]')).toHaveCount(1);
     await page.waitForTimeout(500);
     await shot(page, 'tricep-deck');
   });
