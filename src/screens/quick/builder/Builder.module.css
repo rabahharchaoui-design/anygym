@@ -3,9 +3,18 @@
    from src/styles/tokens.css. The deck stage reuses Quick's full screen column (Quick.module.css). */
 
 /* ------------------------------------------------------------ step one: how long */
+/* A full screen column of its own, like the deck (the choose screen's scroll never carries over). */
 .duration {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: var(--app-height);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   gap: var(--space-4);
-  padding: 0 var(--side) calc(var(--tabbar-space, 0px) + var(--space-6));
+  padding: 0 var(--page-pad-r, 24px) calc(var(--safe-bottom, 0px) + var(--space-6)) var(--page-pad-l, 24px);
+  background: var(--bg-screen);
 }
 
 .giant {
