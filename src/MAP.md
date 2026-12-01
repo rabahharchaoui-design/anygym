@@ -31,6 +31,7 @@ One folder per area of the app. The three files at the top (`TodayScreen`, `Hist
 - `screens/history/`: looking back at finished workouts and runs: the list (runs mixed in with a run icon, `historyFeed.ts`), one workout, one run (`RunDetail.tsx`: route, splits, records, share card, GPX) and the run records with the city heatmap (`RunRecords.tsx`).
 - `screens/plans/`: the list of workout plans, a plan's days, and plans by place (gym, hotel, home).
 - `screens/quick/`: Quick workout (SPEC 20.3). The time chips, then "Your plan" on top and the eight targets as giant type rows (`TargetRows`, PLAN Q3a1: Recommended, "Trained yesterday" and "not available" come only from `hooks/useQuickTargets`); a tapped row opens the curate deck (`CurateStage`, `useDeck`), one exercise per card you keep or swap.
+- `screens/quick/builder/`: Quick's swipe builder (PLAN Q8, SPEC 20.3 addendum), behind "Pick exercises myself": the minutes first (`DurationStep`, the shared `MinuteChips`), then a deck of single exercises where right or Add puts one in and left or Skip leaves it out (`BuilderDeck`, the shared deck in its `builder` mode), the time meter and coverage map (`TimeMeter`), one Up next suggestion after an Add, Start, and "Search the list" to the search picker. Every number comes from `hooks/useQuickBuilder` (`lib/quickBuilder.ts`).
 - `screens/intake/`: the first run questions (goals, level, equipment) that lead to a first plan.
 - `screens/settings/`: the You tab's pieces and sub screens: gyms, the equipment of each gym, backup and restore (`BackupRows`), importing a workout history, problem reports.
 - `screens/review/`: the private screens used to check exercises and muscles before they ship to people.
@@ -42,7 +43,7 @@ Bigger shared pieces that know about AnyGym. Loose files here are app wide: the 
 - `components/exercise/`: the exercise sheet with demo, form tips and the video or photo viewer. `ExerciseInfo` is the workout's exercise info page (board 03, PLAN M17): the name, the muscles in one line, the Start and End frames side by side, the numbered cues, "Back to workout". A demo has 2 frames (the catalog pair, a CSS loop in `FormDemo`) or a 3 or 4 frame sequence (PLAN D1: declared in `data/demo-sequences.json` with one source record, checked by `lib/demoSequence.ts`); `DemoSteps` steps a sequence with a "2 of 4" position, Previous and Next in the sheet and the full screen viewer, `DemoPicture` is the one picture (WebP, JPG, or the offline cached copy). `#/dev/demo-steps?dev` (preview builds only) shows test frames for the spec.
 - `components/muscles/`: the body drawing, the muscle picker and the list of exercises for a muscle.
 - `components/gym/`: the gym switcher sheet, new gym form and the preview of a switch.
-- `components/deck/`: the swipeable card deck used by quick workouts and intake.
+- `components/deck/`: the swipeable card deck used by quick workouts and intake. `deckMode.ts` says what a swipe means: `curate` (keep, swap, hold to hide; the default) or `builder` (add, skip, no hold, an edge dead zone).
 - `components/info/`: the small "i" buttons and sheets that explain a word.
 - `components/hint/`: the one time hints that point at something.
 
