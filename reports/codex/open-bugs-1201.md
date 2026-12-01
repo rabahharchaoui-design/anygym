@@ -45,3 +45,14 @@ Format: what the user sees | where | test file (branch) | already covered?
 
 ## Not bugs (design conflicts, asked of G, no test merged)
 - GPS gap counts as moving time for 15 s (PLAN 4.4a), backup drops unfinished runs (backup.ts:36-37), tile requests reveal the area (SPEC 12.10), CI runs only @matrix on Android (playwright.config.ts), exercise name unpinned at 320 (M17), gym unit change restarts dumbbell rack (equipment.ts:80-88).
+
+
+## Added Dec 2 (batch review of Dec 2)
+# New real open bugs pinned by kept tests (batch 1202; not in reports/codex/open-bugs-1201.md)
+- A failed live read of the active gym keeps the old gym on screen and the foreground retry never runs (error handler is empty and `unsubscribe` stays set) | src/db/useActiveGym.ts:28 and :36 | src/db/__tests__/codex-tfa-active-gym-read.test.ts (codex-build-tfa-audit-audit-theme-empty-and-error-states-273527-1201-0408)
+- Up next offers ideas when the profile or training history read failed, so a saved easy-on (knee) preference is ignored (ready:true with error is treated as empty) | src/screens/workout/UpNext.tsx:32-43 | src/screens/workout/__tests__/codex-tfa-up-next-read-errors.test.ts (...empty-and-error-states-970175-1201-2229)
+- Cardio answer "None" is ignored when a curated plan is offered as the match: Stair climbing, Jump rope and Cycling finishers still come with five-day-split | src/lib/intake/planPick.ts (never reads cardio); data/plans/five-day-split.json | src/lib/__tests__/codex-tfa-intake-cardio.test.ts (...intake-and-onboarding--381925-1201-0410)
+- Kept-day schedule recovery ignores an earlier FULL workout of the same day, not just its own part-done one (low severity; docs say only the part-done workout is ignored) | src/db/schedule.ts:29 | src/db/__tests__/codex-tfa-kept-day-recovery.test.ts (...plans-and-schedule-202-949359-1201-0804)
+- (Grok pwa audit) Finish on a full phone fails forever, the workout stays open: finishWorkout is not wrapped in saveFreeingRoom/freePhotoCache | src/screens/workout/useFinish.ts:77 -> src/db/workoutFinish.ts:71 | no test yet (Grok claim, code-read confirmed; R6(7) and R7(4) do not cover it)
+- (Grok pwa audit) Restore backup on a full phone fails forever | src/screens/settings/RestoreSheet.tsx:48; src/db/backup.ts:158,223 | no test yet
+- (Grok honesty audit, MINOR) Level up "two weeks in a row" wrong across a DST change (week before = start minus 168 h) | src/lib/coach/levelUp.ts:91 | no test yet

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. ALREADY MERGED on s4-run (getActiveRun scan); only the STATUS flag is stale.
 # Codex tests job tfa-audit-audit-theme-speed-and-memory-20261-975520 on codex-build-tfa-audit-audit-theme-speed-and-memory-20261-975520-1130-2233 ( 1 file changed, 32 insertions(+))
 
 Added [codex-tfa-active-run-scan.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-active-run-scan.test.ts) for **finding 1**, the report’s only MAJOR finding. It checks active-run lookup after repeated saves with 200 finished one-hour routes present.

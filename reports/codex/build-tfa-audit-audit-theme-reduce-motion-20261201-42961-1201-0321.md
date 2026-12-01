@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, not merged, FIX FIRST: Bug real (EdgeSwipe.tsx onMove place() moves both layers whatever the motion setting); replace waitForTimeout(400) with navIdle or a poll before merge.
 # Codex tests job tfa-audit-audit-theme-reduce-motion-20261201-42961 on codex-build-tfa-audit-audit-theme-reduce-motion-20261201-42961-1201-0321 ( 1 file changed, 31 insertions(+))
 
 Added [codex-tfa-reduced-edge-swipe.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-reduced-edge-swipe.spec.ts) for **finding 1**, the report’s only MAJOR finding. It checks that both screens stay still during a reduced-motion edge swipe and that the swipe still navigates back.
