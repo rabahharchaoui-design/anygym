@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. records check reads every past session (history.ts:312, quadratic) and History and Finish awards load every run's route points (runs.ts:54, finishEarned.ts:48). Real, counts reads (no clock).
 # Codex tests job tfa-audit-audit-theme-speed-and-memory-20261130 on codex-build-tfa-audit-audit-theme-speed-and-memory-20261130-1130-1247 ( 2 files changed, 88 insertions(+))
 
 Added three named expected-failure tests for the report’s two major findings:

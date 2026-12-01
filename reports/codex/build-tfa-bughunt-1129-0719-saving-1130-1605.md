@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: same removed-draft duplicate as #19.
 # Codex tests job tfa-bughunt-1129-0719-saving on codex-build-tfa-bughunt-1129-0719-saving-1130-1605 ( 1 file changed, 29 insertions(+))
 
 Added [codex-tfa-removed-draft.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-removed-draft.test.ts:8) for finding 5. It checks that a clean cached draft does not reappear after another context removes it while localStorage is unavailable.

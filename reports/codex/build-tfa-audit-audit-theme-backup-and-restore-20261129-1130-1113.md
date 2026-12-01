@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: same as #25 (shorter copy); no reason comments on its it.fails.
 # Codex tests job tfa-audit-audit-theme-backup-and-restore-20261129 on codex-build-tfa-audit-audit-theme-backup-and-restore-20261129-1130-1113 ( 1 file changed, 38 insertions(+))
 
 The report has one MAJOR finding, and it is still reproducible.

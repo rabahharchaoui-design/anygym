@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, usePlan, watchErrors } from './workout-helpers';
-import { card, keepCard, pastIntake, PROFILE, swipe } from './helpers/quick';
+import { card, keepCard, pastIntake, pickTarget, PROFILE, swipe, type Target } from './helpers/quick';
 
 // PLAN 3.5f round 3. B1: the deck draws from Replace's pool (one left on Dumbbell Bench Press in a
 // hotel gym brings another move; 3 lefts bring "Show me N" while a move is left). B2: the intake's
@@ -19,12 +19,12 @@ const shot = async (page: Page, file: string) => {
   await page.screenshot({ path: `reports/shots/3.5f/round3/${file}-${project.replace(/ /g, '-')}.png` });
 };
 
-async function openDeck(page: Page, concept: string, minutes: 30 | 45) {
+/** PLAN Q3a1: a target row's deck (the hotel Push day holds pairs, as the pump card did). */
+async function openDeck(page: Page, target: Target, minutes: 30 | 45) {
   await page.getByTestId('build-card').tap();
   await page.getByTestId(`min-${minutes}`).tap();
   await expect(page.getByTestId(`min-${minutes}`)).toHaveAttribute('aria-pressed', 'true');
-  await page.locator(`[data-concept="${concept}"]`).first().tap();
-  await expect(card(page)).toBeVisible();
+  await pickTarget(page, target);
 }
 
 /** Real Dynamic Type the way the critic set it: every computed font size and line height × 1.3 (px text too). */
@@ -41,12 +41,12 @@ const scaleText = (page: Page) =>
   });
 
 test.describe('3.5f round 3: the deck pool is the Replace pool', () => {
-  // PLAN D0: G hid the dumbbell bench press demo, so the hotel pump card opens on another move (a
+  // PLAN D0: G hid the dumbbell bench press demo, so the hotel Push row (the pump card before Q3a1) opens on another move (a
   // dumbbell row today); the rule is the same for whichever move is first.
   test('hotel gym: one left on the first move brings another move; three lefts bring "Show me N"', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page, HOTEL);
-    await openDeck(page, 'pump', 45);
+    await openDeck(page, 'push', 45);
     const first = (await name(page).textContent())!;
     expect(first).not.toBe('Dumbbell Bench Press');
     await swipe(page, -260);
@@ -79,7 +79,7 @@ test.describe('3.5f round 3: a left drag previews the right card', () => {
   test('left shows the move a left puts in, right shows the next card, nothing left resists over "Nothing else to swap"', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page, HOTEL);
-    await openDeck(page, 'pump', 45);
+    await openDeck(page, 'push', 45);
     const swapUnder = page.getByTestId('deck-under-swap');
     const keepUnder = page.getByTestId('deck-under-keep');
     const opacity = (l: ReturnType<Page['getByTestId']>) => l.evaluate((el) => Number(getComputedStyle(el).opacity));

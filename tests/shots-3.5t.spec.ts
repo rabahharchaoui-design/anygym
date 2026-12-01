@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
-import { card, pastIntake } from './helpers/quick';
+import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 import { bar185, exerciseView, quickWith, seedFinished } from './workout-helpers';
 
 // PLAN 3.5t report: every main screen in Titanium Glass, on the SE and the iPhone 15.
@@ -71,9 +71,9 @@ test('3.5t shots: Quick workout ideas and the deck', async ({ page }) => {
   await pastIntake(page);
   await page.getByTestId('build-card').tap();
   await page.getByTestId('min-30').tap();
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
   await shot(page, 'quick-ideas');
-  await page.locator('[data-concept]').first().tap();
+  await pickTarget(page);
   await expect(card(page)).toBeVisible();
   await shot(page, 'quick-deck');
   await page.getByTestId('deck-info').tap();

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: both tests assert muscle pair and numbered form tips below the sets on the workout screen; M17 moved them to the Exercise info sheet (info-muscles, info-cues) on purpose and m17.spec.ts asserts the old cards are gone. The expected fail passes for the wrong reason.
 # Codex tests job tfa-audit-audit-commits-20261129-9 on codex-build-tfa-audit-audit-commits-20261129-9-1130-0946 ( 1 file changed, 44 insertions(+))
 
 Wrote [codex-tfa-workout-form.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-workout-form.spec.ts) for the report’s only MAJOR finding, **#1**. It contains two named expected failures:

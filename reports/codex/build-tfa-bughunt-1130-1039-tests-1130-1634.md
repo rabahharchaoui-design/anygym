@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep tests/codex-tfa-run-accessibility.spec.ts (End and Unlock hold buttons do nothing on an assistive click: HoldButton.tsx has no onClick, useHold.ts); drop src/lib/__tests__/codex-tfa-device-matrix.test.ts (design, see #46).
 # Codex tests job tfa-bughunt-1130-1039-tests on codex-build-tfa-bughunt-1130-1039-tests-1130-1634 ( 2 files changed, 53 insertions(+))
 
 Added two test files; no application code was changed and nothing was committed.

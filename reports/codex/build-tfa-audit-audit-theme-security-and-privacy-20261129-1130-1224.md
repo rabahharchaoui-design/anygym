@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep src/lib/__tests__/codex-tfa-feedback-privacy.test.ts (lowercase names in a report reach the phone alert, mask.ts:224-231); drop tests/codex-tfa-map-privacy.spec.ts (contradicts SPEC 12.10, waitForTimeout(2000)).
 # Codex tests job tfa-audit-audit-theme-security-and-privacy-20261129 on codex-build-tfa-audit-audit-theme-security-and-privacy-20261129-1130-1224 ( 2 files changed, 57 insertions(+))
 
 Wrote two expected-failure tests, one for each open MAJOR finding in the audit.

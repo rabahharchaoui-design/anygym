@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. vertical edge gesture taps the button under the release point and the strip blocks vertical pan (EdgeSwipe.tsx onUp; EdgeSwipe.module.css:8). Real.
 # Codex tests job tfa-audit-audit-theme-touch-targets-and-gestures-202 on codex-build-tfa-audit-audit-theme-touch-targets-and-gestures-202-1130-1530 ( 1 file changed, 37 insertions(+))
 
 Added [tests/codex-tfa-edge-vertical.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-edge-vertical.spec.ts) for **finding 1**, the report’s only major finding.

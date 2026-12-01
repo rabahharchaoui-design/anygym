@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: both bugs real (runEngine.ts:284-287 Start allowed while restoring; :351-357 failed Discard loses the summary). Add a one line reason comment directly above the it.fails inside the for loop (line 34) and above the one at the Discard test; skip-reasons.test.ts flags line 34.
 # Codex tests job tfa-audit-audit-screen-run-20261129 on codex-build-tfa-audit-audit-screen-run-20261129-1130-1044 ( 2 files changed, 136 insertions(+))
 
 Added tests for the two applicable MAJOR findings:

@@ -1,0 +1,5 @@
+I'll audit the built iPhone feel against SPEC 13 and 23, starting with the spec, plan, and the newest reports so I don't repeat known findings.
+
+The spec and the latest audit reports come next, so I only flag iPhone-feel issues that are not already listed.
+
+The latest reports already cover title clipping, chip and plate scroll traps, and a few Reduce Motion cases. I’ll look for feel bugs those reports do not list.

@@ -7,7 +7,7 @@
 import { allowConsoleErrors, expect, test, type Locator, type Page } from './fixtures';
 import { checkContrast } from './helpers/contrast';
 import { checkLayout, fullyShown, simulateSafeAreas } from './helpers/layout';
-import { pastIntake } from './helpers/quick';
+import { pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 
 const GOALS = ['muscle', 'strength', 'fat_loss', 'tone', 'health', 'athletic', 'race', 'comeback'];
 const PLACES = ['full', 'hotel', 'home', 'outdoors', 'mix'];
@@ -34,7 +34,7 @@ async function intakeAt(page: Page, step: 'goal' | 'place') {
 async function quickList(page: Page) {
   await pastIntake(page);
   await page.goto('./#/quick?min=30');
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
 }
 
 const slots = (page: Page) => page.locator('[data-icon3d]');
@@ -104,7 +104,8 @@ const wholeInView = async (l: Locator) => {
   return fullyShown(l);
 };
 
-const styleNames = (page: Page) => page.locator('[data-concept] [data-icon3d]').evaluateAll((els) => els.map((el) => el.getAttribute('data-icon3d')!));
+/** PLAN Q3a1: the pictures inside Quick's target rows (Monolith rows carry none; the style cards did). */
+const rowPictures = (page: Page) => page.locator('[data-target] [data-icon3d], [data-target] img, [data-target] svg');
 
 // The service worker is off here, so the test can hold and block the picture requests itself.
 test.describe('3D icons: pictures, slots and the line icon', () => {
@@ -207,38 +208,38 @@ test.describe('3D icons: pictures, slots and the line icon', () => {
     });
   });
 
-  test('Quick workout: each style card carries its picture over the title, the card keeps its place and size', async ({ page }) => {
+  // PLAN Q3a1: the style cards and their 3D pictures gave way to the target rows, which are words only
+  // (Monolith: no icons in rows). Rewritten: no picture in any row, nothing waits on the icon files, the
+  // rows keep their place when the files arrive, the words stay whole and readable at 130%.
+  test('Quick workout: the target rows are words only, keep their place while the icon files load, and read whole at 130%', async ({ page }) => {
     const release = await hold(page);
     await quickList(page);
-    const names = await styleNames(page);
-    expect(names.length).toBeGreaterThanOrEqual(3);
-    for (const n of names) expect(n).toMatch(/^style-(circuit|pump|strength|cardioCore|mobility|armsAbs|easy)$/);
-    const before = await boxes(page, '[data-concept]', '[data-icon3d], [data-testid="concept-title"], [data-testid="concept-meta"]');
+    await expect(rowPictures(page)).toHaveCount(0);
+    const before = await boxes(page, '[data-target]', '[data-testid="concept-title"], [data-testid="concept-meta"]');
     release();
-    await expectPictures(page, 44, names);
-    expect(await boxes(page, '[data-concept]', '[data-icon3d], [data-testid="concept-title"], [data-testid="concept-meta"]')).toEqual(before);
-    // Decoration only: the muscle picture is still the app's own drawing, never the 3D art.
-    await expect(page.locator('[data-concept] [class*="conceptMap"] img')).toHaveCount(0);
-    await page.evaluate(() => document.querySelector('[data-concept]')!.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(600);
+    expect(await boxes(page, '[data-target]', '[data-testid="concept-title"], [data-testid="concept-meta"]')).toEqual(before);
+    await expect(rowPictures(page)).toHaveCount(0);
+    // At the top: the large title is whole (a scroll would catch it mid fade).
     await checkLayout(page);
     await checkContrast(page);
     await shot(page, 'quick');
     await scaleText(page);
     await checkLayout(page);
-    for (const title of await page.getByTestId('concept-title').all()) expect(await wholeInView(title), await title.innerText()).toBe(true);
+    for (const title of await page.getByTestId('concept-title').all()) {
+      await title.scrollIntoViewIfNeeded();
+      expect(await wholeInView(title), await title.innerText()).toBe(true);
+    }
     await shot(page, 'quick-130');
   });
 
-  test('Quick workout, blocked pictures: the line icons stay and a card still opens', async ({ page }) => {
+  test('Quick workout, blocked pictures: the rows need none and a row still opens', async ({ page }) => {
     allowConsoleErrors(/icons3d/);
     await page.route(ICON_URL, (route) => route.abort());
     await quickList(page);
-    const count = (await styleNames(page)).length;
-    for (const slot of await slots(page).all()) await slot.scrollIntoViewIfNeeded();
-    await expectLines(page, count);
+    await expect(rowPictures(page)).toHaveCount(0);
     await shot(page, 'quick-blocked');
-    await page.getByTestId('concept-pick').first().tap();
-    await expect(page.getByTestId('deck-card')).toBeVisible();
+    await pickTarget(page);
   });
 });
 
@@ -294,23 +295,23 @@ test.describe('3D icons offline', () => {
     });
   });
 
-  test('after one online visit Quick workout shows its pictures with no network', async ({ page, context }) => {
+  test('after one online visit Quick workout shows its rows with no network and a row opens', async ({ page, context }) => {
     await pastIntake(page);
     await controlled(page);
     await context.setOffline(true);
     try {
       await page.goto('./#/quick?min=30');
-      await expect(page.locator('[data-concept]').first()).toBeVisible();
-      const count = (await styleNames(page)).length;
-      expect(count).toBeGreaterThanOrEqual(3);
-      for (const slot of await slots(page).all()) await slot.scrollIntoViewIfNeeded();
-      await expect.poll(() => shown(slots(page))).toBe(count);
+      // PLAN Q3a1: the rows (words only) come up offline, every target, and a row still opens its deck.
+      await waitForTargets(page);
+      await expect(page.locator('[data-target]')).toHaveCount(8);
+      await expect(rowPictures(page)).toHaveCount(0);
+      await pickTarget(page);
     } finally {
       await context.setOffline(false);
     }
   });
 
-  test('offline with none of the icons in the cache: the line icons show and Quick workout still works', async ({ page, context }) => {
+  test('offline with none of the icons in the cache: Quick workout\'s rows and deck still work', async ({ page, context }) => {
     // The service worker still lists the icons, so it reports each miss itself: errors this test provokes on purpose.
     allowConsoleErrors(/Load failed/, /icons3d/);
     await pastIntake(page);
@@ -326,13 +327,11 @@ test.describe('3D icons offline', () => {
     await context.setOffline(true);
     try {
       await page.goto('./#/quick?min=30');
-      await expect(page.locator('[data-concept]').first()).toBeVisible();
-      const count = (await styleNames(page)).length;
-      for (const slot of await slots(page).all()) await slot.scrollIntoViewIfNeeded();
-      await expectLines(page, count);
+      // PLAN Q3a1: rows are words only, so a cache with no icons changes nothing: the rows and the deck work.
+      await waitForTargets(page);
+      await expect(rowPictures(page)).toHaveCount(0);
       await shot(page, 'quick-offline-cold');
-      await page.getByTestId('concept-pick').first().tap();
-      await expect(page.getByTestId('deck-card')).toBeVisible();
+      await pickTarget(page);
     } finally {
       await context.setOffline(false);
     }

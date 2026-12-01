@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 1: verified against the code (reports/codex/review-batch-1201.md, Table B in the session notes); the real points are PLAN item R7, files with no findings need nothing.
 Grok Build honesty audit, written Nov 29 13:05 at fb74f5fa. A second opinion, not orders: SPEC.md wins.
 
 I'll read the project rules, spec, plan, and the newest audit reports first, then check the built code for numbers, muscles, demos, and coach lines the app cannot back up.

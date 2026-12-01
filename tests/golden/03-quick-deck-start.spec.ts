@@ -1,7 +1,7 @@
-// GOLDEN 3: Quick workout. Today, the idea cards, the swipe deck (right keeps, left swaps), Start.
+// GOLDEN 3: Quick workout. Today, the target rows (PLAN Q3a1), the swipe deck (right keeps, left swaps), Start.
 import { expect, test } from '../fixtures';
 import { dbAll } from '../workout-helpers';
-import { card, pastIntake, swipe } from '../helpers/quick';
+import { card, pastIntake, pickTarget, swipe, waitForTargets } from '../helpers/quick';
 
 test.describe.configure({ retries: 0 });
 
@@ -9,12 +9,11 @@ test('golden: Quick workout, swipe through the deck, Start workout', async ({ pa
   await pastIntake(page);
   await page.getByTestId('build-card').tap();
   await expect(page.getByRole('heading', { name: 'Quick workout' })).toBeVisible();
-  // PLAN D0: with G's 99 sure demos Strength focus is a 45 chip card (the 30 row holds the other styles).
+  // PLAN Q3a1: the Chest row at 45 (barbell bench work, as the Strength card before it).
   await page.getByTestId('min-45').tap();
   await expect(page.getByTestId('min-45')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
-  await page.locator('[data-concept="strength"]').tap();
-  await expect(card(page)).toBeVisible();
+  await waitForTargets(page);
+  await pickTarget(page, 'chest');
   const total = Number((await page.getByTestId('curate-meta').textContent())!.match(/^(\d+)/)![1]);
   expect(total).toBeGreaterThan(0);
   for (let i = 0; i < total; i++) {

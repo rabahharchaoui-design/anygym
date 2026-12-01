@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: same as #15.
 # Codex tests job tfa-audit-audit-commits-20261129-11 on codex-build-tfa-audit-audit-commits-20261129-11-1130-0930 ( 1 file changed, 41 insertions(+))
 
 Added [codex-tfa-exercise-title.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-exercise-title.spec.ts:1) for the report’s only MAJOR finding: at 320 points and 130% text, a two-line exercise name must remain visible with the current set after scrolling.

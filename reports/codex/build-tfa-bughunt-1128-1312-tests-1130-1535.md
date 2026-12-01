@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: device-matrix test asserts the default run must not filter to @matrix, but playwright.config.ts does that on purpose (PW_FULL_MATRIX); plus two removed-draft/draft-conflict tests that SV2fix2 changes.
 # Codex tests job tfa-bughunt-1128-1312-tests on codex-build-tfa-bughunt-1128-1312-tests-1130-1535 ( 3 files changed, 48 insertions(+))
 
 Added three expected-failure unit tests. Vitest reports **3 expected failures**, and I temporarily ran each without `it.fails` to read its assertion failure. No phone tests were added or run.

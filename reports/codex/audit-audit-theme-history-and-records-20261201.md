@@ -1,0 +1,7 @@
+# Codex audit audit-theme-history-and-records-20261201 (Dec 01 04:14, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [useExerciseText.ts:13](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/useExerciseText.ts:13).** The “Last time” line omits drop sets, even though tapping it can copy one. For example, finish an exercise with a working set of 100 lb × 10 followed by a drop set of 50 lb × 10. Next workout, the line shows only 100 lb × 10. After logging the first set, tapping that line for the second row copies 50 lb × 10—a value the line does not show. The line uses progression’s working sets, while the copy action uses the last session’s non-warm-up sets.
+
+   **Fix:** Build the displayed line and copy action from the same last-session data, labeling drop sets; keep working-set-only history for progression targets. Add a workout test for the two-set example that checks both the displayed line and the value copied into the second row. Existing [setTable tests](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/setTable.test.ts:315) cover formatting ordinary working sets, but not this display-and-copy combination.
+
+This was a read-only source audit. I did not run the app or tests.
