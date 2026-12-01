@@ -157,3 +157,32 @@ describe('Q8 suggested next', () => {
     expect(builderView(pool, [{ kind: 'skip', id: top.item.id, from: 'deck' }], 45).suggestion).toBeNull();
   });
 });
+
+describe('Q8 screen facts: the meter fill and an honest end', () => {
+  it('the meter fill is 0 with nothing kept, grows with each add and never passes 1', () => {
+    const pool = builderPool(input(kitOf('full')), QUICK_DEPS);
+    expect(builderView(pool, [], 30).share).toBe(0);
+    let last = 0;
+    for (let n = 1; n <= 6; n++) {
+      const v = builderView(pool, adds(pool, n, 30), 30);
+      expect(v.share).toBeGreaterThanOrEqual(last);
+      expect(v.share).toBeLessThanOrEqual(1);
+      expect(v.share).toBeCloseTo(Math.min(1, v.minutes / 30), 6);
+      last = v.share;
+    }
+    expect(last).toBeGreaterThan(0);
+  });
+
+  it("ended: null while a card is up; 'time' when moves are left but none fits; 'moves' once every move is answered", () => {
+    const pool = builderPool(input(kitOf('full')), QUICK_DEPS);
+    expect(builderView(pool, [], 15).ended).toBeNull();
+    const full = builderView(pool, adds(pool, 40, 15), 15);
+    expect(full.left).toBe(0);
+    expect(full.ended).toBe('time');
+    const all: BuilderStep[] = pool.cards.map((c) => ({ kind: 'skip', id: c.item.id, from: 'deck' }));
+    const out = builderView(pool, all, 60);
+    expect(out.current).toBeNull();
+    expect(out.ended).toBe('moves');
+    expect(out.start).toBe('hidden');
+  });
+});
