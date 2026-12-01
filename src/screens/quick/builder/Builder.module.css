@@ -206,3 +206,25 @@
 .away {
   visibility: hidden;
 }
+
+/* The card never cuts its words (the largest text, the 320 floor): the deck keeps at least the card's
+   own smallest height (its photo gives way first, to 160 pt), and the column scrolls instead. */
+.deckStage div:has(> [data-mode='builder']),
+.deckStage [data-mode='builder'] {
+  min-height: min-content;
+}
+
+.deckStage [data-mode='builder'] {
+  grid-template-rows: minmax(min-content, 1fr);
+}
+
+/* The card's words keep their height (as the owner review's do); the photo takes what is left. */
+.deckStage [data-mode='builder'] article > div:last-of-type {
+  flex: none;
+  overflow: visible;
+}
+
+/* A fixed floor for the photo (a share of an unknown height would let the words spill out). */
+.deckStage [data-mode='builder'] article > div:first-of-type {
+  min-height: 120px;
+}

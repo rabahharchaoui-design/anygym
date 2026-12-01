@@ -48,6 +48,17 @@ async function fits(page: Page) {
     }),
   );
   expect(spill).toEqual([]);
+  // Nor cut at the bottom of the card: its name, sets and line sit inside it.
+  const cut = await page.evaluate(() => {
+    const top = document.querySelector('[data-testid="deck-card"]');
+    if (!top) return [];
+    const box = top.getBoundingClientRect();
+    return ['deck-name', 'deck-sets', 'deck-why'].flatMap((id) => {
+      const r = top.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+      return r && r.bottom > box.bottom + 0.5 ? [id] : [];
+    });
+  });
+  expect(cut).toEqual([]);
 }
 
 test.describe('Quick swipe builder (Q8)', () => {
