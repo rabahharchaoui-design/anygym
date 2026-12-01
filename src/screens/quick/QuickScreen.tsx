@@ -21,11 +21,12 @@ import { QUICK_DEPS } from '../../data/quick';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
 import type { Muscle } from '../../lib/order';
 import type { Plan } from '../../lib/plans';
-import { canBuild, chipFor, planConcept, previewConcept, QUICK_MINUTES, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
+import { canBuild, chipFor, planConcept, previewConcept, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
 import { AS_PLANNED } from '../../lib/timeBudget';
 import { pickFor, trimFor } from '../today/startBudget';
 import { startPreviewedDay } from '../today/startPreview';
 import { CurateStage } from './CurateStage';
+import { MinuteChips } from './MinuteChips';
 import { TargetRows, targetKey } from './TargetRows';
 import { useDeck } from './useDeck';
 import { clearDeck } from './deckMemory';
@@ -224,13 +225,7 @@ export function QuickScreen() {
             <h2 id="quick-long" className={styles.sectionTitle}>
               How long?
             </h2>
-            <div className={styles.chips} role="group" aria-labelledby="quick-long">
-              {QUICK_MINUTES.map((m) => (
-                <button key={m} type="button" className={`${styles.chip} pressable num`} aria-pressed={chip === m} onClick={() => setMinutes(m)} data-testid={`min-${m}`}>
-                  {m} min
-                </button>
-              ))}
-            </div>
+            <MinuteChips chip={chip} labelledBy="quick-long" onPick={setMinutes} />
           </section>
           <section className={styles.section} aria-labelledby="quick-pick">
             <h2 id="quick-pick" className={styles.sectionTitle}>
