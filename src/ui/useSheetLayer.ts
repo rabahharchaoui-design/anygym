@@ -8,18 +8,39 @@ import { sheetHistory } from './sheetHistory';
  * 13.4), moves focus in with `focusIn`, and gives focus back as soon as it starts closing. Escape
  * closes it only while it is the top one.
  */
+/**
+ * PLAN M17c: moving focus in and out of a sheet (and the inert it toggles) must never scroll the
+ * screen under it. WebKit scrolled the exercise view to the element given focus back, even with
+ * preventScroll, so the view opened 12 to 99 pt down: every screen scroller keeps its place.
+ */
+function keepScroll(fn: () => void): void {
+  const scrollers = Array.from(document.querySelectorAll<HTMLElement>('main')).map((el) => [el, el.scrollTop] as const);
+  fn();
+  const back = () => {
+    for (const [el, top] of scrollers) if (el.isConnected && el.scrollTop !== top) el.scrollTop = top;
+  };
+  back();
+  requestAnimationFrame(back);
+}
+
 export function useSheetLayer(present: boolean, rootRef: RefObject<HTMLElement | null>, closeRef: { readonly current: () => void }, focusIn: (root: HTMLElement) => void): void {
   useLayoutEffect(() => {
     if (!present) return;
     const root = rootRef.current!;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const unregister = pushSheet(root);
-    const release = sheetHistory().open(() => closeRef.current());
-    focusIn(root);
+    let unregister = () => {};
+    let release = () => {};
+    keepScroll(() => {
+      unregister = pushSheet(root);
+      release = sheetHistory().open(() => closeRef.current());
+      focusIn(root);
+    });
     return () => {
-      unregister();
-      release();
-      if (before?.isConnected && !before.closest('[inert]')) before.focus({ preventScroll: true });
+      keepScroll(() => {
+        unregister();
+        release();
+        if (before?.isConnected && !before.closest('[inert]')) before.focus({ preventScroll: true });
+      });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [present]);

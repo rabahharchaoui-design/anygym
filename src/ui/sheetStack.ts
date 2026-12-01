@@ -88,5 +88,8 @@ if (typeof window !== 'undefined') {
 function noteClose(): void {
   if (!lastDown) return;
   const since = performance.now() - lastDown.t;
-  if (since < CLOSE_GUARD_MS) swallowRepeat(lastDown.x, lastDown.y, CLOSE_GUARD_MS - since + 120);
+  // Only what lay under the closed sheet is guarded: a tap on a sheet still open (the picker under a
+  // nested sheet that just closed) goes through at once.
+  const keep = (e: Event) => e.target instanceof Node && stack.some((root) => root.contains(e.target as Node));
+  if (since < CLOSE_GUARD_MS) swallowRepeat(lastDown.x, lastDown.y, CLOSE_GUARD_MS - since + 120, undefined, keep);
 }

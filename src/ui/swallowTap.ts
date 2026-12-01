@@ -5,7 +5,8 @@
 /** As far as a second tap of a double tap lands from the first. */
 export const SWALLOW_PX = 44;
 
-export function swallowRepeat(x: number, y: number, ms: number, px = SWALLOW_PX): void {
+/** `keep`: a tap it says yes to goes through all the same (a sheet still open under the closed one). */
+export function swallowRepeat(x: number, y: number, ms: number, px = SWALLOW_PX, keep?: (e: Event) => boolean): void {
   if (ms <= 0) return;
   const near = (e: Event) => {
     const p = e as MouseEvent & Partial<TouchEvent>;
@@ -15,7 +16,7 @@ export function swallowRepeat(x: number, y: number, ms: number, px = SWALLOW_PX)
     return typeof ex === 'number' && typeof ey === 'number' && Math.hypot(ex - x, ey - y) <= px;
   };
   const stop = (e: Event) => {
-    if (!near(e)) return;
+    if (!near(e) || keep?.(e)) return;
     e.preventDefault();
     e.stopPropagation();
   };

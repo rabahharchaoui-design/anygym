@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
-import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
 import { DEVICE, shot as auditShot } from './helpers/auditShot';
 import { largestText } from './helpers/largeText';
 import { simulateSafeAreas } from './helpers/layout';
@@ -393,3 +393,57 @@ test('M17 board 02 at the Home Screen size (iPhone 15 Pro, 393 x 852)', async ({
   await shot(page, 'workout-exercise', 'logged', 'Board 02 at the Home Screen size, after one Log set', false, DIR, 700, 'iPhone-15-Pro-home');
   expect(errors).toEqual([]);
 });
+
+// PLAN M17c: the view opens at the top when everything fits (SPEC 13.5: the name, the next target,
+// the reps and Log set on one screen, no scroll), for a pin stack with added weight and a plate
+// machine, at iPhone 15, the Home Screen size (393 x 852), iPhone SE and the 320 floor.
+for (const kind of ['stack', 'plates'] as const) {
+  for (const home of [false, true]) {
+    test(`M17 first screen with a ${kind === 'stack' ? 'pin stack and added weight' : 'plate machine'}${home ? ' at the Home Screen size' : ''}: opens at the top, nothing scrolled @matrix`, async ({ page }) => {
+      if (home) {
+        test.skip(test.info().project.name !== 'iPhone 15', 'one run at the Home Screen size');
+        await page.setViewportSize({ width: 393, height: 852 });
+      }
+      await quickWith(page, [['leg press', 'Leg Press']]);
+      const card = exerciseView(page, 'leg-press');
+      await expect(card).toBeVisible();
+      // The arrival guard is not a layout overlay; a tap during it only makes the test retry and scroll.
+      await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+      if (kind === 'stack') {
+        await card.getByRole('button', { name: 'More for Leg Press' }).tap();
+        await page.getByRole('dialog', { name: 'Leg Press options' }).getByRole('button', { name: /Loaded with/ }).tap();
+        await page.getByRole('dialog', { name: 'How do you load this?' }).getByRole('button', { name: /Machine with a pin/ }).tap();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await card.getByTestId('weight-cell').first().dispatchEvent('click'); // no harness scroll (see codex-se-offline-drafts)
+        const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
+        await picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+        await picker.getByRole('button', { name: 'Add weight', exact: true }).tap();
+        const added = page.getByRole('group', { name: 'Added weight on the pin', exact: true });
+        await added.getByRole('button', { name: '2', exact: true }).tap();
+        await added.getByRole('button', { name: '5', exact: true }).tap();
+        await page.getByRole('dialog', { name: 'Add weight', exact: true }).getByRole('button', { name: 'Done', exact: true }).tap();
+        await picker.getByRole('button', { name: 'Done', exact: true }).tap();
+      } else {
+        await card.getByTestId('weight-cell').first().dispatchEvent('click'); // no harness scroll (see codex-se-offline-drafts)
+        const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
+        await picker.getByRole('button', { name: 'Set starting weight' }).tap();
+        await page.getByRole('dialog', { name: 'Starting weight' }).getByRole('button', { name: 'Plates only', exact: true }).tap();
+        await picker.getByRole('button', { name: 'Add 45 lb plate to each side' }).tap();
+        await picker.getByRole('button', { name: 'Done', exact: true }).tap();
+      }
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.waitForTimeout(500);
+      const parts = [card.getByRole('heading', { name: 'Leg Press' }), card.getByTestId('set-target'), card.locator('[data-state="current"]'), checkCurrent(card), card.getByTestId('log-set')];
+      // The app opens and stays at the top (main.scrollTop 0), and the "Set 1 of N" line is wholly
+      // below the name. SPEC 13.5: the name, the next target, the current line with its square and
+      // Log set, all on screen with no scroll by hand, the line wholly above Log set.
+      expect(await card.evaluate((el) => el.scrollTop), 'the view opens at the top').toBe(0);
+      const name = (await card.getByRole('heading', { name: 'Leg Press' }).boundingBox())!;
+      const target = (await card.getByTestId('set-target').boundingBox())!;
+      expect(target.y).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
+      for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
+      const cur = (await card.locator('[data-state="current"]').boundingBox())!;
+      expect(cur.y + cur.height).toBeLessThanOrEqual((await card.getByTestId('log-set').boundingBox())!.y + 0.5);
+    });
+  }
+}
