@@ -14,13 +14,14 @@ import { sheetHistory } from './sheetHistory';
  * preventScroll, so the view opened 12 to 99 pt down: every screen scroller keeps its place.
  */
 function keepScroll(fn: () => void): void {
-  const scrollers = Array.from(document.querySelectorAll<HTMLElement>('main')).map((el) => [el, el.scrollTop] as const);
+  const scrollers = typeof document.querySelectorAll === 'function' ? Array.from(document.querySelectorAll<HTMLElement>('main')).map((el) => [el, el.scrollTop] as const) : [];
   fn();
+  if (!scrollers.length) return;
   const back = () => {
     for (const [el, top] of scrollers) if (el.isConnected && el.scrollTop !== top) el.scrollTop = top;
   };
   back();
-  requestAnimationFrame(back);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(back);
 }
 
 export function useSheetLayer(present: boolean, rootRef: RefObject<HTMLElement | null>, closeRef: { readonly current: () => void }, focusIn: (root: HTMLElement) => void): void {
