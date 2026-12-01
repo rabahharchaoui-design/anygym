@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
 import { SlidingToggle } from '../../ui/SlidingToggle';
 import { Button } from '../../ui/Button';
+import { swallowRepeat } from '../../ui/swallowTap';
 import { Odometer } from '../../ui/Odometer';
 import { profileFor } from '../../data/order';
 import type { PlanDay } from '../../lib/plans';
@@ -32,28 +33,6 @@ const profileOf = (id: string, name: string) => profileFor(id, name);
  * is under the closing sheet. Any other tap (Start, elsewhere) goes through at once.
  */
 export const APPLY_GUARD_MS = 450;
-const APPLY_GUARD_PX = 44;
-
-function swallowRepeat(x: number, y: number, ms: number): void {
-  const near = (e: Event) => {
-    const p = e as MouseEvent & Partial<TouchEvent>;
-    const t = p.changedTouches?.[0];
-    const px = t ? t.clientX : p.clientX;
-    const py = t ? t.clientY : p.clientY;
-    return typeof px === 'number' && typeof py === 'number' && Math.hypot(px - x, py - y) <= APPLY_GUARD_PX;
-  };
-  const stop = (e: Event) => {
-    if (!near(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  const types = ['click', 'pointerup', 'touchend'] as const;
-  for (const t of types) window.addEventListener(t, stop, true);
-  window.setTimeout(() => {
-    for (const t of types) window.removeEventListener(t, stop, true);
-  }, ms);
-}
-
 const same = (a: DayTrim | null | undefined, b: DayTrim | null | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**

@@ -164,3 +164,14 @@ export async function touchDragVertical(page: Page, target: Locator, dy: number)
   }, { ...point, dy });
   await page.waitForTimeout(400);
 }
+
+/** A human double tap on one spot: two touches `gap` ms apart at the control's middle (SPEC 13.3). */
+export async function doubleTap(page: Page, l: Locator, gap = 60) {
+  await l.tap({ trial: true }); // visible, stable and hit-testable first
+  const box = (await l.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(gap);
+  await page.touchscreen.tap(x, y);
+}
