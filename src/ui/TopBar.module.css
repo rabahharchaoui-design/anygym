@@ -83,11 +83,23 @@
 }
 
 /* PLAN M14: a tab root drawn as its board: the title is the giant thing on the screen. */
+/* PLAN R7 (5): at any text size it shrinks until its longest word fits the line, and never breaks a
+   word (the DataField clamp: --title-em is that word's width in em, src/ui/titleFit.ts; important:
+   a text size override must not push it past the edge). */
 .large[data-giant] {
-  font-size: var(--text-mono-title);
+  font-size: min(var(--text-mono-title), calc(100cqi / var(--title-em, 1))) !important;
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.045em;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+/* The title's line is its size container (cqi above). */
+.head,
+.pinnedTitle {
+  container-type: inline-size;
 }
 
 .head {
@@ -114,6 +126,7 @@
 .pinnedTitle {
   position: relative;
   z-index: 1;
+  flex: 1 1 0;
   min-width: 0;
   padding-left: var(--space-3);
 }
