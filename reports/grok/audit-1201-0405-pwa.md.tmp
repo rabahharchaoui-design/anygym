@@ -1,5 +1,0 @@
-I'll audit the offline and update path against the spec, starting with the project docs and the newest reports so I don't repeat what's already filed.
-
-The newest PWA reports and the spec are next, so I can judge only what's already built and skip findings already on file.
-
-The latest reports already name the photo-cache gap and the update race. I’ll read the update, migration, and storage code for anything they do not list.

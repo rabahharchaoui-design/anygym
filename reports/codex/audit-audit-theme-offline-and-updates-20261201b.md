@@ -1,0 +1,7 @@
+# Codex audit audit-theme-offline-and-updates-20261201b (Dec 01 12:02, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [RunMapGl.tsx:131](/Users/rabah/projects/anygym-codex-build2/src/screens/run/RunMapGl.tsx:131).** The map retries a failed tile-list or style request only when the phone emits an `online` event. For example, open Run while connected to hotel Wi-Fi that has temporarily lost internet, then restore internet without disconnecting Wi-Fi. The phone may remain “online” throughout, so the map stays blank with “Map offline” even after the connection works again.
+
+   **Fix and test:** Retry a latched map failure when connectivity is successfully rechecked, including when the app returns to the foreground, without relying solely on an `online` event. Add a test that fails the tile-list request, restores it while `navigator.onLine` stays true, and checks that the map fills in and the chip disappears. Existing [map-health tests](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/mapHealth-4.4b.test.ts:12) cover the latched state and an explicit retry; the [run-map test](/Users/rabah/projects/anygym-codex-build2/tests/verify-4.4b.spec.ts:22) covers recovery from a single failed tile.
+
+This finding is based on source tracing; I did not run the app or tests.
