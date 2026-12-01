@@ -1,0 +1,199 @@
+/* PLAN Q8: the swipe builder (Monolith, SPEC 20.0): flat graphite, giant type, hairlines, square
+   corners; ice blue only as the meter's fill and the Up next mark. Colours, radii and timings only
+   from src/styles/tokens.css. The deck stage reuses Quick's full screen column (Quick.module.css). */
+
+/* ------------------------------------------------------------ step one: how long */
+.duration {
+  gap: var(--space-4);
+  padding: 0 var(--side) calc(var(--tabbar-space, 0px) + var(--space-6));
+}
+
+.giant {
+  margin: var(--space-5) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-mono-heading);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-mono-body);
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------ the deck */
+.search {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-none);
+  background: none;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-secondary);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.meterRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-2);
+  border-bottom: var(--divider);
+}
+
+.meter {
+  flex: 1;
+  min-width: 0;
+}
+
+.meterLine {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.meterNow {
+  font-family: var(--font-display);
+  font-size: var(--text-mono-heading);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-number);
+  line-height: 1;
+}
+
+.meterOf {
+  color: var(--text-2);
+  font-size: var(--text-mono-body);
+  font-weight: 600;
+}
+
+.track {
+  position: relative;
+  display: block;
+  height: 3px;
+  margin: var(--space-2) 0 var(--space-1);
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--share, 0));
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.meterMeta {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+  line-height: 1.3;
+}
+
+/* The coverage map keeps its own size, drawn or not: nothing moves when the first move goes in. */
+.map {
+  flex: none;
+  width: 92px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map > * {
+  max-height: 64px;
+}
+
+.line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 48px;
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+}
+
+.lineText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.upNext {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-mono-label);
+  font-weight: 800;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+
+/* The Up next mark: a small ice blue bar. */
+.mark {
+  width: 16px;
+  height: 3px;
+  background: var(--accent);
+}
+
+.undo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-none);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-mono-caption);
+  font-weight: 700;
+}
+
+.end {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  border-top: var(--divider);
+}
+
+.endTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-mono-heading-pair);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.endText {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-mono-body);
+  line-height: 1.35;
+}
+
+/* Start keeps its room before anything is added, so the deck never jumps when it shows. */
+.away {
+  visibility: hidden;
+}
