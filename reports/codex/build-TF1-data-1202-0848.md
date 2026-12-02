@@ -1,0 +1,19 @@
+STATUS: NEW
+# Codex backup build of PLAN item TF1-data
+Branch: codex-build-TF1-data-1202-0848 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-data-1202-0848
+Changes:  12 files changed, 79 insertions(+), 17 deletions(-)
+Vitest (whole suite in Codex's copy): Test Files  469 passed | 1 skipped (470);Tests  5643 passed | 126 expected fail | 2 skipped (5771);
+Build: build passed
+Playwright (whole suite, port 4176, every phone): Playwright: 6575 tests: 51 failed, 623 skipped, 5901 passed (1.1h) (64 min) Rerun of the 51 failed: 27 passed on a second try (flaky), 24 fail again Of the 24: 23 fail the same way before this change (codex-build-TF1-data-1202-0848^ at 3d27384f), 1 are NEW Of the 1 new: 1 also fail at least once in 5 runs before this change (flaky there too), 0 are NEW for real RESULT: PASS (no new failures) 
+Tests: PASS (no new failures)
+
+## Codex notes
+**TF1-data is incomplete and is not ready for handoff.** The trim, review, privacy, and record-scaling changes are in the working tree; the two run-storage issues remain open. No commit was made.
+
+- **Time trim:** [unit proof](/Users/rabah/projects/anygym-codex-build/src/screens/today/__tests__/codex-tfa-start-budget.test.ts) and [phone proof](/Users/rabah/projects/anygym-codex-build/tests/codex-tfa-start-budget.spec.ts); the choice is retained after a failed write and retried on Resume in [startBudget.ts](/Users/rabah/projects/anygym-codex-build/src/screens/today/startBudget.ts:52) and [TodayScreen.tsx](/Users/rabah/projects/anygym-codex-build/src/screens/TodayScreen.tsx:120). Both proofs passed.
+- **Review deck:** [phone proof](/Users/rabah/projects/anygym-codex-build/tests/codex-tfa-review.spec.ts); pending decisions survive earlier saves, and the final card retains its reason controls in [useCandidateReview.ts](/Users/rabah/projects/anygym-codex-build/src/screens/review/useCandidateReview.ts:103) and [ReviewScreen.tsx](/Users/rabah/projects/anygym-codex-build/src/screens/review/ReviewScreen.tsx:125). The proof passed.
+- **Feedback privacy:** [privacy proof](/Users/rabah/projects/anygym-codex-build/src/lib/__tests__/codex-tfa-feedback-privacy.test.ts); [mask.ts](/Users/rabah/projects/anygym-codex-build/src/lib/reporting/mask.ts:229) filters arbitrary alert words, including bracketed names. The proof and Worker tests passed.
+- **Records and run summaries:** [record-scaling proof](/Users/rabah/projects/anygym-codex-build/src/db/__tests__/codex-tfa-record-scaling.test.ts) passes after grouping sets by session in [history.ts](/Users/rabah/projects/anygym-codex-build/src/db/history.ts:197). [Run-summary proofs](/Users/rabah/projects/anygym-codex-build/src/db/__tests__/codex-tfa-run-summaries.test.ts) remain expected failures: avoiding route reads needs a storage design kept consistent with existing and restored data.
+- **Active run lookup:** [proof](/Users/rabah/projects/anygym-codex-build/src/db/__tests__/codex-tfa-active-run-scan.test.ts) remains an expected failure; [runs.ts](/Users/rabah/projects/anygym-codex-build/src/db/runs.ts:12) is unchanged. A migration-safe indexed lookup still needs implementation and verification.
+
+The lower-concurrency Vitest rerun passed **469 files and 5,643 tests**, with 126 expected failures; the final build passed. The broad phone run stopped at its 20-minute limit with failures in Quick scrolling, offline loading, and Finish contrast. A subsequent rerun reported a Finish contrast failure and mixed in server-connection failures from the stopped run, so it did not establish a full phone-suite pass. Finish code was left untouched as requested.
