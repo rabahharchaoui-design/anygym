@@ -70,8 +70,17 @@ export function settleEdge(wrap: HTMLElement | null) {
   if (Math.abs(shift) >= 1) scroller.scrollTo({ top: scroller.scrollTop + shift, behavior: 'auto' });
 }
 
-export function keepInView(wrap: HTMLElement | null, restComing = false) {
+export function keepInView(wrap: HTMLElement | null, restComing = false, tries = 0) {
   if (!wrap) return;
+  // PLAN M17c: never while a sheet is open (the app behind is scaled back, the card stack) or while
+  // the view is scaled or moving in (a screen change): every box measured is off by the transform
+  // then, and the view scrolled although everything fit. It looks again once that has settled.
+  const main = wrap.closest<HTMLElement>('main');
+  const moving = !!document.documentElement.dataset.sheets || (!!main && Math.abs(main.getBoundingClientRect().height - main.offsetHeight) > 1);
+  if (moving) {
+    if (tries < 20) window.setTimeout(() => keepInView(wrap, restComing, tries + 1), 150);
+    return;
+  }
   const target = wrap.querySelector<HTMLElement>('[data-current-group]');
   const scroller = wrap.closest<HTMLElement>('main');
   if (!target || !scroller) return;

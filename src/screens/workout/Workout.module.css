@@ -63,9 +63,8 @@
   --pad-t: var(--space-3);
   padding: var(--pad-t) var(--pad-r) calc(var(--safe-bottom) + var(--space-4)) var(--pad-l);
   touch-action: pan-y;
-  /* PLAN M17: the exercise name stays pinned at the top; anything scrolled into view lands below it. */
-  scroll-padding-top: calc(var(--text-mono-heading) * 4);
-  /* … and above the pinned Log set at the bottom. */
+  /* PLAN M17: anything scrolled into view lands above the pinned Log set at the bottom (no top padding:
+     with it the browser took the first screen for hidden and scrolled on open, M17c). */
   scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7));
 }
 
