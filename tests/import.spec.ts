@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from './fixtures';
@@ -110,6 +111,7 @@ test.describe('1.11 import history', () => {
     await expect(sheet).toHaveCount(0);
     await expect(page.getByTestId('import-confirm')).toHaveText('Import 15 sets');
 
+    await waitOutCloseGuard(page); // on a short phone Import lies at the spot of the sheet's Skip, which guards it against a double tap
     await page.getByTestId('import-confirm').tap();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('status').filter({ hasText: 'Imported 15 sets' })).toBeVisible();
