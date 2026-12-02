@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-run
 Branch: codex-build-TF1-run-1202-1124 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-run-1202-1124
 Changes:  16 files changed, 307 insertions(+), 41 deletions(-)
@@ -22,3 +22,5 @@ Finished Dec 02 14:56, 107 min in all
 `npm run build` passed. The final single-worker Vitest run passed **5,655 tests**, with 126 existing expected failures and two skipped. The phone reruns confirmed two remaining blockers: [the History test](/Users/rabah/projects/anygym-codex-build/tests/monolith-m15.spec.ts:145) expects “Go to Today” where the untouched screen says “Start workout,” and [the countdown test](/Users/rabah/projects/anygym-codex-build/tests/verify-4.4a.spec.ts:176) intermittently fails while setting its clock. I left those areas untouched as required.
 
 No commit was made. Git checkout of the proof files was blocked by the read-only Git index, so their exact contents were copied from the specified branches with `git show`.
+## Fix round (Dec 02 18:00)
+Codex made no changes. Left for Claude's review.
