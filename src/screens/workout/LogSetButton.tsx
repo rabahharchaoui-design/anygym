@@ -1,6 +1,6 @@
 // "Log set" as big words over the ice blue line (Monolith board 02, PLAN M17): the same one tap as the
 // next row's ✓. A ✓ that cannot log yet says why (the view's own reason), never logs without a weight.
-import { useRef, useSyncExternalStore, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent } from 'react';
 import { Hint } from '../../components/hint/Hint';
 import { hints } from '../../lib/hints';
 import { Button } from '../../ui/Button';
@@ -21,6 +21,22 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
   // A double tap is one set: the second tap at the same spot never logs the row that moved up under it.
   const lastTap = useRef<Tap | null>(null);
+  // PLAN M17d: the block's real height is the page's bottom room (--dock-h on the view's scroller), so
+  // the last thing on the page always scrolls clear of it; it changes with the swipe tip and text size.
+  const dock = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = dock.current;
+    const main = el?.closest('main');
+    if (!el || !main) return;
+    const set = () => main.style.setProperty('--dock-h', `${Math.ceil(el.offsetHeight)}px`);
+    set();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      main.style.removeProperty('--dock-h');
+    };
+  }, []);
   const onClick = (e: MouseEvent) => {
     if (e.detail > 0) {
       const at = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -31,7 +47,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
     else onLog(row);
   };
   return (
-    <div className={styles.logSet} data-log-dock>
+    <div className={styles.logSet} data-log-dock ref={dock}>
       {swipeTip && (
         <div className={`${styles.tipSlot} ${swipeActive ? styles.tipSlotReserved : ''}`}>
           <Hint id="swipeSet" className={styles.swipeHint} point="down" compact plain />
