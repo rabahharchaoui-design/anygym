@@ -186,3 +186,19 @@ describe('Q8 screen facts: the meter fill and an honest end', () => {
     expect(out.start).toBe('hidden');
   });
 });
+
+describe('Q8: the last add may run over the chip by FIT_SLACK, never more (the screen shows it as is)', () => {
+  it('15 min filled by adds: every kept workout is within 15 + FIT_SLACK, and an over-15 total is the allowed overshoot', () => {
+    const pool = builderPool(input(kitOf('full')), QUICK_DEPS);
+    const steps = adds(pool, 40, 15);
+    for (let n = 1; n <= steps.length; n++) {
+      const v = builderView(pool, steps.slice(0, n), 15);
+      expect(v.minutes).toBeLessThanOrEqual(15 + FIT_SLACK);
+    }
+    const v = builderView(pool, steps, 15);
+    expect(v.start).toBe('full');
+    // The meter's fill stops at full even when the total is over the chip.
+    expect(v.share).toBe(Math.min(1, v.minutes / 15));
+    if (v.minutes > 15) expect(v.share).toBe(1);
+  });
+});
