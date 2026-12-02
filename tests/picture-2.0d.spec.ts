@@ -652,6 +652,8 @@ test.describe('2.0d critic r3: 320 x 568 sheets fit @matrix', () => {
         }
         await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
         await expect(sheet).toHaveCount(0);
+        // Close sits over the next set row: a tap there inside the close guard (350 ms + 120, M17 round 3) is swallowed.
+        await page.waitForTimeout(600);
       }
       console.log(`IMPORT KINDS ${unit}`, JSON.stringify(seen));
       for (const want of ['45 lb per side', '25 lb per side', '90 lb per side', '85 lb total', '100 lb', '40 lb each', '53 lb', 'Bodyweight + 25 lb']) {
