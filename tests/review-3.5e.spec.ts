@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { expect, test, type Page } from './fixtures';
 import { dbAll } from './workout-helpers';
 import { watchErrors } from './workout-helpers';
@@ -91,6 +92,7 @@ test('version × 5 → Review → the deck: approve, wrong, fix, undo, reload re
   await expect(page.getByTestId('candidate-notice')).toContainText('Fix saved');
 
   // Undo the last one: the card is back on top and the row is gone.
+  await waitOutCloseGuard(page); // Undo lies near the fix sheet's Save, which guards its spot against a double tap
   await page.getByTestId('candidate-undo').tap();
   await expect(progress(page)).toHaveText(place(2));
   await expect(topName(page)).toHaveText(third);
