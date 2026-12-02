@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, REJECTED: Removed-draft duplicate (SV2/SV2fix2 territory, PLAN SV2); 11 earlier copies rejected.
 # Codex tests job tfa-bughunt-1130-1750-saving on codex-build-tfa-bughunt-1130-1750-saving-1130-1753 ( 1 file changed, 26 insertions(+))
 
 Added [codex-tfa-deleted-draft.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-deleted-draft.test.ts:1) for finding 5. It checks that a durable merge does not restore a clean cached draft after another context removes it.

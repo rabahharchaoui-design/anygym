@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. ALREADY MERGED on s4-run (failed badge write hides stats); only the STATUS flag is stale.
 # Codex tests job tfa-audit-audit-commits-20261130-9 on codex-build-tfa-audit-audit-commits-20261130-9-1130-1805 ( 1 file changed, 44 insertions(+))
 
 Added [codex-tfa-finish-badge-write.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-finish-badge-write.spec.ts:1) for the report’s only MAJOR finding, **#1**. It checks that a badge write failure leaves the saved workout summary visible and that the badge can be awarded on a later visit.

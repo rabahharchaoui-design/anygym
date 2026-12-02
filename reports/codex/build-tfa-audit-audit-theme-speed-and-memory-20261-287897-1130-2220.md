@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, REJECTED: Same bug as the merged -975520 (active run scan), 37 line copy.
 # Codex tests job tfa-audit-audit-theme-speed-and-memory-20261-287897 on codex-build-tfa-audit-audit-theme-speed-and-memory-20261-287897-1130-2220 ( 1 file changed, 37 insertions(+))
 
 Added [codex-tfa-active-run-scan.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-active-run-scan.test.ts) for the report’s sole major finding: active-run detection scans finished routes after repeated saves.

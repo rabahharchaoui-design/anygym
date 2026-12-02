@@ -29,6 +29,7 @@
 import { newId } from '../../db/ids';
 import { db as defaultDb, type AnyGymDB } from '../../db/schema';
 import { AlreadyLoggedError, LOG_CANCEL_PREFIX, LogConflictError, logSet } from '../../db/workouts';
+import { saveFreeingRoom } from '../../lib/storageFull';
 import { payloadFp, UNKNOWN_FP } from '../../lib/submission';
 import { draftsDurableMerge, isDraft, saveDraft, sessionDrafts, writeDrafts, type Draft } from '../../lib/drafts';
 import type { JournalEntry } from '../../db/types';
@@ -242,8 +243,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
     logKey(sessionId, exerciseId),
     draft.id,
     async () => {
-      // Journaled in IndexedDB before the write (PLAN 1.7i). If this fails, nothing is written and
-      // the row reports the failure (its mark stays, Finish refuses), never a silent acceptance.
+      // Journaled in IndexedDB first (PLAN 1.7i); a full phone frees pictures and tries once more (R7 4). If it fails, nothing is written and the row reports it (its mark stays, Finish refuses).
       const key = [...sessionDrafts(sessionId, ...storageArg(deps))].find(([, d]) => d.id === draft.id)?.[0] ?? rowKey(exerciseId, 0);
       const { submitted: _mark, ...values } = draft;
       landedIds.delete(`${sessionId}:${draft.id}`); // submitted again (after a discard): journaled again
@@ -252,14 +252,14 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
       // loses earlier pending rows even when localStorage and its mirror failed.
       // Merged row by row into what IndexedDB holds (Codex 2.0k #1), never this tab's whole snapshot.
       const pending = draftsDurableMerge(...storageArg(deps));
-      await db.transaction('rw', db.journal, db.kv, async () => {
+      await saveFreeingRoom(() => db.transaction('rw', db.journal, db.kv, async () => {
         // Given up by the user (PLAN 3.2b, possibly in another tab): never written again under this id.
         if (await db.kv.get(cancelKey(sessionId, draft.id))) throw new Error('That Log was discarded');
         await db.journal.put({ id: draft.id, sessionId, exerciseId, key, rev: set.rev, draft: values as Record<string, unknown>, at: Date.now() });
         if (pending) await pending(db.kv);
-      });
+      }));
       try {
-        await logSet(set, db);
+        await saveFreeingRoom(() => logSet(set, db));
       } catch (err) {
         if (err instanceof LogConflictError) {
           // Other values were logged under this id (PLAN 2.0l): that set stays, this input is kept as

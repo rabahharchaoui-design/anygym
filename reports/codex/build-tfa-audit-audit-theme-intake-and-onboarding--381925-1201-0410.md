@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. Cardio answer None is ignored when a curated plan is offered as a match (planPick.ts never reads cardio; five-day-split has finishers); 1 it.fails with comment.
 # Codex tests job tfa-audit-audit-theme-intake-and-onboarding--381925 on codex-build-tfa-audit-audit-theme-intake-and-onboarding--381925-1201-0410 ( 1 file changed, 27 insertions(+))
 
 The audit’s only MAJOR finding is still open.

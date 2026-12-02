@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. useActiveGym keeps the old gym after a live read error and never retries (src/db/useActiveGym.ts:28,36); 2 it.fails with comments, no sleeps.
 # Codex tests job tfa-audit-audit-theme-empty-and-error-states-273527 on codex-build-tfa-audit-audit-theme-empty-and-error-states-273527-1201-0408 ( 1 file changed, 70 insertions(+))
 
 The report has one MAJOR finding. I added two expected-failure tests in [codex-tfa-active-gym-read.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-active-gym-read.test.ts) for its two effects:

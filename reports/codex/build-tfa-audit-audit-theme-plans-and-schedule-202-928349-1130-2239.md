@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 2: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. ALREADY MERGED on s4-run (same size plan rebuild); only the STATUS flag is stale.
 # Codex tests job tfa-audit-audit-theme-plans-and-schedule-202-928349 on codex-build-tfa-audit-audit-theme-plans-and-schedule-202-928349-1130-2239 ( 1 file changed, 25 insertions(+))
 
 **Finding 1 is still open.** I added [codex-tfa-plan-partial-rebuild.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-plan-partial-rebuild.test.ts) to check that rebuilding a three-day plan preserves the pending rotation after Day 1 is 70% complete.

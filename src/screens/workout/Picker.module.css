@@ -32,7 +32,8 @@
   scrollbar-width: none;
   margin: 0 calc(var(--space-4) * -1);
   padding: 0 var(--space-4);
-  touch-action: pan-x;
+  /* PLAN R7 (8): sideways for itself, vertical for the sheet a scroll may start on it. */
+  touch-action: pan-x pan-y;
 }
 
 .chips::-webkit-scrollbar {
