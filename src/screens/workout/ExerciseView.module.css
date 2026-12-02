@@ -64,28 +64,18 @@
 }
 
 /* "Log set": big words over the ice blue line, under the set lines. */
-/* Pinned at the bottom of the page (sticky): at the end of a short page it still sits at the bottom
-   (margin-top: auto), so nothing above it ever moves it; on a long page the lines scroll under it. */
+/* PLAN M17d: Log set is pinned at the foot of the view, out of the page's flow (fixed to the view:
+   the view's own transform during a screen change carries it), above the home indicator and lifted
+   over the rest bar while it counts. Its measured height is the page's bottom room (Workout.module.css),
+   so nothing on the page ever rests under it with no way to scroll it clear. */
 .logSet {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
-  margin-top: auto;
-  padding-top: var(--space-3);
-  background: var(--bg);
-}
-
-/* The page's own bottom room (safe area, rest bar) under the pinned Log set stays empty: the lines
-   that scroll under it never peek out below it. */
-.logSet::after {
-  content: '';
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
-  top: 100%;
-  height: 50vh;
+  bottom: calc(var(--safe-bottom) + var(--dock-lift, 0px));
+  z-index: 3;
+  padding: var(--space-3) var(--pad-r, var(--space-4)) 0 var(--pad-l, var(--space-4));
   background: var(--bg);
-  pointer-events: none;
 }
 
 /* The last time line is a tap that copies it into the next set: it reads as the same quiet line. */
