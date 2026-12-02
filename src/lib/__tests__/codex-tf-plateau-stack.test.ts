@@ -14,18 +14,18 @@ const stackLift = (latestPin: number, latestAdded: number, previousPin: number, 
 });
 
 describe('stack resistance in plateau advice', () => {
-  // Known bug (tfW8 plateau): plateauOf ignores stack resistance, so a raised add-on weight is called a plateau; kept as an expected failure until fixed.
-  it.fails('does not call increased resistance a plateau when the pin stays the same', () => {
+  // Fixed in PLAN R7 (6): plateauOf ignores stack resistance, so a raised add-on weight is called a plateau.
+  it('does not call increased resistance a plateau when the pin stays the same', () => {
     expect(plateauOf(stackLift(100, 50, 100, 25), NOW)).toBeNull();
   });
 
-  // Known bug (tfW8 plateau): the same total resistance with a different pin and add-on split is not recognized; kept as an expected failure until fixed.
-  it.fails('recognizes the same resistance with different pin and add-on combinations', () => {
+  // Fixed in PLAN R7 (6): the same total resistance with a different pin and add-on split is not recognized.
+  it('recognizes the same resistance with different pin and add-on combinations', () => {
     expect(plateauOf(stackLift(100, 50, 125, 25), NOW)?.action.kind).toBe('lighter');
   });
 
-  // Known bug (tfW8 plateau): the plateau text uses the pin alone instead of the full resistance; kept as an expected failure until fixed.
-  it.fails('explains a genuine plateau using the full resistance', () => {
+  // Fixed in PLAN R7 (6): the plateau text uses the pin alone instead of the full resistance.
+  it('explains a genuine plateau using the full resistance', () => {
     expect(plateauOf(stackLift(100, 50, 100, 50), NOW)?.text)
       .toBe('Lat pulldown felt hard twice in a row at 150 lb.');
   });
