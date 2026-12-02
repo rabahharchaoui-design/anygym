@@ -8,6 +8,7 @@ import { EXTRA_SETS_KEY, clearExtraSets, extraSetsValue, restoreExtraSets } from
 import { REST_KEY, loadRest, saveRest } from '../lib/rest';
 import { DRAFTS_KEY, draftsValue, exportDrafts, replaceDrafts, type DraftsBlob } from '../lib/drafts';
 import { durableRow } from '../lib/durable';
+import { saveFreeingRoom } from '../lib/storageFull';
 import { resetStartDb } from './bootstrap';
 import { newId } from './ids';
 import { importedHashes } from './importHistory';
@@ -156,7 +157,9 @@ async function storeDraftsDurably(db: AnyGymDB, blob: DraftsBlob): Promise<void>
  * backup's drafts durably, all in one transaction. localStorage is filled once it committed.
  */
 export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
-  const result = await db.transaction('rw', [...tablesOf(db), db.kv], async () => {
+  // A full phone (PLAN R8 2): the picture cache goes once and the transaction, rolled back whole by
+  // the failure, runs once more.
+  const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
     // PLAN 3.6d (audit A7): only what the file carries is replaced. A file from before 3.6d has no
     // coach tables: the phone's accepted targets and effort taps then stay as they are.
@@ -182,7 +185,7 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
     await db.kv.put(durableRow(REST_KEY, live.rest));
     await db.kv.put(durableRow(EXTRA_SETS_KEY, live.extra));
     return { workouts: backup.tables.sessions.length, sets: backup.tables.sets.length };
-  });
+  }));
   replaceDrafts(backup.drafts, drafts);
   applyLive(backup, drafts);
   // Before anything can Try again or Finish (PLAN 2.0h): the backup's held changes are pending here.
@@ -221,7 +224,8 @@ async function sessionsToAdd(backup: Backup, db: AnyGymDB): Promise<Set<string>>
  * when the phone already has an active gym.
  */
 export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
-  const result = await db.transaction('rw', [...tablesOf(db), db.kv], async () => {
+  // A full phone (PLAN R8 2): as Replace, the picture cache goes once and the whole merge runs again.
+  const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
     const added = await sessionsToAdd(backup, db);
     let sets = 0;
@@ -253,7 +257,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       await db.kv.put(durableRow(EXTRA_SETS_KEY, v.extra));
     }
     return { workouts: added.size, sets, next, live, added };
-  });
+  }));
   if (result.next) replaceDrafts(result.next, drafts);
   if (result.live) applyLive(backup, drafts);
   const held = (backup.pendingChanges ?? []).filter((e) => result.added.has(e.sessionId));
