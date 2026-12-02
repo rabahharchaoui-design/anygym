@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { collarsSettingOf, sumLoad } from '../src/lib/load';
-import { bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
+import { checkNext, bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
 
 // Independent tester spec for PLAN 1.7c / 1.10e. Taps are counted by my own page-level listener
 // (capture phase "click" and "pointerdown"), not by the builder's helper.
@@ -598,7 +598,7 @@ test('F1. reload on list, mid rest in the exercise view, and the finish screen; 
   await view.getByTestId('check-current').tap();
   // The second set follows the first row appearing: a tap before the table moved on is the double tap the app drops by design.
   await expect(view.getByTestId('set-row')).toHaveCount(1);
-  await view.getByTestId('check-current').tap();
+  await checkNext(page, view, 2);
   await expect(view.getByTestId('set-row')).toHaveCount(2);
   const viewUrl = page.url();
   console.log('urls', listUrl, viewUrl);
@@ -615,7 +615,7 @@ test('F1. reload on list, mid rest in the exercise view, and the finish screen; 
   await page.reload();
   await expect(page.getByTestId('exercise-barbell-back-squat').getByTestId('set-row')).toHaveCount(3);
   console.log('offline reload ok');
-  await page.getByTestId('exercise-barbell-back-squat').getByTestId('check-current').tap();
+  await checkNext(page, page.getByTestId('exercise-barbell-back-squat'), 4);
   await expect(page.getByTestId('exercise-barbell-back-squat').getByTestId('set-row')).toHaveCount(4);
   await context.setOffline(false);
   expect(await mine(page)).toHaveLength(4);
