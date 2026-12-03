@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { mkdirSync } from 'node:fs';
 import { allowConsoleErrors, expect, test, type BrowserContext, type Page } from './fixtures';
 import { checkLayout } from './helpers/layout';
@@ -43,6 +44,8 @@ const settings = async (page: Page) => {
 const closeSettings = async (page: Page) => {
   await page.getByTestId('run-settings-done').tap();
   await expect(page.getByRole('dialog', { name: 'Run settings' })).toHaveCount(0);
+  // The next tap (Start, or Resume of a paused run, under the sheet's Done) is not the second half of a double tap.
+  await waitOutCloseGuard(page);
 };
 const voiceSwitch = (page: Page) => page.getByRole('switch', { name: /Voice coach/ });
 /**
@@ -322,6 +325,7 @@ test.describe('4.4 intervals', () => {
     await shot(page, 'custom-intervals');
     await page.getByTestId('goal-done').tap();
     await expect(page.getByTestId('run-goal')).toContainText('Custom');
+    await waitOutCloseGuard(page); // Start lies under the goal sheet's Done
     await expect(page.getByTestId('run-goal')).toContainText('Sprint 30 s, easy 30 s, 2 times');
 
     await begin(page, context);
