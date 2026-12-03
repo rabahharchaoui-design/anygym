@@ -208,6 +208,10 @@ test.describe('edge cases @matrix', () => {
     await quick(page, 'back squat', 'Barbell Back Squat');
     const view = page.getByTestId('exercise-barbell-back-squat');
     await pick45(page, view);
+    // The reload offline is served by the service worker: it controls the page first (as the codex-se
+    // offline specs and journal-editors (9) wait), or the reload itself fails under load.
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     await context.setOffline(true);
     await view.getByTestId('check-current').tap();
     await expect(view.getByTestId('set-row')).toHaveCount(1);

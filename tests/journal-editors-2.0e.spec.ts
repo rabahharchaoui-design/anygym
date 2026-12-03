@@ -141,6 +141,10 @@ test('(9) a fast double tap on ✓ logs exactly one set, offline after a reload 
   await quickWith(page, [['goblet', 'Kettlebell Goblet Squat']]);
   const view = exerciseView(page, ID);
   await pick53(page, view);
+  // A reload offline is served by the service worker: it must control the page first (as the
+  // codex-se offline specs wait), or the reload itself fails, which is not what this checks.
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(view).toBeVisible();
