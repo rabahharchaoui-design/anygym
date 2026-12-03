@@ -28,13 +28,28 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
     const el = dock.current;
     const main = el?.closest('main');
     if (!el || !main) return;
-    const set = () => main.style.setProperty('--dock-h', `${Math.ceil(el.offsetHeight)}px`);
+    // The same height on the workout screen (--log-dock): its toast rests above the block (round 5, 4).
+    // Two views can overlap in a screen change: only the block that set it last clears it.
+    const host = el.closest<HTMLElement>('[data-workout-screen]');
+    const mine = String(Math.random());
+    const set = () => {
+      const h = `${Math.ceil(el.offsetHeight)}px`;
+      main.style.setProperty('--dock-h', h);
+      if (host) {
+        host.style.setProperty('--log-dock', h);
+        host.dataset.logDock = mine;
+      }
+    };
     set();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set);
     ro?.observe(el);
     return () => {
       ro?.disconnect();
       main.style.removeProperty('--dock-h');
+      if (host && host.dataset.logDock === mine) {
+        host.style.removeProperty('--log-dock');
+        delete host.dataset.logDock;
+      }
     };
   }, []);
   const onClick = (e: MouseEvent) => {
