@@ -33,11 +33,11 @@ test('(1) a failed Log set survives a restart that lost its draft: visible, Fini
   const errors = watchErrors(page);
   // Seams (never shipped): the next `sets` add and the drafts write fail on demand.
   await page.addInitScript(() => {
-    const w = window as unknown as { __failSets?: boolean; __failDrafts?: boolean };
+    const w = window as unknown as { __failSets?: number; __failDrafts?: boolean };
     const add = IDBObjectStore.prototype.add;
     IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
       if (this.name === 'sets' && w.__failSets) {
-        w.__failSets = false;
+        w.__failSets -= 1; // R7 (4): a full phone retries the write once, so the next two adds fail
         throw new DOMException('disk full', 'QuotaExceededError');
       }
       return add.apply(this, args);
@@ -50,7 +50,7 @@ test('(1) a failed Log set survives a restart that lost its draft: visible, Fini
   });
   const view = await squatWith(page, [45]);
   const reps = Number(await view.getByTestId('reps-cell').first().textContent());
-  await page.evaluate(() => Object.assign(window, { __failSets: true, __failDrafts: true }));
+  await page.evaluate(() => Object.assign(window, { __failSets: 2, __failDrafts: true }));
   await page.waitForTimeout(400);
   await checkCurrent(view).tap();
   await expect(page.getByText('Could not save that set')).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { rootAtRest } from './helpers/layout';
-import { bar185, dbAll, fitsOneScreen, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkNext, dbAll, fitsOneScreen, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
 
 // Tester checks for PLAN 1.7e (premium restyle) and 1.7g (130% text). Functional rules must survive.
 
@@ -8,7 +8,7 @@ const seedSquat = (page: Page) => seedFinished(page, { 'barbell-back-squat': Arr
 
 const counter = () => {
   let n = 0;
-  return { tap: async (l: Locator) => { await l.tap(); n++; }, get count() { return n; } };
+  return { tap: async (l: Locator) => { await l.tap(); n++; }, get count() { return n; }, set count(v: number) { n = v; } };
 };
 
 test('V1 tap counts: 6 / 3 / 7 (own count)', async ({ page }) => {
@@ -21,7 +21,8 @@ test('V1 tap counts: 6 / 3 / 7 (own count)', async ({ page }) => {
   await t.tap(page.getByTestId('row-barbell-back-squat'));
   const view = page.getByTestId('exercise-barbell-back-squat');
   for (let i = 0; i < 4; i++) {
-    await t.tap(view.getByTestId('check-current'));
+    await checkNext(page, view, i + 1); // the n-th ✓ waits out the double tap guard
+    t.count++;
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }
   expect(t.count).toBe(6);
@@ -64,7 +65,8 @@ test('V1b quick workout 7 taps', async ({ page }) => {
   await t.tap(sheet.getByRole('button', { name: 'Add 1' }));
   const view = page.getByTestId('exercise-barbell-back-squat');
   for (let i = 0; i < 3; i++) {
-    await t.tap(view.getByTestId('check-current'));
+    await checkNext(page, view, i + 1); // the n-th ✓ waits out the double tap guard
+    t.count++;
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }
   expect(t.count).toBe(7);
@@ -93,7 +95,7 @@ test('V2 SE one screen with 4 rows, single bottom inset on the dock and the tab 
   for (const b of rows) expect(b).toBeLessThanOrEqual(h);
   // log all, rest dock shown: still one screen
   for (let i = 0; i < 4; i++) {
-    await view.getByTestId('check-current').tap();
+    await checkNext(page, view, i + 1);
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }
   expect(errors).toEqual([]);
@@ -354,7 +356,7 @@ test('V8 data exactness: 2 sets of 10 x 185 via check; odometer text equals the 
   await page.getByTestId('row-barbell-back-squat').tap();
   const view = page.getByTestId('exercise-barbell-back-squat');
   for (let i = 0; i < 2; i++) {
-    await view.getByTestId('check-current').tap();
+    await checkNext(page, view, i + 1);
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }
   const sets = (await dbAll<{ id: string; order: number; reps: number; load: { total: number } }>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);

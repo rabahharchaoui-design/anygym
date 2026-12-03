@@ -179,6 +179,8 @@ test.describe('2.0d final verify @matrix', () => {
         await page.screenshot({ path: `${SHOTS}/import-${gym}-${i}-${dev()}.png` });
         await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
         await expect(sheet).toHaveCount(0);
+        // Close sits over the next set row: a tap there inside the close guard (350 ms + 120, M17 round 3) is swallowed.
+        await page.waitForTimeout(600);
       }
       expect(e).toEqual([]);
     });
