@@ -28,6 +28,18 @@ async function squat(page: Page) {
 /** The reps the first two rows to do show now. */
 const shownReps = async (view: ReturnType<typeof exerciseView>) => (await view.getByTestId('reps-cell').allTextContents()).slice(0, 2).map(Number) as [number, number];
 
+/** The computed colour of a design token, as the browser writes colours (rgb(...)). */
+const tokenColor = (page: Page, token: string) =>
+  page.evaluate((t) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${t})`;
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  }, token);
+const svgColor = (l: ReturnType<Page['locator']>) => l.evaluate((el) => getComputedStyle(el).color);
+
 /** The workout's own sets (the seeded history left out), in logged order. */
 const ownSets = async (page: Page) => (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);
 
@@ -109,6 +121,36 @@ test('a double tap on one row\'s ✓ while its write is held is one set (the M17
   await expect(view.getByTestId('set-todo')).toHaveCount(2);
   expect(await ownSets(page)).toHaveLength(1);
   expect(errors).toEqual([]);
+});
+
+test('the tick before the commit: grey (the secondary token) while the write is held, white only once it is saved', async ({ page }) => {
+  const errors = watchErrors(page);
+  const view = await squat(page);
+  const [grey, white] = [await tokenColor(page, '--text-2'), await tokenColor(page, '--text')];
+  expect(grey).not.toBe(white);
+  await holdWrites(page);
+  await checkCurrent(view).tap();
+  const pending = view.locator('[data-testid="set-todo"][data-sending]');
+  await expect(pending).toHaveCount(1);
+  await expect.poll(() => svgColor(pending.locator('svg'))).toBe(grey);
+  await expect(loggedRows(view)).toHaveCount(0);
+  await release(page);
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect.poll(() => svgColor(loggedRows(view).first().locator('svg').last())).toBe(white);
+  expect(errors).toEqual([]);
+});
+
+test('reduced motion: the pending tick has the same grey and does not move', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const view = await squat(page);
+  const grey = await tokenColor(page, '--text-2');
+  await holdWrites(page);
+  await checkCurrent(view).tap();
+  const circle = view.locator('[data-testid="set-todo"][data-sending] [data-testid="check-current"] > span');
+  await expect.poll(() => svgColor(circle.locator('svg'))).toBe(grey);
+  expect(await circle.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  await release(page);
+  await expect(loggedRows(view)).toHaveCount(1);
 });
 
 test('two rapid checks, the first write fails: the second row still gets its own write, the first offers Try again', async ({ page }) => {
