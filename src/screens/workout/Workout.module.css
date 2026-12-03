@@ -49,9 +49,10 @@
   --row-gap: 4px;
   /* PLAN M17e: the scroller ends at the pinned Log set's top edge (the block floats below it, over the
      home indicator and the rest bar): nothing can rest under the block, and a page that fits above it
-     does not overflow, so nothing scrolls. */
+     does not overflow, so nothing scrolls. The stage already ends above the home indicator, which the
+     block's own bottom also clears: it is not taken off twice (round 5, matrix 13.5). */
   --dock-lift: 0px;
-  height: calc(100% - var(--dock-h, 0px) - var(--dock-lift) - var(--safe-bottom));
+  height: calc(100% - var(--dock-h, 0px) - var(--dock-lift));
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
