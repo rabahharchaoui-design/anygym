@@ -1,4 +1,4 @@
-/* PLAN M18b: a badge's picture in a fixed square (nothing moves when it arrives), or its name. */
+/* PLAN M18b: a badge's picture in a fixed square (nothing moves when it arrives), or a flat titanium square. */
 .slot {
   position: relative;
   display: inline-flex;
@@ -15,22 +15,5 @@
   -webkit-user-drag: none;
 }
 
-/* Offline with no cached picture: the name in type, a flat titanium hairline square (badges never look like stamps). */
-.words {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  padding: var(--space-2);
-  border: var(--line-hair) solid var(--titanium);
-  border-radius: var(--radius-none);
-  color: var(--text);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  line-height: 1.15;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
+/* No picture (offline, never cached): a flat titanium square in the same slot, never a circle. */
 .fallback { width: 75%; height: 75%; background: var(--titanium); border-radius: var(--radius-none); }
