@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-quicksettings
 Branch: codex-build-TF1-quicksettings-1203-1753 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-quicksettings-1203-1753
 Changes:  2 files changed, 48 insertions(+), 1 deletion(-)
@@ -19,3 +19,5 @@ The job is **unfinished**. I added the dock assertion and wrote expected-failure
 - **Cleared dumbbell limit:** [proof spec](/Users/rabah/projects/anygym-codex-build3/tests/codex-tfa-quicksettings.spec.ts:36); app fix not made; proof unverified.
 
 `npm run build` passed. `npx vitest run` was interrupted after several tests timed out while other suites were running, so the full suite is not verified. No commit was made.
+## Fix round (Dec 04 04:21)
+Codex made no changes. Left for Claude's review.
