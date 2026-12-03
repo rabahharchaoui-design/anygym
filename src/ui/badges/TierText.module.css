@@ -1,0 +1,15 @@
+/* The tier text beside a badge: figures in white, the unit in titanium. Shared by the finish screen and the Badges page. */
+.tier {
+  font-size: var(--text-mono-heading-pair);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.unit {
+  color: var(--titanium);
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: 0;
+}
