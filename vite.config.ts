@@ -179,9 +179,10 @@ export default defineConfig({
         // (purgeOnQuotaError); they fill again as photos show and the Run tab saves the voice.
         runtimeCaching: [
           {
-            // Badge pictures are kept when viewed, without increasing the first download.
+            // Badge pictures are kept when viewed, without increasing the first download. They
+            // revalidate in the background: art replaced at the same path (M18d) reaches a phone that cached it.
             urlPattern: /\/badges\/badge-[^/]+\.png$/,
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: { cacheName: 'badge-art', expiration: { maxEntries: 40, purgeOnQuotaError: true } },
           },
           {
