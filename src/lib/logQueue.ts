@@ -1,14 +1,18 @@
 // Log set writes, owned outside the mounted set card (SPEC 13.3: switching cards mid write can
-// never drop or duplicate a set). One queue entry per `${sessionId}:${exerciseId}`:
-// - at most one write is in flight per key; a second submit gets the same promise (one set);
+// never drop or duplicate a set). Per `${sessionId}:${exerciseId}` key (PLAN SV1):
+// - one write runs at a time; submissions of DIFFERENT ids queue behind it in tap order, each with
+//   its own write and its own result (a row is acknowledged only after its own set committed);
+// - only the SAME id is deduplicated: a second submit of an id queued or running gets its promise;
 // - the id a set is logged with belongs to its pending row (its draft, PLAN 1.7h), so a card that
 //   unmounts and remounts during a write, or an app restart, logs the same row with the same id;
 // - after a write lands, `landed` runs once (mounted or not), then every mounted consumer hears it.
-// Finish closes the workout's queue synchronously (PLAN 1.7h): from that moment no new write
-// starts, so nothing can land after Finish counted the sets. A failed Finish reopens it.
+// Finish closes the workout's queue synchronously (PLAN 1.7h): from that moment no new submission
+// is accepted, so nothing can land after Finish counted the sets. A check accepted before (its row
+// claimed) still writes, and `settle` waits for it. A failed Finish reopens the queue.
 // Row claims (PLAN 1.12, 1.7j): a ✓ claims its row's stable identity (the id its pending row is
-// logged with, never its displayed position) with one submission. While the claim runs, every
-// further ✓ on that row resolves to the same submission. After it landed and until the view shows
+// logged with, never its displayed position) with one submission, synchronously (PLAN SV1: the
+// exercise counts as pending, and Finish waits, from the tap on, even before the write starts).
+// While the claim runs, every further ✓ on that row resolves to the same submission. After it landed and until the view shows
 // that id among its committed sets, the view is a stale render (the write landed and the drafts
 // moved up, but the live query has not delivered the new set yet): every ✓ of that exercise is
 // ignored, because a stale row could be the one just logged. Once the view's committed sets hold
@@ -22,12 +26,14 @@ export type Landed = (loggedId: string) => void;
 
 export type LogQueue = {
   /**
-   * Runs `write`, unless one of this key is in flight: then that write's promise is returned.
-   * When it lands (true), `landed` runs once before the subscribers hear about it. Resolves false
-   * when the write failed or threw, or without writing when the workout's queue is closed.
+   * Runs `write` once every earlier submission of this key has settled; a submission of the same
+   * id still queued or running is returned instead (one write per id). When it lands (true),
+   * `landed` runs once before the subscribers hear about it. Resolves false when the write failed
+   * or threw, or without writing when the workout's queue is closed and the id was not claimed
+   * before that.
    */
   submit: (key: string, id: string, write: (id: string) => Promise<boolean>, landed?: Landed) => Promise<boolean>;
-  /** True while a write of this key is running. */
+  /** True while a submission of this key is claimed, queued or running. */
   pending: (key: string) => boolean;
   /** Called with the logged id after each landed write of this key. Returns the unsubscribe. */
   subscribe: (key: string, fn: Landed) => () => void;
@@ -66,20 +72,28 @@ export const logKey = (sessionId: string, exerciseId: string) => `${sessionId}:$
 const sessionOf = (key: string) => key.slice(0, key.indexOf(':'));
 
 export function createLogQueue(): LogQueue {
-  const inflight = new Map<string, Promise<boolean>>();
+  /** Submissions queued or running, by key then id. */
+  const inflight = new Map<string, Map<string, Promise<boolean>>>();
+  /** The last submission of each key: the next one starts after it settled. */
+  const tails = new Map<string, Promise<unknown>>();
   const listeners = new Map<string, Set<Landed>>();
   const shut = new Set<string>();
   const others = new Map<string, Set<Promise<unknown>>>();
-  type Claim = { landed: boolean; seen: boolean; promise: Promise<boolean> };
+  type Claim = { landed: boolean; seen: boolean; running: boolean; promise: Promise<boolean> };
   const claims = new Map<string, Map<string, Claim>>();
+  const claimRunning = (key: string, id: string) => claims.get(key)?.get(id)?.running ?? false;
 
   return {
     submit(key, id, write, landed) {
-      const running = inflight.get(key);
-      if (running) return running;
-      if (shut.has(sessionOf(key))) return Promise.resolve(false);
-      const run = (async () => {
+      const ids = inflight.get(key) ?? new Map<string, Promise<boolean>>();
+      const same = ids.get(id);
+      if (same) return same;
+      if (shut.has(sessionOf(key)) && !claimRunning(key, id)) return Promise.resolve(false);
+      const before = tails.get(key) ?? Promise.resolve();
+      let run: Promise<boolean> | null = null;
+      run = (async () => {
         try {
+          await before; // the write starts after `run` is stored, and after the earlier ones settled
           const ok = await write(id);
           if (ok) {
             landed?.(id);
@@ -89,13 +103,17 @@ export function createLogQueue(): LogQueue {
         } catch {
           return false;
         } finally {
-          inflight.delete(key);
+          if (ids.get(id) === run) ids.delete(id);
+          if (!ids.size && inflight.get(key) === ids) inflight.delete(key);
+          if (tails.get(key) === run) tails.delete(key);
         }
       })();
-      inflight.set(key, run);
+      ids.set(id, run);
+      inflight.set(key, ids);
+      tails.set(key, run);
       return run;
     },
-    pending: (key) => inflight.has(key),
+    pending: (key) => (inflight.get(key)?.size ?? 0) > 0 || [...(claims.get(key)?.values() ?? [])].some((c) => c.running),
     subscribe(key, fn) {
       const set = listeners.get(key) ?? new Set<Landed>();
       set.add(fn);
@@ -123,7 +141,9 @@ export function createLogQueue(): LogQueue {
     },
     async settle(sessionId) {
       for (;;) {
-        const running: Array<Promise<unknown>> = [...inflight].filter(([k]) => sessionOf(k) === sessionId).map(([, p]) => p);
+        const running: Array<Promise<unknown>> = [];
+        for (const [k, ids] of inflight) if (sessionOf(k) === sessionId) running.push(...ids.values());
+        for (const [k, rows] of claims) if (sessionOf(k) === sessionId) for (const c of rows.values()) if (c.running) running.push(c.promise);
         running.push(...(others.get(sessionId) ?? []));
         if (!running.length) return;
         await Promise.all(running);
@@ -137,7 +157,7 @@ export function createLogQueue(): LogQueue {
       claims.set(key, rows);
       const held = rows.get(id);
       if (held) return held.promise;
-      const entry: Claim = { landed: false, seen: false, promise: Promise.resolve(false) };
+      const entry: Claim = { landed: false, seen: false, running: true, promise: Promise.resolve(false) };
       rows.set(id, entry);
       const drop = () => {
         if (rows.get(id) === entry) rows.delete(id);
@@ -146,11 +166,13 @@ export function createLogQueue(): LogQueue {
       entry.promise = (async () => {
         try {
           const ok = await start();
+          entry.running = false;
           // Already shown as committed while it ran: done at once.
           if (ok && !entry.seen) entry.landed = true;
           else drop();
           return ok;
         } catch {
+          entry.running = false;
           drop();
           return false;
         }

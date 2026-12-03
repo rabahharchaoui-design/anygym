@@ -2,64 +2,12 @@
 // never loses it). Holds what the user picked (weight, plates, reps) and a running hold as
 // stopwatch timestamps, so the time stays right across a reload. Cleared once the set is logged.
 // No weight math here: the card rebuilds the load through load.ts from what is stored.
-import type { Load, Unit } from '../db/types';
-import type { Stopwatch } from './timer';
+import type { Load } from '../db/types';
 import { db as defaultDb } from '../db/schema';
 import { durableRow, mirror as mirrorDurable, mirrorRow, mirrorValue, stampLocal } from './durable';
 
-export type Draft = {
-  /** Id the set will be logged with (double tap safe across a reload). */
-  id: string;
-  load: Load | null;
-  /** Plates per side on a bar or machine horn, kept even while the bar weight is unknown. */
-  plates?: number[];
-  /**
-   * The unit the weight was picked in (PLAN 1.7i), kept even while the base weight is unknown
-   * (load null, plates only). A draft in another unit than the gym's is never rebuilt in the new
-   * unit: it stays as picked until the user picks again.
-   */
-  unit?: Unit;
-  reps?: number;
-  /** Timed rows (PLAN 1.7c): the hold typed or kept for this row. */
-  seconds?: number;
-  /** Set type picked on the set number (PLAN 1.7c): normal, warmup, drop or failure. */
-  type?: 'normal' | 'warmup' | 'drop' | 'failure';
-  watch?: Stopwatch;
-  /** Edit count: a Log set write clears only the version it submitted, never newer edits (PLAN 1.10d). */
-  rev?: number;
-  /**
-   * The version handed to Log set (PLAN 1.7h), stored before the write starts. Set while the write
-   * runs and after it failed; gone once it landed (the draft is used up) or the user discarded it.
-   */
-  submitted?: number;
-  /** PLAN 3.2c (additive): the submission's own operation id, new for every tap or retry; "Finish without it" discards only that operation. */
-  op?: string;
-  /**
-   * The row was turned into a warm up (ux-critic gate 2): it drops the prefilled working target,
-   * so only what the user set by hand (`own`) shows; the rest is empty until they set it.
-   */
-  noTarget?: true;
-  /** What the user set by hand on this row (a weight pick or LAST TIME copy, the reps stepper). */
-  own?: { load?: true; reps?: true };
-  /** PLAN 2.0l (additive): the user changed this row's reps (the stepper or a LAST TIME copy). */
-  repsEdited?: true;
-  /**
-   * The "Loaded with" the weight was picked under (PLAN 2.0k), kept even while the base weight is
-   * unknown (load null, plates only): a pick is never rebuilt under another load kind.
-   */
-  pickKind?: Load['kind'];
-  /**
-   * PLAN 3.8 (SPEC 15, additive): a warm up the coach added before the first big lift. While it is a
-   * warm up still to do it is a row of its own, beyond the planned sets; it never uses one up.
-   */
-  auto?: true;
-  /**
-   * PLAN 3.8b (bughunt 1108-0142 #7, additive): the gym the lifter was at when Log was tapped. It travels
-   * unchanged through the journal and the saved set, so a gym switch before the write lands never
-   * re-homes the set.
-   */
-  gymId?: string;
-};
+export type { Draft, Sent } from './draftType';
+import type { Draft } from './draftType';
 
 const KEY = 'anygym-drafts';
 
