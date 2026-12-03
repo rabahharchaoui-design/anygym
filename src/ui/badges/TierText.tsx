@@ -11,7 +11,7 @@ export function TierText({ id }: { id: BadgeId }) {
   if (!tier) return null;
   return (
     <span className={`${styles.tier} num`}>
-      {tier.value} <span className={styles.unit}>{tier.unit}</span>
+      <span className={styles.value}>{tier.value}</span> <span className={styles.unit}>{tier.unit}</span>
     </span>
   );
 }

@@ -112,7 +112,22 @@ test('fits with the largest text: nothing cut, targets 48 pt, nothing under the 
   await page.getByTestId('settings-badges').click();
   await expect(page.getByTestId('badge-workouts-t1')).toBeVisible();
   await largestTextExact(page);
-  for (const id of ['first-workout', 'streak-30', 'week-complete', 'workouts-t1', 'lifted-t1']) {
+  // Every badge of the grid, not a sample: each text inside its own cell (the cell is a column of the
+  // grid, so text poking out of it runs into the next badge), and each cell inside the screen.
+  const problems = await page.getByTestId('badges-grid').evaluate((grid) => {
+    const out: string[] = [];
+    for (const cell of Array.from(grid.children)) {
+      const c = cell.getBoundingClientRect();
+      if (c.left < 0 || c.right > innerWidth) out.push(`${cell.getAttribute('data-testid')} cell outside the screen`);
+      for (const span of Array.from(cell.querySelectorAll('span'))) {
+        const r = span.getBoundingClientRect();
+        if (r.width && (r.left < c.left - 1 || r.right > c.right + 1)) out.push(`${cell.getAttribute('data-testid')} "${span.textContent}" sticks out of its cell`);
+      }
+    }
+    return out;
+  });
+  expect(problems).toEqual([]);
+  for (const id of ['first-workout', 'streak-30', 'week-complete', 'comeback', 'workouts-t1', 'lifted-t1']) {
     const item = page.getByTestId(`badge-${id}`);
     await item.scrollIntoViewIfNeeded();
     for (const text of await item.locator('span').all()) if (await text.isVisible()) expect(await fullyShown(text), `${id} text fully shown`).toBe(true);

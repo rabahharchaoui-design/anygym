@@ -4,6 +4,10 @@
   font-weight: var(--weight-heavy);
   letter-spacing: var(--track-heading);
   line-height: 1;
+}
+
+/* The figure and the unit each stay whole; only the space between them may break, when the room is narrow (the 320 floor with the largest text). */
+.value {
   white-space: nowrap;
 }
 
@@ -12,4 +16,5 @@
   font-size: var(--text-base);
   font-weight: 700;
   letter-spacing: 0;
+  white-space: nowrap;
 }
