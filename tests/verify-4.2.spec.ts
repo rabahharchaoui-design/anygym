@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { mkdirSync } from 'node:fs';
 import { expect, test, TILE_ORIGIN, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -37,6 +38,7 @@ async function useLocation(page: Page) {
 }
 
 async function expectCountdownThenStop(page: Page) {
+  await waitOutCloseGuard(page); // a sheet closed just before (retry, ask): Start may lie at its spot, guarded against a double tap
   await page.getByTestId('run-start').tap();
   await expect(page.getByTestId('run-countdown')).toBeVisible();
   await expect(page.getByTestId('live-run')).toBeVisible({ timeout: 6000 });
