@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
+import { doubleTap } from './helpers/touch';
 import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, quickWith, seedFinished, watchErrors } from './workout-helpers';
 
 // PLAN SV1 (saving audit 1126 items 1 and 2, weights audit 1127 items 1 and 2): every checked set gets
@@ -95,6 +96,18 @@ test('two rapid checks on different rows with a held write: both end saved, neit
     [b, 185],
   ]);
   expect(new Set(sets.map((s) => s.id)).size).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('a double tap on one row\'s ✓ while its write is held is one set (the M17 same spot guard and the claim agree)', async ({ page }) => {
+  const errors = watchErrors(page);
+  const view = await squat(page);
+  await holdWrites(page);
+  await doubleTap(page, checkCurrent(view));
+  await release(page);
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect(view.getByTestId('set-todo')).toHaveCount(2);
+  expect(await ownSets(page)).toHaveLength(1);
   expect(errors).toEqual([]);
 });
 
