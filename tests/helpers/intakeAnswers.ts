@@ -16,9 +16,6 @@ export async function pickFocusArea(page: Page, area: string, part: string = are
   await sheet.getByRole('button', { name: 'Done', exact: true }).tap();
   await expect(sheet).not.toBeVisible();
   await rootAtRest(page);
-  // Done sits over the pinned Continue: a tap there inside the close guard (350 ms + 120) is the same tap
-  // (ui/sheetStack, M17 round 3). A person reads the closed sheet for longer than that.
-  await page.waitForTimeout(600);
 }
 
 /** Chooses one of the three schedule tiles on the schedule step (fixed, flexible, weekly). */

@@ -53,7 +53,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
           <Hint id="swipeSet" className={styles.swipeHint} point="down" compact plain />
         </div>
       )}
-      <Button variant="primary" block onClick={onClick} data-testid="log-set" aria-disabled={blocked || undefined}>
+      <Button variant="primary" block onClick={onClick} data-commit data-testid="log-set" aria-disabled={blocked || undefined}>
         Log set
       </Button>
     </div>

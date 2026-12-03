@@ -1,4 +1,4 @@
-import { swallowRepeat } from './swallowTap';
+import { guardTap } from './swallowTap';
 
 // Open sheets, bottom to top (SPEC 13.3 accessibility). Only the top sheet is live: everything
 // else on the page (the app, lower sheets, toasts) is inert, so taps, Tab and screen readers stay
@@ -69,16 +69,18 @@ export function focusables(root: HTMLElement): HTMLElement[] {
 // that was just now, a tap at that spot within the guard window is swallowed (ui/swallowTap, the same
 // guard as the time sheet's Apply). Keyboard and Escape closes have no spot: nothing is swallowed.
 
-/** The last finger or pointer down anywhere (screen point and time). */
+/** The last finger or pointer down anywhere (screen point and its event timestamp). */
 let lastDown: { x: number; y: number; t: number } | null = null;
 /** A tap within this long of the closing one, at its spot, is the same tap (the app's TAP_GUARD_MS). */
 export const CLOSE_GUARD_MS = 350;
+/** A down longer ago than this did not close the sheet (a timer or a swipe did): nothing is guarded. */
+const CLOSE_STALE_MS = 1000;
 
 if (typeof window !== 'undefined') {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      lastDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+      lastDown = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     },
     { capture: true, passive: true },
   );
@@ -86,10 +88,8 @@ if (typeof window !== 'undefined') {
 
 /** Called when a sheet leaves the stack: when that came from a tap just now, its spot is guarded. */
 function noteClose(): void {
-  if (!lastDown) return;
-  const since = performance.now() - lastDown.t;
+  if (!lastDown || performance.now() - lastDown.t >= CLOSE_STALE_MS) return;
   // Only what lay under the closed sheet is guarded: a tap on a sheet still open (the picker under a
   // nested sheet that just closed) goes through at once.
-  const keep = (e: Event) => e.target instanceof Node && stack.some((root) => root.contains(e.target as Node));
-  if (since < CLOSE_GUARD_MS) swallowRepeat(lastDown.x, lastDown.y, CLOSE_GUARD_MS - since + 120, undefined, keep);
+  guardTap(lastDown.x, lastDown.y, lastDown.t, CLOSE_GUARD_MS, (target) => stack.some((root) => root.contains(target)));
 }

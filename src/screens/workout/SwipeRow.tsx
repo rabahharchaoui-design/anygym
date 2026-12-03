@@ -359,6 +359,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
         aria-hidden={!open}
         aria-label={deleteLabel}
         data-testid="swipe-delete"
+        data-commit
       >
         <span ref={labelRef} className={styles.swipeLabel}>
           Delete

@@ -257,6 +257,7 @@ export const TodoRow = memo(
               onClick={(e) => api.check(r, e)}
               aria-label={blocked ? `Set ${n}: ${blocked}` : `Log set ${n}: ${timed ? `${shownSeconds ?? 0} s` : formatSet({ reps: r.reps, load: r.load ?? undefined })}`}
               data-testid={isCurrent ? 'check-current' : 'check'}
+              data-commit
             >
               {/* Board 02 (PLAN M17): a small empty square; the words "Log set" are the big action under the rows. */}
               <span className={row.checkCircle}>
