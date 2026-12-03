@@ -97,7 +97,10 @@ export function keepInView(wrap: HTMLElement | null, restComing = false, tries =
     .map((el) => (el.hasAttribute('data-log-dock') ? el.getBoundingClientRect().top : restingTop(el)));
   // PLAN M17: a set was just logged, so the rest bar is coming (it lifts the pinned Log set by its own
   // height): the row is placed clear of both now, in this frame, so nothing moves when the bar arrives.
-  const restRoom = restComing && !document.querySelector('[data-testid="rest-timer"]') ? parseFloat(getComputedStyle(scroller).getPropertyValue('--rest-height')) || 0 : 0;
+  // Only while the screen is not resting yet: once it is, the pinned Log set has already been lifted
+  // (--dock-lift) and its box says so; counting the bar again scrolled a page that fit (M17e).
+  const resting = !!scroller.closest('[data-resting]') || !!document.querySelector('[data-testid="rest-timer"]');
+  const restRoom = restComing && !resting ? parseFloat(getComputedStyle(scroller).getPropertyValue('--rest-height')) || 0 : 0;
   const bottom = Math.min(s.bottom, ...covers) - restRoom - 4;
   const top = s.top + (hero && scroller.scrollTop > 0 ? pin : 0) + head + 4;
   const t = target.getBoundingClientRect();
@@ -107,6 +110,14 @@ export function keepInView(wrap: HTMLElement | null, restComing = false, tries =
   if (delta > 0 && hero) delta = Math.min(delta, t.top - (s.top + pin + head + 4));
   else if (t.top < top) delta = t.top - top;
   if (Math.abs(delta) < 1) return;
+  // PLAN M17e: a scroll that starts the page moving goes on until the name pins at the top: never a
+  // top line left half under the header above a name that has not pinned yet (as long as the current
+  // row stays wholly below the pinned name).
+  if (hero && delta > 0) {
+    const stick = hero.getBoundingClientRect().top - s.top + scroller.scrollTop;
+    const after = scroller.scrollTop + delta;
+    if (after > 0 && after < stick && t.top - (stick - scroller.scrollTop) >= s.top + pin + 4) delta = stick - scroller.scrollTop;
+  }
   // Only when the view moves anyway (a later call never moves the next ✓ again, 3.5w B3).
   delta += cleanEdge(scroller, hero, t, delta, bottom);
   // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
