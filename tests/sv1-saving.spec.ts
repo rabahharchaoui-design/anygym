@@ -114,6 +114,7 @@ test('a double tap on one row\'s ✓ while its write is held is one set (the M17
 test('two rapid checks, the first write fails: the second row still gets its own write, the first offers Try again', async ({ page }) => {
   const view = await squat(page);
   const [a, b] = await shownReps(view);
+  expect(a).not.toBe(b); // the rows differ (the plan asks one more rep on set 1), so the saved order shows
   await failNextSetWrite(page);
   await holdWrites(page);
   await checkCurrent(view).tap();
@@ -126,11 +127,13 @@ test('two rapid checks, the first write fails: the second row still gets its own
   await page.getByRole('button', { name: 'Try again' }).tap();
   await expect(loggedRows(view)).toHaveCount(2);
   const sets = await ownSets(page);
-  // Logged in the order the writes landed: the second row first, then the retried first row.
+  // Saved in the order they were done (tap order), not the order the writes landed: the retried first row keeps its place.
   expect(sets.map((s) => [s.reps, s.load?.total])).toEqual([
-    [b, 185],
     [a, 185],
+    [b, 185],
   ]);
+  // The exercise screen reads the same order.
+  await expect(loggedRows(view).getByTestId('saved-amount')).toHaveText([String(a), String(b)]);
   expect(new Set(sets.map((s) => s.id)).size).toBe(2);
 });
 

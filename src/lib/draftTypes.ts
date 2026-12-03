@@ -63,4 +63,4 @@ export type Draft = {
 };
 
 /** What a ✓ submitted (Draft.sent). */
-export type Sent = Pick<Draft, 'load' | 'plates' | 'unit' | 'reps' | 'seconds' | 'type' | 'gymId'>;
+export type Sent = Pick<Draft, 'load' | 'plates' | 'unit' | 'reps' | 'seconds' | 'type' | 'gymId'> & { /** When the ✓ was tapped (sent.ts tapStamp). */ at?: number };

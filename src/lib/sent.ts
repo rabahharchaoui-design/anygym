@@ -11,6 +11,10 @@ import type { Draft, Sent } from './draftTypes';
 
 const KEYS = ['load', 'plates', 'unit', 'reps', 'seconds', 'type', 'gymId'] as const;
 
+let lastTap = 0;
+/** When a ✓ was tapped: Date.now(), strictly increasing in this app run, so taps in one ms keep their order. */
+export const tapStamp = (): number => (lastTap = Math.max(Date.now(), lastTap + 1));
+
 /** The submission part of a draft's values, to store as Draft.sent. */
 export function sentOf(d: Draft): Sent {
   const out: Sent = { load: d.load };
@@ -30,6 +34,7 @@ function validSent(v: unknown): Sent | null {
   if (s.unit !== undefined && s.unit !== 'lb' && s.unit !== 'kg') return null;
   if (s.type !== undefined && !['normal', 'warmup', 'drop', 'failure'].includes(s.type as string)) return null;
   if (s.gymId !== undefined && typeof s.gymId !== 'string') return null;
+  if (!num(s.at)) return null;
   return s as Sent;
 }
 
@@ -43,9 +48,10 @@ export function retrySubmission(now: Draft, op: string): { stored: Draft; payloa
   const sent = now.submitted !== undefined ? validSent(now.sent) : null;
   if (!sent) {
     const stored: Draft = { ...now, submitted: now.rev ?? 0, op };
-    stored.sent = sentOf(stored);
+    stored.sent = { ...sentOf(stored), at: tapStamp() };
     return { stored, payload: stored };
   }
   const { load: _l, plates: _p, unit: _u, reps: _r, seconds: _s, type: _t, gymId: _g, ...rest } = now;
-  return { stored: { ...now, op }, payload: { ...rest, ...sent, op, rev: now.submitted } };
+  const { at: _at, ...values } = sent; // the tap time stays in `sent` (rowLog setOf reads it there)
+  return { stored: { ...now, op }, payload: { ...rest, ...values, op, rev: now.submitted } };
 }

@@ -11,7 +11,7 @@ import { cellWords, formatSet } from './setWords';
 import { formatSetsShort, formatWhen, type PastSet, type Progression, type SetLine } from './progression';
 import { newId as newOp } from '../db/ids';
 import { payloadFp, UNKNOWN_FP } from './submission';
-import { sentOf } from './sent';
+import { sentOf, tapStamp } from './sent';
 
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
 
@@ -211,7 +211,7 @@ export function markSubmitted(
   if (values.reps !== undefined) draft.reps = values.reps;
   if (values.seconds !== undefined) draft.seconds = values.seconds;
   if (values.gymId !== undefined && base.submitted === undefined) draft.gymId = values.gymId; // a recheck keeps its gym (3.6w)
-  out[slot] = Object.assign(draft, { sent: sentOf(draft) }); // exactly what this ✓ submits (PLAN SV1, lib/sent.ts)
+  out[slot] = Object.assign(draft, { sent: { ...sentOf(draft), at: tapStamp() } }); // exactly what this ✓ submits (PLAN SV1, lib/sent.ts)
   return { slots: out, draft };
 }
 
