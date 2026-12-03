@@ -6,8 +6,8 @@ import type { Load } from '../db/types';
 import { db as defaultDb } from '../db/schema';
 import { durableRow, mirror as mirrorDurable, mirrorRow, mirrorValue, stampLocal } from './durable';
 
-export type { Draft, Sent } from './draftType';
-import type { Draft } from './draftType';
+export type { Draft, Sent } from './draftTypes';
+import type { Draft } from './draftTypes';
 
 const KEY = 'anygym-drafts';
 

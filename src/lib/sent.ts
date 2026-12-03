@@ -7,7 +7,7 @@
 // revision and keeps the edits as the next row, as it does for an edit made during a write that
 // landed. A new ✓ on the row is a new submission of what it shows (a confirmed correction).
 // A mark stored before SV1 has no `sent`: Retry then saves the row's values, as it always did.
-import type { Draft, Sent } from './draftType';
+import type { Draft, Sent } from './draftTypes';
 
 const KEYS = ['load', 'plates', 'unit', 'reps', 'seconds', 'type', 'gymId'] as const;
 
