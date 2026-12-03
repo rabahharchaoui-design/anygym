@@ -17,6 +17,9 @@ type Props = {
   swipeTip?: boolean;
 };
 
+/** Which Log set block last set the workout screen's --log-dock. */
+const dockOwner = new WeakMap<HTMLElement, HTMLElement>();
+
 export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false }: Props) {
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
   // A double tap is one set: the second tap at the same spot never logs the row that moved up under it.
@@ -31,14 +34,11 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
     // The same height on the workout screen (--log-dock): its toast rests above the block (round 5, 4).
     // Two views can overlap in a screen change: only the block that set it last clears it.
     const host = el.closest<HTMLElement>('[data-workout-screen]');
-    const mine = String(Math.random());
     const set = () => {
       const h = `${Math.ceil(el.offsetHeight)}px`;
       main.style.setProperty('--dock-h', h);
-      if (host) {
-        host.style.setProperty('--log-dock', h);
-        host.dataset.logDock = mine;
-      }
+      if (host && host.style.getPropertyValue('--log-dock') !== h) host.style.setProperty('--log-dock', h);
+      if (host) dockOwner.set(host, el);
     };
     set();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set);
@@ -46,9 +46,9 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
     return () => {
       ro?.disconnect();
       main.style.removeProperty('--dock-h');
-      if (host && host.dataset.logDock === mine) {
+      if (host && dockOwner.get(host) === el) {
         host.style.removeProperty('--log-dock');
-        delete host.dataset.logDock;
+        dockOwner.delete(host);
       }
     };
   }, []);
