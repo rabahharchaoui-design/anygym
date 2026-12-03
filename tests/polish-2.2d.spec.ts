@@ -61,7 +61,7 @@ const shiftOf = (l: Locator) =>
     return !t || t === 'none' ? 0 : new DOMMatrix(t).m41;
   });
 
-test('no dead space: + Add set right under the last line, Log set right after @matrix', async ({ page }) => {
+test('no dead space: + Add set right under the last line, Log set pinned at the bottom, nothing overlaps @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   const view = await openPlanExercise(page, 'barbell-back-squat');
   // The first screen rule (PLAN M17: the name and the current line unscrolled).
@@ -71,13 +71,23 @@ test('no dead space: + Add set right under the last line, Log set right after @m
   const add = await box(view.getByTestId('add-set'));
   expect(add.y - (last.y + last.height)).toBeGreaterThanOrEqual(0);
   expect(add.y - (last.y + last.height)).toBeLessThanOrEqual(8);
-  // PLAN M17 (board 02): "Log set" is pinned at the bottom of the view, in the first screen, above
-  // the home indicator's room (the page keeps no room for a rest bar that is not there).
+  // PLAN M17 (board 02): "Log set" is pinned at the bottom of the screen, just above the home
+  // indicator. Since M17 round 5 the view's scroller ends at the top of the pinned block (the block
+  // is no longer inside the view's box), so: the block sits on the bottom edge and the scroller ends
+  // where it starts, so nothing of the page (+ Add set included) can lie under it.
   const log = await box(view.getByTestId('log-set'));
+  const dock = await box(page.locator('[data-log-dock]'));
   const vb = await box(view);
-  const pad = await view.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
-  expect(log.y + log.height).toBeLessThanOrEqual(vb.y + vb.height + 0.5);
-  expect(vb.y + vb.height - pad - (log.y + log.height)).toBeLessThanOrEqual(32);
+  const floor = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.height = 'var(--safe-bottom)';
+    const safe = probe.getBoundingClientRect().height;
+    probe.remove();
+    return innerHeight - safe;
+  });
+  expect(Math.abs(dock.y + dock.height - floor), 'the block sits on the bottom edge').toBeLessThanOrEqual(1);
+  expect(log.y + log.height).toBeLessThanOrEqual(floor + 0.5);
+  expect(Math.abs(vb.y + vb.height - dock.y), 'the scroller ends where the block starts').toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
 
