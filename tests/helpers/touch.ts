@@ -172,6 +172,21 @@ export async function doubleTap(page: Page, l: Locator, gap = 60) {
   const box = (await l.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+  if (page.context().browser()?.browserType().name() === 'chromium') {
+    // Chromium (the Android phones): the two touches go in one go with their own times `gap` ms apart,
+    // as a phone's touch screen stamps them. Sent one by one, each waits for a busy page to answer
+    // the one before, and under load the second arrived 800 ms after the first (M17f): two taps.
+    const cdp = await page.context().newCDPSession(page);
+    const t0 = Date.now() / 1000;
+    const send = (type: 'touchStart' | 'touchEnd', at: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 3 }], timestamp: at });
+    try {
+      await Promise.all([send('touchStart', t0), send('touchEnd', t0 + 0.03), send('touchStart', t0 + (gap + 30) / 1000), send('touchEnd', t0 + (gap + 60) / 1000)]);
+    } finally {
+      await cdp.detach();
+    }
+    return;
+  }
   await page.touchscreen.tap(x, y);
   await page.waitForTimeout(gap);
   await page.touchscreen.tap(x, y);

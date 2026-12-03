@@ -1,7 +1,7 @@
 // The second tap of a double tap (SPEC 13.3): a tap that just closed something (a sheet, a dialog, an
-// Apply) leaves a guard at its spot, and a tap there within the window never reaches a control that
-// commits or destroys data ([data-commit]). Every other control gets its tap. The decision is
-// lib/tapGuard's, from the events' timestamps: no timer adds or removes anything (PLAN M17e).
+// Apply) leaves a guard at its spot: the second half of a double tap there dies whatever is under it,
+// a tap a little off dies only on a control that commits or destroys data ([data-commit]). The
+// decision is lib/tapGuard's, from the events' timestamps: no timer adds or removes anything (M17f).
 import { GUARD_MS, shouldSwallow, type Guard } from '../lib/tapGuard';
 
 let guard: Guard | null = null;

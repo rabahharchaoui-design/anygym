@@ -3,9 +3,15 @@ import { GUARD_MS, shouldSwallow, type Guard } from '../tapGuard';
 
 const guard: Guard = { x: 100, y: 600, from: 1000, until: 1000 + GUARD_MS };
 
-describe('shouldSwallow (PLAN M17e)', () => {
+describe('shouldSwallow (PLAN M17e, M17f)', () => {
   it('a commit control inside the window and the radius: swallowed', () => {
     expect(shouldSwallow(guard, { x: 110, y: 610, t: 1060, commit: true })).toBe(true);
+  });
+  it('the same spot in the window: swallowed whatever is under it (Apply twice never opens the row below)', () => {
+    expect(shouldSwallow(guard, { x: 108, y: 612, t: 1120, commit: false })).toBe(true);
+  });
+  it('a nearby control that commits nothing, quick and deliberate (Continue 40 px from Done, 200 ms on): delivered', () => {
+    expect(shouldSwallow(guard, { x: 100, y: 560, t: 1200, commit: false })).toBe(false);
   });
   it('outside the radius: delivered', () => {
     expect(shouldSwallow(guard, { x: 100, y: 700, t: 1060, commit: true })).toBe(false);
@@ -13,8 +19,8 @@ describe('shouldSwallow (PLAN M17e)', () => {
   it('after the window: delivered', () => {
     expect(shouldSwallow(guard, { x: 100, y: 600, t: 1000 + GUARD_MS, commit: true })).toBe(false);
   });
-  it('a control that commits nothing (Continue, a cell): delivered', () => {
-    expect(shouldSwallow(guard, { x: 100, y: 600, t: 1060, commit: false })).toBe(false);
+  it('a commit control at a double tap drift (30 px) in the window: swallowed', () => {
+    expect(shouldSwallow(guard, { x: 100, y: 630, t: 1060, commit: true })).toBe(true);
   });
   it('a stalled main thread: the late handled tap still carries its own early timestamp, so it is swallowed', () => {
     // The handler runs 900 ms after the guard was set (the thread stalled), but the tap happened 60 ms after.
