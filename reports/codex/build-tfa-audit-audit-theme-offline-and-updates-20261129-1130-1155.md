@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: update-assets spec needs a dist build, starts its own HTTP server, waitForTimeout(500), 90 s; offline-quick-demo depends on one named exercise appearing in 12 deck cards and a 60 s cache poll. #29 covers the offline demo bug.
 # Codex tests job tfa-audit-audit-theme-offline-and-updates-20261129 on codex-build-tfa-audit-audit-theme-offline-and-updates-20261129-1130-1155 ( 2 files changed, 122 insertions(+))
 
 Added tests for both open MAJOR findings in the [audit report](/Users/rabah/projects/anygym-codex-build2/reports/codex/audit-audit-theme-offline-and-updates-20261129.md). Both are marked with named `test.fail` annotations.

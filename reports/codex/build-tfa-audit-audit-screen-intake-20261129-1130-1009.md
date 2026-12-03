@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep tests/codex-tfa-intake.spec.ts test 1 ("Skip the rest preserves the selected knee restriction"); drop test 2 (waitForTimeout(500); same bug as #28's redo spec); delete src/lib/__tests__/codex-tfa-intake-skip.test.ts (same path as #13's, and its two it.fails at lines 10 and 17 have no one-line reason comment, so skip-reasons.test.ts fails).
 # Codex tests job tfa-audit-audit-screen-intake-20261129 on codex-build-tfa-audit-audit-screen-intake-20261129-1130-1009 ( 2 files changed, 59 insertions(+))
 
 Both MAJOR findings are still reproducible. I added expected-failure tests in:

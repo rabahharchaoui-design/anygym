@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep tests/codex-tfa-redo-schedule.spec.ts (a stale redo draft at its reveal resumes, IntakeScreen.tsx:~103); drop src/db/__tests__/codex-tfa-intake-answers.test.ts (test 1 repeats #13's bug, test 2 contradicts the documented saveIntake rule 'apply only while no workout was logged').
 # Codex tests job tfa-audit-audit-theme-intake-and-onboarding-20261129 on codex-build-tfa-audit-audit-theme-intake-and-onboarding-20261129-1130-1140 ( 2 files changed, 72 insertions(+))
 
 Added tests for all three MAJOR findings. Each is marked as an expected failure and was run first without that marker to verify the failure.

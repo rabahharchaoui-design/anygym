@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: asserts the whole confirmed GPS gap is not moving time, but PLAN 4.4a deliberately keeps the first 15 s of a gap (tracker.ts:15-17, summary.ts DASHED_NOTE); needs G's decision before a test pins the opposite.
 # Codex tests job tfa-audit-audit-theme-gps-and-runs-20261130 on codex-build-tfa-audit-audit-theme-gps-and-runs-20261130-1130-1132 ( 1 file changed, 47 insertions(+))
 
 Added [codex-tfa-gps-gap-time.test.ts](/Users/rabah/projects/anygym-codex-build2/src/hooks/__tests__/codex-tfa-gps-gap-time.test.ts) for finding 1, the report’s only MAJOR finding. It covers the saved moving time and a time goal after a confirmed 60-second GPS gap.

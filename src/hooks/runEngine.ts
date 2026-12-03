@@ -290,7 +290,8 @@ export const runEngine = {
     runDiagLog.begin(live.id, live.startedAt, true);
     set({ live, finished: null, saveFailed: false, autosaveFailed: false, ready: true });
     say({ type: 'start', first: live.intervals?.plan.blocks[0]?.name ?? null }, voice);
-    void queue(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now())))).catch(() => {
+    // PLAN R7 (4): a full phone frees cached pictures once and tries the first save once more.
+    void queue(() => saveFreeingRoom(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now()))), freePhotoCache)).catch(() => {
       dirty = true;
     });
     attach();
@@ -327,7 +328,8 @@ export const runEngine = {
     dirty = false;
     runDiagLog.flush();
     try {
-      await queue(() => finishRunRow(run));
+      // PLAN R7 (4): the finished run wins over cached pictures (free them once, try once more).
+      await queue(() => saveFreeingRoom(() => finishRunRow(run), freePhotoCache));
       runDiagLog.flush(true);
       set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false });
       const pace = rowPace(run);

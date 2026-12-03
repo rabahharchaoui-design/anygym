@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { pastIntake } from './helpers/quick';
+import { pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 import { openRun, runRow } from './helpers/run';
 import { bar185, dbPut, seedFinished, usePlan } from './workout-helpers';
 
@@ -121,9 +121,9 @@ test('M10 a workout, the weight sheet and exercise info', async ({ page }) => {
 test('M10 Quick: the ideas and a picked idea', async ({ page }) => {
   await pastIntake(page);
   await page.goto('./#/quick?min=30');
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
   await square(page, 'quick');
-  await page.locator('[data-concept]').first().tap();
+  await pickTarget(page);
   await expect(page.getByTestId('deck-card')).toBeVisible();
   await square(page, 'quick deck');
 });

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: removed-draft test: bug real (drafts.ts:210) but SV2fix2 adds durable removal markers for it; would pass unexpectedly once SV2fix2 merges. Nine near copies in this batch.
 # Codex tests job tfa-bughunt-1128-1429-saving on codex-build-tfa-bughunt-1128-1429-saving-1130-1542 ( 1 file changed, 26 insertions(+))
 
 Added [codex-tfa-removed-draft.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-removed-draft.test.ts), an expected-failure test for finding 5. It reproduces a clean cached draft being written back to IndexedDB after another context removed it.

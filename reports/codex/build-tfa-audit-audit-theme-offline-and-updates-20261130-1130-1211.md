@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. unvisited Quick exercise has no photos offline after first load (useWarmPlanPhotos warms only the current plan). Real.
 # Codex tests job tfa-audit-audit-theme-offline-and-updates-20261130 on codex-build-tfa-audit-audit-theme-offline-and-updates-20261130-1130-1211 ( 1 file changed, 24 insertions(+))
 
 Created [codex-tfa-first-offline-demo.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-first-offline-demo.spec.ts:6).

@@ -75,7 +75,12 @@ test('SE: a stack with added weight keeps reps, pin and Log set reachable before
     await page.getByRole('dialog', { name: 'Leg Press options' }).getByRole('button', { name: /Loaded with/ }).tap();
     await page.getByRole('dialog', { name: 'How do you load this?' }).getByRole('button', { name: /Machine with a pin/ }).tap();
     const card = page.getByTestId('exercise-leg-press');
-    await card.getByTestId('weight-cell').first().tap();
+    // PLAN M17c: a click, not tap(). Right after the load type sheet closes, Playwright's tap retries
+    // its scroll-into-view (block end, center, start) while the app behind settles from the sheet's
+    // card stack, and left the view 5 to 182 pt down by itself (traced: no app scroll call, no focus).
+    // The app opens and stays at the top; the fit check below is about the app, not that retry.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await card.getByTestId('weight-cell').first().dispatchEvent('click');
     const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
     const pin = picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true });
     await pin.tap();

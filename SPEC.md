@@ -475,7 +475,7 @@ A real feeling passport. Opening it is a moment:
 
 ### 17.2 The finish celebration (PLAN M18b, docs/finish-celebration.md)
 - Plays once per workout, ever (a reload, a second visit, Finish then Undo then Finish show the end state at once); never with reduced motion (one short fade, the numbers at once, no confetti or springs). A tap anywhere lands on the exact end state.
-- "+X% vs last time" sits under Total lifted only against a true last time: the latest earlier workout that is the same plan day (same plan family and day) or, off a plan, exactly the same lifts; only when more was lifted, in whole percent rounded down, at least 1%. Otherwise the line is absent.
+- "+X% vs last time" sits under Total lifted only against a true last time: the latest earlier finished workout with exactly the same lifts and, on a plan, the same plan day (same plan family and day; a partial or swapped day, or another day of a rebuilt plan, is not it); only when more was lifted, in whole percent rounded down, at least 1%. Otherwise the line is absent.
 - Every section says something true or is not drawn: the week ring for a workout that counts, PR rows only for new records, the streak from one week reaching the goal, badges only when this workout just earned and stored them (at most 3, one per tiered family, then "+N more"), the city stamp only for the first workout or run in the gym's town.
 - The exercise list is collapsible and open by default. Done, Share and Next up are pinned above the home indicator. Share makes a picture with the stats, the new badges and the date only.
 

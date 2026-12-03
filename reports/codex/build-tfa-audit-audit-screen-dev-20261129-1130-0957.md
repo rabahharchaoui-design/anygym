@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. dev load preview writes to the real active gym (EquipmentWeightSheet.tsx:62 via LoadsDevScreen.tsx). Real, five parameterised expected fails with a comment.
 # Codex tests job tfa-audit-audit-screen-dev-20261129 on codex-build-tfa-audit-audit-screen-dev-20261129-1130-0957 ( 1 file changed, 56 insertions(+))
 
 Added [codex-tfa-load-preview.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-load-preview.spec.ts:1) for **finding 1**, the report’s only MAJOR finding. It checks that using each load-preview prompt leaves the active gym’s saved equipment answers unchanged.

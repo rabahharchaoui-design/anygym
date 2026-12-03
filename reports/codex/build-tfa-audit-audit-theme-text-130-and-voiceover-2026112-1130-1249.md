@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: duplicate of #50.
 # Codex tests job tfa-audit-audit-theme-text-130-and-voiceover-2026112 on codex-build-tfa-audit-audit-theme-text-130-and-voiceover-2026112-1130-1249 ( 1 file changed, 39 insertions(+))
 
 Added [codex-tfa-run-accessible-holds.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-run-accessible-holds.spec.ts) for the report’s only MAJOR finding, **finding 1**.

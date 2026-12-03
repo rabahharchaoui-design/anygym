@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. review race (decision comes back after earlier save) and last card cannot be marked wrong muscles: both real (useCandidateReview.ts decide(), ReviewScreen.tsx all-done branch). test.fail with reasons, no sleeps.
 # Codex tests job tfa-audit-audit-screen-review-20261129 on codex-build-tfa-audit-audit-screen-review-20261129-1130-1035 ( 1 file changed, 102 insertions(+))
 
 Created [codex-tfa-review.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-review.spec.ts) with named expected-failure tests for both open MAJOR findings:

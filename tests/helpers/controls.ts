@@ -64,6 +64,9 @@ function auditControls([scopeSel]: [string | null]): string[] {
         if (/(auto|scroll)/.test(s.overflowY + s.overflowX) && !saved.has(p)) {
           saved.set(p, [p.scrollTop, p.scrollLeft, p.style.scrollBehavior]);
           p.style.scrollBehavior = 'auto';
+          // M17: the exercise view scrolls, and WebKit's overlay scrollbar (shown by the scrollIntoView below)
+          // answers hit tests at a control's right edge; a phone's thin indicator does not, so hide it while probing.
+          p.style.scrollbarWidth = 'none';
         }
       }
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior });
@@ -95,6 +98,7 @@ function auditControls([scopeSel]: [string | null]): string[] {
       sc.scrollTop = top;
       sc.scrollLeft = left;
       sc.style.scrollBehavior = behavior;
+      sc.style.scrollbarWidth = '';
     }
   }
   return problems;

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep unit test 'undoes a unit change without undoing a later plate color choice' (equipment.ts:122) and spec 'clearing the heaviest dumbbell removes the old rack' (GymEquipment.tsx:56); drop unit test 'does not invent a metric rack' (contradicts documented behavior equipment.ts:80-88) and spec 'Settings edits a saved Smith bar answer' (feature not built, PLAN item 7.2).
 # Codex tests job tfa-audit-audit-screen-settings-20261129 on codex-build-tfa-audit-audit-screen-settings-20261129-1130-1051 ( 2 files changed, 75 insertions(+))
 
 Wrote expected-failure tests for all four MAJOR findings in the report:

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: asks for no street-level tile requests, which contradicts SPEC 12.10 (OpenFreeMap tiles); also two waitForTimeout(2000). Needs G's decision, not a test.
 # Codex tests job tfa-audit-audit-theme-security-and-privacy-20261130 on codex-build-tfa-audit-audit-theme-security-and-privacy-20261130-1130-1233 ( 1 file changed, 36 insertions(+))
 
 Added [codex-tfa-map-privacy.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-map-privacy.spec.ts) for the report’s only MAJOR finding, **#1: run-area disclosure through map tile requests**. It covers both a live map and a saved run map, using synthetic locations and stubbed tile responses.

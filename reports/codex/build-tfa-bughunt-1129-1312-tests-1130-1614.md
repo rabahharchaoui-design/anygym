@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: device-matrix (design, see #46) and draft-removal duplicate.
 # Codex tests job tfa-bughunt-1129-1312-tests on codex-build-tfa-bughunt-1129-1312-tests-1130-1614 ( 2 files changed, 36 insertions(+))
 
 Added two expected-failure tests. Both reproduce their findings when run as ordinary tests; with `it.fails` restored, `npx vitest run` reports **2 expected failures**.

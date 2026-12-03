@@ -9,6 +9,7 @@ import { weekFor } from './planState';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { adaptedPlanDay, alwaysPicks } from './planAdapt';
 import { type Session } from './types';
+import { saveFreeingRoom } from '../lib/storageFull';
 
 /** The workout in progress: started, not ended, not imported. Newest first if somehow several. */
 export async function getActiveSession(db: AnyGymDB = defaultDb): Promise<Session | undefined> {
@@ -20,14 +21,16 @@ export async function getActiveSession(db: AnyGymDB = defaultDb): Promise<Sessio
 }
 
 /** Starts an empty workout at the gym, or returns the one already in progress (a double tap starts one). */
+// A full phone (PLAN R9 1, as R6 7 and R8): the picture cache goes once and the whole transaction,
+// rolled back by the failure, runs once more; still full, the error goes on and nothing was started.
 export async function startWorkout(gymId: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Session> {
-  return db.transaction('rw', db.sessions, async () => {
+  return saveFreeingRoom(() => db.transaction('rw', db.sessions, async () => {
     const active = await getActiveSession(db);
     if (active) return active;
     const session: Session = { id: newId(), gymId, startedAt: now, imported: false, exerciseIds: [] };
     await db.sessions.add(session);
     return session;
-  });
+  }));
 }
 
 /**
@@ -35,6 +38,12 @@ export async function startWorkout(gymId: string, db: AnyGymDB = defaultDb, now 
  * day's exercises in order. If a workout is already in progress it is returned instead.
  */
 export async function startPlanDay(gymId: string, planId: string, dayIndex: number, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Session> {
+  // A full phone (PLAN R9 1): free the picture cache once and run the whole start once more.
+  return saveFreeingRoom(() => startPlanDayInTransaction(gymId, planId, dayIndex, db, now));
+}
+
+/** startPlanDay without the full-phone retry, for a caller whose own transaction holds it (and retries as a whole). */
+export async function startPlanDayInTransaction(gymId: string, planId: string, dayIndex: number, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Session> {
   const plan = planById(planId);
   const day = plan?.days[dayIndex];
   if (!plan || !day) throw new Error('Plan day not found');

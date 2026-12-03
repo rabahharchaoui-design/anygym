@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 1: verified against the code (reports/codex/review-batch-1201.md, Table B in the session notes); the real points are PLAN item R7, files with no findings need nothing.
 Grok Build honesty audit, written Nov 30 10:51 at bc5973d1. A second opinion, not orders: SPEC.md wins.
 
 I'll audit only what's already built, starting with the spec, the plan, and the newest reports so I don't repeat known findings.

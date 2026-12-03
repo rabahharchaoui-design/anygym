@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, not merged, FIX FIRST: keep tests/codex-tfa-dumbbell-unit.spec.ts (a pound range restored as kilograms, GymEquipment.tsx:33,51); drop src/db/__tests__/codex-tfa-run-backup.test.ts (restore design), tests/codex-tfa-offline-demo.spec.ts (same as #29) and tests/codex-tfa-run-activation.spec.ts (same as #50).
 # Codex tests job tfa-bughunt-1129-1617-general on codex-build-tfa-bughunt-1129-1617-general-1130-1616 ( 4 files changed, 94 insertions(+))
 
 Wrote four expected-failure test files. The unit test and all 28 phone-profile cases passed with their expected-failure markers in place. A diagnostic run without the markers confirmed the failures below.

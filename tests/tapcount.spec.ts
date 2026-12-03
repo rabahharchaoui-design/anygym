@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
 import { bar185, dbAll, seedFinished, usePlan, watchErrors } from './workout-helpers';
 
 // SPEC 20.4: tap count tests the way G uses the app. Every page tap goes through `tap`, which
@@ -39,6 +40,8 @@ test('1. start today\'s plan day and log all 4 squat sets at target in at most 6
   const view = page.getByTestId('exercise-barbell-back-squat');
   await expect(view.getByTestId('set-next')).toHaveText('Beat last time: 11 reps at 185 lb');
   for (let i = 0; i < 4; i++) {
+    // The app drops a ✓ tap on the same spot within SAME_SPOT_MS of the last (a double tap); waiting is not a tap, so the count stays.
+    if (i > 0) await page.waitForTimeout(SAME_SPOT_MS + 30);
     await t.tap(view.getByTestId('check-current'));
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }

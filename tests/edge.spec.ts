@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from './fixtures';
 import type { Session, WorkoutSet } from '../src/db/types';
 import { fullyShown } from './helpers/layout';
+import { doubleTap } from './helpers/touch';
 import { addIdbSeams, heldWrites, holdNextSetWrite, releaseSetWrite } from './helpers/idb';
 import { bar185, dbAll, dbPut, seedFinished, usePlan } from './workout-helpers';
 
@@ -59,15 +60,6 @@ async function pick45(page: Page, view: Locator) {
 const sets = async (page: Page) => (await dbAll<WorkoutSet>(page, 'sets')).sort((a, b) => a.order - b.order);
 
 /** Two touch taps on the same point, a thumb's double tap. */
-async function doubleTap(page: Page, l: Locator, gap = 60) {
-  await l.tap({ trial: true }); // visible, stable and hit-testable first
-  const box = (await l.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(gap);
-  await page.touchscreen.tap(x, y);
-}
 
 test.describe('edge cases @matrix', () => {
   test('brand new user: every screen is honest, nothing invented', async ({ page }) => {
@@ -124,6 +116,9 @@ test.describe('edge cases @matrix', () => {
     const view = page.getByTestId(`exercise-${long}`);
     const title = view.getByRole('heading', { level: 2, name: long });
     await expect(title).toBeVisible();
+    // PLAN M17: a long name does not pin and the view scrolls the current set into view, so bring the
+    // name back first; the check is that it wraps whole, never cut.
+    await title.scrollIntoViewIfNeeded();
     expect(await fullyShown(title)).toBe(true);
     await nothingWider(page.locator('body'));
     await noSideScroll(page);

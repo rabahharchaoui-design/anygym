@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. failed time trim: choice is cleared before the write (startBudget.ts applyNextStart) and the user is not told. Unit test verified real; the spec patches IDB put and was not independently verified (small residual risk).
 # Codex tests job tfa-audit-audit-screen-today-20261129 on codex-build-tfa-audit-audit-screen-today-20261129-1130-1104 ( 2 files changed, 58 insertions(+))
 
 The audit’s only MAJOR finding, **#1**, is still open. I wrote two expected-failure tests:

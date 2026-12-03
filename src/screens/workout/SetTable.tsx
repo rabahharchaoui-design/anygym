@@ -186,7 +186,7 @@ export function SetTable(props: Props) {
         // A real tap (detail > 0; a keyboard or a script click has no point) at the spot of the last one,
         // within a double tap: the table moved under it, so it is the same tap, never a second set.
         if (e && e.detail > 0) {
-          const at = { x: e.clientX, y: e.clientY, t: performance.now() };
+          const at = { x: e.clientX, y: e.clientY, t: e.timeStamp }; // when the finger came down, not when a busy thread got to it
           if (sameSpot(lastTap.current, at)) return;
           lastTap.current = at;
         }

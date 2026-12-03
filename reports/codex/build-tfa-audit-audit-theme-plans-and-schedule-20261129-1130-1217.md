@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, APPROVED and merged into s4-run (tests only); the next ship suite covers it before master. fixed plan: finishing Day 5 first wraps the week (carry.ts fresh() has no pendingDayIndices, plans.ts:372-377). Real, deterministic.
 # Codex tests job tfa-audit-audit-theme-plans-and-schedule-20261129 on codex-build-tfa-audit-audit-theme-plans-and-schedule-20261129-1130-1217 ( 1 file changed, 33 insertions(+))
 
 Added [codex-tfa-fixed-plan-pass.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-fixed-plan-pass.test.ts:17) for the report’s only MAJOR finding.

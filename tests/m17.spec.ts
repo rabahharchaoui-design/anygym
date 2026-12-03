@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
-import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
 import { DEVICE, shot as auditShot } from './helpers/auditShot';
 import { largestText } from './helpers/largeText';
 import { simulateSafeAreas } from './helpers/layout';
@@ -15,6 +15,8 @@ const shot: typeof auditShot = (page, ...rest) => (DEVICE[test.info().project.na
 const SQUAT = 'barbell-back-squat';
 
 test.beforeEach(() => {
+  // @pixel: the one test that also runs on Pixel 7 (M17 round 5, the toast over Log set).
+  if (test.info().tags.includes('@pixel')) return;
   test.skip(test.info().project.use.browserName !== 'webkit', 'WebKit iPhones and the 320 floor');
 });
 
@@ -337,14 +339,20 @@ test('M17 record celebration: flat graphite, no glow, "+90 lb" as small ice blue
   const sessions = await page.evaluate(() => new Promise<string[]>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const t = q.result.transaction('sessions').objectStore('sessions').getAllKeys(); t.onsuccess = () => { q.result.close(); r(t.result as string[]); }; }; }));
   const id = sessions.sort().at(-1)!;
   await page.goto(`./#/workout/${id}/done`);
-  const big = page.getByTestId('celebrate-big');
-  await expect(big).toBeVisible();
-  const plusWords = big.locator('[class*="plus"]');
+  // PLAN M18b: the old celebration block is gone; the record is a New PR row on the finish screen
+  // (flat graphite, no glow) with "+90 lb" as small ice blue words beside a chevron.
+  const row = page.getByTestId('finish-pr');
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toBeVisible();
+  const plusWords = row.getByTestId('finish-pr-plus');
   await expect(plusWords).toHaveText('+90 lb');
-  expect((await styleOf(big)).image).toBe('none');
+  const flat = await styleOf(row);
+  expect(flat.image).toBe('none');
+  expect(flat.shadow).toBe('none');
   const plus = await styleOf(plusWords);
   expect(plus.bg).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   expect(plus.border).toBe(0);
+  expect(plus.size).toBeLessThan((await styleOf(row.locator('[class*="prHero"]'))).size);
   await shot(page, 'record', 'normal', 'The record celebration (squat +90 lb)', false, DIR, 250);
 });
 
@@ -385,5 +393,102 @@ test('M17 board 02 at the Home Screen size (iPhone 15 Pro, 393 x 852)', async ({
   await expect(loggedRows(view).first().getByTestId('pr-badge')).toBeVisible();
   await pinnedClean(view);
   await shot(page, 'workout-exercise', 'logged', 'Board 02 at the Home Screen size, after one Log set', false, DIR, 700, 'iPhone-15-Pro-home');
+  expect(errors).toEqual([]);
+});
+
+// PLAN M17c: the view opens at the top when everything fits (SPEC 13.5: the name, the next target,
+// the reps and Log set on one screen, no scroll), for a pin stack with added weight and a plate
+// machine, at iPhone 15, the Home Screen size (393 x 852), iPhone SE and the 320 floor.
+for (const kind of ['stack', 'plates'] as const) {
+  for (const home of [false, true]) {
+    test(`M17 first screen with a ${kind === 'stack' ? 'pin stack and added weight' : 'plate machine'}${home ? ' at the Home Screen size' : ''}: opens at the top, nothing scrolled @matrix`, async ({ page }) => {
+      if (home) {
+        test.skip(test.info().project.name !== 'iPhone 15', 'one run at the Home Screen size');
+        await page.setViewportSize({ width: 393, height: 852 });
+      }
+      await quickWith(page, [['leg press', 'Leg Press']]);
+      const card = exerciseView(page, 'leg-press');
+      await expect(card).toBeVisible();
+      // The arrival guard is not a layout overlay; a tap during it only makes the test retry and scroll.
+      await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+      if (kind === 'stack') {
+        await card.getByRole('button', { name: 'More for Leg Press' }).tap();
+        await page.getByRole('dialog', { name: 'Leg Press options' }).getByRole('button', { name: /Loaded with/ }).tap();
+        await page.getByRole('dialog', { name: 'How do you load this?' }).getByRole('button', { name: /Machine with a pin/ }).tap();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await card.getByTestId('weight-cell').first().dispatchEvent('click'); // no harness scroll (see codex-se-offline-drafts)
+        const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
+        await picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+        await picker.getByRole('button', { name: 'Add weight', exact: true }).tap();
+        const added = page.getByRole('group', { name: 'Added weight on the pin', exact: true });
+        await added.getByRole('button', { name: '2', exact: true }).tap();
+        await added.getByRole('button', { name: '5', exact: true }).tap();
+        await page.getByRole('dialog', { name: 'Add weight', exact: true }).getByRole('button', { name: 'Done', exact: true }).tap();
+        await picker.getByRole('button', { name: 'Done', exact: true }).tap();
+      } else {
+        await card.getByTestId('weight-cell').first().dispatchEvent('click'); // no harness scroll (see codex-se-offline-drafts)
+        const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
+        await picker.getByRole('button', { name: 'Set starting weight' }).tap();
+        await page.getByRole('dialog', { name: 'Starting weight' }).getByRole('button', { name: 'Plates only', exact: true }).tap();
+        await picker.getByRole('button', { name: 'Add 45 lb plate to each side' }).tap();
+        await picker.getByRole('button', { name: 'Done', exact: true }).tap();
+      }
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.waitForTimeout(500);
+      const parts = [card.getByRole('heading', { name: 'Leg Press' }), card.getByTestId('set-target'), card.locator('[data-state="current"]'), checkCurrent(card), card.getByTestId('log-set')];
+      // The app opens and stays at the top (main.scrollTop 0), and the "Set 1 of N" line is wholly
+      // below the name. SPEC 13.5: the name, the next target, the current line with its square and
+      // Log set, all on screen with no scroll by hand, the line wholly above Log set.
+      expect(await card.evaluate((el) => el.scrollTop), 'the view opens at the top').toBe(0);
+      const name = (await card.getByRole('heading', { name: 'Leg Press' }).boundingBox())!;
+      const target = (await card.getByTestId('set-target').boundingBox())!;
+      expect(target.y).toBeGreaterThanOrEqual(name.y + name.height - 0.5);
+      for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
+      const cur = (await card.locator('[data-state="current"]').boundingBox())!;
+      expect(cur.y + cur.height).toBeLessThanOrEqual((await card.getByTestId('log-set').boundingBox())!.y + 0.5);
+    });
+  }
+}
+
+// M17 round 5 (4): the "Set removed / Undo" toast rests above the pinned Log set block and the rest bar,
+// never over Log set, the rest bar or the current set line; Undo and Log set both take a tap while it shows.
+test('M17 the Undo toast never covers Log set, the rest bar or the current line @pixel', async ({ page }) => {
+  test.skip(!['iPhone 15', 'iPhone SE', '320 floor', 'Pixel 7'].includes(test.info().project.name), 'SE, 15, the 320 floor and Pixel 7');
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  const view = await openSquat(page);
+  await view.getByTestId('log-set').tap();
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect(page.getByTestId('rest-timer')).toBeVisible();
+  await page.waitForTimeout(400);
+  const todo = await view.getByTestId('set-todo').count();
+  await view.getByTestId('set-todo').last().getByTestId('set-type').tap();
+  const menu = page.getByRole('dialog', { name: 'Set type' });
+  await menu.getByTestId('remove-set').tap();
+  await expect(menu).toHaveCount(0);
+  await expect(view.getByTestId('set-todo')).toHaveCount(todo - 1);
+  const toast = page.getByRole('status').filter({ hasText: 'Set removed' });
+  await expect(toast).toBeVisible();
+  await page.waitForTimeout(500); // the toast and the page have settled
+  const t = (await toast.boundingBox())!;
+  const apart = (a: { y: number; height: number }, name: string) =>
+    expect(t.y + t.height <= a.y + 0.5 || a.y + a.height <= t.y + 0.5, `the toast clears ${name}`).toBe(true);
+  apart((await view.getByTestId('log-set').boundingBox())!, 'Log set');
+  apart((await page.getByTestId('rest-timer').boundingBox())!, 'the rest bar');
+  apart((await view.locator('[data-state="current"]').boundingBox())!, 'the current set line');
+  // What a finger gets at Undo's and Log set's middles: the controls themselves.
+  const hit = (l: ReturnType<Page['getByRole']>) =>
+    l.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!at && el.contains(at);
+    });
+  expect(await hit(view.getByTestId('log-set')), 'Log set takes a tap').toBe(true);
+  const undo = toast.getByRole('button', { name: 'Undo' });
+  expect(await hit(undo), 'Undo takes a tap').toBe(true);
+  await shot(page, 'workout-exercise', 'toast', 'Set removed with Undo, above Log set and the rest bar', false, DIR);
+  await page.waitForTimeout(700); // past the toast's own arm time (TOAST_ARM_MS)
+  await undo.tap();
+  await expect(view.getByTestId('set-todo')).toHaveCount(todo);
   expect(errors).toEqual([]);
 });

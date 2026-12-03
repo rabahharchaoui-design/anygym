@@ -3,6 +3,7 @@
 // touchstart on the element under the finger, touchmoves at a finger's pace, then a touchend. No
 // mouse or pointer events are sent: only the touch stream moves the card.
 import { expect, type Locator, type Page } from '../fixtures';
+import { CLOSE_GUARD_MS } from '../../src/ui/sheetStack';
 
 type Path = { x: number; y: number; dx: number; steps: number; stepMs: number; holdMs: number };
 const MARK = 'data-touch-target';
@@ -163,4 +164,24 @@ export async function touchDragVertical(page: Page, target: Locator, dy: number)
     fire('pointerup', p.y + p.dy);
   }, { ...point, dy });
   await page.waitForTimeout(400);
+}
+
+/** A human double tap on one spot: two touches `gap` ms apart at the control's middle (SPEC 13.3). */
+export async function doubleTap(page: Page, l: Locator, gap = 60) {
+  await l.tap({ trial: true }); // visible, stable and hit-testable first
+  const box = (await l.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(gap);
+  await page.touchscreen.tap(x, y);
+}
+
+/**
+ * After a sheet or dialog closes under a tap, a tap near that spot is the second half of a double tap
+ * and the app swallows it for CLOSE_GUARD_MS + 120 ms from the closing tap's finger down (ui/sheetStack).
+ * A real person's next deliberate tap comes later than that; a test taps at once, so it waits it out.
+ */
+export async function waitOutCloseGuard(page: Page) {
+  await page.waitForTimeout(CLOSE_GUARD_MS + 150);
 }

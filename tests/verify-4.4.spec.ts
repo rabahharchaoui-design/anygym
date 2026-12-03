@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { mkdirSync } from 'node:fs';
 import { allowConsoleErrors, expect, test, type BrowserContext, type Page } from './fixtures';
 import { checkLayout } from './helpers/layout';
@@ -114,6 +115,7 @@ test.describe('4.4 voice coach', () => {
     await expect(voiceSwitch(page)).not.toBeChecked();
     await expect(page.getByTestId('voice-settings')).toHaveCount(0);
     await closeSettings(page);
+    await waitOutCloseGuard(page); // Start commits (data-commit) and lies under the sheet's Done
     const r = await begin(page, context);
     await move(r, 21, 10, 5);
     await wake(page);
@@ -134,6 +136,7 @@ test.describe('4.4 voice coach', () => {
     await settings(page);
     await page.getByTestId('voice-splits').getByRole('radio', { name: 'Each 2nd' }).tap();
     await closeSettings(page);
+    await waitOutCloseGuard(page); // Start commits (data-commit) and lies under the sheet's Done
     const r = await begin(page, context);
     // 7 m/s, a position every 10 s: a km every 143 s.
     await move(r, 15, 10, 7);
@@ -154,6 +157,7 @@ test.describe('4.4 voice coach', () => {
     await settings(page);
     await page.getByTestId('voice-splits').getByRole('radio', { name: 'Never' }).tap();
     await closeSettings(page);
+    await waitOutCloseGuard(page); // Start commits (data-commit) and lies under the sheet's Done
     const r = await begin(page, context);
     await move(r, 21, 10, 5);
     await page.clock.runFor(1500);
@@ -322,6 +326,7 @@ test.describe('4.4 intervals', () => {
     await shot(page, 'custom-intervals');
     await page.getByTestId('goal-done').tap();
     await expect(page.getByTestId('run-goal')).toContainText('Custom');
+    await waitOutCloseGuard(page); // Start lies under the goal sheet's Done
     await expect(page.getByTestId('run-goal')).toContainText('Sprint 30 s, easy 30 s, 2 times');
 
     await begin(page, context);

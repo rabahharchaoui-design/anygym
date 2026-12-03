@@ -61,12 +61,15 @@
   transform: rotate(225deg);
 }
 
-/* One short line over a column header (the set table's SET · LAST TIME · … · DONE). */
+/* One short line over a column header (the set table's SET · LAST TIME · … · DONE). PLAN R7 (7): it
+   stays on one line while it fits and wraps inside the screen when it does not (the 320 pt floor
+   with the largest text), never cut off. */
 .bubble[data-compact] {
+  width: max-content;
   padding: 3px 10px;
   font-size: 13px;
   line-height: 18px;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .bubble[data-compact]::after {

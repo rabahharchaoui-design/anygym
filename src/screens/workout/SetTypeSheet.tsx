@@ -52,7 +52,7 @@ export function SetTypeSheet({ open, onClose, title, value, onPick, onRemove }: 
           ))}
         </div>
         {onRemove && (
-          <button type="button" className={`${styles.remove} pressable`} onClick={onRemove} data-testid="remove-set">
+          <button type="button" className={`${styles.remove} pressable`} onClick={onRemove} data-commit data-testid="remove-set">
             Remove set
           </button>
         )}

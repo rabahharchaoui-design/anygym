@@ -200,8 +200,10 @@ export default defineConfig({
           },
           {
             // PLAN 3.5e: candidate move photos (public/exc/), kept once seen (the review fetches each batch's).
+            // PLAN R9 (3): an owner-tool route whose photos get replaced at the same path: served from
+            // the cache (offline too) and refreshed behind it, so the new photo shows on the next view.
             urlPattern: /\/exc\/[^/]+\/[01]\.webp$/,
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: { cacheName: 'candidate-photos', expiration: { maxEntries: 700 } },
           },
           {

@@ -5,15 +5,17 @@ import { bar185, checkCurrent, dbAll, exerciseView, fitsOneScreen, loggedRows, n
 test.use({ viewport: { width: 375, height: 667 } });
 
 // Check before tapping: Playwright's automatic scroll must not hide a layout failure.
-async function exposed(control: Locator) {
+// `right`: how far across the control the probes go. On the finish screen Share is cut out of Done's right end
+// (PLAN M18b), so Done is probed over its own part, the left 60%.
+async function exposed(control: Locator, right = 0.85) {
   await expect(control).toBeInViewport({ ratio: 1 });
-  await expect.poll(() => control.evaluate((el) => {
+  await expect.poll(() => control.evaluate((el, right) => {
     const r = el.getBoundingClientRect();
-    return [[0.15, 0.15], [0.85, 0.15], [0.5, 0.5], [0.15, 0.85], [0.85, 0.85]].every(([x, y]) => {
+    return [[0.15, 0.15], [right, 0.15], [0.5, 0.5], [0.15, 0.85], [right, 0.85]].every(([x, y]) => {
       const hit = document.elementFromPoint(r.left + r.width * x!, r.top + r.height * y!);
       return hit !== null && (hit === el || el.contains(hit));
     });
-  })).toBe(true);
+  }, right)).toBe(true);
 }
 
 async function offlineReady(page: Page) {
@@ -139,7 +141,7 @@ test('Finish read failure offers retry and Done, then recovers the exact saved w
     await expect(page.getByTestId('load-error')).toContainText('Could not load this workout');
     const done = page.getByRole('button', { name: 'Done', exact: true });
     await expect(done).toBeEnabled();
-    await exposed(done);
+    await exposed(done, 0.6);
     await page.evaluate(() => { (window as unknown as { __anygymFailReads: boolean }).__anygymFailReads = false; });
     await page.getByRole('button', { name: 'Try again', exact: true }).tap();
     await expect(page.getByTestId('load-error')).toHaveCount(0);

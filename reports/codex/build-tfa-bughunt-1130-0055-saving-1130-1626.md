@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 1: reviewed by Claude, REJECTED: removed-draft duplicate (see #19).
 # Codex tests job tfa-bughunt-1130-0055-saving on codex-build-tfa-bughunt-1130-0055-saving-1130-1626 ( 1 file changed, 33 insertions(+))
 
 Added [codex-tfa-removed-draft.test.ts](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/codex-tfa-removed-draft.test.ts), covering finding 5: a stale, clean draft must not reappear after another context removes it. Vitest reports **one expected failure**. With the expected-failure marker temporarily removed, the test failed because the durable value contained the old 53 lb × 7 draft instead of `null`.
