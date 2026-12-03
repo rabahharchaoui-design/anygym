@@ -14,7 +14,8 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import { setWorkoutTrim } from './timeBudget';
 import { swapExercise } from './swaps';
 import { type QuickTarget, type Session } from './types';
-import { getActiveSession, startPlanDay } from './workouts';
+import { getActiveSession, startPlanDayInTransaction } from './workouts';
+import { saveFreeingRoom } from '../lib/storageFull';
 
 export async function getDislikes(db: AnyGymDB = defaultDb): Promise<Dislikes> {
   return (await getProfile(db))?.dislikes ?? {};
@@ -152,16 +153,17 @@ export async function startBuilt(gymId: string, concept: Pick<Concept, 'items' |
   if (part && planById(part.planId)) {
     // One transaction over every table: the session, its trim, each swap and the gym's remembered
     // minutes commit together or not at all, so a failure leaves nothing and Retry starts the same deck.
-    return db.transaction('rw', db.tables, async () => {
+    // A full phone (PLAN R9 1): the picture cache goes once and the whole transaction runs once more.
+    return saveFreeingRoom(() => db.transaction('rw', db.tables, async () => {
       const before = await getActiveSession(db);
       if (before) return before;
-      const session = await startPlanDay(gymId, part.planId, part.dayIndex, db, now);
+      const session = await startPlanDayInTransaction(gymId, part.planId, part.dayIndex, db, now);
       if (part.trim) await setWorkoutTrim(session.id, minutes, part.trim, db);
       for (const it of concept.items) if (it.id !== it.origin) await swapExercise(session.id, it.origin, it.id, {}, db);
       return (await db.sessions.get(session.id)) ?? session;
-    });
+    }));
   }
-  return db.transaction('rw', db.sessions, async () => {
+  return saveFreeingRoom(() => db.transaction('rw', db.sessions, async () => {
     const active = await getActiveSession(db);
     if (active) return active;
     const ids = [...new Set(concept.items.map((it) => it.id))];
@@ -174,5 +176,5 @@ export async function startBuilt(gymId: string, concept: Pick<Concept, 'items' |
     if (concept.id && concept.id !== 'plan') session.quickStyle = concept.id === 'focus' && concept.variant ? `focus:${concept.variant}` : concept.id;
     await db.sessions.add(session);
     return session;
-  });
+  }));
 }

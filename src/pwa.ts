@@ -8,7 +8,11 @@ import { applyWhenIdle, reloadWhenIdle, type Activity } from './lib/pwaUpdate';
 
 export async function appActivity(): Promise<Activity> {
   try {
-    const [session, run] = await Promise.all([getActiveSession(), getActiveRun()]);
+    // PLAN R9 (2): the slow run scan first, then the workout, then memory, each after the await before
+    // it: a workout that began while the scan ran is seen (a start still writing is waited for, as
+    // the read queues behind its write), and nothing is awaited after the last read.
+    const run = await getActiveRun();
+    const session = await getActiveSession();
     // A run in memory counts even when no row was saved yet (PLAN 4.6c 1): a reload would lose it.
     // So does the countdown before GO (PLAN R6 3): read after the storage, right before deciding.
     return { workout: !!session, run: !!run || liveRunInMemory() };
