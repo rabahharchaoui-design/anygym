@@ -30,7 +30,7 @@ const amountOf = (kind: Load['kind'], r: { reps?: number; seconds?: number }) =>
 
 /** Every handler a row may call, stable for the table's life: rows re-render only when their own data changes. */
 export type Api = {
-  check: (r: PendingRow, e?: { clientX: number; clientY: number; detail: number }) => void;
+  check: (r: PendingRow, e?: { clientX: number; clientY: number; detail: number; timeStamp: number }) => void;
   weight: (r: PendingRow) => void;
   amount: (r: PendingRow) => void;
   amountChange: (r: PendingRow, v: number) => void;
@@ -257,6 +257,7 @@ export const TodoRow = memo(
               onClick={(e) => api.check(r, e)}
               aria-label={blocked ? `Set ${n}: ${blocked}` : `Log set ${n}: ${timed ? `${shownSeconds ?? 0} s` : formatSet({ reps: r.reps, load: r.load ?? undefined })}`}
               data-testid={isCurrent ? 'check-current' : 'check'}
+              data-commit
             >
               {/* Board 02 (PLAN M17): a small empty square; the words "Log set" are the big action under the rows. */}
               <span className={row.checkCircle}>

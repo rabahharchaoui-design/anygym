@@ -9,6 +9,7 @@ import { applyFinishProgress } from './planState';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { dropSessionIntents, hasUndoIntent } from './undoIntents';
 import { phone, readFallback, type KV } from './mutationFallback';
+import { saveFreeingRoom } from '../lib/storageFull';
 import { withSessionLock } from './sessionLock';
 import type { JournalEntry, Session } from './types';
 import { seedCounter } from './workoutDelete';
@@ -71,7 +72,9 @@ async function hasHeldChange(sessionId: string, db: AnyGymDB, ls: KV | null): Pr
 export async function finishWorkout(sessionId: string, db: AnyGymDB = defaultDb, now = Date.now(), pending?: FinishPending, owned?: ReadonlyMap<string, string>, ls: KV | null = phone()): Promise<FinishResult> {
   // Under the workout's lock (PLAN 2.0j): a correction another tab is registering is either seen by
   // the check below or rejected afterwards (it finds the workout ended), never accepted and lost.
-  return withSessionLock(sessionId, () => finishLocked(sessionId, db, now, pending, owned, ls));
+  // A full phone (PLAN R8 1, as R6 7): the picture cache goes once and the whole transaction, rolled
+  // back by the failure, runs once more; the finished workout wins over cached pictures.
+  return withSessionLock(sessionId, () => saveFreeingRoom(() => finishLocked(sessionId, db, now, pending, owned, ls)));
 }
 
 async function finishLocked(sessionId: string, db: AnyGymDB, now: number, pending: FinishPending | undefined, owned: ReadonlyMap<string, string> | undefined, ls: KV | null): Promise<FinishResult> {

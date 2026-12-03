@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
 import { SlidingToggle } from '../../ui/SlidingToggle';
 import { Button } from '../../ui/Button';
-import { swallowRepeat } from '../../ui/swallowTap';
+import { guardTap } from '../../ui/swallowTap';
 import { Odometer } from '../../ui/Odometer';
 import { profileFor } from '../../data/order';
 import type { PlanDay } from '../../lib/plans';
@@ -96,7 +96,7 @@ export function TimeBudgetSheet({ open, onClose, day, weekIndex, initial, curren
                   applied.current = true;
                   // The second tap of a double tap would land on the row under the closing sheet.
                   const box = e.currentTarget.getBoundingClientRect();
-                  swallowRepeat(e.clientX || box.left + box.width / 2, e.clientY || box.top + box.height / 2, APPLY_GUARD_MS);
+                  guardTap(e.clientX || box.left + box.width / 2, e.clientY || box.top + box.height / 2, e.timeStamp, APPLY_GUARD_MS);
                   onApply(picked, result);
                 }}
                 disabled={!!reason}

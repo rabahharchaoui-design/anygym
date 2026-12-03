@@ -1,0 +1,9 @@
+# Codex audit audit-theme-reduce-motion-20261203 (Dec 03 15:13, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — Coach tips expand with motion after the preference changes.** [CoachTips.tsx:25](/Users/rabah/projects/anygym-codex-build2/src/screens/plans/CoachTips.tsx:25)  
+   Open a plan with Reduce Motion off, turn it on while the plan remains open, then tap **Coach tips**. The list expands in height because the motion hook retains the preference from when the component mounted. Replace it with `useReducedMotionLive()` and add a test that changes the preference while the plan is open, then checks that opening and closing the list uses opacity only. **Existing coverage:** [verify-3.4a.spec.ts:155](/Users/rabah/projects/anygym-codex-build2/tests/verify-3.4a.spec.ts:155) opens tips with Reduce Motion already on and checks layout, but does not check a live preference change or the animation.
+
+2. **MINOR — STILL OPEN — Messages can slide and scale after the preference changes.** [Toast.tsx:41](/Users/rabah/projects/anygym-codex-build2/src/ui/Toast.tsx:41)  
+   Open **You → Gyms** with Reduce Motion off, turn it on while that screen remains open, then add a gym. The “Added” message can slide and scale into view because the mounted toast component keeps the old preference. Replace its hook with `useReducedMotionLive()` and add a test that changes the preference before adding a gym, then checks that the message animates opacity only. **Existing coverage:** Gym and toast flows are tested, but I found no test for changing the motion preference while the toast component is mounted.
+
+These findings are from code inspection; I did not run tests or change files.

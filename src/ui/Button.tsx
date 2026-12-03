@@ -38,6 +38,9 @@ export function Button({ variant = 'primary', size, block, disabledReason, class
       data-variant={variant}
       data-size={look.size}
       data-block={look.block || undefined}
+      // PLAN M17e: a destructive action commits: the second tap of a double tap that just closed a
+      // sheet never reaches it (ui/swallowTap).
+      data-commit={variant === 'destructive' || undefined}
       {...rest}
     >
       <span className={styles.label}>{children}</span>

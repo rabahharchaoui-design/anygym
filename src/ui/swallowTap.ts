@@ -1,30 +1,39 @@
-// The second tap of a double tap (SPEC 13.3): for a short window, a tap landing at the spot of the one
-// that just closed something (a sheet, a dialog, an Apply) is swallowed before anything under it sees
-// it. Moved out of TimeBudgetSheet (PLAN 3.6) so every sheet uses the one copy (PLAN M17c).
+// The second tap of a double tap (SPEC 13.3): a tap that just closed something (a sheet, a dialog, an
+// Apply) leaves a guard at its spot, and a tap there within the window never reaches a control that
+// commits or destroys data ([data-commit]). Every other control gets its tap. The decision is
+// lib/tapGuard's, from the events' timestamps: no timer adds or removes anything (PLAN M17e).
+import { GUARD_MS, shouldSwallow, type Guard } from '../lib/tapGuard';
 
-/** As far as a second tap of a double tap lands from the first. */
-export const SWALLOW_PX = 44;
+let guard: Guard | null = null;
+/** A tap on these goes through all the same (a sheet still open under the one that closed). */
+let keep: ((target: Node) => boolean) | null = null;
 
-/** `keep`: a tap it says yes to goes through all the same (a sheet still open under the closed one). */
-export function swallowRepeat(x: number, y: number, ms: number, px = SWALLOW_PX, keep?: (e: Event) => boolean): void {
-  if (ms <= 0) return;
-  const near = (e: Event) => {
-    const p = e as MouseEvent & Partial<TouchEvent>;
-    const t = p.changedTouches?.[0];
-    const ex = t ? t.clientX : p.clientX;
-    const ey = t ? t.clientY : p.clientY;
-    return typeof ex === 'number' && typeof ey === 'number' && Math.hypot(ex - x, ey - y) <= px;
-  };
-  const stop = (e: Event) => {
-    if (!near(e) || keep?.(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  // The whole tap, from down to click: a long press timer started on the down never runs on (M17c).
-  const types = ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'] as const;
-  // Not passive: a window touch listener is passive by default, and could not stop the tap.
-  for (const t of types) window.addEventListener(t, stop, { capture: true, passive: false });
-  window.setTimeout(() => {
-    for (const t of types) window.removeEventListener(t, stop, true);
-  }, ms);
+/**
+ * Guards the spot (x, y) of the tap that came down at `t` (an event timeStamp): from then until `ms`
+ * after now (the close), on the same clock as the events' timestamps (performance.now).
+ */
+export function guardTap(x: number, y: number, t: number, ms = GUARD_MS, keepIf?: (target: Node) => boolean): void {
+  guard = { x, y, from: t, until: Math.max(t, performance.now()) + ms };
+  keep = keepIf ?? null;
+}
+
+function stop(e: Event): void {
+  if (!guard) return;
+  const p = e as MouseEvent & Partial<TouchEvent>;
+  const touch = p.changedTouches?.[0];
+  const x = touch ? touch.clientX : p.clientX;
+  const y = touch ? touch.clientY : p.clientY;
+  const target = e.target instanceof Element ? e.target : null;
+  if (typeof x !== 'number' || typeof y !== 'number' || !target) return;
+  if (keep?.(target)) return;
+  const commit = !!target.closest('[data-commit]');
+  if (!shouldSwallow(guard, { x, y, t: e.timeStamp, commit })) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+if (typeof window !== 'undefined') {
+  // The whole tap, from down to click: a long press started on the down never runs on. Not passive:
+  // a window touch listener is passive by default and could not stop the tap.
+  for (const t of ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'] as const) window.addEventListener(t, stop, { capture: true, passive: false });
 }

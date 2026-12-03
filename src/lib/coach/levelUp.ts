@@ -106,7 +106,9 @@ export function liftVerdict(lift: Lift, changes: readonly ChangeRecord[], now: n
   }
   // PLAN R4 (5): "two weeks in a row" only when every workout of the week before logged this same
   // scheme at the same whole weight; "with reps to spare" only with Easy on every workout it speaks for.
-  const weekBefore = lift.sessions.filter((s) => s.date >= week.start - 7 * 24 * 60 * 60 * 1000 && s.date < week.start);
+  // The calendar week before (PLAN R8 3), never 168 hours back: a clock change makes it 167 or 169.
+  const before = weekStartFrom(week.start, -1);
+  const weekBefore = lift.sessions.filter((s) => s.date >= before && s.date < week.start);
   const prior = weekScheme(weekBefore);
   const twice = !!prior && prior !== 'short' && sameScheme(scheme, prior);
   const spare = allEasy(inWeek) && (!twice || allEasy(weekBefore));

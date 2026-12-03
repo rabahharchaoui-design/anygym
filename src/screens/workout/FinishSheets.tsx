@@ -15,7 +15,7 @@ export function UnsavedSheet({ unsaved, onClose, onRetry, onFinishWithout }: Uns
         <button type="button" className={`${styles.logButton} pressable`} onClick={onRetry}>
           Try again
         </button>
-        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onFinishWithout}>
+        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onFinishWithout} data-commit>
           {(unsaved?.rows ?? 1) + (unsaved?.edits ?? 0) === 1 ? 'Finish without it' : 'Finish without them'}
         </button>
       </div>

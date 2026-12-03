@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { GUARD_MS, shouldSwallow, type Guard } from '../tapGuard';
+
+const guard: Guard = { x: 100, y: 600, from: 1000, until: 1000 + GUARD_MS };
+
+describe('shouldSwallow (PLAN M17e)', () => {
+  it('a commit control inside the window and the radius: swallowed', () => {
+    expect(shouldSwallow(guard, { x: 110, y: 610, t: 1060, commit: true })).toBe(true);
+  });
+  it('outside the radius: delivered', () => {
+    expect(shouldSwallow(guard, { x: 100, y: 700, t: 1060, commit: true })).toBe(false);
+  });
+  it('after the window: delivered', () => {
+    expect(shouldSwallow(guard, { x: 100, y: 600, t: 1000 + GUARD_MS, commit: true })).toBe(false);
+  });
+  it('a control that commits nothing (Continue, a cell): delivered', () => {
+    expect(shouldSwallow(guard, { x: 100, y: 600, t: 1060, commit: false })).toBe(false);
+  });
+  it('a stalled main thread: the late handled tap still carries its own early timestamp, so it is swallowed', () => {
+    // The handler runs 900 ms after the guard was set (the thread stalled), but the tap happened 60 ms after.
+    const handledLate = { x: 100, y: 600, t: 1060, commit: true };
+    expect(shouldSwallow(guard, handledLate)).toBe(true);
+    // The close itself ran late (at 1500): the window runs from the first down to the close + GUARD_MS.
+    const late: Guard = { x: 100, y: 600, from: 1000, until: 1500 + GUARD_MS };
+    expect(shouldSwallow(late, { x: 100, y: 600, t: 1600, commit: true })).toBe(true);
+    expect(shouldSwallow(late, { x: 100, y: 600, t: 1500 + GUARD_MS, commit: true })).toBe(false);
+  });
+  it('no guard, or a tap before the closing one: delivered', () => {
+    expect(shouldSwallow(null, { x: 100, y: 600, t: 1060, commit: true })).toBe(false);
+    expect(shouldSwallow(guard, { x: 100, y: 600, t: 990, commit: true })).toBe(false);
+  });
+});

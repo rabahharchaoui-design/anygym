@@ -47,7 +47,12 @@
   --pad-r: calc(var(--space-4) + var(--safe-right));
   --page-gap: 10px;
   --row-gap: 4px;
-  height: 100%;
+  /* PLAN M17e: the scroller ends at the pinned Log set's top edge (the block floats below it, over the
+     home indicator and the rest bar): nothing can rest under the block, and a page that fits above it
+     does not overflow, so nothing scrolls. The stage already ends above the home indicator, which the
+     block's own bottom also clears: it is not taken off twice (round 5, matrix 13.5). */
+  --dock-lift: 0px;
+  height: calc(100% - var(--dock-h, 0px) - var(--dock-lift));
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
@@ -61,11 +66,8 @@
   /* No rest bar, no room kept for it (PLAN 2.2d: no empty black band at the end). */
   /* The top padding is a variable: the pinned name takes it back to sit flush under the header. */
   --pad-t: var(--space-3);
-  padding: var(--pad-t) var(--pad-r) calc(var(--safe-bottom) + var(--space-4)) var(--pad-l);
+  padding: var(--pad-t) var(--pad-r) var(--space-4) var(--pad-l);
   touch-action: pan-y;
-  /* PLAN M17: anything scrolled into view lands above the pinned Log set at the bottom (no top padding:
-     with it the browser took the first screen for hidden and scrolled on open, M17c). */
-  scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7));
 }
 
 /* In a scrolling column nothing gives way: every block keeps its own height. */
@@ -76,18 +78,17 @@
 /* The rest bar floats over the end of the page while it counts: the page keeps room for it then, and
    a control scrolled into view lands above it and the pinned Log set. */
 .screen[data-resting] .exMain {
-  padding-bottom: calc(var(--rest-height) + var(--safe-bottom) + var(--space-4));
-  scroll-padding-bottom: calc(var(--text-mono-heading-pair) * 2 + var(--space-7) + var(--rest-height));
+  --dock-lift: var(--rest-height);
 }
 
 /* 3.5d round 2: the Next in the pair bar takes a rest bar's height of its own, and both show together:
    the page keeps the real height of every bar that shows, so the last control scrolls clear of them. */
 .screen[data-pair] .exMain {
-  padding-bottom: calc(var(--rest-height) + var(--safe-bottom) + var(--space-4));
+  --dock-lift: var(--rest-height);
 }
 
 .screen[data-pair][data-resting] .exMain {
-  padding-bottom: calc(var(--rest-height) * 2 + var(--safe-bottom) + var(--space-4));
+  --dock-lift: calc(var(--rest-height) * 2);
 }
 
 .srOnly {
