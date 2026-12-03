@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: NEW
 # Codex backup build of PLAN item TF1-plans
 Branch: codex-build-TF1-plans-1202-1945 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-plans-1202-1945
 Changes:  8 files changed, 28 insertions(+), 20 deletions(-)
@@ -27,3 +27,14 @@ Implemented the two rotation fixes. The full Vitest suite passes with two worker
 The change also updates existing plan-position and rollback test setup for the corrected pass rule. Focused tests passed: 37 tests. `npm run build` passed. The full `npx vitest run --maxWorkers=2` passed: 472 files, 5,676 tests, with 121 expected failures and two skipped tests. Earlier default-concurrency runs hit unrelated timeouts.
 
 No commit was made. The saved-plan issue and its phone verification are unfinished.
+## Fix round (Dec 03 08:09),  1 file changed, 8 insertions(+), 7 deletions(-)
+- **All seven phone-profile failures:** Updated [PlansScreen.tsx](/Users/rabah/projects/anygym-codex-build/src/screens/plans/PlansScreen.tsx) to keep saved generated plans visible and selectable after choosing a curated plan.
+- **Verification:** All seven requested phone tests passed. The production build passed.
+### Full suite after the fix
+Vitest: Test Files  472 passed | 1 skipped (473);Tests  5676 passed | 121 expected fail | 2 skipped (5799);
+Playwright: 6659 tests: 186 failed, 661 skipped, 5812 passed (1.4h) (83 min)
+Rerun of the 186 failed: 58 passed on a second try (flaky), 128 fail again
+Of the 128: 125 fail the same way before this change (7ad63d411e506eb71f64bb4b59100e11412fc873 at 7ad63d41), 3 are NEW
+Of the 3 new: 3 also fail at least once in 5 runs before this change (flaky there too), 0 are NEW for real
+RESULT: PASS (no new failures)
+Finished Dec 03 08:09, 137 min in all

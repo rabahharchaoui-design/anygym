@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 3: verified against the code; real points are PLAN item R9 and the M17 round 5 note, a file with no findings needs nothing.
 Grok Build honesty audit, written Dec 02 15:59 at bb93e366. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the spec, the plan, and the newest audit reports so this pass only covers new honesty problems.

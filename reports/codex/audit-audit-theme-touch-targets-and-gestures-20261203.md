@@ -1,0 +1,7 @@
+# Codex audit audit-theme-touch-targets-and-gestures-20261203 (Dec 03 15:29, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [Sheet.tsx:172](/Users/rabah/projects/anygym-codex-build2/src/ui/Sheet.tsx:172).** With Reduce Motion enabled, open a sheet such as the workout weight picker and swipe down from its grabber. The sheet does not dismiss: dragging is disabled, and the grabber also skips starting a drag at [Sheet.tsx:199](/Users/rabah/projects/anygym-codex-build2/src/ui/Sheet.tsx:199). Tapping Close still works. For the weight picker, a swipe should also use its save-on-drag-close behavior.
+
+   **Fix:** Recognize downward swipes with Reduce Motion enabled, keep the sheet stationary during the gesture, and call `onDragClose` or `onClose` on a successful swipe. Add an iPhone WebKit touch test for a completed and a cancelled swipe, including a changed weight picker.
+
+   **Existing coverage:** [critic-1.7e.spec.ts:253](/Users/rabah/projects/anygym-codex-build2/tests/critic-1.7e.spec.ts:253) checks normal sheet drag thresholds, and [weights-2.0c.spec.ts:144](/Users/rabah/projects/anygym-codex-build2/tests/weights-2.0c.spec.ts:144) checks saving during a normal swipe. Neither covers the gesture with Reduce Motion enabled.

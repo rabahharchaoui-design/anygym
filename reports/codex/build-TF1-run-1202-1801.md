@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-run
 Branch: codex-build-TF1-run-1202-1801 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-run-1202-1801
 Changes:  16 files changed, 294 insertions(+), 27 deletions(-)
@@ -24,3 +24,20 @@ The work covers the Today, Run, Plan, exercise, picker and empty-state layouts; 
 The latest completed **Vitest run passed**: 5,646 passed, 128 existing expected failures, two skipped. The production build and scans passed. Completed phone batches included 449 passing Today/Quick checks, 362 passing workout/layout checks, and a passing 73-test live-run rerun. Earlier phone runs had failures, including an interrupted preview server; the reported focused failures passed on rerun.
 
 **Unfinished:** the final picker and workout regression request did not produce a result within the requested wait, and not every spec covering a changed screen has a completed passing result. The full phone suite therefore has not been shown green. I cleaned up the handoff files in the original folder; the branch switch means I could not continue the work or verify the outstanding batch in the preserved checkout.
+## Fix round (Dec 03 05:51),  3 files changed, 18 insertions(+), 7 deletions(-)
+- **All seven phone-profile failures:** Updated [PlansScreen.tsx](/Users/rabah/projects/anygym-codex-build/src/screens/plans/PlansScreen.tsx) to keep saved generated plans visible and selectable after choosing a curated plan.
+- **Verification:** All seven requested phone tests passed. The production build passed.
+### Full suite after the fix
+Vitest: Test Files  474 passed | 1 skipped (475);Tests  5689 passed | 121 expected fail | 2 skipped (5812);
+Playwright: 6687 tests: 168 failed, 661 skipped, 5858 passed (1.1h) (69 min)
+Rerun of the 168 failed: 29 passed on a second try (flaky), 139 fail again
+Of the 139: 132 fail the same way before this change (7ad63d411e506eb71f64bb4b59100e11412fc873 at 7ad63d41), 7 are NEW
+Of the 7 new: 3 also fail at least once in 5 runs before this change (flaky there too), 4 are NEW for real
+RESULT: FAIL (4 new Playwright failures)
+New failures:
+  iPhone 15|tests/verify-4.3.spec.ts|4.3 live run, miles › a Distance run shows calm progress and says when the goal is reached; miles on a phone set to miles
+  iPhone 17 Pro Max|tests/verify-4.3.spec.ts|4.3 live run, miles › a Distance run shows calm progress and says when the goal is reached; miles on a phone set to miles
+  iPhone SE|tests/verify-1.1.spec.ts|1.1 verify: network, shots, break
+  iPhone SE|tests/verify-4.3.spec.ts|4.3 live run, miles › a Distance run shows calm progress and says when the goal is reached; miles on a phone set to miles
+Finished Dec 03 05:51, 116 min in all
+Still failing after the one fix round: left for Claude's review, no more Codex rounds.
