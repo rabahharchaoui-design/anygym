@@ -118,6 +118,8 @@ describe('SV1 (a): two rapid checks on different rows', () => {
       return q.submit(key, 'a', async () => ((wrote = true), true));
     });
     expect(q.pending(key)).toBe(true);
+    expect(q.busy('s')).toBe(true);
+    expect(q.busy('other')).toBe(false);
     let settled = false;
     const settle = q.settle('s').then(() => (settled = true));
     // Finish closes the queue while the claim waits for paint: an accepted check still writes.
@@ -129,6 +131,7 @@ describe('SV1 (a): two rapid checks on different rows', () => {
     await settle;
     expect(wrote).toBe(true);
     expect(q.pending(key)).toBe(false);
+    expect(q.busy('s')).toBe(false);
   });
 });
 

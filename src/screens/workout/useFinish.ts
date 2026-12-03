@@ -51,6 +51,8 @@ export function useFinish({ w, sessionId, go, finishing, deletes, setRest, setTo
     finishing.current = true;
     // From this moment no new Log set starts (synchronous), so nothing lands after the count.
     logQueue.close(sessionId);
+    // A set checked a moment ago is still saving (PLAN SV1): Finish waits for it, and says so.
+    if (logQueue.busy(sessionId)) notice('Still saving a set. Finishing once it is saved.');
     const reopen = () => {
       finishing.current = false;
       logQueue.reopen(sessionId);

@@ -43,6 +43,8 @@ export type LogQueue = {
    * waits for it.
    */
   mutate: <T>(sessionId: string, write: () => Promise<T>) => Promise<T> | null;
+  /** True while any write of this workout is claimed, queued or running (Finish says it waits). */
+  busy: (sessionId: string) => boolean;
   /** Waits until no write of this workout is running (Finish). Never rejects. */
   settle: (sessionId: string) => Promise<void>;
   /** Finish started: no new write of this workout starts (synchronous). */
@@ -82,6 +84,14 @@ export function createLogQueue(): LogQueue {
   type Claim = { landed: boolean; seen: boolean; running: boolean; promise: Promise<boolean> };
   const claims = new Map<string, Map<string, Claim>>();
   const claimRunning = (key: string, id: string) => claims.get(key)?.get(id)?.running ?? false;
+  /** Every write of a workout still claimed, queued or running. */
+  const runningOf = (sessionId: string): Array<Promise<unknown>> => {
+    const out: Array<Promise<unknown>> = [];
+    for (const [k, ids] of inflight) if (sessionOf(k) === sessionId) out.push(...ids.values());
+    for (const [k, rows] of claims) if (sessionOf(k) === sessionId) for (const c of rows.values()) if (c.running) out.push(c.promise);
+    out.push(...(others.get(sessionId) ?? []));
+    return out;
+  };
 
   return {
     submit(key, id, write, landed) {
@@ -139,12 +149,10 @@ export function createLogQueue(): LogQueue {
       });
       return p;
     },
+    busy: (sessionId) => runningOf(sessionId).length > 0,
     async settle(sessionId) {
       for (;;) {
-        const running: Array<Promise<unknown>> = [];
-        for (const [k, ids] of inflight) if (sessionOf(k) === sessionId) running.push(...ids.values());
-        for (const [k, rows] of claims) if (sessionOf(k) === sessionId) for (const c of rows.values()) if (c.running) running.push(c.promise);
-        running.push(...(others.get(sessionId) ?? []));
+        const running = runningOf(sessionId);
         if (!running.length) return;
         await Promise.all(running);
       }
