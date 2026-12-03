@@ -44,8 +44,6 @@ const settings = async (page: Page) => {
 const closeSettings = async (page: Page) => {
   await page.getByTestId('run-settings-done').tap();
   await expect(page.getByRole('dialog', { name: 'Run settings' })).toHaveCount(0);
-  // The next tap (Start, or Resume of a paused run, under the sheet's Done) is not the second half of a double tap.
-  await waitOutCloseGuard(page);
 };
 const voiceSwitch = (page: Page) => page.getByRole('switch', { name: /Voice coach/ });
 /**
@@ -117,6 +115,7 @@ test.describe('4.4 voice coach', () => {
     await expect(voiceSwitch(page)).not.toBeChecked();
     await expect(page.getByTestId('voice-settings')).toHaveCount(0);
     await closeSettings(page);
+    await waitOutCloseGuard(page); // Start commits (data-commit) and lies under the sheet's Done
     const r = await begin(page, context);
     await move(r, 21, 10, 5);
     await wake(page);
@@ -137,6 +136,7 @@ test.describe('4.4 voice coach', () => {
     await settings(page);
     await page.getByTestId('voice-splits').getByRole('radio', { name: 'Each 2nd' }).tap();
     await closeSettings(page);
+    await waitOutCloseGuard(page); // Start commits (data-commit) and lies under the sheet's Done
     const r = await begin(page, context);
     // 7 m/s, a position every 10 s: a km every 143 s.
     await move(r, 15, 10, 7);
@@ -157,6 +157,7 @@ test.describe('4.4 voice coach', () => {
     await settings(page);
     await page.getByTestId('voice-splits').getByRole('radio', { name: 'Never' }).tap();
     await closeSettings(page);
+    await waitOutCloseGuard(page); // Start commits (data-commit) and lies under the sheet's Done
     const r = await begin(page, context);
     await move(r, 21, 10, 5);
     await page.clock.runFor(1500);

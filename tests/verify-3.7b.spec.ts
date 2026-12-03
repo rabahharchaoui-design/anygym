@@ -2,7 +2,6 @@
 // plan, and the coach tip on a plan says only what is true and what Apply does.
 import { test, expect, type Page } from './fixtures';
 import { dbAll } from './workout-helpers';
-import { waitOutCloseGuard } from './helpers/touch';
 
 const step = (page: Page, name: string) => expect(page.getByTestId('intake')).toHaveAttribute('data-step', name);
 const next = (page: Page) => page.getByTestId('intake-cta').getByRole('button', { name: 'Continue', exact: true }).tap();
@@ -25,7 +24,6 @@ test('(2) brand new, full gym, 3 days, Lats and Biceps picked: machines first, n
   await step(page, 'units'); await next(page); await step(page, 'focus');
   await part(page, 'back', 'lats');
   await part(page, 'arms', 'biceps');
-  await waitOutCloseGuard(page); // Continue lies at the spot of the sheet's Done, which guards it against a double tap
   await next(page); await step(page, 'experience'); await pick(page, 'experience', 'new');
   await step(page, 'days'); await pick(page, 'days', '3'); await step(page, 'weekdays');
   await pick(page, 'schedule', 'flexible');

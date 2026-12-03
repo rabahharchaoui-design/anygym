@@ -47,7 +47,7 @@ export function pushSheet(root: HTMLElement): () => void {
   return () => {
     const i = stack.lastIndexOf(root);
     if (i >= 0) stack.splice(i, 1);
-    noteClose();
+    noteClose(root);
     sync();
   };
 }
@@ -69,8 +69,8 @@ export function focusables(root: HTMLElement): HTMLElement[] {
 // that was just now, a tap at that spot within the guard window is swallowed (ui/swallowTap, the same
 // guard as the time sheet's Apply). Keyboard and Escape closes have no spot: nothing is swallowed.
 
-/** The last finger or pointer down anywhere (screen point and its event timestamp). */
-let lastDown: { x: number; y: number; t: number } | null = null;
+/** The last finger or pointer down anywhere (screen point, what it landed on, its event timestamp). */
+let lastDown: { x: number; y: number; t: number; target: Node | null } | null = null;
 /** A tap within this long of the closing one, at its spot, is the same tap (the app's TAP_GUARD_MS). */
 export const CLOSE_GUARD_MS = 350;
 /** A down longer ago than this did not close the sheet (a timer or a swipe did): nothing is guarded. */
@@ -80,15 +80,20 @@ if (typeof window !== 'undefined') {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      lastDown = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      lastDown = { x: e.clientX, y: e.clientY, t: e.timeStamp, target: e.target instanceof Node ? e.target : null };
     },
     { capture: true, passive: true },
   );
 }
 
-/** Called when a sheet leaves the stack: when that came from a tap just now, its spot is guarded. */
-function noteClose(): void {
+/**
+ * Called when a sheet leaves the stack. Its spot is guarded only when a tap ON that sheet just closed
+ * it (Done, Close, the backdrop, a menu item): a sheet closed by a route change, a timer or a tap
+ * elsewhere guards nothing (PLAN M17 round 5).
+ */
+function noteClose(root: HTMLElement): void {
   if (!lastDown || performance.now() - lastDown.t >= CLOSE_STALE_MS) return;
+  if (!lastDown.target || !root.contains(lastDown.target)) return;
   // Only what lay under the closed sheet is guarded: a tap on a sheet still open (the picker under a
   // nested sheet that just closed) goes through at once.
   guardTap(lastDown.x, lastDown.y, lastDown.t, CLOSE_GUARD_MS, (target) => stack.some((root) => root.contains(target)));
