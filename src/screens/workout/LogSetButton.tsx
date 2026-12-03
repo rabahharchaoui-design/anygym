@@ -54,7 +54,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
   }, []);
   const onClick = (e: MouseEvent) => {
     if (e.detail > 0) {
-      const at = { x: e.clientX, y: e.clientY, t: performance.now() };
+      const at = { x: e.clientX, y: e.clientY, t: e.timeStamp }; // when the finger came down, not when a busy thread got to it
       if (sameSpot(lastTap.current, at)) return;
       lastTap.current = at;
     }

@@ -30,7 +30,7 @@ const amountOf = (kind: Load['kind'], r: { reps?: number; seconds?: number }) =>
 
 /** Every handler a row may call, stable for the table's life: rows re-render only when their own data changes. */
 export type Api = {
-  check: (r: PendingRow, e?: { clientX: number; clientY: number; detail: number }) => void;
+  check: (r: PendingRow, e?: { clientX: number; clientY: number; detail: number; timeStamp: number }) => void;
   weight: (r: PendingRow) => void;
   amount: (r: PendingRow) => void;
   amountChange: (r: PendingRow, v: number) => void;
