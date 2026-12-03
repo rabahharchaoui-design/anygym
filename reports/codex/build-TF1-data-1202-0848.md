@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 3: NOT merged, needs a full review (app code): ## TF1-plans-1202-1945 (f3c1a4a4) [TOUCHES APP CODE] NEEDS FULL REVIEW
 # Codex backup build of PLAN item TF1-data
 Branch: codex-build-TF1-data-1202-0848 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-data-1202-0848
 Changes:  12 files changed, 79 insertions(+), 17 deletions(-)

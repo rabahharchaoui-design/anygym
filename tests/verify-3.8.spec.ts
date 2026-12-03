@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { fixedDaysAfter } from './helpers/fixedSchedule';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, usePlan, watchErrors } from './workout-helpers';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, usePlan, watchErrors } from './workout-helpers';
 import { DB_NAME, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9 } from '../src/db/schema';
 
 // Independent tester checks for PLAN 3.8 (SPEC 15). Screenshots: reports/shots/3.8-verify/.
@@ -336,7 +336,7 @@ test.describe('verify 3.8', () => {
     await quickWith(page, [['back squat', 'Barbell Back Squat']]);
     const view = exerciseView(page, 'barbell-back-squat');
     for (let i = 1; i <= 3; i++) {
-      await checkCurrent(view).tap();
+      await checkNext(page, view, i); // the n-th ✓ waits out the double tap guard
       await expect(loggedRows(view)).toHaveCount(i);
     }
     await expect(view.getByTestId('effort')).toHaveCount(0);

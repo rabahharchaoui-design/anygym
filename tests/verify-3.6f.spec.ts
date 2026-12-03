@@ -1,6 +1,6 @@
 // PLAN 3.6f: real phone intake, saved priorities, weekly choices and recovery. The helper runs these.
 import { test, expect, type Page } from './fixtures';
-import { touchDragVertical } from './helpers/touch';
+import { touchDragVertical, waitOutCloseGuard } from './helpers/touch';
 import { checkLayout, rootAtRest, simulateSafeAreas } from './helpers/layout';
 import { dbAll, dbPut } from './workout-helpers';
 
@@ -24,6 +24,7 @@ async function part(page: Page, area: string, id: string) {
   await sheet.getByRole('button', { name: 'Done', exact: true }).tap(); await expect(sheet).not.toBeVisible();
 }
 async function rest(page: Page, style = 'flexible', o: { days?: string; minutes?: string; weekdays?: string[] } = {}) {
+  await waitOutCloseGuard(page); // the sheet that just closed guards its spot against a double tap; Continue lies there
   await next(page); await step(page, 'experience'); await pick(page, 'experience', '3y');
   await step(page, 'days'); await pick(page, 'days', o.days ?? '4'); await step(page, 'weekdays');
   await pick(page, 'schedule', style);
@@ -224,7 +225,7 @@ test('Settings opens only the schedule or only the focus areas, and the reveal r
   await page.getByTestId('redo-focus').tap(); await step(page, 'focus'); await expect(page.getByTestId('q-focus-arms')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Back to Settings', exact: true }).tap(); await expect(page).toHaveURL(/#\/settings$/);
   await page.getByTestId('redo-focus').tap(); await step(page, 'focus'); await part(page, 'legs', 'quads');
-  await next(page); await step(page, 'reveal'); await expect(page.getByTestId('focus-line-quads')).toBeVisible(); await expect(page.getByTestId('focus-line-triceps')).toBeVisible();
+  await waitOutCloseGuard(page); await next(page); await step(page, 'reveal'); await expect(page.getByTestId('focus-line-quads')).toBeVisible(); await expect(page.getByTestId('focus-line-triceps')).toBeVisible();
   await page.getByTestId('reveal-cta').getByRole('button', { name: 'Use this plan', exact: true }).tap(); await expect(page).toHaveURL(/#\/$/);
   expect((await dbAll<{ intake: { focusPicks: string[]; scheduleStyle: string } }>(page, 'profile'))[0]!.intake).toMatchObject({ focusPicks: ['triceps', 'quads'], scheduleStyle: 'fixed' });
 });
@@ -444,6 +445,7 @@ for (const scale of [1, 1.3]) test(`round 3 (critic 16): the fifth pick never sc
   const end = await page.evaluate(() => ({ grid: document.querySelector('[data-testid="q-focus"]')!.getBoundingClientRect().bottom, row: document.querySelector('[data-testid="focus-rank-open"]')!.getBoundingClientRect().top }));
   expect(end.row).toBeGreaterThanOrEqual(end.grid);
   await page.getByTestId('focus-rank-open').tap(); await expect(priorities(page)).toBeVisible(); await rankDone(page);
+  await waitOutCloseGuard(page); // the sheet that just closed guards its spot against a double tap; Continue lies there
   await next(page); await step(page, 'experience'); await pick(page, 'experience', '3y'); await step(page, 'days'); await pick(page, 'days', '4'); await step(page, 'weekdays');
   // A schedule title on two lines shares its words: never one word alone on the last line ("Flexible, whenever I / can").
   for (const id of ['fixed', 'flexible', 'weekly']) {
@@ -600,7 +602,7 @@ test('round 3 (critic 1): changing the schedule or the focus in Settings keeps t
   expect(fixed.planId).not.toBe(state.planId); expect(fixed.doneDays).toEqual([0]); expect(fixed.nextDayIndex).toBe(1);
   // Focus: another part added.
   await page.goto('./#/settings'); await page.getByTestId('redo-focus').tap(); await step(page, 'focus'); await part(page, 'legs', 'quads');
-  await next(page); await step(page, 'reveal'); await expect(page.getByTestId('reveal-restart')).toHaveCount(0);
+  await waitOutCloseGuard(page); await next(page); await step(page, 'reveal'); await expect(page.getByTestId('reveal-restart')).toHaveCount(0);
   await page.getByTestId('reveal-cta').getByRole('button', { name: 'Use this plan', exact: true }).tap(); await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId('day-card-title')).toContainText('Day 2');
   const focused = (await dbAll<{ planId: string; doneDays: number[]; nextDayIndex: number }>(page, 'planState'))[0]!;
@@ -683,6 +685,7 @@ test('round 3 (critic 2): a fixed schedule saved with too few weekdays is asked 
 
 test('round 3 (critic 2): the intake waits for one weekday for each day on a fixed schedule', async ({ page }) => {
   await toFocus(page); await pick(page, 'focus', 'balance');
+  await waitOutCloseGuard(page); // the sheet that just closed guards its spot against a double tap; Continue lies there
   await next(page); await step(page, 'experience'); await pick(page, 'experience', '3y');
   await step(page, 'days'); await pick(page, 'days', '3'); await step(page, 'weekdays');
   await pick(page, 'schedule', 'fixed'); await pick(page, 'weekdays', 'mon'); await pick(page, 'weekdays', 'thu');
