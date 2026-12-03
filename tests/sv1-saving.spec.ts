@@ -151,6 +151,30 @@ test('Finish while a write is held: it says it is still saving, waits, then fini
   expect(errors).toEqual([]);
 });
 
+test('Finish waiting on a held write, then Back: that Finish is cancelled, checks work again, nothing finishes on its own', async ({ page }) => {
+  const errors = watchErrors(page);
+  const view = await squat(page);
+  const [a, b] = await shownReps(view);
+  await holdWrites(page);
+  await checkCurrent(view).tap();
+  await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+  await expect(page.getByText('Still saving a set. Finishing once it is saved.')).toBeVisible();
+  await page.goBack();
+  await page.goForward();
+  await expect(view).toBeVisible();
+  // The screen is alive: the next row's ✓ is taken (it shows it is on its way), queued behind the held write.
+  await view.getByTestId('check').first().tap();
+  await expect(view.getByTestId('set-todo').nth(1)).toHaveAttribute('data-sending', /.*/);
+  await expect(loggedRows(view)).toHaveCount(0);
+  await release(page);
+  await expect(loggedRows(view)).toHaveCount(2);
+  await expect(page).not.toHaveURL(/\/done$/);
+  expect((await ownSets(page)).map((s) => s.reps)).toEqual([a, b]);
+  const sessions = (await dbAll<{ id: string; endedAt?: number }>(page, 'sessions')).filter((s) => !s.id.startsWith('seed-'));
+  expect(sessions.map((s) => s.endedAt)).toEqual([undefined]);
+  expect(errors).toEqual([]);
+});
+
 test('a failed write, then the row is edited: Finish refuses, and Try again saves what was checked, not the edit', async ({ page }) => {
   const view = await squat(page);
   const [a] = await shownReps(view);
