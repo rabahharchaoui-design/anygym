@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
 # Codex backup build of PLAN item TF1-pickschedule
 Branch: codex-build-TF1-pickschedule-1203-1544 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-pickschedule-1203-1544
 Changes:  6 files changed, 61 insertions(+), 4 deletions(-)
