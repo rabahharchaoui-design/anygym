@@ -32,7 +32,7 @@ One folder per area of the app. The three files at the top (`TodayScreen`, `Hist
 - `screens/plans/`: the list of workout plans, a plan's days, and plans by place (gym, hotel, home).
 - `screens/quick/`: Quick workout (SPEC 20.3). The time chips, then "Your plan" on top and the eight targets as giant type rows (`TargetRows`, PLAN Q3a1: Recommended, "Trained yesterday" and "not available" come only from `hooks/useQuickTargets`); a tapped row opens the curate deck (`CurateStage`, `useDeck`), one exercise per card you keep or swap.
 - `screens/intake/`: the first run questions (goals, level, equipment) that lead to a first plan.
-- `screens/settings/`: the You tab's pieces and sub screens: gyms, the equipment of each gym, backup and restore (`BackupRows`), importing a workout history, problem reports.
+- `screens/settings/`: the You tab's pieces and sub screens: gyms, the equipment of each gym, backup and restore (`BackupRows`), importing a workout history, problem reports, and `BadgesScreen` (PLAN M18c, lazy, reached from You): the grid of earned badges (art and date) and locked ones (progress line), a tier family opening its ladder in a sheet; it only shows what `lib/badges/progress.ts` says, with the shared `LoadError` and `Skeleton`.
 - `screens/review/`: the private screens used to check exercises and muscles before they ship to people.
 - `screens/dev/`: developer pages that show parts of the app on their own (plates, muscles, loads). Hidden unless a developer switch is on. `RunSummaryDevScreen` opens the finish screen of a saved run by its id (`#/dev/run-summary/<id>?dev`, only in dev and preview builds) so tests can show worst case runs.
 
