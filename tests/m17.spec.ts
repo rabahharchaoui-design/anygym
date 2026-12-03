@@ -110,7 +110,8 @@ for (const big of [false, true]) {
 
     // The loaded bar and ONE giant weight with its unit, from the row the next ✓ logs.
     // (A short screen, 700 pt tall or less, keeps the room for the set lines: the number alone.)
-    if (page.viewportSize()!.height > 700) await expect(view.getByTestId('hero-bar')).toBeVisible();
+    // PLAN M17f: the drawing shows above 800 pt tall (was 700: the pinned Log set took its room).
+    if (page.viewportSize()!.height > 800) await expect(view.getByTestId('hero-bar')).toBeVisible();
     else await expect(view.getByTestId('hero-bar')).toHaveCount(0);
     const giant = view.getByTestId('weight-hero-value');
     await expect(giant).toHaveText(/^\d+(\.\d+)?$/);
