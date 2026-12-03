@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
-import { doubleTap } from './helpers/touch';
+import { doubleTap, waitOutCloseGuard } from './helpers/touch';
 import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, quickWith, seedFinished, watchErrors } from './workout-helpers';
 
 // PLAN SV1 (saving audit 1126 items 1 and 2, weights audit 1127 items 1 and 2): every checked set gets
@@ -217,6 +217,31 @@ test('Finish waiting on a held write, then Back: that Finish is cancelled, check
   expect((await ownSets(page)).map((s) => s.reps)).toEqual([a, b]);
   const sessions = (await dbAll<{ id: string; endedAt?: number }>(page, 'sessions')).filter((s) => !s.id.startsWith('seed-'));
   expect(sessions.map((s) => s.endedAt)).toEqual([undefined]);
+  expect(errors).toEqual([]);
+});
+
+test('Replace or Remove while a set of that exercise is still saving: refused with words, the set lands under it', async ({ page }) => {
+  const errors = watchErrors(page);
+  const view = await squat(page);
+  await holdWrites(page);
+  await checkCurrent(view).tap();
+  const menu = () => view.getByRole('button', { name: 'More for Barbell Back Squat', exact: true });
+  await menu().tap();
+  await page.getByTestId('replace-row').tap();
+  await expect(page.getByText('Still saving a set. Try again in a moment.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Replace|Swap/ })).toHaveCount(0);
+  await waitOutCloseGuard(page);
+  await menu().tap();
+  await page.getByRole('button', { name: /^Remove/ }).tap();
+  // A new toast of the same words (the first may still be sliding away).
+  await expect(page.locator('[role="status"]:not([data-leaving])').getByText('Still saving a set. Try again in a moment.')).toBeVisible();
+  await expect(view).toBeVisible();
+  await release(page);
+  await expect(loggedRows(view)).toHaveCount(1);
+  const sets = await ownSets(page);
+  expect(sets.map((s) => s.exerciseId)).toEqual([SQUAT]);
+  const sessions = (await dbAll<{ id: string; exerciseIds?: string[] }>(page, 'sessions')).filter((s) => !s.id.startsWith('seed-'));
+  expect(sessions[0]!.exerciseIds).toEqual([SQUAT]);
   expect(errors).toEqual([]);
 });
 

@@ -69,6 +69,9 @@ export type LogQueue = {
   release: (key: string, committed: (id: string) => boolean) => void;
 };
 
+/** What Replace and Remove say while a set of that exercise is still saving (PLAN SV1). */
+export const STILL_SAVING = 'Still saving a set. Try again in a moment.';
+
 export const logKey = (sessionId: string, exerciseId: string) => `${sessionId}:${exerciseId}`;
 
 const sessionOf = (key: string) => key.slice(0, key.indexOf(':'));
