@@ -203,6 +203,7 @@ test.describe('4.2 run start screen', () => {
     await openRun(page);
     await page.getByTestId('run-type-distance').tap();
     await page.getByTestId('distance-5-km').tap();
+    await waitOutCloseGuard(page); // the goal sheet closed under that tap; on a 320 wide phone Start lies at its spot
     const start = page.getByTestId('run-start');
     // A double tap starts one countdown.
     await start.tap();
