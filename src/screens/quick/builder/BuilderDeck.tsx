@@ -87,6 +87,7 @@ export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onSta
         variant={v.start === 'full' ? 'primary' : 'secondary'}
         disabled={v.start === 'hidden'}
         testId="builder-start"
+        commit
         above={error ? <p className={quick.error} role="status">{error}</p> : null}
       >
         Start workout

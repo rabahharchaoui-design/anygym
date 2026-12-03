@@ -160,6 +160,9 @@ test.describe('Quick swipe builder (Q8)', () => {
       await expect(page.getByTestId('builder-meta')).toContainText(`${added} exercise`);
     }
     await expect(startButton(page)).toHaveAttribute('data-variant', 'primary');
+    // PLAN M17e: Start commits (a double tap's second tap never reaches it); Add and Skip do not.
+    await expect(startButton(page)).toHaveAttribute('data-commit', 'true');
+    await expect(page.locator('[data-builder] [data-commit]')).toHaveCount(1);
     // Full: within the minutes plus the lib's allowed overshoot for the last add (lib/quickShow.ts
     // FIT_SLACK, 2 min); the meter shows the hook's own total, even when it is over the chip.
     expect(await meterMinutes(page)).toBeLessThanOrEqual(15 + 2);
