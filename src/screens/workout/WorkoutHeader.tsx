@@ -83,7 +83,7 @@ export function WorkoutHeader({ w, now, exerciseId, go, onBack, onFinish }: Prop
           {`${workSetCount(w.sets)} ${workSetCount(w.sets) === 1 ? 'set' : 'sets'}${lifted > 0 ? ` · Total lifted ${formatTotal(lifted, unit)}` : ''}`}
         </span>
       </div>
-      <button type="button" className={`${styles.finish} pressable`} onClick={onFinish}>
+      <button type="button" className={`${styles.finish} pressable`} onClick={onFinish} data-commit>
         Finish
       </button>
     </header>

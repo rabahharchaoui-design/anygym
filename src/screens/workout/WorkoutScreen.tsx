@@ -47,6 +47,16 @@ import styles from './Workout.module.css';
  * #/workout/:id/:exerciseId (a reload lands on the same screen). The live header, the rest bar
  * and the sheets are shared, so the rest keeps counting while moving between them.
  */
+/**
+ * Where the workout's toast rests (the toast anchor adds the home indicator and a gap): above the day
+ * list's Start pill, above the pinned Log set block on an exercise, and above the rest and pair bars.
+ */
+function toastBottom(onExercise: boolean, startPill: boolean, bars: number): string {
+  if (startPill) return 'calc(var(--rest-height) + 2 * var(--space-2) + 56px + 8px)';
+  const lift = bars ? `var(--rest-height) * ${bars}` : '0px';
+  return onExercise ? `calc(${lift} + var(--log-dock, 0px))` : bars ? `calc(${lift} + 8px)` : '8px';
+}
+
 export function WorkoutScreen() {
   const { sessionId = '', '*': sub = '' } = useParams();
   const exerciseId = sub ? decodeURIComponent(sub.split('/')[0]!) : null;
@@ -144,7 +154,7 @@ export function WorkoutScreen() {
   );
 
   return (
-    <div className={styles.screen} data-resting={(rest && !w.error) || undefined} data-pair={pairNext ? true : undefined}>
+    <div className={styles.screen} data-workout-screen data-resting={(rest && !w.error) || undefined} data-pair={pairNext ? true : undefined}>
       <WorkoutHeader w={w} now={now} exerciseId={exerciseId} go={go} onBack={() => goList()} onFinish={() => finish()} />
 
       <WorkoutStage w={w} view={view} exerciseId={exerciseId} expanding={expanding} fallback={fallback} dir={dir} reduce={reduce} viewRef={viewRef} onBack={() => goList('none')} />
@@ -169,11 +179,10 @@ export function WorkoutScreen() {
       />
 
       {/* On the day list the toast stacks above the floating Start pill, never over it (round 3, P3;
-          the pill rides var(--rest-height) + 2 × 8 px above the bottom and is 56 px tall). */}
-      <Toast
-        toast={toast}
-        bottom={!exerciseId && !w.isQuick && !!w.nextId && !w.error ? 'calc(var(--rest-height) + 2 * var(--space-2) + 56px + 8px)' : (rest && !w.error) || pairNext ? `calc(var(--rest-height) * ${rest && !w.error && pairNext ? 2 : 1} + 8px)` : '8px'}
-      />
+          the pill rides var(--rest-height) + 2 × 8 px above the bottom and is 56 px tall). On an
+          exercise it rests above the pinned Log set block (--log-dock, measured by LogSetButton), which
+          itself rides above the rest bar and the pair bar (M17 round 5). */}
+      <Toast toast={toast} bottom={toastBottom(!!exerciseId, !exerciseId && !w.isQuick && !!w.nextId && !w.error, (rest && !w.error ? 1 : 0) + (pairNext ? 1 : 0))} />
 
       <ExercisePicker open={picking || autoOpen} onClose={closePicker} gym={w.gym} added={ids} onAdd={(list) => void add(list)} />
       <LoadTypeSheet

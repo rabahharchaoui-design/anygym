@@ -202,7 +202,7 @@ export function RunStart({ going, onOpen, reduceMotion }: Props) {
                 <MusicLinks />
               </span>
             </div>
-            <Button size="lg" className={styles.start} data-testid="run-start" onClick={start}>
+            <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start}>
               Start
             </Button>
           </>

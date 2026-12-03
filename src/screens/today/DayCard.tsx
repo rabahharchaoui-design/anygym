@@ -103,7 +103,7 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
         </p>
       )}
       {/* PLAN 3.6v: on a short screen the welcome lights the card down to here. */}
-      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} data-tour-core>
+      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} data-commit data-tour-core>
         {active ? 'Resume' : resting ? resting.start ?? 'Train today anyway' : 'Start'}
       </Button>
 

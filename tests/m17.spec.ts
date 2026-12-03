@@ -15,6 +15,8 @@ const shot: typeof auditShot = (page, ...rest) => (DEVICE[test.info().project.na
 const SQUAT = 'barbell-back-squat';
 
 test.beforeEach(() => {
+  // @pixel: the one test that also runs on Pixel 7 (M17 round 5, the toast over Log set).
+  if (test.info().tags.includes('@pixel')) return;
   test.skip(test.info().project.use.browserName !== 'webkit', 'WebKit iPhones and the 320 floor');
 });
 
@@ -447,3 +449,46 @@ for (const kind of ['stack', 'plates'] as const) {
     });
   }
 }
+
+// M17 round 5 (4): the "Set removed / Undo" toast rests above the pinned Log set block and the rest bar,
+// never over Log set, the rest bar or the current set line; Undo and Log set both take a tap while it shows.
+test('M17 the Undo toast never covers Log set, the rest bar or the current line @pixel', async ({ page }) => {
+  test.skip(!['iPhone 15', 'iPhone SE', '320 floor', 'Pixel 7'].includes(test.info().project.name), 'SE, 15, the 320 floor and Pixel 7');
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  const view = await openSquat(page);
+  await view.getByTestId('log-set').tap();
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect(page.getByTestId('rest-timer')).toBeVisible();
+  await page.waitForTimeout(400);
+  const todo = await view.getByTestId('set-todo').count();
+  await view.getByTestId('set-todo').last().getByTestId('set-type').tap();
+  const menu = page.getByRole('dialog', { name: 'Set type' });
+  await menu.getByTestId('remove-set').tap();
+  await expect(menu).toHaveCount(0);
+  await expect(view.getByTestId('set-todo')).toHaveCount(todo - 1);
+  const toast = page.getByRole('status').filter({ hasText: 'Set removed' });
+  await expect(toast).toBeVisible();
+  await page.waitForTimeout(500); // the toast and the page have settled
+  const t = (await toast.boundingBox())!;
+  const apart = (a: { y: number; height: number }, name: string) =>
+    expect(t.y + t.height <= a.y + 0.5 || a.y + a.height <= t.y + 0.5, `the toast clears ${name}`).toBe(true);
+  apart((await view.getByTestId('log-set').boundingBox())!, 'Log set');
+  apart((await page.getByTestId('rest-timer').boundingBox())!, 'the rest bar');
+  apart((await view.locator('[data-state="current"]').boundingBox())!, 'the current set line');
+  // What a finger gets at Undo's and Log set's middles: the controls themselves.
+  const hit = (l: ReturnType<Page['getByRole']>) =>
+    l.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!at && el.contains(at);
+    });
+  expect(await hit(view.getByTestId('log-set')), 'Log set takes a tap').toBe(true);
+  const undo = toast.getByRole('button', { name: 'Undo' });
+  expect(await hit(undo), 'Undo takes a tap').toBe(true);
+  await shot(page, 'workout-exercise', 'toast', 'Set removed with Undo, above Log set and the rest bar', false, DIR);
+  await page.waitForTimeout(700); // past the toast's own arm time (TOAST_ARM_MS)
+  await undo.tap();
+  await expect(view.getByTestId('set-todo')).toHaveCount(todo);
+  expect(errors).toEqual([]);
+});

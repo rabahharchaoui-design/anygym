@@ -84,9 +84,6 @@ test('1.6 tap targets and wheel snap', async ({ page }) => {
       if (await close.count()) await close.first().tap();
       await expect(sheet).toHaveCount(0);
     }
-    // The close guard (ui/sheetStack, M17 round 3: 350 ms + 120 at the last tap's spot) swallows a tap on the
-    // opener straight after a close; a person takes longer than that to tap it again.
-    await page.waitForTimeout(600);
     await sec(page, 'plate-machine').getByRole('button', { name: 'Set starting weight' }).tap();
     await expect(sheet).toHaveCount(1);
   }

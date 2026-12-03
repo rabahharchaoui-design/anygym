@@ -47,7 +47,12 @@
   --pad-r: calc(var(--space-4) + var(--safe-right));
   --page-gap: 10px;
   --row-gap: 4px;
-  height: 100%;
+  /* PLAN M17e: the scroller ends at the pinned Log set's top edge (the block floats below it, over the
+     home indicator and the rest bar): nothing can rest under the block, and a page that fits above it
+     does not overflow, so nothing scrolls. The stage already ends above the home indicator, which the
+     block's own bottom also clears: it is not taken off twice (round 5, matrix 13.5). */
+  --dock-lift: 0px;
+  height: calc(100% - var(--dock-h, 0px) - var(--dock-lift));
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
@@ -61,16 +66,8 @@
   /* No rest bar, no room kept for it (PLAN 2.2d: no empty black band at the end). */
   /* The top padding is a variable: the pinned name takes it back to sit flush under the header. */
   --pad-t: var(--space-3);
-  /* PLAN M17d: the pinned Log set floats over the foot of the view (out of the flow), lifted above the
-     rest bar while it counts (--dock-lift). The page's bottom room is the block's real, measured height
-     (--dock-h, it grows with the swipe tip and the largest text) plus that lift, so the last thing on
-     the page can always be scrolled clear of it, and when everything fits nothing lies under it. */
-  --dock-lift: 0px;
-  padding: var(--pad-t) var(--pad-r) calc(var(--dock-h, 0px) + var(--dock-lift) + var(--safe-bottom) + var(--space-4)) var(--pad-l);
+  padding: var(--pad-t) var(--pad-r) var(--space-4) var(--pad-l);
   touch-action: pan-y;
-  /* Anything scrolled into view lands above the pinned Log set (no top padding: with it the browser
-     took the first screen for hidden and scrolled on open, M17c). */
-  scroll-padding-bottom: calc(var(--dock-h, 0px) + var(--dock-lift));
 }
 
 /* In a scrolling column nothing gives way: every block keeps its own height. */
