@@ -1,10 +1,7 @@
 import { useState } from 'react';
-import { badgeContext } from '../../db/finishEarned';
-import { listBadges } from '../../db/badges';
-import { db } from '../../db/schema';
-import { useLive } from '../../hooks/useLive';
+import { useBadgesPage } from '../../hooks/useBadgesPage';
 import { badgeLabel, badgeName, type BadgeId } from '../../lib/badges';
-import { badgeProgress, type BadgeEntry } from '../../lib/badges/progress';
+import type { BadgeEntry } from '../../lib/badges/progress';
 import { LoadError } from '../../components/LoadError';
 import { Skeleton } from '../../ui/Skeleton';
 import { TopBar } from '../../ui/TopBar';
@@ -16,10 +13,7 @@ import styles from './Badges.module.css';
 
 export function BadgesScreen() {
   const [selected, setSelected] = useState<BadgeEntry | null>(null);
-  const data = useLive(() => db.transaction('r', [db.badges, db.sessions, db.sets, db.gyms, db.runs, db.planState], async () => {
-    const [owned, context] = await Promise.all([listBadges(), badgeContext(db)]);
-    return { owned, entries: badgeProgress(owned, context.facts, context.goal, Date.now()) };
-  }), []);
+  const data = useBadgesPage();
   const owned = new Map(data.data?.owned.map((b) => [b.id, b]));
   const date = (at: number) => new Date(at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   return <>
