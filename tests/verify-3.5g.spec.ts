@@ -247,7 +247,18 @@ test('(5) chest and quads trained yesterday: the rows that hold them are dimmed 
         expect(name, `${min} ${r.id}: ${name}`).not.toMatch(BAD);
         await page.getByTestId('deck-keep').tap();
         // The next card is on top (or Ready to go): wait for that, not a fixed 400 ms (a slow phone is still flying the card out).
-        await expect.poll(async () => (await page.getByTestId('ready-list').isVisible()) || (await page.getByTestId('deck-name').innerText().catch(() => name)) !== name).toBe(true);
+        // One look at the page per poll (M17f): Ready to go is up, or the top card's name changed. The old
+        // innerText() waited for a card that had already left and ate the whole poll before Ready showed.
+        await expect
+          .poll(() =>
+            page.evaluate((was) => {
+              const ready = document.querySelector('[data-testid="ready-list"]');
+              if (ready && ready.getBoundingClientRect().height > 0) return true;
+              const top = document.querySelector('[data-testid="deck-name"]');
+              return !!top && (top as HTMLElement).innerText !== was;
+            }, name),
+          )
+          .toBe(true);
       }
       await backToRows(page);
     }
