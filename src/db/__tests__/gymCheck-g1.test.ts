@@ -97,3 +97,19 @@ describe('lastWorkoutAt', () => {
     expect(await lastWorkoutAt('g3', db)).toBeUndefined();
   });
 });
+
+// Weights audit 5 (taken by PLAN G1): a rack typed in one unit is never saved into a gym now in the other.
+describe('setGymEquipment with the unit the rack was typed in', () => {
+  it('saves the rack when the unit still matches and drops it when the gym changed unit', async () => {
+    const db = await fresh();
+    const gym = makeGym({ name: 'Club', type: 'full', unit: 'kg', isActive: false }, 1000);
+    await db.gyms.add(gym);
+    await setGymEquipment(gym.id, ['dumbbells'], { min: 5, max: 50, step: 5 }, db, 'lb');
+    expect((await db.gyms.get(gym.id))!.dumbbellRange).toBeNull();
+    await setGymEquipment(gym.id, ['dumbbells'], { min: 2, max: 24, step: 2 }, db, 'kg');
+    expect((await db.gyms.get(gym.id))!.dumbbellRange).toEqual({ min: 2, max: 24, step: 2 });
+    // No unit given: as before (the caller vouches for it).
+    await setGymEquipment(gym.id, ['dumbbells'], { min: 4, max: 40, step: 4 }, db);
+    expect((await db.gyms.get(gym.id))!.dumbbellRange).toEqual({ min: 4, max: 40, step: 4 });
+  });
+});

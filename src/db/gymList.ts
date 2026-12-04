@@ -53,16 +53,18 @@ export async function setGymDetails(gymId: string, patch: { name?: string; city?
 
 /**
  * What the gym has (the SPEC 3 picker). The dumbbell range is kept with the dumbbells: `range`
- * undefined keeps the saved one, null clears it. Without dumbbells there is no range.
+ * undefined keeps the saved one, null clears it. Without dumbbells there is no range. `rangeUnit`:
+ * the unit the range was typed in; when the gym's unit changed since (another tab, weights audit 5),
+ * the range is not saved (null: no rack until typed again), so 50 lb is never kept as 50 kg.
  */
-export async function setGymEquipment(gymId: string, equipment: readonly EquipmentId[], range?: DumbbellRange | null, db: AnyGymDB = defaultDb): Promise<Gym> {
+export async function setGymEquipment(gymId: string, equipment: readonly EquipmentId[], range?: DumbbellRange | null, db: AnyGymDB = defaultDb, rangeUnit?: Unit): Promise<Gym> {
   const on = new Set(equipment);
   const list = EQUIPMENT_IDS.filter((id) => on.has(id));
   if (range && !validDumbbellRange(range)) throw new Error('Invalid dumbbell range');
   return db.transaction('rw', db.gyms, async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
-    const kept = range === undefined ? gym.dumbbellRange : range;
+    const kept = range === undefined ? gym.dumbbellRange : range && rangeUnit && rangeUnit !== gym.unit ? null : range;
     const next: Gym = { ...gym, equipment: list, dumbbellRange: on.has('dumbbells') ? kept : null };
     await db.gyms.put(next);
     return next;
