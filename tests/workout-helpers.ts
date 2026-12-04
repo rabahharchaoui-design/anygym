@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
+import { DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 
 // Shared helpers for the PLAN 1.7c workout flow (day list → exercise view → set table).
 
@@ -179,15 +180,31 @@ export const navIdle = (page: Page) => page.waitForFunction(() => !document.docu
 
 /** Tap a set number, then a choice in the "Set type" sheet (gate fix 1); waits for the sheet to close. */
 export async function pickSetType(page: Page, typeButton: Locator, type: 'normal' | 'warmup' | 'drop' | 'failure') {
+  await watchTouches(page); // for the next tap's gap from this choice (tapOpens)
   await typeButton.tap();
   const sheet = page.getByRole('dialog', { name: 'Set type' });
   await sheet.getByTestId(`set-type-${type}`).tap();
   await expect(sheet).toHaveCount(0);
 }
 
+/**
+ * Taps `target` and waits for `opened`. M17f/M17g: a tap on the spot of the choice that just closed a
+ * sheet, inside DOUBLE_TAP_MS of that choice's own down (page event times), is the second half of a
+ * double tap and the app swallows it whatever is under it. A person never taps that fast on purpose;
+ * a test can: when the page saw the two downs that close together, the tap is made again, once.
+ */
+export async function tapOpens(page: Page, target: Locator, opened: Locator) {
+  await target.tap();
+  if (await opened.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) return;
+  const gap = await touchGap(page);
+  if (gap > DOUBLE_TAP_MS) throw new Error(`the tap did not open it (${Math.round(gap)} ms after the tap before: not a double tap)`);
+  await target.tap();
+  await expect(opened).toBeVisible();
+}
+
 /** Sets a row's reps with its stepper (a warm up row starts with none, gate 2), then Done. */
 export async function fillReps(view: Locator, row: Locator, reps: number) {
-  await row.getByTestId('reps-cell').tap();
+  await tapOpens(view.page(), row.getByTestId('reps-cell'), view.getByRole('button', { name: /^(More|Fewer) reps$/ }).first());
   for (let i = 0; i < 40; i++) {
     const now = Number((await row.getByTestId('reps-cell').innerText()).trim()) || 0;
     if (now === reps) break;
