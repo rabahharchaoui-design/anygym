@@ -96,6 +96,11 @@ export type Gym = {
    * machine's data, else both sides, as before). Not a weight, so a unit change keeps it.
    */
   machineHorns?: Record<string, 1 | 2>;
+  /**
+   * PLAN G1 (additive, not indexed): when the person last said "Looks right" to this gym's equipment
+   * (or made it with + New gym, which asks). Missing: never confirmed, so switching to it asks first.
+   */
+  equipmentCheckedAt?: number;
 };
 
 export type { Profile, PlanState } from './profileTypes';
