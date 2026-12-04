@@ -189,6 +189,8 @@ test('in a workout the check comes before the switch preview; cancelling leaves 
 
 for (const big of [false, true]) {
   test(`a fully equipped check fits${big ? ' at the largest text' : ''}: everything reachable, 44 pt actions above the home indicator @matrix`, async ({ page }) => {
+    // Some forty controls each scrolled into view and probed: slow phones need the room.
+    test.setTimeout(90_000);
     await simulateSafeAreas(page);
     await seed(page);
     await pick(page, HOTEL);
