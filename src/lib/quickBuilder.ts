@@ -113,6 +113,10 @@ export type BuilderView = {
   /** How many cards are left that still fit. */
   left: number;
   start: StartState;
+  /** The time meter's fill, 0 to 1 (the estimate over the chip, never past full). */
+  share: number;
+  /** Nothing left to show: 'time' (moves are left, none fits the minutes), 'moves' (every move was answered); null while there is a card. */
+  ended: 'time' | 'moves' | null;
 };
 
 /** The estimate of a list of items (0 for none). */
@@ -145,6 +149,8 @@ export function builderView(pool: BuilderPool, steps: readonly BuilderStep[], bu
     suggestion,
     left: deck.length,
     start: kept.length === 0 ? 'hidden' : full ? 'full' : 'ready',
+    share: budget > 0 ? Math.min(1, minutes / budget) : 0,
+    ended: deck.length ? null : pool.cards.some((c) => !answered.has(c.item.id)) ? 'time' : 'moves',
   };
 }
 

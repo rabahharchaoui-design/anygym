@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { DemoImages } from '../../lib/exerciseInfo';
 import { assetUrl } from '../../data/exerciseInfo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
@@ -23,14 +24,16 @@ type Props = {
   /** The card under the top one: no ids, no info button. */
   under?: boolean;
   onInfo?: () => void;
+  /** PLAN Q8: the drag cues' icons (default: Keep's check and Swap's arrows; the builder's are Add and Skip). */
+  cues?: { keep: ReactNode; swap: ReactNode };
 };
 
-export function ExerciseFace({ demo, name, sets, why, fact, position, under, onInfo }: Props) {
+export function ExerciseFace({ demo, name, sets, why, fact, position, under, onInfo, cues }: Props) {
   return (
     <>
       {/* No sure demo: the honest words, never another exercise's photo (SPEC 4.3). */}
       <DeckPhoto demo={demo} {...(demo ? {} : { none: 'No demo for this one yet' })} />
-      <DeckCues keep={<CheckIcon width={26} height={26} strokeWidth={3} />} swap={<SwapIcon width={24} height={24} strokeWidth={2.4} />} />
+      <DeckCues keep={cues?.keep ?? <CheckIcon width={26} height={26} strokeWidth={3} />} swap={cues?.swap ?? <SwapIcon width={24} height={24} strokeWidth={2.4} />} />
       <div className={`${styles.cardBody} ${own.face}`}>
         {position && <p className={own.srOnly}>{position}</p>}
         <div className={own.faceTop}>

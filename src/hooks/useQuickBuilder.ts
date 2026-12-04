@@ -1,14 +1,18 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { QuickDeps, QuickInput } from '../lib/quick';
+import { workoutMuscles } from '../data/quick';
+import type { MuscleMapData } from '../lib/muscles';
 import { builderPool, builderView, type BuilderPool, type BuilderStep, type BuilderView } from '../lib/quickBuilder';
 
 // PLAN Q8: the swipe builder's state. The deck and every number come from src/lib/quickBuilder.ts;
 // this only keeps the answers in order. Add and Skip answer the suggestion when one is shown, else the
-// top card; Undo drops the last answer. Not read by any screen yet (the UI lands after Q3a1).
+// top card; Undo drops the last answer. Read by src/screens/quick/builder/ (the screen does no arithmetic).
 
 export type QuickBuilder = {
   pool: BuilderPool | null;
   view: BuilderView | null;
+  /** The coverage map: the muscles of what is kept (sure muscles only; null with none, never a guess). */
+  coverage: MuscleMapData | null;
   add: () => void;
   skip: () => void;
   undo: () => void;
@@ -22,6 +26,7 @@ export function useQuickBuilder(input: QuickInput | null, deps: QuickDeps, budge
   const pool = useMemo(() => (input ? builderPool(input, deps) : null), [input, deps]);
   const [steps, setSteps] = useState<BuilderStep[]>([]);
   const view = useMemo(() => (pool ? builderView(pool, steps, budget) : null), [pool, steps, budget]);
+  const coverage = useMemo(() => (view?.kept.length ? workoutMuscles(view.kept.map((i) => i.id)) : null), [view]);
   const answer = useCallback(
     (kind: BuilderStep['kind']) =>
       setSteps((prev) => {
@@ -36,5 +41,5 @@ export function useQuickBuilder(input: QuickInput | null, deps: QuickDeps, budge
   const skip = useCallback(() => answer('skip'), [answer]);
   const undo = useCallback(() => setSteps((prev) => prev.slice(0, -1)), []);
   const clear = useCallback(() => setSteps([]), []);
-  return { pool, view, add, skip, undo, canUndo: steps.length > 0, clear };
+  return { pool, view, coverage, add, skip, undo, canUndo: steps.length > 0, clear };
 }

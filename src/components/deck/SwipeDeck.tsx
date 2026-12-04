@@ -3,6 +3,11 @@ import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEv
 import { animate } from 'motion/react';
 import { tick } from '../../ui/haptics';
 import styles from './Deck.module.css';
+import { DECIDE_SHARE, FLICK, FLY, HOLD_SHOW_MS, LIGHT_FLICK, LIGHT_TRAVEL, LONG_PRESS_MS, SLOP, SPRING, TILT, resist, type Drag } from './swipeTuning';
+import { deckRules, type DeckMode } from './deckMode';
+
+export { LONG_PRESS_MS } from './swipeTuning';
+export type { DeckMode } from './deckMode';
 
 // The swipe deck (PLAN 3.5a, SPEC 20.3; shared since 3.5e: Quick workout's curate deck and the owner
 // review queue): one card per item, our own card design. The card tilts with the finger, flies off
@@ -11,22 +16,6 @@ import styles from './Deck.module.css';
 // transform directly, one write per frame, transform and opacity only (60 fps on WebKit); the spring
 // back keeps the finger's velocity. With onNever, a hold of the card scales it to 0.97 and fills a
 // ring, then onNever. Reduced motion: no tilt or fly, a fade. Right is 'keep', left is 'swap'.
-
-/** Share of the card's width past which a release decides (or a flick, FLICK px per ms). */
-const DECIDE_SHARE = 0.32;
-const FLICK = 0.55;
-/** PLAN 3.5i, a `light` deck: a light flick decides, by its speed alone (hardly any distance). */
-const LIGHT_FLICK = 0.3;
-const LIGHT_TRAVEL = 10;
-/** Movement before a press counts as a drag (and stops being a long press). */
-const SLOP = 8;
-/** The hold shows itself after HOLD_SHOW_MS, and decides at LONG_PRESS_MS. */
-const HOLD_SHOW_MS = 140;
-export const LONG_PRESS_MS = 620;
-/** Degrees of tilt at one card width. */
-const TILT = 12;
-const SPRING = { type: 'spring' as const, stiffness: 520, damping: 34 };
-const FLY = { type: 'tween' as const, duration: 0.22, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] };
 
 export type Decision = 'keep' | 'swap';
 
@@ -58,15 +47,16 @@ export type DeckProps<T extends { id: string }> = {
    * left is "Next"). With canSwap false a left drag meets resistance over "Nothing else to swap".
    */
   swapIn?: T | null;
+  /** PLAN Q8: what a swipe means (deckMode.ts). 'curate' (default): keep, swap, hold, as always. 'builder': right adds, left skips, no hold, an edge dead zone. */
+  mode?: DeckMode;
 };
 
-type Drag = { src: 'pointer' | 'touch'; id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number; shown: number; lastX: number; lastT: number; v: number };
-
-/** Round 3 (B3): a left drag with nothing to swap in gives way less and less (at most RESIST px). */
-const RESIST = 44;
-const resist = (dx: number) => -RESIST * (1 - Math.exp(dx / 120));
-
-export function SwipeDeck<T extends { id: string }>({ items, index, canSwap, reduced, onDecide, onFlyStart, onNever, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn }: DeckProps<T>) {
+export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate' }: DeckProps<T>) {
+  // PLAN Q8: the mode decides what left and a hold may do; curate hands the screen's own values back.
+  const rules = deckRules<T>(mode, { canSwap: canSwapGiven, ...(swapInGiven !== undefined ? { swapIn: swapInGiven } : {}), hold: !!neverGiven });
+  const canSwap = rules.canLeft;
+  const swapIn = rules.swapIn;
+  const onNever = rules.hold ? neverGiven : undefined;
   const topRef = useRef<HTMLElement>(null);
   const deckRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -227,6 +217,8 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap, red
   // One gesture, two ways in (PLAN 3.5v): pointer events (mouse, pen) and touch events (a finger; its touchstart takes over from its pointerdown).
   const begin = (src: Drag['src'], id: number, x: number, y: number, target: Element) => {
     if (busy.current || drag.current) return;
+    // PLAN Q8: the builder takes no swipe that starts at the screen's left edge (the back gesture's).
+    if (x < rules.deadZone) return;
     // A new press: whatever the last drag or hold swallowed is over.
     swallow.current = false;
     if (target.closest('button')) return;
@@ -339,7 +331,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap, red
   if (!top) return null;
   return (
     <div className={styles.deckWrap}>
-      <div ref={deckRef} className={styles.deck} data-testid="deck" data-tall={light || undefined} data-split={split || undefined}>
+      <div ref={deckRef} className={styles.deck} data-testid="deck" data-mode={mode === 'builder' ? mode : undefined} data-tall={light || undefined} data-split={split || undefined}>
         {next && (
           <article key={`${index + 1}:${next.id}`} className={styles.card} data-under="" data-for={split ? 'keep' : undefined} data-testid="deck-under-keep" aria-hidden="true">
             {renderCard(next, { position: index + 2, of: items.length, under: true })}

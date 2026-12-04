@@ -1,5 +1,0 @@
-I'll audit the Run tab against SPEC 12 only, starting with the spec, the plan, and the newest reports so I don't repeat findings already listed.
-
-Newest Grok run report looks like `audit-1203-2242-run.md`. I'll read the spec, plan, and that report before the code.
-
-The last Grok run audit found nothing. I'll read SPEC 12 and the newest Codex reports, then check the live run code for anything they missed.
