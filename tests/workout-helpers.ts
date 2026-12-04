@@ -159,10 +159,14 @@ export async function fitsOneScreen(page: Page) {
 export async function setTableInFirstScreen(page: Page) {
   const main = page.getByRole('main');
   // (The view itself may have scrolled on its own to keep the current line above the rest bar; the
-  // name stays pinned at its top, PLAN M17.)
+  // name stays pinned at its top, PLAN M17.) M17 round 2: a name too tall to pin (data-pin off, about
+  // three lines at the largest text) may scroll away under the header when the view had to place the
+  // current line: then the current line and its check are what must be in view. Unscrolled, the name too.
   expect(await page.evaluate(() => scrollY)).toBe(0);
   const current = main.locator('[data-state="current"]');
-  const parts = [main.locator('h2'), ...((await current.count()) ? [current, current.getByTestId('check-current')] : [])];
+  const name = main.locator('h2');
+  const nameMayGo = (await name.getAttribute('data-pin')) === null && (await main.evaluate((el) => el.scrollTop)) > 0;
+  const parts = [...(nameMayGo ? [] : [name]), ...((await current.count()) ? [current, current.getByTestId('check-current')] : [])];
   for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
