@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-import
 Branch: codex-build-TF1-import-1203-2154 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-import-1203-2154
 Changes:  3 files changed, 82 insertions(+), 3 deletions(-)
@@ -33,3 +33,5 @@ New hashes include the source entry, name and session note. Earlier hashes remai
 The targeted import tests and `npm run build` passed. The first full Vitest run had five unrelated timeouts and two proof-test setup failures; the proof-test issues were fixed and its three tests now pass. A reduced-worker full rerun reported further unrelated timeouts and was stopped. The phone runner twice returned a failure heading without test names or error details, so its result is inconclusive.
 
 The three files above remain uncommitted. **This is not ready for handover:** the full suite and phone tests still need conclusive passing results.
+## Fix round (Dec 04 10:50)
+Codex made no changes. Left for Claude's review.
