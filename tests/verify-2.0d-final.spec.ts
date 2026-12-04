@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { expect, test, type Page } from './fixtures';
 import { exerciseView, quickWith } from './workout-helpers';
 
@@ -179,6 +180,9 @@ test.describe('2.0d final verify @matrix', () => {
         await page.screenshot({ path: `${SHOTS}/import-${gym}-${i}-${dev()}.png` });
         await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
         await expect(sheet).toHaveCount(0);
+        // M17f: Close sits on the next set row; a tap there inside 350 ms of Close's own down is the second
+        // half of a double tap and dies whatever is under it. A person reads the closed sheet first.
+        await waitOutCloseGuard(page);
       }
       expect(e).toEqual([]);
     });
