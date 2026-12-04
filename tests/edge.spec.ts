@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from './fixtures';
 import type { Session, WorkoutSet } from '../src/db/types';
 import { fullyShown } from './helpers/layout';
-import { doubleTap } from './helpers/touch';
+import { asDoubleTap, doubleTap, DOUBLE_TAP_MS } from './helpers/touch';
 import { addIdbSeams, heldWrites, holdNextSetWrite, releaseSetWrite } from './helpers/idb';
 import { bar185, dbAll, dbPut, seedFinished, usePlan } from './workout-helpers';
 
@@ -228,22 +228,46 @@ test.describe('edge cases @matrix', () => {
     await usePlan(page);
     await seedFinished(page, { 'barbell-back-squat': Array.from({ length: 4 }, () => ({ reps: 10, load: bar185 })) });
     await page.reload();
-    // Start: one workout.
-    await doubleTap(page, page.getByRole('button', { name: 'Start', exact: true }));
+    // M17f: each double tap is judged only when the two touches came within DOUBLE_TAP_MS by the page's
+    // own event times; further apart (a slow harness) the app rightly saw two taps (helpers/touch).
+    const real = (gap: number) => gap <= DOUBLE_TAP_MS;
+    // Start: one workout (the second tap can never start another: Start is gone).
+    const startGap = await doubleTap(page, page.getByRole('button', { name: 'Start', exact: true }));
     await expect(page).toHaveURL(/#\/workout\//);
     await page.waitForTimeout(400);
     expect((await dbAll<Session>(page, 'sessions')).filter((s) => s.endedAt === undefined)).toHaveLength(1);
+    // Two separate taps: the second one may have opened a line of the day list (what a tap there does).
+    const back = page.getByRole('button', { name: 'Back to the list' });
+    if (!real(startGap) && (await back.count())) await back.tap();
     // Done in the weight sheet: one change, the sheet closes once (and nothing behind it is hit).
     await page.getByTestId('row-barbell-back-squat').tap();
     const view = page.getByTestId('exercise-barbell-back-squat');
-    await view.getByTestId('weight-cell').first().tap();
-    await picker(page).getByRole('button', { name: 'Add 5 lb plate to each side' }).tap();
-    await doubleTap(page, picker(page).getByRole('button', { name: 'Done' }));
-    await expect(picker(page)).toHaveCount(0);
-    await expect(view.getByTestId('weight-cell').first()).toHaveText('195');
+    const mine = async () => (await sets(page)).filter((s) => !s.id.startsWith('seed-')).length;
+    let want = 185; // each try adds a 5 lb plate a side
+    await asDoubleTap(
+      async () => {
+        want += 10;
+        const before = await mine();
+        await view.getByTestId('weight-cell').first().tap();
+        await picker(page).getByRole('button', { name: 'Add 5 lb plate to each side' }).tap();
+        const gap = await doubleTap(page, picker(page).getByRole('button', { name: 'Done' }));
+        await expect(picker(page)).toHaveCount(0);
+        await page.waitForTimeout(400);
+        if (real(gap)) {
+          await expect(view.getByTestId('weight-cell').first()).toHaveText(String(want));
+          expect(await mine(), 'nothing logged behind Done').toBe(before);
+        }
+        return gap;
+      },
+      async () => {
+        const skip = page.getByRole('button', { name: 'Skip', exact: true });
+        if (await skip.count()) await skip.tap();
+      },
+    );
+    const logged = await mine();
     await view.getByTestId('check-current').tap();
-    await expect(view.getByTestId('set-row')).toHaveCount(1);
-    // Finish: one finished workout with that one set.
+    await expect.poll(mine).toBe(logged + 1);
+    // Finish: one finished workout with those sets.
     await page.getByRole('button', { name: 'Back to the list' }).tap();
     await doubleTap(page, page.getByRole('button', { name: 'Finish', exact: true }));
     await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
@@ -251,7 +275,7 @@ test.describe('edge cases @matrix', () => {
     const finished = (await dbAll<Session>(page, 'sessions')).filter((s) => !s.id.startsWith('seed-'));
     expect(finished).toHaveLength(1);
     expect(finished[0]!.endedAt).toEqual(expect.any(Number));
-    expect((await sets(page)).filter((s) => !s.id.startsWith('seed-'))).toHaveLength(1);
+    expect(await mine()).toBe(logged + 1);
     await page.getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(page).toHaveURL(/#\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();

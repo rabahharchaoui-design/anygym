@@ -1,3 +1,4 @@
+import { asDoubleTap, DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { collarsSettingOf, sumLoad } from '../src/lib/load';
 import { checkNext, bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
@@ -653,16 +654,33 @@ for (const gap of [0, 60, 150]) {
     await page.getByTestId('row-barbell-back-squat').tap();
     const view = page.getByTestId('exercise-barbell-back-squat');
     await page.waitForTimeout(600);
-    const r = await rect(view.getByTestId('check-current'));
-    const x = (r.l + r.r) / 2;
-    const y = (r.t + r.b) / 2;
-    await page.touchscreen.tap(x, y);
-    if (gap) await page.waitForTimeout(gap);
-    await page.touchscreen.tap(x, y);
-    await page.waitForTimeout(800);
-    const n = (await mine(page)).length;
-    console.log(`F2 gap ${gap}: sets saved`, n, 'rows', await view.getByTestId('set-row').count());
-    expect(n).toBe(1);
+    await watchTouches(page);
+    // M17f: judged only on a real double tap. When the harness delivered the two touches further apart
+    // than DOUBLE_TAP_MS by the page's own event times (under load it did, 416 to 755 ms), the app
+    // rightly saw two taps and logged two sets: the attempt is made again on the next line.
+    await asDoubleTap(
+      async () => {
+        const before = (await mine(page)).length;
+        const r = await rect(view.getByTestId('check-current'));
+        const x = (r.l + r.r) / 2;
+        const y = (r.t + r.b) / 2;
+        await page.touchscreen.tap(x, y);
+        if (gap) await page.waitForTimeout(gap);
+        await page.touchscreen.tap(x, y);
+        await page.waitForTimeout(800);
+        const apart = await touchGap(page);
+        const n = (await mine(page)).length - before;
+        console.log(`F2 gap ${gap}: ${Math.round(apart)} ms apart on the page, sets saved`, n);
+        if (apart <= DOUBLE_TAP_MS) expect(n).toBe(1);
+        return apart;
+      },
+      async () => {
+        const skip = page.getByRole('button', { name: 'Skip', exact: true });
+        if (await skip.count()) await skip.tap();
+        if (!(await view.getByTestId('check-current').count())) await view.getByTestId('add-set').tap();
+        await page.waitForTimeout(600);
+      },
+    );
     expect(errors).toEqual([]);
   });
 }
