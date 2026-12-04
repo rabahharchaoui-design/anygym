@@ -92,6 +92,10 @@ test.describe('3.5d Quick', () => {
     }).toBe(true);
     await expect(row.getByTestId('concept-title')).not.toHaveText('');
     await page.waitForTimeout(300);
+    // Where the row rests before the tap: Back brings the list back to the same place (no jump).
+    const rest = (await row.boundingBox())!;
+    const scrollTop = () => row.evaluate((e) => e.closest<HTMLElement>('[data-scroller]')!.scrollTop);
+    const top = await scrollTop();
     await row.hover();
     await page.mouse.down();
     await expect(row).toHaveAttribute('data-pressed', 'true');
@@ -99,9 +103,12 @@ test.describe('3.5d Quick', () => {
     await expect(card(page)).toBeVisible();
     await shotOn(page, '3.5d', 'more-after', ['iPhone 15', 'iPhone SE']);
     await backToRows(page);
+    // The list's scroll is put back at once (the shorter deck had clamped it), and once the fold back
+    // has settled the row is whole on screen exactly where it was before the tap.
+    expect(await scrollTop()).toBe(top);
     await expect.poll(async () => {
       const r = await row.boundingBox();
-      return !!r && r.y >= 0 && r.y + r.height <= page.viewportSize()!.height + 1;
+      return !!r && r.y >= 0 && r.y + r.height <= page.viewportSize()!.height + 1 && Math.abs(r.y - rest.y) <= 1 && Math.abs(r.height - rest.height) <= 1;
     }).toBe(true);
     // The press goes after a beat.
     await expect(row).not.toHaveAttribute('data-pressed', 'true', { timeout: 3000 });

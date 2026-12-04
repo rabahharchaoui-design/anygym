@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { TopBar } from '../../ui/TopBar';
@@ -123,8 +123,12 @@ export function QuickScreen() {
   // snapshot), so the deck takes a swipe from its first frame.
   const rowOf = (key: string | null) => (key ? document.querySelector<HTMLElement>(`[data-stage="choose"] [data-key="${key}"]`) : null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // Where the list was scrolled when a row opened its deck: Back puts it there again before the first
+  // paint, so the row just used is where the person left it (the shorter deck clamps the scroll).
+  const listTop = useRef<number | null>(null);
   const pick = (key: string, c: Concept) => {
     const from = rowOf(key)?.getBoundingClientRect() ?? null;
+    listTop.current = rowOf(key)?.closest<HTMLElement>('[data-scroller]')?.scrollTop ?? null;
     setOpenKey(key);
     flushSync(() => curate(c));
     playExpand(document.querySelector<HTMLElement>('[data-stage="deck"]'), document.querySelector<HTMLElement>('[data-stage="deck"] [data-top]'), from);
@@ -134,6 +138,8 @@ export function QuickScreen() {
     // The kept deck goes with the tap (a reload right after Back is the list, never the deck again).
     clearDeck();
     flushSync(() => setStage(null));
+    const scroller = document.querySelector<HTMLElement>('[data-stage="choose"]')?.closest<HTMLElement>('[data-scroller]');
+    if (scroller && listTop.current !== null) scroller.scrollTop = listTop.current;
     const row = rowOf(openKey);
     playExpand(document.querySelector<HTMLElement>('[data-stage="choose"]'), row, row ? from : null);
   };
