@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUARD_MS, shouldSwallow, type Guard } from '../tapGuard';
+import { GUARD_MS, guardAt, shouldSwallow, type Guard } from '../tapGuard';
 
 const guard: Guard = { x: 100, y: 600, from: 1000, until: 1000 + GUARD_MS };
 
@@ -26,10 +26,12 @@ describe('shouldSwallow (PLAN M17e, M17f)', () => {
     // The handler runs 900 ms after the guard was set (the thread stalled), but the tap happened 60 ms after.
     const handledLate = { x: 100, y: 600, t: 1060, commit: true };
     expect(shouldSwallow(guard, handledLate)).toBe(true);
-    // The close itself ran late (at 1500): the window runs from the first down to the close + GUARD_MS.
-    const late: Guard = { x: 100, y: 600, from: 1000, until: 1500 + GUARD_MS };
-    expect(shouldSwallow(late, { x: 100, y: 600, t: 1600, commit: true })).toBe(true);
-    expect(shouldSwallow(late, { x: 100, y: 600, t: 1500 + GUARD_MS, commit: true })).toBe(false);
+    // The close itself ran late (at 1500 on a busy phone): the window is still GUARD_MS from the closing
+    // tap's own down, so a later deliberate tap on the same spot is delivered (M17f).
+    const late = guardAt(100, 600, 1000);
+    expect(late).toEqual(guard);
+    expect(shouldSwallow(late, { x: 100, y: 600, t: 1000 + GUARD_MS - 1, commit: false })).toBe(true);
+    expect(shouldSwallow(late, { x: 100, y: 600, t: 1600, commit: true })).toBe(false);
   });
   it('no guard, or a tap before the closing one: delivered', () => {
     expect(shouldSwallow(null, { x: 100, y: 600, t: 1060, commit: true })).toBe(false);
