@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { expect, test, type Page } from './fixtures';
 import { solvePlates } from '../src/lib/load';
 import { plateColor } from '../src/lib/plateColors';
@@ -657,6 +658,9 @@ test.describe('2.0d critic r3: 320 x 568 sheets fit @matrix', () => {
         }
         await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
         await expect(sheet).toHaveCount(0);
+        // M17f: Close sits on the next set row; a tap there inside 350 ms of Close's own down is the second
+        // half of a double tap and dies whatever is under it. A person reads the closed sheet first.
+        await waitOutCloseGuard(page);
       }
       console.log(`IMPORT KINDS ${unit}`, JSON.stringify(seen));
       for (const want of ['45 lb per side', '25 lb per side', '90 lb per side', '85 lb total', '100 lb', '40 lb each', '53 lb', 'Bodyweight + 25 lb']) {

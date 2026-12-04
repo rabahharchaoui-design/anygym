@@ -170,6 +170,10 @@ test.describe('4.4 voice coach', () => {
     await expect(page.getByTestId('voice-splits').getByRole('radio', { name: 'Never' })).toBeChecked();
     await page.getByTestId('voice-splits').getByRole('radio', { name: 'Always' }).tap();
     await closeSettings(page);
+    // M17f: Resume lies on the spot of the sheet's Done on the bigger phones; a tap there inside 350 ms of
+    // Done's own down is the second half of a double tap and dies whatever is under it. A person reads
+    // the closed sheet first.
+    await waitOutCloseGuard(page);
     await page.getByTestId('live-resume').tap();
     await saidCount(page, 3);
     expect(await playedIds(page)).toEqual(['run_started', 'paused', 'resumed']);

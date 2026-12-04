@@ -166,15 +166,77 @@ export async function touchDragVertical(page: Page, target: Locator, dy: number)
   await page.waitForTimeout(400);
 }
 
-/** A human double tap on one spot: two touches `gap` ms apart at the control's middle (SPEC 13.3). */
-export async function doubleTap(page: Page, l: Locator, gap = 60) {
+/**
+ * The longest a double tap's two touches are apart, by the page's own event times (SPEC 13.3: the app's
+ * TAP_GUARD_MS and the close guard). Two touches further apart are two taps, and the app rightly treats
+ * them so: a test whose harness delivered them that late repeats the attempt instead of judging the app.
+ */
+export const DOUBLE_TAP_MS = 350;
+
+/** Starts counting finger downs on the page (their event times), for touchGap. */
+export const watchTouches = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __downs?: number[]; __downsOn?: boolean };
+    w.__downs = [];
+    if (!w.__downsOn) {
+      w.__downsOn = true;
+      window.addEventListener('pointerdown', (e) => w.__downs!.push(e.timeStamp), { capture: true, passive: true });
+    }
+  });
+
+/** The time between the last two finger downs since watchTouches, by the page's event times (Infinity if fewer). */
+export const touchGap = (page: Page) =>
+  page.evaluate(() => {
+    const d = (window as unknown as { __downs?: number[] }).__downs ?? [];
+    return d.length >= 2 ? d[d.length - 1]! - d[d.length - 2]! : Infinity;
+  });
+
+/**
+ * A human double tap on one spot: two touches `gap` ms apart at the control's middle (SPEC 13.3).
+ * Resolves to the time between the two downs as the page saw them (see DOUBLE_TAP_MS).
+ */
+export async function doubleTap(page: Page, l: Locator, gap = 60): Promise<number> {
   await l.tap({ trial: true }); // visible, stable and hit-testable first
   const box = (await l.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(gap);
-  await page.touchscreen.tap(x, y);
+  await watchTouches(page);
+  if (page.context().browser()?.browserType().name() === 'chromium') {
+    // Chromium (the Android phones): the two touches go in one go with their own times `gap` ms apart,
+    // as a phone's touch screen stamps them. Sent one by one, each waits for a busy page to answer
+    // the one before, and under load the second arrived 800 ms after the first (M17f): two taps.
+    const cdp = await page.context().newCDPSession(page);
+    const t0 = Date.now() / 1000;
+    const send = (type: 'touchStart' | 'touchEnd', at: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 3 }], timestamp: at });
+    try {
+      await Promise.all([send('touchStart', t0), send('touchEnd', t0 + 0.03), send('touchStart', t0 + (gap + 30) / 1000), send('touchEnd', t0 + (gap + 60) / 1000)]);
+    } finally {
+      await cdp.detach();
+    }
+  } else {
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(gap);
+    await page.touchscreen.tap(x, y);
+  }
+  return touchGap(page);
+}
+
+/**
+ * Runs `attempt` (which double taps and returns the gap the page saw) until the two touches landed
+ * within DOUBLE_TAP_MS, at most `tries` times. `again` puts the screen back for another try after a
+ * slow one (the app saw two separate taps then, and did what two taps do). Fails, naming the gaps, if
+ * the harness never managed a double tap.
+ */
+export async function asDoubleTap(attempt: () => Promise<number>, again: () => Promise<void> = async () => {}, tries = 5) {
+  const gaps: number[] = [];
+  for (let i = 0; i < tries; i++) {
+    const g = await attempt();
+    gaps.push(Math.round(g));
+    if (g <= DOUBLE_TAP_MS) return g;
+    await again();
+  }
+  throw new Error(`the harness never delivered the two touches within ${DOUBLE_TAP_MS} ms (page times: ${gaps.join(', ')} ms)`);
 }
 
 /**
