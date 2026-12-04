@@ -21,11 +21,13 @@ import { QUICK_DEPS } from '../../data/quick';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
 import type { Muscle } from '../../lib/order';
 import type { Plan } from '../../lib/plans';
-import { canBuild, chipFor, planConcept, previewConcept, QUICK_MINUTES, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
+import { canBuild, chipFor, planConcept, previewConcept, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
 import { AS_PLANNED } from '../../lib/timeBudget';
 import { pickFor, trimFor } from '../today/startBudget';
 import { startPreviewedDay } from '../today/startPreview';
 import { CurateStage } from './CurateStage';
+import { MinuteChips } from './MinuteChips';
+import { BuilderScreen } from './builder/BuilderScreen';
 import { TargetRows, targetKey } from './TargetRows';
 import { useDeck } from './useDeck';
 import { clearDeck } from './deckMemory';
@@ -35,8 +37,8 @@ import styles from './Quick.module.css';
 
 // Quick workout (SPEC 20.3, PLAN Q3a1): "How long?" chips, then "Your plan" on top and the eight
 // targets as giant type rows (TargetRows), then "Curate it": a deck of the workout, one exercise per
-// card. Start workout on every card (3.5f round 3: one label). "Pick exercises myself" keeps the old
-// picker flow.
+// card. Start workout on every card (3.5f round 3: one label). "Pick exercises myself" opens the swipe
+// builder (PLAN Q8, builder/); its "Search the list" and the empty states keep the old picker.
 
 type Loaded = {
   answers: IntakeAnswers | undefined;
@@ -64,6 +66,8 @@ export function QuickScreen() {
   const [previewDone, setPreviewDone] = useState(false);
   // Learned this visit: never shown again here either (the profile has them for next time).
   const [neverNow, setNeverNow] = useState<string[]>([]);
+  // PLAN Q8: "Pick exercises myself" opens the swipe builder (nothing is saved until Start).
+  const [building, setBuilding] = useState(false);
 
   // One read when the screen opens: the list never reshuffles while the person is choosing.
   useEffect(() => {
@@ -169,9 +173,24 @@ export function QuickScreen() {
         return go(`/workout/${s.id}`, { kind: 'push', replace: true });
       }
       const session = await startBuilt(gym.id, { id: stage.concept.id, ...(stage.concept.variant ? { variant: stage.concept.variant } : {}), items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) }, chip);
-      const first = session.exerciseIds?.[0];
-      // Straight to the first exercise: the first set is one tap away (SPEC 20.3: under 4 taps).
-      go(first ? `/workout/${session.id}/${encodeURIComponent(first)}` : `/workout/${session.id}`, { kind: 'push', replace: true });
+      openFirst(session);
+    } catch {
+      setError('Could not start the workout. Try again.');
+    }
+  });
+
+  // Straight to the first exercise: the first set is one tap away (SPEC 20.3: under 4 taps).
+  const openFirst = (session: { id: string; exerciseIds?: string[] }) => {
+    const first = session.exerciseIds?.[0];
+    go(first ? `/workout/${session.id}/${encodeURIComponent(first)}` : `/workout/${session.id}`, { kind: 'push', replace: true });
+  };
+
+  // PLAN Q8: the swipe builder's Start: the same save path as a curated Quick workout (a non plan Quick workout).
+  const startOwn = useTapGuard(async (concept: Parameters<typeof startBuilt>[1], at: QuickMinutes) => {
+    if (!gym || !concept.items.length) return;
+    setError('');
+    try {
+      openFirst(await startBuilt(gym.id, concept, at));
     } catch {
       setError('Could not start the workout. Try again.');
     }
@@ -191,6 +210,8 @@ export function QuickScreen() {
 
   // ------------------------------------------------------------ screens
 
+  if (building && !stage)
+    return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={() => void pickMyself()} onStart={(c, at) => void startOwn(c, at)} />;
   if (stage) return <CurateStage deck={deck} reduced={reduced} error={error} onBack={preview ? () => go('/', { kind: 'pop' }) : backToIdeas} onStart={() => void start()} {...(preview ? { preview: { title: stage.concept.title } } : {})} />;
   // Preview (PLAN 3.5f): while the plan day is read, never the choose screen for a moment.
   if (preview && !previewDone) return <div className={styles.screen} data-stage="deck" data-testid="preview-loading" />;
@@ -224,13 +245,7 @@ export function QuickScreen() {
             <h2 id="quick-long" className={styles.sectionTitle}>
               How long?
             </h2>
-            <div className={styles.chips} role="group" aria-labelledby="quick-long">
-              {QUICK_MINUTES.map((m) => (
-                <button key={m} type="button" className={`${styles.chip} pressable num`} aria-pressed={chip === m} onClick={() => setMinutes(m)} data-testid={`min-${m}`}>
-                  {m} min
-                </button>
-              ))}
-            </div>
+            <MinuteChips chip={chip} labelledBy="quick-long" onPick={setMinutes} />
           </section>
           <section className={styles.section} aria-labelledby="quick-pick">
             <h2 id="quick-pick" className={styles.sectionTitle}>
@@ -238,7 +253,7 @@ export function QuickScreen() {
             </h2>
             <TargetRows plan={plan} rows={targets.rows} onPick={pick} />
           </section>
-          <button type="button" className={`${styles.myself} pressable`} onClick={() => void pickMyself()} data-testid="pick-myself">
+          <button type="button" className={`${styles.myself} pressable`} onClick={() => setBuilding(true)} data-testid="pick-myself">
             Pick exercises myself
           </button>
         </>
