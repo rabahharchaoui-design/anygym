@@ -15,12 +15,11 @@ import { LoadsDevScreen } from './screens/dev/LoadsDevScreen';
 import { InfoDevScreen } from './screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
 import { UiDevScreen } from './screens/dev/UiDevScreen';
-import { BadgesScreen, CandidateReviewScreen, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
 import { IntakeScreen } from './screens/intake/IntakeScreen';
-import { QuickScreen } from './screens/quick/QuickScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
 
 const DEV_TOOLS = devToolsEnabled();
@@ -40,7 +39,7 @@ const MusclesDevScreen = lazy(() => import('./screens/dev/MusclesDevScreen').the
 export function App() {
   // PLAN 3.6k: the current plan's photos are saved for offline in the background.
   useWarmPlanPhotos();
-  // The Run tab's chunk and the other lazy tabs (PLAN PB1), once the first screen has settled. A failed fetch is tried again by the tab itself.
+  // The Run tab's chunk, the other lazy tabs (PLAN PB1) and Quick (PB2), once the first screen has settled. A failed fetch is tried again by the tab itself.
   useEffect(() => {
     const t = window.setTimeout(() => {
       void preloadRun();
