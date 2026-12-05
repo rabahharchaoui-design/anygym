@@ -1,0 +1,7 @@
+# Codex audit audit-theme-text-130-and-voiceover-20261205 (Dec 05 15:11, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [SetRows.tsx:252](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/SetRows.tsx:252).** With VoiceOver on, open an exercise whose second set has no weight and try to activate that row’s check. The check is a disabled button; the action that opens its weight picker is attached only to the surrounding span, which is not an accessible control. A sighted tap on the check opens the picker, but VoiceOver cannot activate the same action. The row’s separate weight button remains available as a workaround.
+
+   **Fix and test:** Make the check an enabled button when it needs to explain or resolve a block, and route its activation to `api.blocked(r)`; keep the actual log guarded. Add a test that activates a blocked second-row check by its accessible name and verifies that the weight picker opens for set 2. Existing [exercise-screen-2.2b.spec.ts:100](/Users/rabah/projects/anygym-codex-build2/tests/exercise-screen-2.2b.spec.ts:100) covers a pointer tap on the wrapper, not accessible activation.
+
+This was a read-only source and test review. I did not run the tests or verify VoiceOver on a physical iPhone, so this is not a complete device audit of every app state.
