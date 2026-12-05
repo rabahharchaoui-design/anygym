@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-gpswrap
 Branch: codex-build-TF1-gpswrap-1204-1750 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-gpswrap-1204-1750
 Changes:  2 files changed, 27 insertions(+), 2 deletions(-)
@@ -16,3 +16,5 @@ Finished Dec 05 00:58, 150 min in all
 The GPS tests and production build passed. The full Vitest suite passed with two workers and a longer timeout: 5,714 passed, 123 expected failures and 2 skipped. Earlier full runs each had an unrelated timing-sensitive failure. The phone helper reported no failures for `tests/verify-4.3.spec.ts`.
 
 The change is uncommitted.
+## Fix round (Dec 06 07:34)
+Codex made no changes. Left for Claude's review.

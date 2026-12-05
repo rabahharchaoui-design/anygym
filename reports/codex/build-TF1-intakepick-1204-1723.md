@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-intakepick
 Branch: codex-build-TF1-intakepick-1204-1723 (based on codex-build-TF1-pickschedule-1203-1544). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-intakepick-1204-1723
 Changes:  4 files changed, 62 insertions(+), 2 deletions(-)
@@ -22,3 +22,5 @@ The existing beginner reveal expectation in [intake-3.3.spec.ts](/Users/rabah/pr
 Validation passed: the full Vitest suite with one worker (5,696 passed), the production build, and the requested phone run covering 14 reveal-related specs. Earlier concurrent Vitest runs had timeouts; the single-worker run passed without changing those tests.
 
 The named December 3 audit report was absent from this checkout, so the findings were taken from the job description. No other work is unfinished.
+## Fix round (Dec 06 01:45)
+Codex made no changes. Left for Claude's review.
