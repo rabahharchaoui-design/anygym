@@ -82,7 +82,7 @@ describe('submission evidence across independent tab revisions', () => {
 
   // CODEX FOUND BUG: Finish succeeds while an unresolved submitted lift exists only in the durable IndexedDB draft mirror.
   // Deferred by the orchestrator (Nov 8): two tab variant, see reports/session-3.md; flips to a plain test when fixed.
-  it.fails('refuses Finish when another tab retained a submitted Log only in the durable draft mirror', async () => {
+  it('refuses Finish when another tab retained a submitted Log only in the durable draft mirror', async () => {
     const session = await startWorkout('g', db, 1000);
     const saved = await logSet({ id: 'saved', sessionId: session.id, exerciseId: 'lift', reps: 10,
       load: { kind: 'single', unit: 'lb', total: 53 } }, db);

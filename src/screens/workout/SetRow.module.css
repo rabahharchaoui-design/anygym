@@ -99,7 +99,8 @@
   animation-delay: calc(var(--since, 0ms) * -1);
 }
 
-/* PLAN 2.2d: checked at the tap, while the write runs: the same accent fill and check as a logged row. */
+/* PLAN 2.2d: the square reacts at the tap, while the write runs. PLAN SV1: never the saved look: the
+   tick is drawn in the secondary grey until the write has committed (the logged row's tick is white). */
 .row[data-sending] {
   background: var(--bg);
   box-shadow: none;
@@ -120,7 +121,7 @@
 .row[data-sending] .checkCircle {
   border-color: transparent;
   background: none;
-  color: var(--text);
+  color: var(--text-2);
   animation: pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   animation-delay: calc(var(--since, 0ms) * -1);
 }
@@ -320,11 +321,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .row[data-fresh]::before,
-  .row[data-fresh] .checkDone,
-  .row[data-sending]::before,
-  .row[data-sending] .checkCircle {
+  .row[data-fresh] .checkDone {
     animation: fade 160ms ease-out both;
     animation-delay: calc(var(--since, 0ms) * -1);
+  }
+  /* SV1: the pending tick keeps its grey, with no movement at all. */
+  .row[data-sending]::before,
+  .row[data-sending] .checkCircle {
+    animation: none;
   }
 }
 

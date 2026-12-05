@@ -1,0 +1,5 @@
+I'll audit the Run tab against SPEC 12 only, starting with the spec, the plan, and the newest reports so I don't repeat findings already listed.
+
+Recent run audits reported nothing new. I'll read the GPS, pace, pause, and failure-state code against SPEC 12 and skip anything those reports already named.
+
+I'll finish the Run tab audit by checking the three open cases against the filter, pace, and auto-pause code, then report only what is still real.

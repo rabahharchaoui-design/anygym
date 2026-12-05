@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { WorkoutFinishedError } from '../../db/workouts';
 import { SwapPendingError, SwapUndoStaleError, swapExercise, undoSwap } from '../../db/swaps';
-import { logQueue } from '../../lib/logQueue';
+import { STILL_SAVING, logKey, logQueue } from '../../lib/logQueue';
 import type { ToastMessage } from '../../ui/Toast';
 import type { Workout } from './useWorkout';
 import { toastOf } from './workoutToast';
@@ -33,6 +33,8 @@ export function useSwap({ w, sessionId, exerciseId, routeRef, finishing, justAdd
   const doSwap = async (from: string, to: string, always = false) => {
     setSwapFor(null);
     if (swapBusy.current || finishing.current) return;
+    // PLAN SV1: picked while a set of it is still saving (the sheet was open): refused, nothing moves.
+    if (logQueue.pending(logKey(sessionId, from))) return notice(STILL_SAVING);
     swapBusy.current = true;
     if (routeRef.current === from) moving.current = from;
     justAdded.current.add(to);

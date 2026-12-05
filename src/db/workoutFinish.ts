@@ -10,6 +10,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import { dropSessionIntents, hasUndoIntent } from './undoIntents';
 import { phone, readFallback, type KV } from './mutationFallback';
 import { saveFreeingRoom } from '../lib/storageFull';
+import { DRAFTS_KEY } from '../lib/drafts';
 import { withSessionLock } from './sessionLock';
 import type { JournalEntry, Session } from './types';
 import { seedCounter } from './workoutDelete';
@@ -63,6 +64,29 @@ async function hasHeldChange(sessionId: string, db: AnyGymDB, ls: KV | null): Pr
 }
 
 /**
+ * A row checked in any app context (PLAN SV1, saving audit 1126 #1) whose Log set write neither
+ * committed (its set or receipt) nor was given up ("Finish without it": its cancellation): read
+ * from the durable drafts mirror inside Finish's transaction, so a submission whose journal write
+ * failed in another tab still refuses Finish. Unsubmitted pending rows never count.
+ */
+async function hasUnresolvedSubmission(sessionId: string, db: AnyGymDB): Promise<boolean> {
+  let rows: Record<string, { id?: unknown; submitted?: unknown }> = {};
+  try {
+    const store = JSON.parse((await db.kv.get(DRAFTS_KEY))?.value ?? '{}') as Record<string, typeof rows> | null;
+    rows = store?.[sessionId] ?? {};
+  } catch {
+    return false; // an unreadable mirror holds nothing readable; this tab's own rows were checked before
+  }
+  for (const d of Object.values(rows)) {
+    if (!d || typeof d.id !== 'string' || typeof d.submitted !== 'number') continue;
+    if ((await db.sets.get(d.id)) || (await db.submissions.get(d.id))) continue;
+    if (await db.kv.get(`${LOG_CANCEL_PREFIX}${sessionId}:${d.id}`)) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
  * Ends the workout. With sets it is saved (endedAt); with none it is deleted, never kept as an
  * empty session. Finishing twice is safe. A saved plan day moves the plan on (applyFinishProgress).
  * `owned` (PLAN 2.0f): set id -> token of each deletion the caller knows and has resolved or holds.
@@ -89,6 +113,7 @@ async function finishLocked(sessionId: string, db: AnyGymDB, now: number, pendin
       // A correction another tab could not journal waits in the shared fallback (PLAN 2.0i): finishing
       // now would end the workout under it and Try again would then discard it.
       if (await hasHeldChange(sessionId, db, ls)) throw new UnsavedWritesError();
+      if (await hasUnresolvedSubmission(sessionId, db)) throw new UnsavedWritesError();
       // An Undo that was accepted but never written back (PLAN 1.7h) lands now, and so does one
       // the user asked for whose acceptance only reached the durable intent (PLAN 1.7k); every
       // other deleted set stays deleted (no Undo after Finish).

@@ -1,0 +1,11 @@
+# Codex audit audit-theme-history-and-records-20261205 (Dec 05 04:10, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — [efforts.ts:104](/Users/rabah/projects/anygym-codex-build2/src/lib/run/efforts.ts:104).** Fastest run records can be slower than the fastest distance actually covered. The calculation starts each candidate only at a GPS sample, although it interpolates the finish. For example, with samples every 100 m, run the first 1,000 m at 2 m/s and the next 1,000 m at 5 m/s. The fastest mile starts between samples at 390.656 m and finishes at 2,000 m: about **504.7 seconds**. The current calculation reports about **531.9 seconds**.
+
+   **Fix:** Also consider candidates ending at each sample, interpolating their starting point, while retaining gap and speed checks. Add this varying-pace case to the best-effort tests and assert the mile time. Existing [tests](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/finish-4.6.test.ts:47) cover steady pace, a longer fast stretch, and GPS gaps, but not an optimum that begins between samples.
+
+2. **MINOR — STILL OPEN — [records.ts:170](/Users/rabah/projects/anygym-codex-build2/src/lib/records.ts:170).** A real lifting record can be missed when the plate-machine counting setting changes during a workout. For example, previously log 90 lb × 8 counting both sides. In a later workout, log a set counting one side, correct the machine setting to both sides, then log 90 lb × 10. The second set is skipped because its counting setting differs from the first set of the workout, even though comparable history exists.
+
+   **Fix:** Partition today’s sets and their history by counting setting, then calculate records for each partition. Add a test for the example and assert that the second set earns a record. The existing [mid-workout test](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/records-3.6e.test.ts:30) verifies that unlike settings are not compared, but does not include comparable history for the later setting.
+
+This was a read-only source audit; I did not run the app or tests.
