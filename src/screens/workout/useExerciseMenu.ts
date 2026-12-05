@@ -2,6 +2,7 @@ import { useState, type Dispatch, type MutableRefObject, type SetStateAction } f
 import type { WorkoutSet } from '../../db/types';
 import { WorkoutFinishedError, removeExercise, restoreExercise, setExerciseOrder } from '../../db/workouts';
 import { markDeleted } from '../../lib/extraSets';
+import { STILL_SAVING, logKey, logQueue } from '../../lib/logQueue';
 import { moveInOrder } from '../../lib/planWorkout';
 import { UNDO_MS } from '../../lib/undoQueue';
 import type { DeleteUndo } from '../../lib/deleteUndo';
@@ -35,6 +36,9 @@ export function useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, ju
       setAsking(id);
       return;
     }
+    // PLAN SV1: a set of this exercise still saving (claimed, queued or running) would land under an
+    // exercise the workout no longer has: Replace and Remove are refused until it is saved.
+    if ((a === 'swap' || a === 'remove') && logQueue.pending(logKey(sessionId, id))) return notice(STILL_SAVING);
     if (a === 'swap') {
       setSwapFor(id);
       return;
