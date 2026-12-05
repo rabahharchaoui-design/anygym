@@ -110,6 +110,9 @@ export function SettingsScreen() {
       <TopBar title="You" giant />
       <section className={styles.group} aria-label="Gyms and units">
         <div className={styles.card}>
+          <button type="button" className={`${styles.linkRow} pressable`} onClick={() => go('/settings/badges', { kind: 'push' })} data-testid="settings-badges">
+            <span className={styles.unitLabel}>Badges</span>
+          </button>
           {/* PLAN 3.9 (SPEC 19): every gym, add one, switch, edit its equipment. */}
           <button type="button" className={`${styles.linkRow} pressable`} onClick={() => go('/settings/gyms', { kind: 'push' })} data-testid="settings-gyms">
             <span className={styles.unitLabel}>Gyms</span>
