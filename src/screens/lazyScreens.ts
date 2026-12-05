@@ -29,10 +29,16 @@ export const FinishScreen = finish.Screen;
 /** The finish screen's file, fetched while a workout is open so Finish never waits for it. */
 export const preloadFinish = finish.preload;
 
+// PLAN PB2: Quick workout (the choose screen, the curate deck and the swipe builder), opened from
+// Today. Fetched with the tab roots once the app has settled, so a tap on Today draws it at once.
+const quick = lazyScreen(() => import('./quick/QuickScreen').then((m) => m.QuickScreen), { title: 'Quick workout', back: { to: '/', label: 'Back to Today' } });
+export const QuickScreen = quick.Screen;
+
 /** The Run tab's file, fetched right after the app starts so it is there before the tab is tapped. */
 export const preloadRun = run.preload;
 
-/** The tab roots' files, fetched after the app has started (a failure is tried again when the tab opens). */
+/** The tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
 export function preloadTabs(): void {
+  void quick.preload();
   void settings.preload();
 }
