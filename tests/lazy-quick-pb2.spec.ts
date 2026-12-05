@@ -104,18 +104,22 @@ test.describe('online', () => {
 
   test('PB2 during a workout, Try again never reloads the page: the file is asked for in place', async ({ page }) => {
     allowConsoleErrors(/assets\/QuickScreen-[^ ]+\.js/, /ScreenLoadError/);
+    // Blocked from the start (the quiet preload fails too); a workout starts without Quick's file.
+    await page.route(QUICK_FILE, (route) => route.abort('internetdisconnected'));
     await pastIntake(page);
     await quickWith(page, [['back squat', 'Barbell Back Squat']]);
     const session = (await dbAll<{ id: string; endedAt?: number }>(page, 'sessions')).find((s) => !s.endedAt)!;
     expect(session).toBeTruthy();
-    await page.route(QUICK_FILE, (route) => route.abort('internetdisconnected'));
     await page.reload();
     await expect(page).toHaveURL(/#\/workout\//);
     await page.evaluate(() => (window.location.hash = '#/quick?min=30'));
     const error = page.getByTestId('load-error');
     await expect(error).toBeVisible();
     // Screenshot for the item report: the error under Quick's own bar.
-    if (test.info().project.name === 'iPhone 15') await page.screenshot({ path: test.info().outputPath('quick-load-error.png') });
+    if (test.info().project.name === 'iPhone 15') {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: test.info().outputPath('quick-load-error.png') });
+    }
     let loads = 0;
     page.on('load', () => loads++);
     await error.getByRole('button', { name: 'Try again' }).tap();
