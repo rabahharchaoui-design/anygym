@@ -1,4 +1,4 @@
-import { useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { WorkoutSet } from '../../db/types';
 import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../../db/workouts';
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
@@ -22,6 +22,8 @@ export type Unsaved = { rows: number; edits: number; editIds: string[]; rowIds: 
 type Deps = {
   w: Workout;
   sessionId: string;
+  /** The exercise on screen (null: the day list): leaving it cancels a Finish still waiting (PLAN SV1). */
+  exerciseId: string | null;
   go: ReturnType<typeof useNav>;
   finishing: MutableRefObject<boolean>;
   deletes: DeleteUndo<WorkoutSet>;
@@ -32,7 +34,7 @@ type Deps = {
 };
 
 /** Finish: the counts and checks, and the two sheets that stop it (sets that did not save, an Undo that did not finish). */
-export function useFinish({ w, sessionId, go, finishing, deletes, setRest, setToast, notice, unhide }: Deps) {
+export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide }: Deps) {
   /**
    * Sets whose Log set write failed (PLAN 1.7h) and edits or set type changes whose write failed
    * (PLAN 2.0c), when Finish was refused because of them.
@@ -40,6 +42,24 @@ export function useFinish({ w, sessionId, go, finishing, deletes, setRest, setTo
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
   /** Deleted sets whose Undo failed, when Finish was refused because of them (PLAN 1.7i). */
   const [undoStuck, setUndoStuck] = useState<string[] | null>(null);
+
+  /**
+   * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it
+   * was tapped on (Back, another exercise, the app's screen closing). It then never finishes on its
+   * own: the queue reopens (the write still lands and saves its set) and checks work again. Once the
+   * workout is being finished (finishWorkout called) it can no longer be left.
+   */
+  const waiting = useRef<{ left: boolean } | null>(null);
+  const leaveWaiting = () => {
+    const wait = waiting.current;
+    if (!wait) return;
+    wait.left = true;
+    waiting.current = null;
+    finishing.current = false;
+    logQueue.reopen(sessionId);
+    deletes.reopen();
+  };
+  useEffect(() => leaveWaiting, [exerciseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finishNow = async () => {
     if (finishing.current) return;
@@ -49,9 +69,14 @@ export function useFinish({ w, sessionId, go, finishing, deletes, setRest, setTo
       return;
     }
     finishing.current = true;
+    const wait = (waiting.current = { left: false });
     // From this moment no new Log set starts (synchronous), so nothing lands after the count.
     logQueue.close(sessionId);
+    // A set checked a moment ago is still saving (PLAN SV1): Finish waits for it, and says so.
+    if (logQueue.busy(sessionId)) notice('Still saving a set. Finishing once it is saved.');
     const reopen = () => {
+      if (waiting.current === wait) waiting.current = null;
+      if (wait.left) return; // already reopened when the lifter left
       finishing.current = false;
       logQueue.reopen(sessionId);
       deletes.reopen();
@@ -67,6 +92,7 @@ export function useFinish({ w, sessionId, go, finishing, deletes, setRest, setTo
       // An edit or set type change that failed is never dropped silently either (PLAN 2.0c), also
       // one whose journal write failed (held in memory, PLAN 2.0e).
       const changes = await pendingMutations(sessionId);
+      if (wait.left) return; // the lifter left while it waited: nothing finishes on its own
       if (failed.length || changes.length) {
         reopen();
         setUnsaved({ rows: failed.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(failed) });
@@ -74,6 +100,7 @@ export function useFinish({ w, sessionId, go, finishing, deletes, setRest, setTo
       }
       // Finish keeps the plan pointer as it was, inside its own transaction, for Undo on Today.
       // The pending and added rows are kept with it for Undo on Today (PLAN 2.0c).
+      waiting.current = null; // from here the workout is being finished, and leaving no longer cancels it
       const result = await finishWorkout(sessionId, undefined, undefined, snapshotPending(sessionId), ownedDeletes(sessionId));
       disposeDeletes(sessionId);
       setRest(null);

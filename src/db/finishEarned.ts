@@ -44,7 +44,7 @@ export type WorkoutEarned = {
 type Context = { facts: WorkoutFact[]; comparable: ComparableWorkout[]; goal: number; runs: { city?: string; startedAt: number; endedAt?: number }[] };
 
 /** Every saved workout as facts, the weekly goal and the runs' cities. */
-async function context(db: AnyGymDB): Promise<Context> {
+export async function badgeContext(db: AnyGymDB): Promise<Context> {
   const [sessions, sets, gyms, runs, state] = await Promise.all([db.sessions.toArray(), db.sets.toArray(), db.gyms.toArray(), db.runs.toArray(), db.planState.get('active')]);
   const bySession = new Map<string, WorkoutSet[]>();
   for (const x of sets) bySession.set(x.sessionId, [...(bySession.get(x.sessionId) ?? []), x]);
@@ -70,7 +70,7 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
   const won = await finishedWins(sessionId, nameOf, db);
   if (!won) return undefined;
   const { session, sets, groups } = won;
-  const ctx = await context(db);
+  const ctx = await badgeContext(db);
   const fact = ctx.facts.find((f) => f.id === sessionId)!;
   const counted = countsAsWorkout(fact);
   const prs = counted ? prRows(groups) : [];

@@ -19,7 +19,7 @@ afterEach(async () => { for (const db of databases.splice(0)) await db.delete();
 const load = { kind: 'barbell' as const, unit: 'lb' as const, total: 135, barWeight: 45, perSide: [45] };
 
 // PLAN SV1; saving audit 1429 #1 and weights audit 1459 #2: a submitted draft in another context must stop Finish.
-it.fails('refuses Finish when a failed journal write left a submitted draft only in the durable mirror', async () => {
+it('refuses Finish when a failed journal write left a submitted draft only in the durable mirror', async () => {
   const db = database();
   await db.open();
   const session = await startWorkout('g', db, 1000);
@@ -41,7 +41,7 @@ it.fails('refuses Finish when a failed journal write left a submitted draft only
 });
 
 // PLAN SV1; saving audit 1429 #2: distinct overlapping claims cannot share an acknowledgement.
-it.fails('commits each of two deferred row claims before acknowledging it', async () => {
+it('commits each of two deferred row claims before acknowledging it', async () => {
   const db = database();
   await db.open();
   const session = await startWorkout('g', db, 1000);

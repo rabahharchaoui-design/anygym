@@ -3,6 +3,7 @@ import type { SetKind } from '../../db/types';
 import { newId } from '../../db/ids';
 import { idleAfterPaint } from '../../ui/afterPaint';
 import { saveDraft, writeDrafts, type Draft } from '../../lib/drafts';
+import { retrySubmission } from '../../lib/sent';
 import { logQueue } from '../../lib/logQueue';
 import { markSubmitted, rowKey, slotChanges, storedType, type PendingRow } from '../../lib/setTable';
 import { captureHold, elapsedMs, startWatch, stopWatch } from '../../lib/timer';
@@ -29,9 +30,10 @@ export function useLogRow({ rx, onLogged, onNotice }: Deps) {
   // Claims are released by the identity the view shows as committed, never by row position (1.7j).
   useLayoutEffect(() => logQueue.release(key, (id) => w.committed.has(id)), [key, w.committed]);
   const log = (row: PendingRow, cap?: number): Promise<boolean> | undefined => {
-    // Finish started (synchronous), a write of this exercise is running, or one landed that this
-    // render does not show yet (a stale row could be the one just logged).
-    if (!kind || logQueue.pending(key) || logQueue.stale(key) || logQueue.closed(sessionId)) return;
+    // Finish started (synchronous), or a write landed that this render does not show yet (a stale
+    // row could be the one just logged). Another row's write still running is fine (PLAN SV1): this
+    // check queues behind it with its own write, and is acknowledged only when that one commits.
+    if (!kind || logQueue.stale(key) || logQueue.closed(sessionId)) return;
     const heldId = draftAt(slotOf(row))?.id;
     if (heldId && logQueue.claimed(key, heldId)) return;
     unlockAudio();
@@ -65,14 +67,17 @@ export function useLogRow({ rx, onLogged, onNotice }: Deps) {
     refresh();
     return ok;
   };
-  /** Try again on a failed set: the same row (same id), with its values as they are now. */
+  /**
+   * Try again on a failed set: the same row (same id) saving exactly what its ✓ submitted, never
+   * edits made since (PLAN SV1, lib/sent.ts: they stay as the next row once it lands).
+   */
   const retry = async (id: string) => {
     const at = rowsOf(sessionId, exerciseId).findIndex((d) => d?.id === id);
     const now = at >= 0 ? draftAt(at) : null;
-    if (!now || logQueue.pending(key) || logQueue.closed(sessionId)) return;
-    const again: Draft = { ...now, submitted: now.rev ?? 0 };
-    saveDraft(sessionId, rowKey(exerciseId, at), again);
-    await submitAndTell(again, true);
+    if (!now || now.submitted === undefined || logQueue.claimed(key, id) || logQueue.closed(sessionId)) return;
+    const again = retrySubmission(now, newId());
+    saveDraft(sessionId, rowKey(exerciseId, at), again.stored);
+    await submitAndTell(again.payload, true);
   };
 
   const toggleWatch = useTapGuard(() => {

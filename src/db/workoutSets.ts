@@ -23,6 +23,8 @@ export type NewSet = {
    * after a gym switch keeps it (stamped on the set), so the switch cannot re-home it.
    */
   gymId?: string;
+  /** PLAN SV1: when its ✓ was tapped (lib/sent.ts tapStamp): the set goes in tap order, not landing order. */
+  tappedAt?: number;
 };
 
 /**
@@ -44,6 +46,23 @@ export function validSet(input: Pick<NewSet, 'reps' | 'seconds' | 'load'>): bool
  * used, deleted sets included, so a set put back by Undo never shares its order with a newer one.
  * Workouts from before the counter (schema v4) start from their highest saved order.
  */
+/**
+ * PLAN SV1: the order of a set whose write lands after sets tapped later than it (a failed Log
+ * retried): just before the first of those, so the workout, History and "last time" read in the
+ * order the sets were done. null: it goes last, as usual. Orders may become fractional; saved sets
+ * are never renumbered. Runs inside logSet's transaction.
+ */
+async function tapPlace(input: NewSet, db: AnyGymDB): Promise<number | null> {
+  const at = input.tappedAt;
+  if (at === undefined) return null;
+  const later = await db.submissions.where('sessionId').equals(input.sessionId).filter((s) => s.at !== undefined && s.at > at).primaryKeys();
+  const orders = (await db.sets.bulkGet(later as string[])).flatMap((s) => (s ? [s.order] : []));
+  if (!orders.length) return null;
+  const first = Math.min(...orders);
+  const before = await db.sets.where('[sessionId+order]').between([input.sessionId, -Infinity], [input.sessionId, first], true, false).last();
+  return before ? (before.order + first) / 2 : first - 1;
+}
+
 export async function logSet(input: NewSet, db: AnyGymDB = defaultDb): Promise<WorkoutSet> {
   if (!validSet(input)) throw new Error('Invalid set');
   const fp = payloadFp(input);
@@ -79,8 +98,9 @@ export async function logSet(input: NewSet, db: AnyGymDB = defaultDb): Promise<W
     if (!session || session.endedAt !== undefined) throw new Error('Workout not active');
     const last = await db.sets.where('[sessionId+order]').between([input.sessionId, -Infinity], [input.sessionId, Infinity]).last();
     const counter = await db.orderCounters.get(input.sessionId);
-    const order = Math.max(counter?.next ?? 0, last ? last.order + 1 : 0);
-    await db.orderCounters.put({ sessionId: input.sessionId, next: order + 1 });
+    const end = Math.max(counter?.next ?? 0, last ? last.order + 1 : 0);
+    const order = (await tapPlace(input, db)) ?? end;
+    if (order === end) await db.orderCounters.put({ sessionId: input.sessionId, next: order + 1 });
     const set: WorkoutSet = {
       id: input.id,
       sessionId: input.sessionId,
@@ -96,7 +116,7 @@ export async function logSet(input: NewSet, db: AnyGymDB = defaultDb): Promise<W
     // Tapped at one gym, written after the workout moved to another: the set stays at the gym it was lifted at.
     if (input.gymId !== undefined && input.gymId !== session.gymId) set.gymId = input.gymId;
     await db.sets.add(set);
-    await db.submissions.put({ id: input.id, sessionId: input.sessionId, exerciseId: input.exerciseId, rev: input.rev ?? 0, fp });
+    await db.submissions.put({ id: input.id, sessionId: input.sessionId, exerciseId: input.exerciseId, rev: input.rev ?? 0, fp, ...(input.tappedAt !== undefined ? { at: input.tappedAt } : {}) });
     // Its pending write journal entry (PLAN 1.7i) is used up in the same transaction.
     await db.journal.delete(input.id);
     if (!(session.exerciseIds ?? []).includes(input.exerciseId)) {

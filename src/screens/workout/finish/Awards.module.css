@@ -52,21 +52,6 @@
   overflow-wrap: break-word;
 }
 
-.tier {
-  font-size: var(--text-mono-heading-pair);
-  font-weight: var(--weight-heavy);
-  letter-spacing: var(--track-heading);
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.tierUnit {
-  color: var(--titanium);
-  font-size: var(--text-base);
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
 .more {
   margin: 0;
   color: var(--text-2);
