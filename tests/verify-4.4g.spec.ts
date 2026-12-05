@@ -3,6 +3,7 @@
 // tap, or a tap the moment the list shows must always leave the workout on its list.
 import { expect, test, type Page } from './fixtures';
 import { bar185, checkNext, exerciseView, loggedRows, quickWith, seedFinished } from './workout-helpers';
+import { asDoubleTap, touchGap, watchTouches } from './helpers/touch';
 
 const EX = 'barbell-incline-bench-press';
 
@@ -92,12 +93,32 @@ test.describe('4.4g Back to the list never leaves the workout', () => {
   for (const gap of [60, 150, 250]) {
     test(`a double tap on Back to the list (${gap} ms apart) stays on the list`, async ({ page }) => {
       await onExercise(page, 2);
-      const box = (await page.getByRole('button', { name: 'Back to the list' }).boundingBox())!;
-      const x = box.x + box.width / 2;
-      const y = box.y + box.height / 2;
-      await page.touchscreen.tap(x, y);
-      await page.waitForTimeout(gap);
-      await page.touchscreen.tap(x, y);
+      // Judged only on a real double tap: the page's own clock must see the two downs within
+      // DOUBLE_TAP_MS (the arrival guard's TAP_GUARD_MS). A loaded harness has delivered "250 ms" taps
+      // further apart; then the second one is a deliberate tap on Minimize, which rightly minimizes:
+      // the workout is resumed, the exercise opened again and the double tap made again (M17 round 9).
+      await asDoubleTap(
+        async () => {
+          await watchTouches(page);
+          const box = (await page.getByRole('button', { name: 'Back to the list' }).boundingBox())!;
+          const x = box.x + box.width / 2;
+          const y = box.y + box.height / 2;
+          await page.touchscreen.tap(x, y);
+          await page.waitForTimeout(gap);
+          await page.touchscreen.tap(x, y);
+          await page.waitForTimeout(800);
+          return touchGap(page);
+        },
+        async () => {
+          const resume = page.getByRole('button', { name: /^Resume\b/ }).first();
+          if (await resume.count()) await resume.tap();
+          await expect(page.getByRole('button', { name: 'Minimize workout' })).toBeVisible();
+          await page.waitForTimeout(500);
+          await page.getByTestId(`row-${EX}`).tap();
+          await expect(page.getByRole('button', { name: 'Back to the list' })).toBeVisible();
+          await page.waitForTimeout(500);
+        },
+      );
       await onList(page, 2);
     });
   }
