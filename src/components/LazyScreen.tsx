@@ -1,6 +1,7 @@
-import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
+import { holdTransition, transitionRunning } from '../ui/nav';
 import { LoadError } from './LoadError';
 import styles from './LazyScreen.module.css';
 
@@ -16,9 +17,12 @@ type Load = () => Promise<ComponentType>;
  */
 export function lazyScreen(load: Load): { Screen: ComponentType; preload: () => Promise<unknown> } {
   let made: ComponentType | null = null;
+  // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
+  // the same commit as the tap, exactly as when it was in the first download: no wait frame.
+  let loaded: ComponentType | null = null;
   const fetchScreen = () =>
     load().then(
-      (C) => ({ default: C }),
+      (C) => ((loaded = C), { default: C }),
       // The page is going away (a reload or a new address): the browser cancelled the fetch. Not a
       // missing file, so no load error flashes and nothing is logged; the next page asks afresh.
       (cause: unknown) => (pageLeaving() ? new Promise<never>(() => {}) : Promise.reject(new ScreenLoadError(cause))),
@@ -29,16 +33,35 @@ export function lazyScreen(load: Load): { Screen: ComponentType; preload: () => 
   };
   function Screen() {
     const [attempt, setAttempt] = useState(0);
-    const C = current();
+    // Chosen once per attempt, so a file that lands while the screen is open never remounts it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const C = useMemo(() => loaded ?? current(), [attempt]);
     return (
       <LoadBoundary key={attempt} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); })}>
-        <Suspense fallback={<div className={styles.wait} aria-busy="true" data-testid="screen-wait" />}>
+        <Suspense fallback={<Wait />}>
           <C />
         </Suspense>
       </LoadBoundary>
     );
   }
-  return { Screen, preload: () => load().catch(() => undefined) };
+  const preload = () =>
+    load().then(
+      (C) => {
+        loaded = C;
+      },
+      () => undefined,
+    );
+  return { Screen, preload };
+}
+
+/**
+ * The plain graphite page while the file arrives. PLAN PB2: when a screen change slides this screen
+ * in (a push), the slide waits for the screen (holdTransition, at most 350 ms) rather than carrying
+ * an empty page in and the screen popping in after.
+ */
+function Wait() {
+  useLayoutEffect(() => (transitionRunning() ? holdTransition() : undefined), []);
+  return <div className={styles.wait} aria-busy="true" data-testid="screen-wait" />;
 }
 
 type BoundaryProps = { onRetry: () => void; children: ReactNode };
