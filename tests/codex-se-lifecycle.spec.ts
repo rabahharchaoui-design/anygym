@@ -64,7 +64,15 @@ test('SE at 130% text: long exercise title, current row, inline reps and rest re
   await expect(loggedRows(view)).toHaveCount(1);
   await expect(page.getByTestId('rest-timer')).toBeVisible();
   await fitsOneScreen(page);
-  await exposed(title);
+  // M17 round 2 (board 02): at the largest text this three line name is too tall to pin; when the rest
+  // bar takes its room the view places the current line itself and the name may go under the header.
+  // Unscrolled, the name is still exposed; scrolled or not, the current line, its check, Log set and Skip are.
+  if ((await title.getAttribute('data-pin')) !== null || (await view.evaluate((el) => el.scrollTop)) === 0) await exposed(title);
+  // Log set is pinned (position: fixed) below the scroller's end, so the scroller does not clip it:
+  // fully on screen and what a finger gets at its middle.
+  const logSet = view.getByTestId('log-set');
+  await expect(logSet).toBeInViewport({ ratio: 1 });
+  expect(await logSet.evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && el.contains(hit); })).toBe(true);
   await exposed(checkCurrent(view));
   await exposed(page.getByRole('button', { name: 'Skip', exact: true }));
   expect(errors).toEqual([]);
