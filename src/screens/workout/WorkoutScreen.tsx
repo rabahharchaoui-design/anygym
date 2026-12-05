@@ -9,6 +9,7 @@ import { useNow } from '../../hooks/useNow';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { Toast } from '../../ui/Toast';
 import { useNav } from '../../ui/nav';
+import { preloadFinish } from '../lazyScreens';
 import { deletesFor, recoverSession } from './sessionRecovery';
 import { DayList } from './DayList';
 import { EditSetSheet } from './EditSetSheet';
@@ -46,12 +47,26 @@ import styles from './Workout.module.css';
  * #/workout/:id/:exerciseId (a reload lands on the same screen). The live header, the rest bar
  * and the sheets are shared, so the rest keeps counting while moving between them.
  */
+/**
+ * Where the workout's toast rests (the toast anchor adds the home indicator and a gap): above the day
+ * list's Start pill, above the pinned Log set block on an exercise, and above the rest and pair bars.
+ */
+function toastBottom(onExercise: boolean, startPill: boolean, bars: number): string {
+  if (startPill) return 'calc(var(--rest-height) + 2 * var(--space-2) + 56px + 8px)';
+  const lift = bars ? `var(--rest-height) * ${bars}` : '0px';
+  return onExercise ? `calc(${lift} + var(--log-dock, 0px))` : bars ? `calc(${lift} + 8px)` : '8px';
+}
+
 export function WorkoutScreen() {
   const { sessionId = '', '*': sub = '' } = useParams();
   const exerciseId = sub ? decodeURIComponent(sub.split('/')[0]!) : null;
   const go = useNav();
   const reduce = useReducedMotion();
   useWakeLock(true);
+  // PLAN M18b: the finish celebration is its own file; fetch it now so Finish never waits for it.
+  useEffect(() => {
+    void preloadFinish().catch(() => undefined);
+  }, []);
 
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const w = useWorkout(sessionId, hidden);
@@ -81,7 +96,7 @@ export function WorkoutScreen() {
   const { editing, setEditing, onSave, openEdit, unhide, onDelete } = useSetEdits({ w, sessionId, finishing, deletes, setHidden, setToast, notice });
   const { swapFor, setSwapFor, doSwap, moving } = useSwap({ w, sessionId, exerciseId, routeRef, finishing, justAdded, switchExercise, setToast, notice });
   const { menuFor: menuId, setMenuFor, menuAction } = useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice });
-  const { finish, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, go, finishing, deletes, setRest, setToast, notice, unhide });
+  const { finish, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
 
   const now = useNow(1000);
 
@@ -114,6 +129,8 @@ export function WorkoutScreen() {
       onNotice={notice}
       onRemoveSet={(set) => void onDelete(set, true)}
       onUndoable={undoable}
+      position={order.includes(exerciseId) ? { n: order.indexOf(exerciseId) + 1, of: order.length } : null}
+      rest={rest && !w.error ? rest : null}
     />
   ) : (
     <DayList
@@ -137,7 +154,7 @@ export function WorkoutScreen() {
   );
 
   return (
-    <div className={styles.screen} data-resting={(rest && !w.error) || undefined} data-pair={pairNext ? true : undefined}>
+    <div className={styles.screen} data-workout-screen data-resting={(rest && !w.error) || undefined} data-pair={pairNext ? true : undefined}>
       <WorkoutHeader w={w} now={now} exerciseId={exerciseId} go={go} onBack={() => goList()} onFinish={() => finish()} />
 
       <WorkoutStage w={w} view={view} exerciseId={exerciseId} expanding={expanding} fallback={fallback} dir={dir} reduce={reduce} viewRef={viewRef} onBack={() => goList('none')} />
@@ -162,11 +179,10 @@ export function WorkoutScreen() {
       />
 
       {/* On the day list the toast stacks above the floating Start pill, never over it (round 3, P3;
-          the pill rides var(--rest-height) + 2 × 8 px above the bottom and is 52 px tall). */}
-      <Toast
-        toast={toast}
-        bottom={!exerciseId && !w.isQuick && !!w.nextId && !w.error ? 'calc(var(--rest-height) + 2 * var(--space-2) + 52px + 8px)' : (rest && !w.error) || pairNext ? `calc(var(--rest-height) * ${rest && !w.error && pairNext ? 2 : 1} + 8px)` : '8px'}
-      />
+          the pill rides var(--rest-height) + 2 × 8 px above the bottom and is 56 px tall). On an
+          exercise it rests above the pinned Log set block (--log-dock, measured by LogSetButton), which
+          itself rides above the rest bar and the pair bar (M17 round 5). */}
+      <Toast toast={toast} bottom={toastBottom(!!exerciseId, !exerciseId && !w.isQuick && !!w.nextId && !w.error, (rest && !w.error ? 1 : 0) + (pairNext ? 1 : 0))} />
 
       <ExercisePicker open={picking || autoOpen} onClose={closePicker} gym={w.gym} added={ids} onAdd={(list) => void add(list)} />
       <LoadTypeSheet

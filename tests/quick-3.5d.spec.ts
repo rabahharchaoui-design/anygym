@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, shotOn } from './workout-helpers';
-import { pastIntake } from './helpers/quick';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, shotOn } from './workout-helpers';
+import { backToRows, card, openTargets, pastIntake, pickTarget, targetRow, waitForTargets, type Target } from './helpers/quick';
+import { lastTimeNow } from './helpers/last-time';
 
 // PLAN 3.5d: logging and Quick deck fixes. LAST TIME lines up by work set number and is – on warm up
 // rows (set 1 keeps its last time after warm ups are logged); a warm up starts no rest timer; a More
@@ -29,12 +30,15 @@ test.describe('3.5d logging', () => {
     const view = exerciseView(page, 'barbell-back-squat');
     const todo = view.getByTestId('set-todo');
     await expect(todo.getByTestId('weight-cell')).toHaveText(['45', '90', '140', '185', '185', '185']);
-    const lastOf = (row: ReturnType<typeof todo.nth>) => row.getByRole('button', { name: /last time/i }).innerText();
-    expect(await Promise.all([0, 1, 2, 3, 4, 5].map((i) => lastOf(todo.nth(i))))).toEqual(['–', '–', '–', '185 × 10', '185 × 9', '185 × 8']);
+    // Since M17 one line lists last time's work sets and the current row's copy button names its own set:
+    // a warm up row has none ("–"), the first working set has the first of them.
+    await expect(view.getByTestId('set-last')).toContainText('185 lb × 10, 9, 8');
+    expect(await lastTimeNow(view)).toBe('–');
     await shotOn(page, '3.5d', 'last-time-before', ['iPhone 15', 'iPhone SE']);
     // Log the three warm ups: no rest timer after any of them.
     for (let i = 1; i <= 3; i++) {
-      await checkCurrent(view).tap();
+      expect(await lastTimeNow(view)).toBe('–');
+      await checkNext(page, view, i);
       await expect(loggedRows(view)).toHaveCount(i);
     }
     await page.waitForTimeout(500);
@@ -45,11 +49,11 @@ test.describe('3.5d logging', () => {
     await view.getByTestId('warmups-done').getByRole('button').tap();
     expect(await Promise.all([0, 1, 2].map(loggedLast))).toEqual(['–', '–', '–']);
     // Set 1 (the first working set) still shows its own last time, after logging it too.
-    await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText('185 × 10');
-    await checkCurrent(view).tap();
+    expect(await lastTimeNow(view)).toBe('185 × 10');
+    await checkNext(page, view, 4);
     await expect(loggedRows(view)).toHaveCount(4);
     expect(await loggedLast(3)).toBe('185 × 10');
-    await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText('185 × 9');
+    await expect.poll(() => lastTimeNow(view)).toBe('185 × 9');
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     await shotOn(page, '3.5d', 'last-time-after', ['iPhone 15', 'iPhone SE']);
   });
@@ -61,9 +65,8 @@ test.describe('3.5d round 3 logging', () => {
     await quickWith(page, [['back squat', 'Barbell Back Squat']]);
     const view = exerciseView(page, 'barbell-back-squat');
     for (let i = 1; i <= 6; i++) {
-      await checkCurrent(view).tap();
+      await checkNext(page, view, i);
       await expect(loggedRows(view)).toHaveCount(i);
-      await page.waitForTimeout(300);
     }
     await expect(view.getByTestId('set-todo')).toHaveCount(0);
     await expect(view.getByTestId('set-target')).toHaveText('All 3 sets done');
@@ -71,54 +74,74 @@ test.describe('3.5d round 3 logging', () => {
 });
 
 test.describe('3.5d Quick', () => {
-  test('a More ideas tap scrolls the new card into view, names the idea, removes the chip and glows once', async ({ page }) => {
+  // PLAN Q3a1: More ideas went with the style cards; every workout is a row now. Rewritten for the row
+  // that replaced it: a row low in the list scrolls into view whole, names its target, answers the
+  // press and opens its own deck; Back brings the list back with that row in view.
+  test('a row low in the list scrolls into view whole, names its target, answers the press and opens its deck', async ({ page }) => {
     await pastIntake(page);
     await page.goto('./#/quick?min=30');
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
-    const more = page.getByTestId('more-ideas');
-    await more.scrollIntoViewIfNeeded();
-    const chip = more.locator('button[data-key]').first();
-    const key = (await chip.getAttribute('data-key'))!;
+    await waitForTargets(page);
+    const id = (await openTargets(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!))).at(-1)! as Target;
+    const row = targetRow(page, id);
     await shotOn(page, '3.5d', 'more-before', ['iPhone 15', 'iPhone SE']);
-    await chip.tap();
-    const card = page.locator(`[data-concept][data-key="${key}"]`);
-    await expect(card).toHaveCount(1);
-    await expect(card).toHaveAttribute('data-flash', 'true');
-    // In view (the page scrolled to it), whatever the viewport.
+    await row.scrollIntoViewIfNeeded();
     await expect.poll(async () => {
-      const b = await card.boundingBox();
+      const b = await row.boundingBox();
       const h = page.viewportSize()!.height;
       return !!b && b.y >= 0 && b.y + b.height <= h + 1;
     }).toBe(true);
+    await expect(row.getByTestId('concept-title')).not.toHaveText('');
+    await page.waitForTimeout(300);
+    // Where the row rests before the tap: Back brings the list back to the same place (no jump).
+    const rest = (await row.boundingBox())!;
+    const scrollTop = () => row.evaluate((e) => e.closest<HTMLElement>('[data-scroller]')!.scrollTop);
+    const top = await scrollTop();
+    await row.hover();
+    await page.mouse.down();
+    await expect(row).toHaveAttribute('data-pressed', 'true');
+    await page.mouse.up();
+    await expect(card(page)).toBeVisible();
     await shotOn(page, '3.5d', 'more-after', ['iPhone 15', 'iPhone SE']);
-    // The chosen idea is named on the card, and its chip left the row (the card it replaced is the way back).
-    await expect(card.getByTestId('concept-title')).not.toHaveText('');
-    await expect(more.locator(`button[data-key="${key}"]`)).toHaveCount(0);
-    // The glow is brief.
-    await expect(card).not.toHaveAttribute('data-flash', 'true', { timeout: 3000 });
+    await backToRows(page);
+    // The list's scroll is put back at once (the shorter deck had clamped it), and once the fold back
+    // has settled the row is whole on screen exactly where it was before the tap.
+    expect(await scrollTop()).toBe(top);
+    await expect.poll(async () => {
+      const r = await row.boundingBox();
+      return !!r && r.y >= 0 && r.y + r.height <= page.viewportSize()!.height + 1 && Math.abs(r.y - rest.y) <= 1 && Math.abs(r.height - rest.height) <= 1;
+    }).toBe(true);
+    // The press goes after a beat.
+    await expect(row).not.toHaveAttribute('data-pressed', 'true', { timeout: 3000 });
   });
 
   test('no note under the cards', async ({ page }) => {
     await pastIntake(page, ['dumbbells', 'adjustable_bench']);
     await page.goto('./#/quick?min=30');
-    await expect(page.locator('[data-concept]').first()).toBeVisible();
+    // PLAN Q3a1: the rows, and no line of its own under them (each row says its own reason).
+    await waitForTargets(page);
     await expect(page.getByTestId('quick-fewer')).toHaveCount(0);
+    await expect(page.getByTestId('quick-nofit')).toHaveCount(0);
   });
 
   test('the new style names, and a meta line that never starts a line with a dot', async ({ page }) => {
     await pastIntake(page);
     for (const m of [15, 30]) {
       await page.goto(`./#/quick?min=${m}`);
-      await expect(page.locator('[data-concept]').first()).toBeVisible();
+      await waitForTargets(page);
       const titles = await page.getByTestId('concept-title').allTextContents();
       expect(titles.join('|')).not.toMatch(/Superset pump|finisher/);
-      const dotFirst = await page.getByTestId('concept-meta').evaluateAll((els) =>
-        els.flatMap((e) => Array.from(e.children).filter((c) => (c.textContent ?? '').trim().startsWith('·')).map((c) => c.textContent)),
+      // PLAN Q3a1: a row's count line ("6 exercises · ~28 min") is one line: no line can start with a dot and ~T min never splits.
+      const lines = await page.getByTestId('concept-meta').evaluateAll((els) =>
+        els.map((e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return { text: e.textContent ?? '', tops: new Set(Array.from(r.getClientRects()).map((q) => Math.round(q.top))).size };
+        }),
       );
-      expect(dotFirst).toEqual([]);
-      // ~T min stays on one line.
-      const wrapped = await page.getByTestId('concept-meta').evaluateAll((els) => els.flatMap((e) => Array.from(e.children).filter((c) => /min$/.test(c.textContent ?? '') && c.getClientRects().length > 1).map((c) => c.textContent)));
-      expect(wrapped).toEqual([]);
+      for (const l of lines) {
+        expect(l.text.trim().startsWith('·'), l.text).toBe(false);
+        expect(l.tops, l.text).toBe(1);
+      }
     }
     await shotOn(page, '3.5d', 'meta-line', ['iPhone SE', 'iPhone 15']);
   });
@@ -126,15 +149,16 @@ test.describe('3.5d Quick', () => {
   test('inside a pair, Next in the pair is a button in the bottom bar after a set', async ({ page }) => {
     test.setTimeout(120_000);
     await pastIntake(page);
-    await page.goto('./#/quick?min=30');
-    const pump = page.locator('[data-concept="pump"]');
-    await expect(pump).toBeVisible();
-    const n = Number(((await pump.getByTestId('concept-meta').textContent()) ?? '').match(/^(\d+) exercises/)?.[1] ?? 0);
-    await pump.tap();
-    for (let k = 0; k < n; k++) await page.getByTestId('deck-keep').tap();
+    // PLAN Q3a1: the Push row at 45 holds a pair (the pump card before it); the workout opens on its first member.
+    await page.goto('./#/quick?min=45');
+    await waitForTargets(page);
+    await pickTarget(page, 'push');
+    const items = await page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { items: { id: string; group?: number }[] } }).deck.items);
+    const paired = items.find((it, i) => it.group !== undefined && items.slice(i + 1).some((o) => o.group === it.group))!;
+    expect(paired, JSON.stringify(items)).toBeDefined();
     await page.getByTestId('quick-start').tap();
     await expect(page.getByTestId('exercise-view').or(page.locator('[data-testid^="exercise-"]')).first()).toBeVisible();
-    type S = { endedAt?: number; exerciseIds: string[] };
+    type S = { id: string; endedAt?: number; exerciseIds: string[] };
     const sess = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
     // Weights from last time, so the first tap logs a set (a first time lift asks for a weight).
     const gymId = (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!.id;
@@ -145,6 +169,7 @@ test.describe('3.5d Quick', () => {
       sessions: [{ id: 'seed-loads', gymId, startedAt: start, endedAt: start + 3_000_000, imported: false, exerciseIds: sess.exerciseIds }],
       sets: sess.exerciseIds.map((id, i) => ({ id: `seed-loads-${i}`, sessionId: 'seed-loads', exerciseId: id, order: i, kind: 'work', uncertain: false, reps: 10, load: loadOf(id) })),
     });
+    await page.goto(`./#/workout/${sess.id}/${encodeURIComponent(paired.id)}`);
     await page.reload();
     await expect(checkCurrent(page)).toBeVisible();
     await expect(page.getByTestId('group-next')).toHaveCount(0);
@@ -155,7 +180,8 @@ test.describe('3.5d Quick', () => {
       await expect(page.getByRole('button', { name: /^Set 1, Warm up: .* Edit$/ })).toBeVisible();
       await expect(page.getByTestId('group-next')).toHaveCount(0);
     }
-    await checkCurrent(page).tap();
+    // M17 double tap guard: after a warm up the next ✓ is under the last one's spot; checkNext waits it out.
+    await checkNext(page, page.locator('body'), (await page.getByRole('button', { name: /^Set 1, Warm up: .* Edit$/ }).count()) > 0 ? 2 : 1);
     const next = page.getByTestId('group-next');
     await expect(next).toBeVisible();
     await expect(next).toContainText('Next in the pair:');

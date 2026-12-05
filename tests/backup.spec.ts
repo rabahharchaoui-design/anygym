@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
-import { bar185, checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, shotOn, watchErrors } from './workout-helpers';
+import { bar185, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, shotOn, watchErrors } from './workout-helpers';
 import type { Profile, Session, WorkoutSet } from '../src/db/types';
 
 // PLAN 1.8 (SPEC 9.1, 9.2): Back up through the share sheet or a download, Restore with Merge or
@@ -33,9 +33,9 @@ async function logWorkout(page: Page) {
   await seedFinished(page, { 'barbell-incline-bench-press': [{ reps: 10, load: bar185 }] });
   await quickWith(page, [['incline bench', 'Barbell Incline Bench Press']]);
   const view = exerciseView(page, 'barbell-incline-bench-press');
-  await checkCurrent(view).tap();
+  await checkNext(page, view, 1);
   await expect(loggedRows(view)).toHaveCount(1);
-  await checkCurrent(view).tap();
+  await checkNext(page, view, 2);
   await expect(loggedRows(view)).toHaveCount(2);
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();

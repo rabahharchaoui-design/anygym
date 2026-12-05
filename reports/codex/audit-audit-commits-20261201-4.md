@@ -1,0 +1,7 @@
+# Codex audit audit-commits-20261201-4 (Dec 01 08:51, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — commit `46f2043f`, [tests/plans-3.1.spec.ts:202](/Users/rabah/projects/anygym-codex-build2/tests/plans-3.1.spec.ts:202).** The test now opens a separate info screen before checking the demo. It passes when a mapped exercise has no demo on the workout screen, although SPEC 4.4 requires the demo hero there. Restore an assertion that the mapped exercise’s demo is visible on the workout screen before opening any other page.
+
+2. **MINOR — STILL OPEN — commits `4204fb4b`, `067104d2`, `42e521de`, `4d822577`, and `66e2ddbf`.** These commits touched files already over CLAUDE.md’s 400-line limit without splitting them: [tests/edge.spec.ts:1](/Users/rabah/projects/anygym-codex-build2/tests/edge.spec.ts:1) (425 lines), [tests/intake-3.3.spec.ts:1](/Users/rabah/projects/anygym-codex-build2/tests/intake-3.3.spec.ts:1) (1,181), [tests/verify-1.7i.spec.ts:1](/Users/rabah/projects/anygym-codex-build2/tests/verify-1.7i.spec.ts:1) (475), [tests/verify-3.5d.spec.ts:1](/Users/rabah/projects/anygym-codex-build2/tests/verify-3.5d.spec.ts:1) (500), and [tests/verify-3.9.spec.ts:1](/Users/rabah/projects/anygym-codex-build2/tests/verify-3.9.spec.ts:1) (408). Split each into focused test files while preserving its cases and behavior.
+
+This was a read-only review; I did not run tests because they can write files.

@@ -89,7 +89,7 @@ test('(7) a plain swipe still removes exactly that row', async ({ page }) => {
   await expect(view.getByTestId('set-todo').getByTestId('reps-cell')).toHaveText(['4', '8']);
 });
 
-test('(8) the current reps show they can change, the current ✓ says Log the first time, one tap logs @matrix', async ({ page }) => {
+test('(8) the current reps show they can change, Log set says it in words, one tap logs @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   const view = await squat(page);
   await weigh(page, view, 0, [45, 25]);
@@ -97,9 +97,13 @@ test('(8) the current reps show they can change, the current ✓ says Log the fi
   const reps = current.getByTestId('reps-cell');
   await expect(reps).toHaveAttribute('data-cue', '');
   await expect(view.getByTestId('set-todo').nth(1).getByTestId('reps-cell')).not.toHaveAttribute('data-cue', '');
-  const label = checkCurrent(view).getByTestId('check-label');
-  await expect(label).toHaveText('Log');
+  // PLAN M17 (board 02): the words are "Log set" over the ice blue line under the lines, not inside the ✓.
+  await expect(checkCurrent(view).getByTestId('check-label')).toHaveCount(0);
+  const label = view.getByTestId('log-set');
+  await expect(label).toHaveText('Log set');
+  await label.scrollIntoViewIfNeeded();
   await expect(label).toBeVisible();
+  await view.evaluate((el) => el.scrollTo({ top: 0 }));
   // The ✓ keeps its 48 pt target and its accessible name.
   await rootAtRest(page); // 3.5w: the app is coming forward again after the weight sheet closes
   const box = (await checkCurrent(view).boundingBox())!;
@@ -120,7 +124,7 @@ test('(8) the current reps show they can change, the current ✓ says Log the fi
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   await page.getByRole('button', { name: 'Skip' }).tap();
-  await expect(checkCurrent(view).getByTestId('check-label')).toHaveCount(0);
+  await expect(view.getByTestId('log-set')).toHaveText('Log set');
   const after = (await checkCurrent(view).boundingBox())!;
   expect(Math.round(after.width)).toBe(Math.round(before.width));
   await shotOn(page, '2.0l', 'after-first-log');

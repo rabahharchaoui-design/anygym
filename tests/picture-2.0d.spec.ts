@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { expect, test, type Page } from './fixtures';
 import { solvePlates } from '../src/lib/load';
 import { plateColor } from '../src/lib/plateColors';
@@ -307,8 +308,13 @@ test.describe('2.0d critic round @matrix', () => {
     // The sleeve hides behind the plates: one hub, on the outermost face only.
     await expect(page.locator('[data-plate][data-side="right"] [data-hub]')).toHaveCount(1);
     await expect(page.locator('[data-plate][data-side="right"]').last().locator('[data-hub]')).toHaveCount(1);
-    await page.getByRole('button', { name: 'kg', exact: true }).tap();
-    await page.getByRole('button', { name: '102.5 kg', exact: true }).tap();
+    // M17 round 5: 102.5 kg on the 20 kg bar is 25 + 15 + 1.25 a side, with no 2.5 kg plate: the old
+    // check only passed while the 400 lb drawing (which has a 2.5 lb plate) was still on screen. 105 kg
+    // is 25 + 15 + 2.5 a side; the total is awaited first, so the kg drawing is the one read.
+    await page.goto('./?dev#/dev/plates?dev&unit=kg&load=105&nohint');
+    await page.reload(); // only the hash changed: the harness reads its URL once, as it opens
+    await expect(page.getByTestId('plate-total')).toHaveText('105kg');
+    await expect(page.locator('[data-plate][data-side="right"]')).toHaveCount(3);
     await expect(page.locator('[data-plate][data-side="right"][data-weight="2.5"] [data-edge]')).toHaveCount(1);
   });
 
@@ -652,6 +658,9 @@ test.describe('2.0d critic r3: 320 x 568 sheets fit @matrix', () => {
         }
         await sheet.getByRole('button', { name: 'Close', exact: true }).tap();
         await expect(sheet).toHaveCount(0);
+        // M17f: Close sits on the next set row; a tap there inside 350 ms of Close's own down is the second
+        // half of a double tap and dies whatever is under it. A person reads the closed sheet first.
+        await waitOutCloseGuard(page);
       }
       console.log(`IMPORT KINDS ${unit}`, JSON.stringify(seen));
       for (const want of ['45 lb per side', '25 lb per side', '90 lb per side', '85 lb total', '100 lb', '40 lb each', '53 lb', 'Bodyweight + 25 lb']) {

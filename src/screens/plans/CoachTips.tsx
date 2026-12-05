@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import type { Tip, TipId } from '../../lib/coachTips';
@@ -19,10 +20,52 @@ type Props = {
  * is off and why in one line each, with its own Apply; Apply all and "Hide tips for this plan" below.
  * Never inside a workout. Applying is undoable from the tip itself and from the toast.
  */
+/** How long the tapped tip is held under the finger while the plan above it settles. */
+const HOLD_MS = 400;
+
 export function CoachTips({ tips, applied, onApply, onUndo, onApplyAll, onHide }: Props) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const reduce = useReducedMotion();
+  // PLAN M17 round 7: a double tap on Apply never reaches what slides under the finger (another tip's
+  // Apply, or the Undo that replaces it): one same spot guard for every action in the list.
+  const repeat = useSameSpotTap();
+  // Applying changes the plan above the list (the tuned copy line, the days' words): the tapped control
+  // stays exactly where it was, the page's scroll takes up the difference in the same frame.
+  const anchor = useRef<{ el: HTMLElement; top: number } | null>(null);
+  const act = (e: MouseEvent<HTMLButtonElement>, run: () => void) => {
+    if (repeat(e)) return;
+    const el = e.currentTarget.closest<HTMLElement>('[data-testid^="tip-"], [data-coach-footer]') ?? e.currentTarget;
+    anchor.current = { el, top: el.getBoundingClientRect().top };
+    run();
+  };
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    if (!a || !a.el.isConnected) return;
+    // The nearest parent that scrolls (the plan page), else the document.
+    let scroller: HTMLElement | null = a.el.parentElement;
+    while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) scroller = scroller.parentElement;
+    const page = scroller ?? (document.scrollingElement as HTMLElement);
+    // The plan above settles over a few frames (the tuned copy line, the days' words, the browser's own
+    // scroll anchoring): the tapped control is held where the finger is until it has, or a hand scrolls.
+    const until = performance.now() + HOLD_MS;
+    let frame = 0;
+    const hold = () => {
+      const moved = a.el.getBoundingClientRect().top - a.top;
+      if (a.el.isConnected && Math.abs(moved) >= 1) page.scrollTop += moved;
+      if (performance.now() < until) frame = requestAnimationFrame(hold);
+    };
+    const stop = () => cancelAnimationFrame(frame);
+    hold();
+    page.addEventListener('touchmove', stop, { passive: true, once: true });
+    page.addEventListener('wheel', stop, { passive: true, once: true });
+    return () => {
+      stop();
+      page.removeEventListener('touchmove', stop);
+      page.removeEventListener('wheel', stop);
+    };
+  }, [applied]);
   if (!tips.length) return null;
   const left = tips.filter((t) => !applied.includes(t.id)).length;
   return (
@@ -66,12 +109,12 @@ export function CoachTips({ tips, applied, onApply, onUndo, onApplyAll, onHide }
                             <CheckIcon width={16} height={16} strokeWidth={3} aria-hidden="true" />
                             Applied
                           </span>
-                          <button type="button" className={`${styles.textButton} pressable`} onClick={() => onUndo(t.id)} aria-label={`Undo: ${t.title}`}>
+                          <button type="button" className={`${styles.textButton} pressable`} onClick={(e) => act(e, () => onUndo(t.id))} aria-label={`Undo: ${t.title}`}>
                             Undo
                           </button>
                         </>
                       ) : (
-                        <button type="button" className={`${styles.apply} pressable`} onClick={() => onApply(t.id)} aria-label={`Apply: ${t.title}`}>
+                        <button type="button" className={`${styles.apply} pressable`} onClick={(e) => act(e, () => onApply(t.id))} aria-label={`Apply: ${t.title}`} data-commit>
                           Apply
                         </button>
                       )}
@@ -80,9 +123,9 @@ export function CoachTips({ tips, applied, onApply, onUndo, onApplyAll, onHide }
                 );
               })}
             </ol>
-            <div className={styles.footer}>
+            <div className={styles.footer} data-coach-footer>
               {left > 1 && (
-                <button type="button" className={`${styles.apply} pressable`} onClick={onApplyAll} data-testid="apply-all">
+                <button type="button" className={`${styles.apply} pressable`} onClick={(e) => act(e, onApplyAll)} data-testid="apply-all" data-commit>
                   Apply all <span className="num">({left})</span>
                 </button>
               )}

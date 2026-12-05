@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, usePlan, watchErrors } from './workout-helpers';
-import { pastIntake } from './helpers/quick';
+import { backToRows, openTargets, pastIntake, pickTarget, readRows, targetRow, waitForTargets, type Target } from './helpers/quick';
 
 // Tester checks for PLAN 3.5g (independent of tests/gate-3.5g.spec.ts). Shots: reports/shots/3.5g-verify/.
 const SHOT = 'reports/shots/3.5g-verify';
@@ -34,7 +34,8 @@ test('(4) Your plan, short only when shorter than the plan day', async ({ page }
     await page.goto(`./#/quick?min=${min}`);
     await page.reload();
     await page.waitForTimeout(900);
-    const first = page.locator('[data-concept]').first();
+    // PLAN Q3a1: Your plan stays on top of the target rows.
+    const first = targetRow(page, 'plan');
     await expect(first).toBeVisible();
     console.log(`MIN ${min}: ${(await first.innerText()).replace(/\n+/g, ' | ')}`);
     await shot(page, `plan-card-${min}`);
@@ -48,14 +49,13 @@ test('(6) Never show inside a circuit keeps one circuit; hip thrust has a swap',
   await pastIntake(page);
   await page.goto('./#/quick?min=60');
   await page.reload();
-  const cards = page.locator('[data-concept]');
-  await expect(cards.first()).toBeVisible();
+  // PLAN Q3a1: the Full body row builds the circuit (the circuit card before it).
+  await waitForTargets(page);
+  const cards = openTargets(page);
   const n = await cards.count();
   for (let i = 0; i < n; i++) console.log(`C${i}: ${(await cards.nth(i).innerText()).replace(/\n+/g, ' | ')}`);
-  // 3.5f: calm card face: the style chip is behind ⓘ; the circuit card says so in its title.
-  const circ = cards.filter({ hasText: /circuit/i }).first();
-  await expect(circ).toBeVisible();
-  await circ.tap();
+  await pickTarget(page, 'full');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/circuit/i);
   const meta = async () => (await page.getByTestId('curate-meta').innerText()).trim();
   console.log('META0', await meta());
   const names: string[] = [];
@@ -87,8 +87,8 @@ test('(6b) hip thrust: swap gives glute bridge or a hip thrust machine, repeated
   await pastIntake(page);
   await page.goto('./#/quick?min=60');
   await page.reload();
-  // 3.5f: calm card face: the style chip is behind ⓘ; the circuit card says so in its title.
-  await page.locator('[data-concept]').filter({ hasText: /circuit/i }).first().tap();
+  // PLAN Q3a1: the Full body row builds the circuit (the circuit card before it).
+  await pickTarget(page, 'full');
   for (let k = 0; k < 14; k++) {
     const name = await page.getByTestId('deck-name').innerText();
     if (/Hip Thrust/i.test(name)) break;
@@ -180,9 +180,9 @@ test('(10) reveal states the real minutes; the quick link opens the built ideas'
   await page.getByTestId('tour-skip').tap();
   await page.getByTestId('build-card').tap();
   await expect(page).toHaveURL(/#\/quick\?min=(15|20)$/);
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
   await shot(page, 'quick-from-reveal');
-  console.log('IDEAS', await page.locator('[data-concept]').count());
+  console.log('IDEAS', await openTargets(page).count());
   console.log('ERR', errors);
 });
 });
@@ -211,7 +211,7 @@ test('(1b) Not now survives reload; the card is the only place a raise happens',
   console.log('ERR', errors);
 });
 
-test('(5) chest and quads trained yesterday: no idea card holds them; why lines are true', async ({ page }) => {
+test('(5) chest and quads trained yesterday: the rows that hold them are dimmed with the true fact and still open; no other row holds them', async ({ page }) => {
   test.setTimeout(240000);
   const errors = watchErrors(page);
   await pastIntake(page);
@@ -226,32 +226,47 @@ test('(5) chest and quads trained yesterday: no idea card holds them; why lines 
     ...[0, 1, 2].map(() => ({ ex: 'barbell-bicep-curl', reps: 8, load: BAR185 })),
   ]);
   const BAD = /bench press|chest|\bfly\b(?<!reverse fly)|squat|leg press(?! machine calf)|leg extension|lunge|push.?up|\bdip\b|pec deck/i;
+  // PLAN Q3a1: the target rows replaced the idea cards. A row that trains chest or legs is dimmed with
+  // the fact from the log (never blocked: it still opens); every other row's workout holds no chest or quad move.
   for (const min of [20, 45, 60]) {
     await page.goto(`./#/quick?min=${min}`);
     await page.reload();
-    const cards = page.locator('[data-concept]');
-    await expect(cards.first()).toBeVisible();
-    const n = await cards.count();
-    for (let i = 0; i < n; i++) {
-      const why = (await cards.nth(i).getByTestId('concept-why').innerText()).trim();
-      if (/chest|quads/i.test(why)) expect(why, `why at ${min}/${i}`).toMatch(/^Leaves out .*\(trained yesterday\)$/);
-      // 3.6f: one recovery rule counts the helpers a lift tires too, so the row (back, biceps) also rests the rear shoulders.
-      if (/rested/.test(why)) expect(why).toMatch(/^(Back|Biceps|Rear shoulders)( and (back|biceps|rear shoulders))? rested 5 days$/);
-      await cards.nth(i).tap();
+    await waitForTargets(page);
+    for (const r of await readRows(page)) {
+      if (!r.available) continue;
+      if (['push', 'chest', 'legs', 'full'].includes(r.id)) {
+        expect(r, `${min} ${r.id}`).toMatchObject({ dimmed: true, fact: 'Trained yesterday', button: true });
+        continue;
+      }
+      expect(r.dimmed, `${min} ${r.id}`).toBe(false);
+      if (r.fact) expect(r.fact, `${min} ${r.id}`).not.toMatch(/Trained/);
+      await pickTarget(page, r.id as Target);
       for (let k = 0; k < 14; k++) {
         if (!(await page.getByTestId('deck-name').count())) break;
         const name = await page.getByTestId('deck-name').innerText();
-        expect(name, `${min} card ${i}: ${name}`).not.toMatch(BAD);
+        expect(name, `${min} ${r.id}: ${name}`).not.toMatch(BAD);
         await page.getByTestId('deck-keep').tap();
         // The next card is on top (or Ready to go): wait for that, not a fixed 400 ms (a slow phone is still flying the card out).
-        await expect.poll(async () => (await page.getByTestId('ready-list').isVisible()) || (await page.getByTestId('deck-name').innerText().catch(() => name)) !== name).toBe(true);
+        // One look at the page per poll (M17f): Ready to go is up, or the top card's name changed. The old
+        // innerText() waited for a card that had already left and ate the whole poll before Ready showed.
+        await expect
+          .poll(() =>
+            page.evaluate((was) => {
+              const ready = document.querySelector('[data-testid="ready-list"]');
+              if (ready && ready.getBoundingClientRect().height > 0) return true;
+              const top = document.querySelector('[data-testid="deck-name"]');
+              return !!top && (top as HTMLElement).innerText !== was;
+            }, name),
+          )
+          .toBe(true);
       }
-      // 3.5f round 2: a reload comes back to an open deck; Back first, so the reload is a new visit.
-      await page.getByRole('button', { name: 'Back to the workouts' }).tap();
-      await page.goto(`./#/quick?min=${min}`);
-      await page.reload();
-      await expect(cards.first()).toBeVisible();
+      await backToRows(page);
     }
+    // The dimmed ones still open.
+    const dim = (await readRows(page)).find((r) => r.dimmed && r.available)!;
+    expect(dim, `${min} a dimmed row that opens`).toBeDefined();
+    await pickTarget(page, dim.id as Target);
+    await backToRows(page);
     await shot(page, `idea-cards-${min}`);
   }
   expect(errors).toEqual([]);

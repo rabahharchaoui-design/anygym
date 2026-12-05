@@ -1,3 +1,4 @@
+import { waitOutCloseGuard } from './helpers/touch';
 import { mkdirSync } from 'node:fs';
 import { expect, test, TILE_ORIGIN, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -37,6 +38,7 @@ async function useLocation(page: Page) {
 }
 
 async function expectCountdownThenStop(page: Page) {
+  await waitOutCloseGuard(page); // a sheet closed just before (retry, ask): Start may lie at its spot, guarded against a double tap
   await page.getByTestId('run-start').tap();
   await expect(page.getByTestId('run-countdown')).toBeVisible();
   await expect(page.getByTestId('live-run')).toBeVisible({ timeout: 6000 });
@@ -201,6 +203,7 @@ test.describe('4.2 run start screen', () => {
     await openRun(page);
     await page.getByTestId('run-type-distance').tap();
     await page.getByTestId('distance-5-km').tap();
+    await waitOutCloseGuard(page); // the goal sheet closed under that tap; on a 320 wide phone Start lies at its spot
     const start = page.getByTestId('run-start');
     // A double tap starts one countdown.
     await start.tap();
@@ -362,7 +365,7 @@ test.describe('4.2 run start screen', () => {
       if (u.origin !== own) outside.push(r.url());
     });
     const mapFiles = () => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /RunMapGl|maplibre/i.test(n)).length);
-    for (const [hash, title] of [['', 'Today'], ['history', 'History'], ['plans', 'Plans'], ['settings', 'You']] as const) {
+    for (const [hash, title] of [['', 'Today'], ['history', 'History'], ['plans', 'Plan'], ['settings', 'You']] as const) {
       await page.goto(`./#/${hash}`);
       await page.reload();
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();

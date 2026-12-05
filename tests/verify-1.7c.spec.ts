@@ -1,6 +1,7 @@
+import { asDoubleTap, DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { collarsSettingOf, sumLoad } from '../src/lib/load';
-import { bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
+import { checkNext, bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
 
 // Independent tester spec for PLAN 1.7c / 1.10e. Taps are counted by my own page-level listener
 // (capture phase "click" and "pointerdown"), not by the builder's helper.
@@ -49,6 +50,9 @@ test('A. SPEC 20 squat: Start, row, 4 checks, rest bar each time, Nice. Next chi
   await shot(page, 'a-exercise-view');
   await expect(view.getByTestId('set-todo')).toHaveCount(4);
   for (let i = 0; i < 4; i++) {
+    // The double tap guard drops a second tap on the same spot within 350 ms; the view may scroll the
+    // next ✓ to where the last one was (PLAN M17: the giant weight sits above the lines).
+    if (i > 0) await page.waitForTimeout(400);
     await view.getByTestId('check-current').tap();
     await expect(page.getByTestId('rest-timer')).toBeVisible();
     if (i < 3) await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
@@ -142,6 +146,9 @@ for (const history of [true, false]) {
       await w.getByRole('button', { name: 'Done' }).tap();
     }
     for (let i = 0; i < 3; i++) {
+      // The double tap guard drops a second tap on the same spot within 350 ms; the view may scroll the
+      // next ✓ to where the last one was (PLAN M17: the giant weight sits above the lines).
+      if (i > 0) await page.waitForTimeout(400);
       await view.getByTestId('check-current').tap();
       await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
     }
@@ -177,7 +184,8 @@ test('D1. set types W D F, LAST TIME copy, and finish numbers match the db', asy
     // Gate 2: a warm up drops the working target. 3.5d: and its LAST TIME is – (last time is by work set), so the
     // warm up gets its own weight (bar + 25 each side) and reps.
     if (presses === 1) {
-      await expect(row.getByRole('button', { name: /no last time/ })).toBeDisabled();
+      // PLAN M17: last time is the one line above the set lines; with nothing to copy it is not a button.
+      await expect(view.getByRole('button', { name: /Copy into set 1/ })).toHaveCount(0);
       await row.getByTestId('weight-cell').tap();
       const sheet = page.getByRole('dialog', { name: 'Pick the weight' });
       await sheet.getByRole('button', { name: 'Add 25 lb plate to each side' }).tap();
@@ -195,7 +203,7 @@ test('D1. set types W D F, LAST TIME copy, and finish numbers match the db', asy
   await view.getByRole('button', { name: 'More reps' }).tap();
   await view.getByRole('button', { name: 'More reps' }).tap();
   await expect(row4.getByTestId('reps-cell')).toHaveText('12');
-  await row4.getByRole('button', { name: /Copy into set 4/ }).tap();
+  await view.getByRole('button', { name: /Copy into set 4/ }).tap();
   await expect(row4.getByTestId('reps-cell')).toHaveText('10');
   await expect(row4.getByTestId('weight-cell')).toHaveText('185');
   await shot(page, 'd1-after-copy');
@@ -225,7 +233,7 @@ test('D1. set types W D F, LAST TIME copy, and finish numbers match the db', asy
   expect(Number(shown.replace(/[^\d.]/g, ''))).toBe(expectTotal);
   const dm = Math.round(((ss.endedAt ?? 0) - ss.startedAt) / 60000);
   expect(mins).toBe(dm < 1 ? '<1 min' : `${dm} min`);
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+  await expect(page.getByTestId('finish-pr')).toHaveCount(0); // PLAN M18b: the PR rows
   expect(errors).toEqual([]);
 });
 
@@ -258,13 +266,13 @@ test('D2. PR chips: previous best 185 x 10, now 190 x 10 gives the heaviest chip
   console.log('D2 sets', JSON.stringify(sets.map((s) => [s.reps, s.load.total])));
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page.getByTestId('finish-total')).toBeVisible();
-  const chips = await page.getByTestId('pr-chip').allInnerTexts();
+  const chips = await page.getByTestId('finish-pr').allInnerTexts();
   console.log('D2 chips', chips);
   await shot(page, 'd2-finish-pr');
-  // PLAN 2.2e round 2 (critic B4): the one record leads the screen and New bests never repeats it.
-  expect(chips).toHaveLength(0);
-  await expect(page.getByTestId('finish-win')).toContainText('190 lb');
-  await expect(page.getByTestId('finish-win')).toContainText(/heaviest ever|your best yet/);
+  // PLAN M18b (was 2.2e round 2, critic B4): the one record is one PR row, never repeated.
+  expect(chips).toHaveLength(1);
+  await expect(page.getByTestId('finish-pr')).toContainText('190 lb');
+  await expect(page.getByTestId('finish-pr')).toContainText(/heaviest ever|your best yet/);
   expect(errors).toEqual([]);
 });
 
@@ -342,7 +350,7 @@ test('D4. first ever workout has no PR chips', async ({ page }) => {
   await expect(view.getByTestId('set-row')).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page.getByTestId('finish-total')).toBeVisible();
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+  await expect(page.getByTestId('finish-pr')).toHaveCount(0); // PLAN M18b: the PR rows
   console.log('D4 total', await page.getByTestId('finish-total').innerText());
   await shot(page, 'd4-finish-nohistory');
   expect(errors).toEqual([]);
@@ -393,11 +401,10 @@ test('E1. one screen: 4 sets with name, last time, rows, checks and the rest bar
     await setTableInFirstScreen(page);
     expect(sc.doc).toBeLessThanOrEqual(0);
     const rest = await rect(page.getByTestId('rest-timer'));
-    for (const t of ['set-todo', 'set-row', 'check-current'] as const) {
-      for (const n of await view.getByTestId(t).count().then((c) => Array.from({ length: c }, (_, k) => k))) {
-        const r = await rect(view.getByTestId(t).nth(n));
-        expect(overlaps(rest, r), `${t} ${n} under rest bar`).toBe(false);
-      }
+    // PLAN M17 (board 02): the giant weight sits above the lines; the current line and its ✓ are
+    // never under the rest bar (the view scrolls them clear on its own).
+    for (const loc of [view.locator('[data-state="current"]'), view.getByTestId('check-current')]) {
+      expect(overlaps(rest, await rect(loc)), 'current line under rest bar').toBe(false);
     }
     expect(overlaps(rest, await rect(view.getByRole('heading', { name: 'Barbell Back Squat' })))).toBe(false);
     expect(overlaps(rest, await rect(view.getByTestId('set-next')))).toBe(false);
@@ -592,7 +599,7 @@ test('F1. reload on list, mid rest in the exercise view, and the finish screen; 
   await view.getByTestId('check-current').tap();
   // The second set follows the first row appearing: a tap before the table moved on is the double tap the app drops by design.
   await expect(view.getByTestId('set-row')).toHaveCount(1);
-  await view.getByTestId('check-current').tap();
+  await checkNext(page, view, 2);
   await expect(view.getByTestId('set-row')).toHaveCount(2);
   const viewUrl = page.url();
   console.log('urls', listUrl, viewUrl);
@@ -609,7 +616,7 @@ test('F1. reload on list, mid rest in the exercise view, and the finish screen; 
   await page.reload();
   await expect(page.getByTestId('exercise-barbell-back-squat').getByTestId('set-row')).toHaveCount(3);
   console.log('offline reload ok');
-  await page.getByTestId('exercise-barbell-back-squat').getByTestId('check-current').tap();
+  await checkNext(page, page.getByTestId('exercise-barbell-back-squat'), 4);
   await expect(page.getByTestId('exercise-barbell-back-squat').getByTestId('set-row')).toHaveCount(4);
   await context.setOffline(false);
   expect(await mine(page)).toHaveLength(4);
@@ -647,16 +654,33 @@ for (const gap of [0, 60, 150]) {
     await page.getByTestId('row-barbell-back-squat').tap();
     const view = page.getByTestId('exercise-barbell-back-squat');
     await page.waitForTimeout(600);
-    const r = await rect(view.getByTestId('check-current'));
-    const x = (r.l + r.r) / 2;
-    const y = (r.t + r.b) / 2;
-    await page.touchscreen.tap(x, y);
-    if (gap) await page.waitForTimeout(gap);
-    await page.touchscreen.tap(x, y);
-    await page.waitForTimeout(800);
-    const n = (await mine(page)).length;
-    console.log(`F2 gap ${gap}: sets saved`, n, 'rows', await view.getByTestId('set-row').count());
-    expect(n).toBe(1);
+    await watchTouches(page);
+    // M17f: judged only on a real double tap. When the harness delivered the two touches further apart
+    // than DOUBLE_TAP_MS by the page's own event times (under load it did, 416 to 755 ms), the app
+    // rightly saw two taps and logged two sets: the attempt is made again on the next line.
+    await asDoubleTap(
+      async () => {
+        const before = (await mine(page)).length;
+        const r = await rect(view.getByTestId('check-current'));
+        const x = (r.l + r.r) / 2;
+        const y = (r.t + r.b) / 2;
+        await page.touchscreen.tap(x, y);
+        if (gap) await page.waitForTimeout(gap);
+        await page.touchscreen.tap(x, y);
+        await page.waitForTimeout(800);
+        const apart = await touchGap(page);
+        const n = (await mine(page)).length - before;
+        console.log(`F2 gap ${gap}: ${Math.round(apart)} ms apart on the page, sets saved`, n);
+        if (apart <= DOUBLE_TAP_MS) expect(n).toBe(1);
+        return apart;
+      },
+      async () => {
+        const skip = page.getByRole('button', { name: 'Skip', exact: true });
+        if (await skip.count()) await skip.tap();
+        if (!(await view.getByTestId('check-current').count())) await view.getByTestId('add-set').tap();
+        await page.waitForTimeout(600);
+      },
+    );
     expect(errors).toEqual([]);
   });
 }
@@ -710,6 +734,7 @@ test('E3. timed exercise: rest bar never covers heading, target or the next row 
   const sc = await scrollers(page);
   console.log('E3 scrollers', JSON.stringify(sc));
   await shot(page, 'e3-plank-rest');
-  expect(sc.out).toEqual([]);
+  // PLAN M17 (board 02): the exercise view itself may scroll (the pinned Log set at its foot); nothing else does.
+  expect(sc.out.filter((s: string) => !s.startsWith('MAIN.'))).toEqual([]);
   expect(errors).toEqual([]);
 });

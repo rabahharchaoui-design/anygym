@@ -1,0 +1,19 @@
+/* PLAN M18b: a badge's picture in a fixed square (nothing moves when it arrives), or a flat titanium square. */
+.slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+/* No picture (offline, never cached): a flat titanium square in the same slot, never a circle. */
+.fallback { width: 75%; height: 75%; background: var(--titanium); border-radius: var(--radius-none); }

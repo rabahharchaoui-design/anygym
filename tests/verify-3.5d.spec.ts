@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, usePlan, watchErrors } from './workout-helpers';
-import { logFirstWorkSet, pastIntake } from './helpers/quick';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, usePlan, watchErrors } from './workout-helpers';
+import { backToRows, firstGrouped, logFirstWorkSet, openTargets, pastIntake, pickTarget, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
+import { lastTimeNow, warmUpRows } from './helpers/last-time';
 
 // Tester checks for PLAN 3.5d (independent of tests/quick-3.5d.spec.ts).
 const SHOT = 'reports/shots/3.5d-verify';
@@ -33,24 +34,24 @@ for (const exp of ['1_2y', '3y']) {
     const todo = view.getByTestId('set-todo');
     await expect(todo.first().getByTestId('weight-cell')).toHaveText('45');
     const n = await todo.count();
-    const lastOf = (i: number) => todo.nth(i).getByRole('button', { name: /last time/i }).innerText();
-    const before = await Promise.all(Array.from({ length: n }, (_, i) => lastOf(i)));
-    const warm = before.filter((x) => x === '–').length;
-    expect(warm, `warm up rows ${before}`).toBeGreaterThan(0);
-    expect(before.slice(warm)).toEqual(['185 × 10', '185 × 9', '185 × 8']);
-    const t0 = Date.now();
-    for (let i = 1; i <= warm; i++) {
-      await checkCurrent(view).tap();
+    const warm = await warmUpRows(view);
+    expect(warm, 'warm up rows').toBeGreaterThan(0);
+    // The one line above the sets lists last time's work sets (what the old LAST TIME column showed per row).
+    await expect(view.getByTestId('set-last')).toContainText('185 lb × 10, 9, 8');
+    // By work set: a warm up row has none, the work rows line up 10, 9, 8 (checked on each current row).
+    const seen: string[] = [];
+    for (let i = 1; i <= n; i++) {
+      seen.push(await lastTimeNow(view));
+      await checkNext(page, view, i);
       await expect(loggedRows(view)).toHaveCount(i);
-      // a warm up row: no rest timer
-      await page.waitForTimeout(250);
-      await expect(page.getByTestId('rest-timer')).toHaveCount(0);
+      if (i <= warm) {
+        // a warm up row: no rest timer
+        await page.waitForTimeout(250);
+        await expect(page.getByTestId('rest-timer')).toHaveCount(0);
+      }
     }
-    for (let i = 0; i < 3; i++) {
-      await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText(['185 × 10', '185 × 9', '185 × 8'][i]!);
-      await checkCurrent(view).tap();
-      await expect(loggedRows(view)).toHaveCount(warm + i + 1);
-    }
+    expect(seen, `last time per row ${seen}`).toEqual([...Array(warm).fill('–'), '185 × 10', '185 × 9', '185 × 8']);
+    const t0 = Date.now();
     // 3.5g: the finished warm ups fold into one row (still in the table, hidden): read every row's text.
     const logged = await Promise.all(Array.from({ length: warm + 3 }, (_, i) => loggedRows(view).nth(i).locator('button[aria-label$="Edit"] span').first().evaluate((el) => (el.textContent ?? '').trim())));
     expect(logged).toEqual([...Array(warm).fill('–'), '185 × 10', '185 × 9', '185 × 8']);
@@ -74,15 +75,13 @@ test('check 2: a lift without warm ups (new lifter) lines last time up by row', 
   await quickWith(page, [['back squat', 'Barbell Back Squat']]);
   const view = exerciseView(page, 'barbell-back-squat');
   const todo = view.getByTestId('set-todo');
-  await expect(todo.first().getByRole('button', { name: /last time/i })).toBeVisible();
+  await expect(view.getByTestId('set-last')).toBeVisible();
+  await expect(view.getByTestId('set-last')).toContainText('185 lb × 10, 9, 8');
   await expect(todo.first().getByTestId('weight-cell')).not.toHaveText('45');
-  const n = await todo.count();
-  const l = await Promise.all(Array.from({ length: n }, (_, i) => todo.nth(i).getByRole('button', { name: /last time/i }).innerText()));
-  console.log('INFO new lifter last time', l);
-  expect(l[0]).toBe('185 × 10');
-  await checkCurrent(view).tap();
+  expect(await lastTimeNow(view)).toBe('185 × 10');
+  await checkNext(page, view, 1);
   await expect(loggedRows(view)).toHaveCount(1);
-  await expect(todo.nth(0).getByRole('button', { name: /last time/i })).toHaveText('185 × 9');
+  await expect.poll(() => lastTimeNow(view)).toBe('185 × 9');
   await shot(page, 'lasttime-new');
 });
 
@@ -141,23 +140,24 @@ test('check 10: swapping Barbell Incline Bench Press offers a sure machine press
   await pastIntake(page);
   await page.goto('./#/quick?min=45');
   await page.reload();
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
   // PLAN D0: the Quick pool grew and no idea's deck holds the barbell incline press now. The same check runs on the
   // barbell bench press (a barbell press with sure machine presses to swap to), found in whichever idea's deck holds it.
   const TARGETS = ['barbell-incline-bench-press', 'Barbell_Bench_Press_-_Medium_Grip'];
   const card = page.getByTestId('deck-card');
-  const ideas = await page.locator('[data-concept]').count();
+  // PLAN Q3a1: every target row that opens a workout (the idea cards before it).
+  const ideas = await openTargets(page).count();
   const idNow = () => card.getAttribute('data-exercise', { timeout: 1500 }).catch(() => null);
   const onTarget = async () => TARGETS.includes((await idNow()) ?? '');
   for (let c = 0; c < ideas; c++) {
-    await page.locator('[data-concept]').nth(c).tap();
+    await openTargets(page).nth(c).tap();
     await expect(card.or(page.getByTestId('ready-list'))).toBeVisible();
     for (let guard = 0; guard < 8 && (await idNow()) !== null && !(await onTarget()); guard++) {
       await page.getByTestId('deck-keep').tap();
       await page.waitForTimeout(500);
     }
     if (await onTarget()) break;
-    await page.getByRole('button', { name: 'Back to the workouts' }).tap();
+    await backToRows(page);
   }
   expect(TARGETS).toContain(await card.getAttribute('data-exercise'));
   const seen: string[] = [];
@@ -186,7 +186,7 @@ test('check 10: swapping Barbell Incline Bench Press offers a sure machine press
 
 async function openQuick(page: Page, m: number) {
   await page.goto(`./#/quick?min=${m}`);
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
 }
 
 test('check 4 and 6: names, no note, meta line at 100% and 130%', async ({ page }) => {
@@ -245,33 +245,26 @@ test('check 4 and 6: names, no note, meta line at 100% and 130%', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('check 5: More ideas tap, highlight, double tap, reduced motion', async ({ page }) => {
+// PLAN Q3a1: More ideas went with the style cards; every workout is a target row. Rewritten for the row:
+// a double tap opens one deck, Back brings the same rows in the same order with that row in view.
+test('check 5: a double tap on a target row opens one deck; Back keeps the rows as they were', async ({ page }) => {
   const errors = watchErrors(page);
   await pastIntake(page);
   await openQuick(page, 30);
-  const more = page.getByTestId('more-ideas');
-  const chips0 = await more.locator('button[data-key]').count();
-  const cards0 = await page.locator('[data-concept]').count();
-  const keys0 = await page.locator('[data-concept]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key));
-  const chip = more.locator('button[data-key]').first();
-  const key = (await chip.getAttribute('data-key'))!;
-  const label = await chip.innerText();
-  await chip.scrollIntoViewIfNeeded();
-  await chip.dblclick().catch(async () => {
-    await chip.tap();
-    await chip.tap({ timeout: 500 }).catch(() => {});
+  const keys0 = await targetRows(page).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key));
+  const id = (await openTargets(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-target')!))).at(-1)!;
+  const row = targetRow(page, id as Target);
+  await row.scrollIntoViewIfNeeded();
+  await row.dblclick().catch(async () => {
+    await row.tap();
+    await row.tap({ timeout: 500 }).catch(() => {});
   });
-  await page.waitForTimeout(400);
-  const card = page.locator(`[data-concept][data-key="${key}"]`);
-  await expect(card).toHaveCount(1);
-  console.log('INFO more label', label.replace(/\n/g, ' '), '| title', await card.getByTestId('concept-title').innerText(), '| why', await card.getByTestId('concept-why').innerText());
-  expect(await page.locator('[data-concept]').count()).toBe(cards0);
-  const keys1 = await page.locator('[data-concept]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key));
-  console.log('INFO keys', keys0.join(','), '->', keys1.join(','));
-  expect(keys1.filter((k, i) => k !== keys0[i])).toEqual([key]);
-  expect(await more.locator('button[data-key]').count(), 'one chip leaves (the replaced card may return as a chip)').toBeLessThanOrEqual(chips0);
-  await expect(more.locator(`button[data-key="${key}"]`)).toHaveCount(0);
-  const b = (await card.boundingBox())!;
+  await expect(page.getByTestId('deck-card')).toHaveCount(1);
+  await expect(page.locator('[data-stage="deck"]')).toHaveCount(1);
+  await expect(page.getByTestId('deck-count')).toHaveText(/^1 of /);
+  await backToRows(page);
+  expect(await targetRows(page).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key))).toEqual(keys0);
+  const b = (await row.boundingBox())!;
   expect(b.y).toBeGreaterThanOrEqual(0);
   await shot(page, 'more-after');
   expect(errors).toEqual([]);
@@ -279,31 +272,30 @@ test('check 5: More ideas tap, highlight, double tap, reduced motion', async ({ 
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('check 5: reduced motion disables the highlight', async ({ page }) => {
+  test('check 5: reduced motion: a pressed row never moves or glows', async ({ page }) => {
     await pastIntake(page);
     await openQuick(page, 30);
-    const chip = page.getByTestId('more-ideas').locator('button[data-key]').first();
-    const key = (await chip.getAttribute('data-key'))!;
-    await chip.tap();
-    const card = page.locator(`[data-concept][data-key="${key}"]`);
+    const row = openTargets(page).first();
+    await row.hover();
+    await page.mouse.down();
     await page.waitForTimeout(250);
-    const anim = await card.evaluate((e) => getComputedStyle(e).animationName);
-    console.log('INFO reduced-motion animation-name on flashed card:', anim, 'data-flash', await card.getAttribute('data-flash'));
-    expect(anim).not.toMatch(/cardGlow/);
+    const look = await row.evaluate((e) => ({ anim: getComputedStyle(e).animationName, transform: getComputedStyle(e).transform }));
+    await page.mouse.up();
+    console.log('INFO reduced-motion pressed row:', JSON.stringify(look));
+    expect(look.anim).not.toMatch(/Glow/i);
+    expect(look.transform === 'none' || /^matrix\(1, 0, 0, 1,/.test(look.transform)).toBe(true);
   });
 });
 
 test('check 9: Next in the pair, bottom bar with the rest bar, never over a set row', async ({ page }) => {
   test.setTimeout(120_000);
   await pastIntake(page);
-  await page.goto('./#/quick?min=30');
-  const pump = page.locator('[data-concept="pump"]');
-  await expect(pump).toBeVisible();
-  const n = Number(((await pump.getByTestId('concept-meta').textContent()) ?? '').match(/^(\d+) exercises/)?.[1] ?? 0);
-  await pump.tap();
-  for (let k = 0; k < n; k++) await page.getByTestId('deck-keep').tap();
+  // PLAN Q3a1: the Push row at 45 holds a pair (the pump card before it); the workout opens on its first member.
+  await page.goto('./#/quick?min=45');
+  await pickTarget(page, 'push');
+  const paired = await firstGrouped(page);
   await page.getByTestId('quick-start').tap();
-  type S = { endedAt?: number; exerciseIds: string[] };
+  type S = { id: string; endedAt?: number; exerciseIds: string[] };
   await expect.poll(async () => (await dbAll<S>(page, 'sessions')).some((x) => x.endedAt === undefined)).toBe(true);
   await expect(page).toHaveURL(/#\/workout\//);
   const sess = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
@@ -316,6 +308,7 @@ test('check 9: Next in the pair, bottom bar with the rest bar, never over a set 
     // PLAN D0: catalog moves like Leverage Iso Row have no load word in the name, so the app asks once how they are loaded; the answer is seeded with the sets.
     exerciseSettings: sess.exerciseIds.map((id) => ({ exerciseId: id, gymId: '', loadType: loadOf(id).kind })),
   });
+  await page.goto(`./#/workout/${sess.id}/${encodeURIComponent(paired)}`);
   await page.reload();
   await expect(checkCurrent(page)).toBeVisible();
   await logFirstWorkSet(page); // PLAN 3.5g: warm up rows come first
@@ -349,13 +342,10 @@ test('r2 check 3: 3 warm ups + 3 work sets count 3 on the header, finish tiles, 
   const view = exerciseView(page, 'barbell-back-squat');
   const todo = view.getByTestId('set-todo');
   await expect(todo.first()).toBeVisible();
-  const n = await todo.count();
-  const lasts = await Promise.all(Array.from({ length: n }, (_, i) => todo.nth(i).getByRole('button', { name: /last time/i }).innerText()));
-  const warm = lasts.filter((x) => x === '–').length;
+  const warm = await warmUpRows(view);
   for (let i = 1; i <= warm + 3; i++) {
-    await checkCurrent(view).tap();
+    await checkNext(page, view, i);
     await expect(loggedRows(view)).toHaveCount(i);
-    await page.waitForTimeout(150);
   }
   const hdr = await page.getByRole('main').innerText();
   console.log('INFO warm rows', warm, 'header text', hdr.slice(0, 300).replace(/\n/g, ' | '));
@@ -437,14 +427,12 @@ test('r2 check 3b: drop and failure sets count, warm ups do not (seeded finished
 test('r2 check 7: pair dock leaves every bottom control reachable (scroll to the end)', async ({ page }) => {
   test.setTimeout(120_000);
   await pastIntake(page);
-  await page.goto('./#/quick?min=30');
-  const pump = page.locator('[data-concept="pump"]');
-  await expect(pump).toBeVisible();
-  const n = Number(((await pump.getByTestId('concept-meta').textContent()) ?? '').match(/^(\d+) exercises/)?.[1] ?? 0);
-  await pump.tap();
-  for (let k = 0; k < n; k++) await page.getByTestId('deck-keep').tap();
+  // PLAN Q3a1: the Push row at 45 holds a pair (the pump card before it); the workout opens on its first member.
+  await page.goto('./#/quick?min=45');
+  await pickTarget(page, 'push');
+  const paired = await firstGrouped(page);
   await page.getByTestId('quick-start').tap();
-  type S = { endedAt?: number; exerciseIds: string[] };
+  type S = { id: string; endedAt?: number; exerciseIds: string[] };
   await expect.poll(async () => (await dbAll<S>(page, 'sessions')).some((x) => x.endedAt === undefined)).toBe(true);
   await expect(page).toHaveURL(/#\/workout\//);
   const sess = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
@@ -457,6 +445,7 @@ test('r2 check 7: pair dock leaves every bottom control reachable (scroll to the
     // PLAN D0: catalog moves like Leverage Iso Row have no load word in the name, so the app asks once how they are loaded; the answer is seeded with the sets.
     exerciseSettings: sess.exerciseIds.map((id) => ({ exerciseId: id, gymId: '', loadType: loadOf(id).kind })),
   });
+  await page.goto(`./#/workout/${sess.id}/${encodeURIComponent(paired)}`);
   await page.reload();
   await expect(checkCurrent(page)).toBeVisible();
   await logFirstWorkSet(page); // PLAN 3.5g: warm up rows come first

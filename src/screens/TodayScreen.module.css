@@ -13,16 +13,18 @@
 .dayCard .dayStart { margin-top: var(--space-1); view-transition-name: workout-head; }
 .strip { display: flex; flex-direction: column; gap: var(--space-2); }
 .stripNote { font-weight: 500; letter-spacing: normal; text-transform: none; }
-.days { display: flex; justify-content: space-between; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
-.dayDot { flex: 1; display: flex; justify-content: center; }
-.pipBox { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: var(--tap); min-height: var(--tap); color: inherit; }
-.pipMark { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.days { display: flex; justify-content: flex-start; gap: var(--space-1); list-style: none; margin: 0 0 0 calc(var(--space-3) * -1); padding: 0; }
+.dayDot { flex: none; display: flex; justify-content: center; }
+.pipBox { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: var(--tap); min-height: calc(var(--tap) + 1px); color: inherit; }
+/* Board 01 (PLAN M17): the days are plain numbers, no squares or rings; done is ice blue, up next white. */
+.pipMark { display: none; }
 .pip { width: 12px; height: 12px; background: var(--hairline); }
 .dayDot[data-state='done'] .pip { background: var(--accent); }
 .dayDot[data-state='next'] .pip { background: var(--text); }
 .pipRing { width: 14px; height: 14px; }
-.pipLabel { color: var(--text-2); font-size: 12px; font-weight: 700; line-height: 1; }
-.dayDot[data-state='next'] .pipLabel { color: var(--text); }
+.pipLabel { color: var(--text-2); font-size: var(--text-mono-body); font-weight: 700; line-height: 1; }
+.dayDot[data-state='done'] .pipLabel { color: var(--accent); }
+.dayDot[data-state='next'] .pipLabel { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .dayCard .changeDay { font-size: var(--text-sm); }
 .build, .quick { display: flex; align-items: center; gap: var(--space-3); min-height: 72px; width: 100%; padding: var(--space-4) 0; background: none; color: var(--text); text-align: left; }
 .buildText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { bar185, checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors } from './workout-helpers';
+import { bar185, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors } from './workout-helpers';
 import type { Gym, Profile, Session, WorkoutSet } from '../src/db/types';
 
 const DAY = 86_400_000;
@@ -27,10 +27,10 @@ async function logWorkout(page: Page) {
   await seedFinished(page, { 'barbell-incline-bench-press': [{ reps: 10, load: bar185 }] });
   await quickWith(page, [['incline bench', 'Barbell Incline Bench Press']]);
   const view = exerciseView(page, 'barbell-incline-bench-press');
-  await checkCurrent(view).tap();
-  await expect(loggedRows(view)).toHaveCount(1);
-  await checkCurrent(view).tap();
-  await expect(loggedRows(view)).toHaveCount(2);
+  for (const n of [1, 2]) {
+    await checkNext(page, view, n); // M17 double tap guard
+    await expect(loggedRows(view)).toHaveCount(n);
+  }
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
   await page.getByRole('button', { name: 'Done', exact: true }).tap();

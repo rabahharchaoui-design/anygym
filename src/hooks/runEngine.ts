@@ -8,6 +8,8 @@ import { newId } from '../db/ids';
 import type { Run } from '../db/types';
 import type { DistanceUnit } from '../lib/intake/answers';
 import { haversineM, unitMeters } from '../lib/gps';
+import { freePhotoCache } from '../lib/photoWarm';
+import { saveFreeingRoom } from '../lib/storageFull';
 import {
   DEFAULT_VOICE, finishRun, fixFate, fixTime, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, runCues, runVerdict, startLive, toSnapshot,
   type LiveAction, type LiveRun, type RunSetup, type VoiceSettings,
@@ -70,6 +72,8 @@ let dirty = false;
 let savedFace = -1;
 let writes: Promise<void> = Promise.resolve();
 let restoring: Promise<void> | null = null;
+/** The countdown to GO is on (PLAN R6 3): no run exists yet, but an app update must wait for it. */
+let counting = false;
 /** What the watch said before the run existed (it starts at the countdown): told to the run at GO. */
 let earlyTrouble: 'denied' | 'unavailable' | null = null;
 
@@ -107,7 +111,10 @@ function save() {
   if (!dirty && face === savedFace) return;
   dirty = false;
   savedFace = face;
-  void queue(() => saveLiveRun(liveRow(live), JSON.stringify(toSnapshot(live, now)))).then(
+  // PLAN R6 (7): storage full frees the cached exercise photos once and saves again; the run wins.
+  const row = liveRow(live);
+  const snapshot = JSON.stringify(toSnapshot(live, now));
+  void queue(() => saveFreeingRoom(() => saveLiveRun(row, snapshot), freePhotoCache)).then(
     () => {
       if (state.autosaveFailed) set({ autosaveFailed: false });
     },
@@ -259,17 +266,23 @@ export const runEngine = {
    * one is there at GO. Positions before the run exists are not part of it.
    */
   warmGps(): void {
-    if (state.live || watchId !== null) return;
+    if (state.live) return;
+    counting = true;
+    if (watchId !== null) return;
     earlyTrouble = null;
     startWatch();
   },
   /** The countdown was cancelled: stop looking. */
   coolGps(): void {
+    counting = false;
     if (!state.live) stopWatch();
   },
+  /** The countdown to GO is on: warmGps was called and neither GO nor a cancel came yet. */
+  countingDown: (): boolean => counting,
 
   /** Starts a run now (after the countdown). The row exists from the first moment. */
   start(setup: RunSetup, unit: DistanceUnit): void {
+    counting = false;
     if (state.live) return;
     const live = startLive({ id: newId(), now: Date.now(), setup, unit, autoPause: setup.autoPause });
     dirty = false;
@@ -277,7 +290,8 @@ export const runEngine = {
     runDiagLog.begin(live.id, live.startedAt, true);
     set({ live, finished: null, saveFailed: false, autosaveFailed: false, ready: true });
     say({ type: 'start', first: live.intervals?.plan.blocks[0]?.name ?? null }, voice);
-    void queue(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now())))).catch(() => {
+    // PLAN R7 (4): a full phone frees cached pictures once and tries the first save once more.
+    void queue(() => saveFreeingRoom(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now()))), freePhotoCache)).catch(() => {
       dirty = true;
     });
     attach();
@@ -314,7 +328,8 @@ export const runEngine = {
     dirty = false;
     runDiagLog.flush();
     try {
-      await queue(() => finishRunRow(run));
+      // PLAN R7 (4): the finished run wins over cached pictures (free them once, try once more).
+      await queue(() => saveFreeingRoom(() => finishRunRow(run), freePhotoCache));
       runDiagLog.flush(true);
       set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false });
       const pace = rowPace(run);

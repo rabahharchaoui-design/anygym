@@ -194,12 +194,17 @@ test('Use this plan from a place: Plan saved with Undo, then start the day into 
   const mapped = ids.find((id) => sure.has(id))!;
   const unmapped = ids.find((id) => !sure.has(id))!;
 
-  // A sure one opens with its demo hero; an unsure one with no picture at all.
+  // A sure one has its demo photos one tap away (PLAN M17: no hero on the exercise view, the pictures
+  // are on exercise info); an unsure one has no picture at all.
   await page.getByTestId(`row-${mapped}`).tap();
   const view = page.getByTestId(`exercise-${mapped}`);
-  // The hero on most phones; on short screens (the 320 floor) the same photo as the header tile.
-  await expect(view.locator('[data-testid="demo-hero"], [data-testid="demo-tile"]').first()).toBeVisible();
-  await expect(view.locator('img').first()).toBeVisible();
+  await expect(view).toBeVisible();
+  await view.getByRole('button', { name: /^How to do / }).tap();
+  const info = page.getByTestId('exercise-info');
+  await expect(info).toBeVisible();
+  await expect(info.getByTestId('info-frames').locator('img').first()).toBeVisible();
+  await info.getByRole('button', { name: 'Back to workout' }).tap();
+  await expect(info).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   await page.getByTestId(`row-${unmapped}`).tap();
   const plain = page.getByTestId(`exercise-${unmapped}`);

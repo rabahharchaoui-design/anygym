@@ -76,7 +76,8 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
       <p className={styles.planName}>{plan.name}</p>
       {/* PLAN 3.6f: the title breaks only between its parts, and a line never starts or ends on a dot.
           Round 3 (critic 9): on a rest day the headline is the rest day, and the day waits in the line under it. */}
-      <h2 className={`${styles.dayTitle} ${own.title}`} data-testid="day-card-title">
+      {/* Board 01 (PLAN M17): "Next up: Day 1" small, the day name very large and flush left, the time small. */}
+      <h2 className={`${styles.dayTitle} ${own.title}`} data-testid="day-card-title" data-split={resting ? undefined : ''}>
         {resting ? <span data-testid="day-rest">{parts([resting.title, resting.next])}</span> : parts(dayParts)}
       </h2>
       {resting && (
@@ -102,25 +103,29 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
         </p>
       )}
       {/* PLAN 3.6v: on a short screen the welcome lights the card down to here. */}
-      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} data-tour-core>
+      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} data-commit data-tour-core>
         {active ? 'Resume' : resting ? resting.start ?? 'Train today anyway' : 'Start'}
       </Button>
 
       <div className={styles.strip} data-room>
-        <p className={styles.stripLabel} data-testid="week-label">
-          {/* A plan with a set length says its week on any schedule; a rotation has no calendar week. */}
-          {plan.weeks ? `Week ${weekIndex + 1} of ${plan.weeks}` : flexible ? 'This rotation' : 'This week'}
-          {/* What a half filled dot means (gate P14): "This week · Day 1 started", from the same part done shares. */}
-          {(() => {
-            const started = plan.days.filter((_, i) => marks.partial[i] !== undefined && !done.has(i)).map((d) => d.n);
-            if (!started.length) return null;
-            return (
-              <span className={styles.stripNote} data-testid="week-started">
-                {' · '}
-                {started.length === 1 ? `Day ${started[0]} started` : `Days ${started.join(', ')} started`}
-              </span>
-            );
-          })()}
+        <p className={styles.stripLabel}>
+          <span data-testid="week-label">
+            {/* A plan with a set length says its week on any schedule; a rotation has no calendar week. */}
+            {plan.weeks ? `Week ${weekIndex + 1} of ${plan.weeks}` : flexible ? 'This rotation' : 'This week'}
+            {/* What a half filled dot means (gate P14): "This week · Day 1 started", from the same part done shares. */}
+            {(() => {
+              const started = plan.days.filter((_, i) => marks.partial[i] !== undefined && !done.has(i)).map((d) => d.n);
+              if (!started.length) return null;
+              return (
+                <span className={styles.stripNote} data-testid="week-started">
+                  {' · '}
+                  {started.length === 1 ? `Day ${started[0]} started` : `Days ${started.join(', ')} started`}
+                </span>
+              );
+            })()}
+          </span>
+          {/* Board 01 (PLAN M17): the rotation as one line of words. */}
+          <span data-testid="week-words">{` · Day ${day.n} of ${plan.days.length}${done.size ? ` · ${done.size} done` : ''}`}</span>
         </p>
         <ol className={styles.days} aria-label="Days">
           {plan.days.map((d, i) => {

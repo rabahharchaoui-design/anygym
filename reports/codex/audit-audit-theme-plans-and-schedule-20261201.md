@@ -1,0 +1,11 @@
+# Codex audit audit-theme-plans-and-schedule-20261201 (Dec 01 04:16, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — [schedule.ts:29](/Users/rabah/projects/anygym-codex-build2/src/db/schedule.ts:29).** Recovery checking ignores *every* recent workout of a kept plan day, not just the partial workout that kept it next. For example, on a flexible plan, complete a chest day with at least three chest sets. Within 48 hours, choose that same day again and finish less than 60% of it. The app excludes both workouts when checking recovery and can recommend the chest day again, even though the earlier full workout should still count.
+
+   **Fix and test:** Carry the partial session’s ID into the recovery calculation and exclude only that session. Add a database test with an earlier full workout and a later partial workout of the same plan day; assert that the earlier workout still defers the day. **Existing coverage:** [recovery.test.ts:37](/Users/rabah/projects/anygym-codex-build2/src/lib/plan/__tests__/recovery.test.ts:37) checks exclusion of the partial workout, and [recovery.test.ts:45](/Users/rabah/projects/anygym-codex-build2/src/lib/plan/__tests__/recovery.test.ts:45) checks a different workout, but neither combines two workouts of the same plan day.
+
+2. **MINOR — STILL OPEN — [schedule.ts:53](/Users/rabah/projects/anygym-codex-build2/src/db/schedule.ts:53).** A week-to-week schedule never records a workout as done for today because the finished-workout query runs only for fixed schedules. Pick Monday and Wednesday for the week, then finish Monday’s plan workout. If the next day’s muscles are available, Today can present that next workout as ready to start on Monday instead of saying the day is done and Wednesday is next.
+
+   **Fix and test:** Read the relevant finished plan workouts for weekly schedules too, and pass the resulting `doneToday` into `restDayOf`. Add a test for a completed Monday workout with Monday and Wednesday selected, plus a test that a workout stopped below 60% remains available. **Existing coverage:** [restday-3.6f.test.ts:59](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/restday-3.6f.test.ts:59) covers these completion rules for fixed schedules, not week-to-week schedules.
+
+The findings are source-traced; I did not run tests because the request required no file changes.

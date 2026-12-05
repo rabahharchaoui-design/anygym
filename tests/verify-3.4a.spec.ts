@@ -3,7 +3,8 @@
 // JSON is untouched, reduced motion, 320 wide, 48 pt targets. Shots: reports/shots/3.4a/verify/.
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
-import { dbAll, dbPut, exerciseView, seedFinished, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { checkNext, dbAll, dbPut, exerciseView, seedFinished, shotOn, tapTakes, usePlan, watchErrors } from './workout-helpers';
+import { watchTouches } from './helpers/touch';
 
 type Gym = { id: string; isActive: boolean };
 type Sess = { id: string; exerciseIds: string[] };
@@ -28,7 +29,7 @@ test('real tap path: Today > Quick workout > search > Add > 3 checks > Up next; 
   await sheet.getByRole('button', { name: 'Add 1' }).tap();
   const view = exerciseView(page, 'dumbbell-bench-press');
   for (let i = 0; i < 3; i++) {
-    await view.getByTestId('check-current').tap();
+    await checkNext(page, view, i + 1); // M17 double tap guard
     await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
   }
   const card = page.getByTestId('up-next');
@@ -102,26 +103,63 @@ test('Coach tips on the five day split: Apply rest, Apply freq, Undo each, Apply
   const planJson = await (await page.request.get(new URL('./', page.url()).href)).text();
   expect(planJson.length).toBeGreaterThan(0);
 
+  // M17 round 7: nothing moves under the finger when Apply is tapped (the tuned copy line and the days
+  // change above the list): the tapped tip stays within 1 pt.
+  await watchTouches(page);
+  const top = (id: string) => page.getByTestId(`tip-${id}`).evaluate((el) => el.getBoundingClientRect().top);
+  // Where the finger is: the Apply in view first (a tap scrolls it there), then its tip's top.
+  // Where the tip is when the finger comes down (a tap may scroll it into view first).
+  const aimAtDown = (id: string) =>
+    page.evaluate((id) => {
+      const w = window as unknown as { __tipAtDown?: number };
+      delete w.__tipAtDown;
+      window.addEventListener('pointerdown', () => (w.__tipAtDown = document.querySelector(`[data-testid="tip-${id}"]`)!.getBoundingClientRect().top), { capture: true, once: true });
+    }, id);
+  const atDown = () => page.evaluate(() => (window as unknown as { __tipAtDown: number }).__tipAtDown);
+  const aim = async (id: string) => {
+    // CoachTips holds the last tapped tip under the finger for 400 ms while the plan settles (a hand's
+    // scroll ends it; a script's scroll does not): the test scrolls after that, as a hand would.
+    await page.waitForTimeout(450);
+    await page.getByTestId(`tip-${id}`).getByRole('button', { name: /^Apply/ }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    return top(id);
+  };
+  const still = async (id: string, before: number) => {
+    await page.waitForTimeout(300); // the toast and any spring have settled
+    expect(Math.abs((await top(id)) - before), `tip-${id} stayed under the finger`).toBeLessThanOrEqual(1);
+  };
+  // An Undo right after Apply can sit on Apply's spot: a test tap there inside the double tap window is
+  // the second half of a double tap by design (tapTakes taps again only then).
+  const undo = (id: string) =>
+    tapTakes(page, page.getByTestId(`tip-${id}`).getByRole('button', { name: /^Undo/ }), () => expect(page.getByTestId('tuned-copy')).toHaveCount(0, { timeout: 1500 }));
+
+  let at = await aim('rest');
+  await aimAtDown('rest');
   await page.getByTestId('tip-rest').getByRole('button', { name: /^Apply/ }).tap();
   await expect(page.getByTestId('tuned-copy')).toBeVisible();
+  at = await atDown();
+  await still('rest', at);
   await shotOn(page, DIR, 'rest-applied');
-  await page.getByTestId('tip-rest').getByRole('button', { name: /^Undo/ }).tap();
-  await expect(page.getByTestId('tuned-copy')).toHaveCount(0);
+  await undo('rest');
 
-  await page.getByTestId('tip-freq').getByRole('button', { name: /^Apply/ }).tap();
-  await expect(page.getByTestId('tuned-copy')).toBeVisible();
+  at = await aim('freq');
+  await aimAtDown('freq');
+  await tapTakes(page, page.getByTestId('tip-freq').getByRole('button', { name: /^Apply/ }), () => expect(page.getByTestId('tuned-copy')).toBeVisible({ timeout: 1500 }));
+  at = await atDown();
+  await still('freq', at);
   await shotOn(page, DIR, 'freq-applied');
-  await page.getByTestId('tip-freq').getByRole('button', { name: /^Undo/ }).tap();
-  await expect(page.getByTestId('tuned-copy')).toHaveCount(0);
-  // Double tap Apply: one copy.
+  await undo('freq');
+  // Double tap Apply: exactly that one tip, once (M17 round 7: the second tap dies on the same spot,
+  // whatever slid under it, another tip's Apply or this tip's Undo).
+  at = await aim('core');
+  await aimAtDown('core');
   await page.getByTestId('tip-core').getByRole('button', { name: /^Apply/ }).dblclick();
-  // The second tap lands on the Undo that replaces Apply, so a double tap may end applied or not; never a copy of a copy.
   await page.waitForTimeout(800);
-  expect(page.url()).toMatch(/five-day-split(\?coach=core)?$/);
+  expect(page.url()).toMatch(/five-day-split\?coach=core$/);
+  at = await atDown();
+  await still('core', at);
   expect(await page.getByRole('heading', { name: /coach tuned\).*coach tuned/ }).count()).toBe(0);
-  const undo = page.getByTestId('tip-core').getByRole('button', { name: /^Undo/ });
-  if (await undo.count()) await undo.tap();
-  await expect(page.getByTestId('tuned-copy')).toHaveCount(0);
+  await undo('core');
   await page.getByTestId('apply-all').tap();
   await expect(page).toHaveURL(/coach=hinge\.stretch\.rest\.pair\.freq\.core/);
   // Using the tuned copy keeps week and day.

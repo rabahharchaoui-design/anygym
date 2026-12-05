@@ -3,6 +3,7 @@ import { solvePlates, formatMathLine } from '../src/lib/load';
 import { barSpec } from '../src/lib/plates';
 import { enabledPlates } from '../src/lib/load';
 import { defaultPlateInventory } from '../src/db/gyms';
+import { paintOf, plateColor } from '../src/lib/plateColors';
 
 // Tester audit for PLAN 2.0d: independent of the builder's spec. Rendered fills, chips, no math text.
 const DEVICES = ['iPhone SE', 'iPhone 17 Pro Max', '320 floor'];
@@ -97,8 +98,10 @@ test.describe('2.0d tester audit @matrix', () => {
           note(JSON.stringify(a.right) === JSON.stringify(want) && JSON.stringify(a.left) === JSON.stringify(want), `plates ${a.right} vs solver ${want}`);
           note(a.math === formatMathLine(bar, want, 'none', unit), `data-math ${a.math}`);
           note(a.total === `${load}${unit}`, `total ${a.total}`);
-          // lb gyms default to the colour table too (2.0d follow up).
-          const wantFill = want.map((w) => FILL[unit]![w]);
+          // PLAN M17: by default the plates are white and greys; "Colored plates" draws the colour table.
+          // (The colour setting is the lb gym's; the dev screen draws a kg bar with a new gym's defaults.)
+          const fillOf = (w: number) => (mode === 'color' && unit === 'lb' ? FILL[unit]![w] : paintOf(plateColor(w, unit), 'black').fill.toUpperCase());
+          const wantFill = want.map(fillOf);
           const gotFill = a.fills.map(hex);
           note(JSON.stringify(gotFill) === JSON.stringify(wantFill), `fills ${gotFill} want ${wantFill}`);
           // chips: descending multiset
@@ -106,7 +109,7 @@ test.describe('2.0d tester audit @matrix', () => {
           want.forEach((w) => counts.set(w, (counts.get(w) ?? 0) + 1));
           const wantChips = [...counts.entries()].sort((x, y) => y[0] - x[0]).map(([w, n]) => (n > 1 ? `${w} ×${n}` : `${w}`));
           note(JSON.stringify(a.chipTexts) === JSON.stringify(wantChips), `chips ${a.chipTexts} want ${wantChips}`);
-          const wantDots = [...counts.keys()].sort((x, y) => y - x).map((w) => FILL[unit]![w]);
+          const wantDots = [...counts.keys()].sort((x, y) => y - x).map(fillOf);
           note(JSON.stringify(a.dots.map(hex)) === JSON.stringify(wantDots), `chip dots ${a.dots.map(hex)} want ${wantDots}`);
           note(!/[=+]/.test(a.line), `chips line has = or +: ${a.line}`);
           note(!a.hasBarPlus, 'math text visible on page');

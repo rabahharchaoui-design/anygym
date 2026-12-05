@@ -29,6 +29,7 @@ import { CoachSettings } from './settings/CoachSettings';
 import { BackupRows } from './settings/BackupRows';
 import { useRunVoice } from '../hooks/useRunVoice';
 import { getActiveSession } from '../db/workouts';
+import { finishFirst } from '../lib/finishFirst';
 import { getActiveRun } from '../db/runs';
 import styles from './Settings.module.css';
 import { useToastTimeout } from '../ui/useToastTimeout';
@@ -77,7 +78,7 @@ export function SettingsScreen() {
   };
   const toastMaker = (make: (id: number) => ToastMessage) => setToast(make(++toastSeq));
   // A restore waits for a workout or a run in progress to end (PLAN 1.8).
-  const whyBusy = async () => ((await getActiveSession()) ? 'Finish your workout first, then restore.' : (await getActiveRun()) ? 'Finish your run first, then restore.' : null);
+  const whyBusy = async () => finishFirst({ workout: !!(await getActiveSession()), run: !!(await getActiveRun()) }, 'restore');
 
   // Back from the review screen: "Imported N sets · Undo" (SPEC 13.1: undo, never a confirm).
   useEffect(() => {
@@ -109,6 +110,9 @@ export function SettingsScreen() {
       <TopBar title="You" giant />
       <section className={styles.group} aria-label="Gyms and units">
         <div className={styles.card}>
+          <button type="button" className={`${styles.linkRow} pressable`} onClick={() => go('/settings/badges', { kind: 'push' })} data-testid="settings-badges">
+            <span className={styles.unitLabel}>Badges</span>
+          </button>
           {/* PLAN 3.9 (SPEC 19): every gym, add one, switch, edit its equipment. */}
           <button type="button" className={`${styles.linkRow} pressable`} onClick={() => go('/settings/gyms', { kind: 'push' })} data-testid="settings-gyms">
             <span className={styles.unitLabel}>Gyms</span>

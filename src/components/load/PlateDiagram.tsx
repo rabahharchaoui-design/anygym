@@ -8,7 +8,7 @@ import { barSpec, plateSpec } from '../../lib/plates';
 import { barLayout, hornLayout, outermost, withPlates, withoutOutermost } from '../../lib/plateLayout';
 import { Hint } from '../hint/Hint';
 import { hints } from '../../lib/hints';
-import { PAINT, plateColor } from '../../lib/plateColors';
+import { paintOf, plateColor } from '../../lib/plateColors';
 import { BarSvg } from './BarSvg';
 import { PlateChips } from './PlateChips';
 import { PlateTotal } from './PlateTotal';
@@ -239,7 +239,7 @@ export function PlateDiagram({ unit, bar, inventory, collars, other = 0, colorMo
       </div>
       {/* One quiet line, always one line: the plates on each side as coloured chips. */}
       <div className={styles.below}>
-        <PlateChips unit={unit} perSide={value} label={sideLabel} className={styles.chips} fit />
+        <PlateChips unit={unit} perSide={value} label={sideLabel} className={styles.chips} fit colorMode={colorMode} />
       </div>
       {horn && drawingShare === undefined && (
         <p className={styles.perSide} data-testid="picker-title">
@@ -253,7 +253,7 @@ export function PlateDiagram({ unit, bar, inventory, collars, other = 0, colorMo
       {hint && value.length === 0 && <Hint id={horn ? 'machine' : 'plates'} className={styles.hint} point="down" />}
       <div className={styles.tray} role="group" aria-label="Plates" data-scroll={sizes.length > 7} data-many={sizes.length > 6} {...(sizes.length > 7 ? { 'data-scroller-x': '' } : {})}>
         {sizes.map((w) => (
-          <TrayPlate key={w} weight={w} unit={unit} size={plateSpec(w, unit).diameter / biggest} onAdd={add} once={horns === 1 || sidesUnknown} />
+          <TrayPlate key={w} weight={w} unit={unit} size={plateSpec(w, unit).diameter / biggest} onAdd={add} once={horns === 1 || sidesUnknown} colorMode={colorMode} />
         ))}
       </div>
       </div>
@@ -289,10 +289,12 @@ type TrayProps = {
   onAdd: (weight: number, count: number) => void;
   /** One sided machine (PLAN 3.6h2): the plate goes on the machine, not "to each side". */
   once?: boolean;
+  /** The gym's plate colour setting (PLAN M17: white and greys unless "Colored plates" is on). */
+  colorMode: PlateColors;
 };
 
 /** Tray plate: tap adds one to each side, long press (400 ms) adds two to each side. */
-function TrayPlate({ weight, unit, size, onAdd, once = false }: TrayProps) {
+function TrayPlate({ weight, unit, size, onAdd, once = false, colorMode }: TrayProps) {
   const timer = useRef<number>(undefined);
   const longPressed = useRef(false);
   // The tray keeps its numbers and wears the plate's colour as a stripe (PLAN 2.0d).
@@ -334,7 +336,7 @@ function TrayPlate({ weight, unit, size, onAdd, once = false }: TrayProps) {
     >
       <span
         className={styles.swatch}
-        style={{ ['--plate' as string]: PAINT[color].fill, ['--edge' as string]: PAINT[color].edge ?? 'transparent', ['--size' as string]: size.toFixed(3), height: `${Math.round(12 + 18 * size)}px` }}
+        style={{ ['--plate' as string]: paintOf(color, colorMode).fill, ['--edge' as string]: paintOf(color, colorMode).edge ?? 'transparent', ['--size' as string]: size.toFixed(3), height: `${Math.round(12 + 18 * size)}px` }}
         aria-hidden="true"
       />
       <span className={`${styles.trayWeight} num`}>{formatAmount(weight)}</span>

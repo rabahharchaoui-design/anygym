@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
+import { DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 
 // Shared helpers for the PLAN 1.7c workout flow (day list → exercise view → set table).
 
@@ -115,6 +117,15 @@ export const exerciseView = (page: Page, id: string) => page.getByTestId(`exerci
 /** The ✓ of the current (first not logged) row. */
 export const checkCurrent = (scope: Page | Locator) => scope.getByTestId('check-current');
 export const loggedRows = (scope: Page | Locator) => scope.getByTestId('set-row');
+/**
+ * Logs the current row the way a lifter does: the n-th set (n > 1) is never tapped within SAME_SPOT_MS
+ * of the last ✓. Since M17 the view scrolls the next row's ✓ under the last one's spot at once, and a tap
+ * there that soon is the second tap of a double tap, which logs nothing by design (PLAN 3.5g).
+ */
+export async function checkNext(page: Page, view: Locator, n: number) {
+  if (n > 1) await page.waitForTimeout(SAME_SPOT_MS + 30);
+  await checkCurrent(view).tap();
+}
 
 /** Screenshots for the item report, only on the given profiles. */
 export async function shotOn(page: Page, dir: string, name: string, profiles = ['iPhone SE', 'iPhone 17 Pro Max']) {
@@ -141,15 +152,23 @@ export async function fitsOneScreen(page: Page) {
 }
 
 /**
- * PLAN 2.2b (G, Nov 1): the exercise view may scroll below the set table (the muscle card and the
- * form tips), so "main never scrolls" no longer holds. What must hold, unscrolled: the exercise
- * name, every set row and every ✓ fully in the first screen, and no sideways scroll.
+ * PLAN 2.2b (G, Nov 1): the exercise view may scroll below the set table, so "main never scrolls"
+ * no longer holds. PLAN M17 (board 02): the loaded bar and the giant weight sit above the set lines,
+ * so what must hold, with no scroll by hand, is the exercise name, the current line and its ✓ fully
+ * on screen, and no sideways scroll (the lines below it may need a scroll on a small phone).
  */
 export async function setTableInFirstScreen(page: Page) {
   const main = page.getByRole('main');
-  expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
-  const parts = main.locator('h2, [data-testid="set-todo"], [data-testid="set-row"], [data-testid="check-current"], [data-testid="check"]');
-  for (const part of await parts.all()) await expect(part).toBeInViewport({ ratio: 1 });
+  // (The view itself may have scrolled on its own to keep the current line above the rest bar; the
+  // name stays pinned at its top, PLAN M17.) M17 round 2: a name too tall to pin (data-pin off, about
+  // three lines at the largest text) may scroll away under the header when the view had to place the
+  // current line: then the current line and its check are what must be in view. Unscrolled, the name too.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const current = main.locator('[data-state="current"]');
+  const name = main.locator('h2');
+  const nameMayGo = (await name.getAttribute('data-pin')) === null && (await main.evaluate((el) => el.scrollTop)) > 0;
+  const parts = [...(nameMayGo ? [] : [name]), ...((await current.count()) ? [current, current.getByTestId('check-current')] : [])];
+  for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
 
@@ -161,15 +180,40 @@ export const navIdle = (page: Page) => page.waitForFunction(() => !document.docu
 
 /** Tap a set number, then a choice in the "Set type" sheet (gate fix 1); waits for the sheet to close. */
 export async function pickSetType(page: Page, typeButton: Locator, type: 'normal' | 'warmup' | 'drop' | 'failure') {
+  await watchTouches(page); // for the next tap's gap from this choice (tapOpens)
   await typeButton.tap();
   const sheet = page.getByRole('dialog', { name: 'Set type' });
   await sheet.getByTestId(`set-type-${type}`).tap();
   await expect(sheet).toHaveCount(0);
 }
 
+/**
+ * Taps `target` and waits for `opened`. M17f/M17g: a tap on the spot of the choice that just closed a
+ * sheet, inside DOUBLE_TAP_MS of that choice's own down (page event times), is the second half of a
+ * double tap and the app swallows it whatever is under it. A person never taps that fast on purpose;
+ * a test can: when the page saw the two downs that close together, the tap is made again, once.
+ */
+export async function tapOpens(page: Page, target: Locator, opened: Locator) {
+  await tapTakes(page, target, () => opened.waitFor({ state: 'visible', timeout: 1500 }));
+}
+
+/**
+ * Taps `target` and waits for `took` (rejects when the tap did nothing). The same rule as tapOpens: a
+ * tap the page saw inside DOUBLE_TAP_MS of the tap before (watchTouches) was the second half of a double
+ * tap by design, so it is made again, once; a tap later than that that did nothing fails.
+ */
+export async function tapTakes(page: Page, target: Locator, took: () => Promise<unknown>) {
+  await target.tap();
+  if (await took().then(() => true, () => false)) return;
+  const gap = await touchGap(page);
+  if (gap > DOUBLE_TAP_MS) throw new Error(`the tap did nothing (${Math.round(gap)} ms after the tap before: not a double tap)`);
+  await target.tap();
+  await took();
+}
+
 /** Sets a row's reps with its stepper (a warm up row starts with none, gate 2), then Done. */
 export async function fillReps(view: Locator, row: Locator, reps: number) {
-  await row.getByTestId('reps-cell').tap();
+  await tapOpens(view.page(), row.getByTestId('reps-cell'), view.getByRole('button', { name: /^(More|Fewer) reps$/ }).first());
   for (let i = 0; i < 40; i++) {
     const now = Number((await row.getByTestId('reps-cell').innerText()).trim()) || 0;
     if (now === reps) break;

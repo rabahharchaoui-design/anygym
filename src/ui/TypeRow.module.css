@@ -1,0 +1,78 @@
+/* A Monolith list row (SPEC 10): flat graphite, giant type, a hairline under it, no box. Sizes are in
+   rem (36 and 14 px at a 16 px root), so the phone's larger text grows them. */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 4rem;
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: var(--divider);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* PLAN 3.5w: the shared press state (base.css .pressable), held a beat after a quick tap. */
+.row[data-pressed] {
+  transform: scale(var(--press-scale));
+  opacity: var(--press-dim);
+  transition-duration: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-pressed] {
+    transform: none;
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+/* The one accent: a small mark, never a pill. */
+.tag {
+  flex: none;
+  max-width: 40%;
+  padding-top: 0.5em;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Recently trained: dimmed, still a button. */
+.row[data-dimmed] .title {
+  color: var(--text-2);
+}
+
+/* Not available here: plain words, the name greyed. */
+.row[data-inert] .title {
+  color: var(--text-disabled);
+}

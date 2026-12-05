@@ -7,6 +7,13 @@
 /** The runtime cache of exercise photos. vite.config.ts names the same cache (a test checks it). */
 export const PHOTO_CACHE = 'exercise-photos';
 
+/**
+ * PLAN R6 (7): the phone is out of room for the user's own data (a run save): the kept exercise photos
+ * go, they are fetched and kept again as they show (the service worker's purgeOnQuotaError does the
+ * same on its side). Resolves false where there is no Cache Storage.
+ */
+export const freePhotoCache = (): Promise<boolean> => (typeof caches === 'undefined' ? Promise.resolve(false) : caches.delete(PHOTO_CACHE));
+
 export interface CacheLike {
   match(url: string): Promise<unknown>;
   put(url: string, res: Response): Promise<void>;

@@ -1,0 +1,36 @@
+/* Board 02 (PLAN M17): the bar drawing, then one giant weight with its unit beside it. */
+.hero {
+  /* The giant number's step on this screen: big, yet the set lines and "Log set" still fit an SE. */
+  --df-hero: min(clamp(64px, 26vw, 128px), max(64px, calc(var(--app-height, 100vh) * 0.11)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* The giant number's box reaches a little above its line (line height 0.92): room so it never lies
+     over the set line above it (PLAN M17c, a tap on "Set 1 of 3" landed on the number). */
+  padding-top: var(--space-2);
+}
+
+.bar {
+  padding: 0;
+  pointer-events: none;
+}
+
+.pick {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-none);
+  color: var(--text);
+  text-align: left;
+}
+
+/* A short screen keeps the room for the set lines: the number and its unit alone (the line under
+   it says which set; the bar drawing is in the weight picker). */
+@media (max-height: 800px) {
+  .pick [data-field] > :first-child {
+    display: none;
+  }
+}

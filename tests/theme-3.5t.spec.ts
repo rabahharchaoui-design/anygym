@@ -3,6 +3,7 @@ import { checkContrast } from './helpers/contrast';
 import { simulateSafeAreas } from './helpers/layout';
 import { tokenColor } from './helpers/tokens';
 import { bar185, exerciseView, quickWith, seedFinished, usePlan } from './workout-helpers';
+import { waitForTargets } from './helpers/quick';
 
 // PLAN 3.5t, now Monolith (PLAN M0): flat graphite, no glass. Originally TITANIUM GLASS on the whole app. Graphite gradient behind every screen (the status bar
 // strip included), glass cards, one ice blue accent with dark text on it, Inter, a floating glass
@@ -166,7 +167,7 @@ test('no lime is drawn anywhere: Today, plans, the workout, the weight sheet, Se
   await expect(page.getByRole('heading', { level: 1, name: 'You', exact: true })).toBeVisible();
   await look('settings');
   await page.goto('./#/quick?min=30');
-  await expect(page.locator('[data-concept]').first()).toBeVisible();
+  await waitForTargets(page);
   await look('quick');
   await quickWith(page, [['back squat', 'Barbell Back Squat']]);
   const view = exerciseView(page, 'barbell-back-squat');
@@ -202,6 +203,9 @@ for (const scale of [100, 130]) {
     await checkContrast(page);
     await page.getByRole('button', { name: 'Finish' }).tap();
     await expect(page).toHaveURL(/done$/);
+    // PLAN R7 (9): the finish celebration fades its lines in (M18b); contrast is read on the settled
+    // screen, not mid fade ("Workout saved" is --text-2, 7.6 to 1 once shown).
+    await expect(page.getByTestId('finish-screen')).toHaveAttribute('data-phase', 'end', { timeout: 15000 });
     await text();
     await checkContrast(page);
   });

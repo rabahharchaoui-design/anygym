@@ -273,10 +273,10 @@ export type Submission = {
   rev: number;
   /**
    * PLAN 2.0l (additive, not indexed): the fingerprint of what this write saved (lib/submission.ts),
-   * so a second write under the same id and revision with other values is told apart. Receipts
-   * from before 2.0l have none.
+   * so a second write under the same id and revision with other values is told apart (none before 2.0l).
    */
   fp?: string;
+  at?: number; // PLAN SV1 (additive, not indexed): when its ✓ was tapped; a late write is placed in tap order
 };
 
 /**

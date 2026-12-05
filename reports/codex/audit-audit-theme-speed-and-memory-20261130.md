@@ -1,0 +1,15 @@
+# Codex audit audit-theme-speed-and-memory-20261130 (Nov 30 01:31, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — [history.ts:200](/Users/rabah/projects/anygym-codex-build2/src/db/history.ts:200).** The live record check scans every historical set once for every past session. For example, with 500 past bench sessions of four sets each, one record check performs about one million session-ID comparisons for that lift. [useWorkout.ts:237](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/useWorkout.ts:237) repeats the check when a set commits, so the work grows with the user’s training history during a workout.
+
+   **Fix:** Group the sets by session ID in one pass, then look up each session’s sets. Add a performance test with 500 past sessions and verify that checking a new set stays within the existing 100 ms budget on the target iPhone profile. Existing record tests cover correctness and live-query updates; the performance test uses only one seeded past workout.
+
+2. **MAJOR — STILL OPEN — [runs.ts:54](/Users/rabah/projects/anygym-codex-build2/src/db/runs.ts:54).** Opening History reads every saved run including every GPS point, although the list needs only summary fields. For example, 500 one-hour runs recorded at one point per second load 1.8 million point tuples just to show the list. [finishEarned.ts:40](/Users/rabah/projects/anygym-codex-build2/src/db/finishEarned.ts:40) also reads every full run to calculate workout awards, although it only uses their dates and cities. This makes memory use and loading work grow with the complete route archive.
+
+   **Fix:** Store or index lightweight run summaries separately and load route points only for a selected run or a feature that needs them. Add a test seeding hundreds of long routes that verifies History and workout awards do not read route payloads. The existing tab-switch performance test seeds one workout and no runs; it does not cover this case.
+
+3. **MINOR — STILL OPEN — [LiveMap.tsx:36](/Users/rabah/projects/anygym-codex-build2/src/screens/run/LiveMap.tsx:36).** Every recorded GPS point makes the live map smooth and rebuild the entire route, and [mapRoute.ts:30](/Users/rabah/projects/anygym-codex-build2/src/screens/run/mapRoute.ts:30) sends the entire line to MapLibre again. During a two-hour run at one recorded point per second, the last update processes roughly 7,200 points, with the same growing work repeated throughout the run.
+
+   **Fix:** Maintain a simplified, incrementally updated display route and update only its changed tail; retain the full points for saved-route accuracy. Add a long-run WebKit performance test that feeds 7,200 positions and measures map update time and memory near the end. Existing route tests check drawing correctness, and the run-engine test checks a 401-point run; neither tests long-run map performance.
+
+These are source-based findings; I did not measure timings on a physical iPhone during this read-only audit.

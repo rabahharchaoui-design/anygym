@@ -101,7 +101,7 @@ function MenuItem({
   testId?: string;
 }) {
   return (
-    <button type="button" className={`${styles.menuItem} pressable`} data-danger={danger || undefined} data-chevron={chevron || undefined} disabled={disabled} onClick={onPress} data-testid={testId}>
+    <button type="button" className={`${styles.menuItem} pressable`} data-danger={danger || undefined} data-commit={danger || undefined} data-chevron={chevron || undefined} disabled={disabled} onClick={onPress} data-testid={testId}>
       <span className={styles.menuLabel}>{label}</span>
       {sub && <span className={styles.menuSub}>{sub}</span>}
     </button>

@@ -25,6 +25,8 @@ import { discardWorkout } from '../hooks/discardWorkout';
 import { useLive } from '../hooks/useLive';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';
+import { finishFirst } from '../lib/finishFirst';
+import { appActivity } from '../pwa';
 import { registerTap } from '../lib/secretTaps';
 import { DayCard } from './today/DayCard';
 import { ChangeDaySheet } from './today/ChangeDaySheet';
@@ -219,19 +221,27 @@ export function TodayScreen() {
                 type="button"
                 className={`${styles.update} pressable`}
                 onClick={() =>
-                  void applyUpdate().then((applied) => {
-                    if (!applied) setToast({ id: Date.now(), text: 'Finish your workout first, then update.' });
+                  void applyUpdate().then(async (applied) => {
+                    // PLAN R6 (4): say which one is in the way, a workout or a run (the countdown counts).
+                    if (applied) return;
+                    const words = finishFirst(await appActivity(), 'update');
+                    // Nothing in the way any more (it just ended): one more try, never a wrong reason.
+                    if (words) setToast({ id: Date.now(), text: words });
+                    else void applyUpdate();
                   })
                 }
               >
                 Update ready
               </button>
             )}
-            {/* PLAN M14: no gear; Settings is the You tab. The gym chip stays (SPEC 19). */}
-            <GymPill onToast={setToast} />
           </div>
         }
-      />
+        giant
+      >
+        {/* PLAN M14: no gear; Settings is the You tab. The gym stays (SPEC 19), as a small outlined
+            label under the title (board 01, PLAN M17). */}
+        <GymPill align="label" onToast={setToast} />
+      </TopBar>
       <div className={styles.stack} ref={stackRef} data-room data-arrive={arrived || undefined} data-ready={data.ready || failed || undefined}>
         {(live.error || schedule.error) && dbOpen ? (
           <LoadError text={failed ? "We couldn't read your saved workouts. Try again, or start a quick workout." : 'Could not load workouts'} onRetry={() => { live.retry(); schedule.retry(); }} />

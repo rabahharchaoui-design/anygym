@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import './helpers/evidence'; // G, Nov 30: ordinary runs write shots to test-results/shots; SHOTS_EVIDENCE=1 keeps reports/
 
 // PLAN 1.10a: every spec imports test and expect from here, never from @playwright/test.
 // Tests must never leave the machine: on macOS a tap on the Music or Spotify button
@@ -198,7 +199,6 @@ function reportRejections() {
   const describe = (v: unknown) => (v instanceof Error ? `${v.name}: ${v.message}` : typeof v === 'string' ? v : (() => { try { return JSON.stringify(v); } catch { return String(v); } })());
   window.addEventListener('unhandledrejection', (e) => send(`unhandledrejection: ${describe(e.reason)}`));
 }
-
 
 // PLAN 2.2f: Playwright's own page.screenshot() and toHaveScreenshot() inject an inline <style>
 // (caret and animation handling) that the app's CSP refuses in WebKit, which logs one console error

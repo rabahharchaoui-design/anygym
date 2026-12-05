@@ -3,8 +3,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { setLiveRunProbe } from '../lib/liveRunProbe';
 import { runEngine, type EngineState } from './runEngine';
 
-// PLAN 4.6c (1): an app update waits for a run that lives only in memory (its first save failed).
-setLiveRunProbe(() => runEngine.get().live !== null);
+// PLAN 4.6c (1): an app update waits for a run that lives only in memory (its first save failed),
+// and for the countdown before it (PLAN R6 3).
+setLiveRunProbe(() => runEngine.get().live !== null || runEngine.countingDown());
 
 export function useRunEngine(): EngineState {
   const state = useSyncExternalStore(runEngine.subscribe, runEngine.get);

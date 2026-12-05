@@ -1,6 +1,6 @@
 import { mkdirSync, copyFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
-import { pastIntake, swipe } from './helpers/quick';
+import { pastIntake, pickTarget, swipe } from './helpers/quick';
 
 // PLAN 3.5a proof (SPEC 23.4): the Quick workout flow on video, iPhone SE and 17 Pro Max.
 // Runs only when asked: RECORD=1 npx playwright test tests/video-3.5a.spec.ts --project="iPhone SE" --project="iPhone 17 Pro Max"
@@ -13,7 +13,7 @@ test('the flow on video (reports/videos/3.5a)', async ({ page }, info) => {
   await page.waitForTimeout(400);
   await page.getByTestId('build-card').tap();
   await page.waitForTimeout(600);
-  await page.locator('[data-concept]').first().tap();
+  await pickTarget(page);
   await page.waitForTimeout(600);
   await swipe(page, 90, { steps: 20, slow: true });
   await page.waitForTimeout(500);

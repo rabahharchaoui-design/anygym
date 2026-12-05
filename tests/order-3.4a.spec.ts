@@ -4,7 +4,8 @@
 // Progress: order.ts, coachTips.ts, Up next card, Coach tips card and this spec are in.
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, fullyShown, simulateSafeAreas } from './helpers/layout';
-import { dbAll, dbPut, exerciseView, shotOn, watchErrors } from './workout-helpers';
+import { dbAll, dbPut, exerciseView, shotOn, tapTakes, watchErrors } from './workout-helpers';
+import { watchTouches } from './helpers/touch';
 import { sureDemo } from './helpers/demoOracle';
 
 type Gym = { id: string; isActive: boolean; unit: string; equipment: string[] };
@@ -190,11 +191,16 @@ test('Coach tips on the Classic 5 Day Split: collapsed, six tips, Apply and Undo
   await expect(page.getByTestId('tuned-copy')).toHaveCount(0);
   await expect(page).not.toHaveURL(/coach=/);
 
-  // Apply, then Undo on the tip itself.
+  // Apply, then Undo on the tip itself. Undo takes Apply's spot: a tap there inside the double tap window
+  // (350 ms from Apply's own down, by the page's clock) is the second half of a double tap and dies, so
+  // a habitual double tap on Apply never turns into Apply then Undo (M17 round 7). A test can tap that
+  // fast on purpose: tapTakes taps again only when the page saw the two downs that close together.
+  await watchTouches(page);
   await page.getByTestId('tip-rest').getByRole('button', { name: /^Apply/ }).tap();
   await expect(page.getByTestId('plan-item-barbell-back-squat')).toContainText('150 s rest');
-  await page.getByTestId('tip-rest').getByRole('button', { name: /^Undo/ }).tap();
-  await expect(page.getByTestId('plan-item-barbell-back-squat')).toContainText('90 s rest');
+  await tapTakes(page, page.getByTestId('tip-rest').getByRole('button', { name: /^Undo/ }), () =>
+    expect(page.getByTestId('plan-item-barbell-back-squat')).toContainText('90 s rest', { timeout: 1500 }),
+  );
 
   // Apply all, then the original is one tap away.
   await page.getByTestId('apply-all').tap();

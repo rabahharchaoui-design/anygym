@@ -1,0 +1,5 @@
+# Codex audit audit-theme-text-130-and-voiceover-20261130b (Nov 30 22:04, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — [BarSvg.tsx:110](/Users/rabah/projects/anygym-codex-build2/src/components/load/BarSvg.tsx:110).** In a barbell weight picker, add a 45 lb plate pair and try to remove it with VoiceOver. The removal controls are inside an SVG given `role="img"`, which exposes the drawing as one image and can hide its descendant buttons from the accessibility tree. The user can add plates but cannot reliably find the sleeve action to remove them. Move the labeled removal buttons outside the image role, while keeping a separate accessible description of the plates. Add a test that adds a pair, finds and activates “Remove outermost 45 lb plate” through the accessibility tree, and checks that the pair is removed. [plates.spec.ts:103](/Users/rabah/projects/anygym-codex-build2/tests/plates.spec.ts:103) covers tapping a sleeve, but not its accessibility exposure.
+
+This was a read-only source review. I did not run tests or verify VoiceOver on a physical iPhone.

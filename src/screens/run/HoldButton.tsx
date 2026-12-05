@@ -27,7 +27,7 @@ export function HoldButton({ label, caption, big = false, onDone, testId, childr
     onDone();
   });
   return (
-    <button type="button" className={styles.hold} data-big={big || undefined} data-holding={holding || undefined} data-fraction={fraction.toFixed(2)} aria-label={label} data-testid={testId} {...bind}>
+    <button type="button" className={styles.hold} data-big={big || undefined} data-holding={holding || undefined} data-fraction={fraction.toFixed(2)} aria-label={label} data-testid={testId} data-commit {...bind}>
       <span className={styles.holdWords}>
         {children}
         {caption}

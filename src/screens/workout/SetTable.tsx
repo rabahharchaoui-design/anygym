@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { prefersReducedMotion } from '../../ui/motion';
 import type { Load, Unit, WorkoutSet } from '../../db/types';
 import { setNumbers, lastTimeCell, typeOfSet, weightHeader, type PendingRow } from '../../lib/setTable';
-import { SETTLE_MS, doneWarmUps, foldWords, sameSpot, type Tap } from '../../lib/warmUpFold';
+import { SETTLE_MS, doneWarmUps, foldWords } from '../../lib/warmUpFold';
+import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import type { PastSet, SetLine } from '../../lib/progression';
 import { Hint } from '../../components/hint/Hint';
 import { hints } from '../../lib/hints';
 import type { SetRecord } from '../../lib/records';
 import { LoggedRow, TodoRow, type Api, type Shared } from './SetRows';
+import { keepInView, settleEdge } from './keepInView';
 
 import styles from './SetTable.module.css';
 
@@ -88,52 +89,11 @@ type Props = {
   removable?: boolean;
   /** A row's data identity (its draft id when it has one): a row back from Undo opens up again. */
   keyOf?: (row: PendingRow) => string;
+  /** PLAN M17: the swipe tip shows in the pinned Log set block instead of under the rows. */
+  tipInDock?: boolean;
   /** PLAN 2.2e: the record a logged set set (its row shows the PR badge), from real history only. */
   recordOf?: (setId: string) => SetRecord | undefined;
 };
-
-/**
- * Keeps the current row (and its open stepper) in view. Since PLAN 2.2b the exercise view scrolls
- * as a whole (the table no longer has its own scroll), so the view is scrolled, only as far as
- * needed: below the hero's pinned foot and the column header, above the rest bar. Nothing moves
- * when the row is already in view (the usual case: the table fits the first screen). PLAN 3.5w: the
- * bars are read where they will rest (their layout box, not where their entrance has them now), so
- * the one scroll a row needs starts with the check, never half a second later under the thumb.
- */
-function restingTop(el: HTMLElement): number {
-  const parent = el.offsetParent as HTMLElement | null;
-  if (!parent) return el.getBoundingClientRect().top;
-  return parent.getBoundingClientRect().top + parent.clientTop + el.offsetTop;
-}
-
-function keepInView(wrap: HTMLElement | null) {
-  if (!wrap) return;
-  const target = wrap.querySelector<HTMLElement>('[data-current-group]');
-  const scroller = wrap.closest<HTMLElement>('main');
-  if (!target || !scroller) return;
-  const head = wrap.querySelector<HTMLElement>('[data-head]')?.offsetHeight ?? 0;
-  const hero = scroller.querySelector<HTMLElement>('[data-testid="ex-hero"]');
-  const pin = hero ? parseFloat(getComputedStyle(hero).getPropertyValue('--pin')) || 0 : 0;
-  const s = scroller.getBoundingClientRect();
-  // PLAN 3.5g: above every bar that floats over the page (the rest bar, the Next in the pair bar).
-  const covers = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="rest-timer"], [data-testid="group-next"]'))
-    .filter((el) => el.offsetHeight > 0)
-    .map(restingTop);
-  const bottom = Math.min(s.bottom, ...covers) - 4;
-  const top = s.top + (hero && scroller.scrollTop > 0 ? pin : 0) + head + 4;
-  const t = target.getBoundingClientRect();
-  let delta = 0;
-  if (t.bottom > bottom) delta = t.bottom - bottom;
-  // Scrolled down, the hero folds to its foot: the row must stay below it.
-  if (delta > 0 && hero) delta = Math.min(delta, t.top - (s.top + pin + head + 4));
-  else if (t.top < top) delta = t.top - top;
-  if (Math.abs(delta) < 1) return;
-  scroller.scrollTo({
-    top: scroller.scrollTop + delta,
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-  });
-}
-
 
 /**
  * The set table (SPEC 20.2, 21.1): SET · LAST TIME · WEIGHT · REPS · ✓ (timed: SET · LAST TIME ·
@@ -147,7 +107,16 @@ export function SetTable(props: Props) {
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
   const current = props.waiting ? undefined : rows[0]?.index;
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => keepInView(ref.current), [current, editing, logged.length]);
+  // PLAN M17: the empty band over the first line is the first time tip's room. It stays for as long as
+  // this view is open once it was needed, so the lines never jump up when the tip goes (a fast next ✓
+  // would land where the last one was).
+  const [band] = useState(() => !!props.checkHint);
+  const loggedBefore = useRef(logged.length);
+  useLayoutEffect(() => {
+    const more = logged.length > loggedBefore.current;
+    loggedBefore.current = logged.length;
+    keepInView(ref.current, more);
+  }, [current, editing, logged.length]);
   // PLAN 3.5g (SPEC 13.5): a check brings the rest bar up; the frame after it is in the page, once
   // more, so the current row ends up above it (3.5w: at once, and nothing moves when it already is).
   useEffect(() => {
@@ -155,6 +124,33 @@ export function SetTable(props: Props) {
     const f = requestAnimationFrame(() => keepInView(ref.current));
     return () => cancelAnimationFrame(f);
   }, [logged.length]);
+  // PLAN M17: a line never stays cut at the pinned name's edge once the view rests.
+  useEffect(() => {
+    const scroller = ref.current?.closest('main');
+    if (!scroller) return;
+    let t = 0;
+    const onScroll = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => settleEdge(ref.current), 160);
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+  // PLAN M17: when the page's type changes size (the phone's text size), the current line is kept in sight.
+  useEffect(() => {
+    const el = ref.current?.closest('main')?.querySelector<HTMLElement>('[data-testid="ex-head"] h2') ?? null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) return void (first = false);
+      keepInView(ref.current);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // The rest bar and the pair bar mount on their own clock (a tick after the row): when one
   // arrives over the current row, the row moves clear of it then, not on a timer.
   useEffect(() => {
@@ -180,7 +176,7 @@ export function SetTable(props: Props) {
   // The fold moves the rows under it: the current one stays in view.
   useLayoutEffect(() => keepInView(ref.current), [fold]);
   // The last ✓ tap (screen point and time): the second tap of a double tap never logs a row that moved under it.
-  const lastTap = useRef<Tap | null>(null);
+  const repeat = useSameSpotTap();
 
   // The latest props for the stable handlers below.
   const latest = useRef(props);
@@ -190,11 +186,7 @@ export function SetTable(props: Props) {
       check: (r, e) => {
         // A real tap (detail > 0; a keyboard or a script click has no point) at the spot of the last one,
         // within a double tap: the table moved under it, so it is the same tap, never a second set.
-        if (e && e.detail > 0) {
-          const at = { x: e.clientX, y: e.clientY, t: performance.now() };
-          if (sameSpot(lastTap.current, at)) return;
-          lastTap.current = at;
-        }
+        if (e && repeat(e)) return;
         latest.current.onCheck(r);
       },
       weight: (r) => latest.current.onWeight(r),
@@ -221,7 +213,7 @@ export function SetTable(props: Props) {
   const numbers = setNumbers([...logged.map((s) => typeOfSet(s)), ...rows.map((r) => r.type)]);
 
   return (
-    <div className={styles.wrap} ref={ref} data-timed={timed || undefined}>
+    <div className={styles.wrap} ref={ref} data-timed={timed || undefined} data-band={band || undefined}>
       <div className={styles.head} aria-hidden="true" data-head>
         <span>Set</span>
         <span>Last time</span>
@@ -231,7 +223,7 @@ export function SetTable(props: Props) {
       </div>
       {/* Over the column header (never over a row's text), its arrow down on the first row's ✓ (gate
           s2: under the rows it pointed at the last row's ✓). Absolute, so nothing moves when it goes. */}
-      {props.checkHint && <Hint id="setCard" className={styles.hint} point="down" arrow="end" compact />}
+      {props.checkHint && <Hint id="setCard" className={styles.hint} point="down" arrow="end" compact plain />}
       <ol className={styles.rows} aria-label="Sets">
         {fold > 0 && (
           <li data-testid="warmups-done">
@@ -267,8 +259,7 @@ export function SetTable(props: Props) {
           const sendingAt = props.sending?.get(r.index);
           const rowKey = props.keyOf?.(r) ?? `i${r.index}`;
           const cue = !timed && isCurrent && !editingHere && !!props.repsCue;
-          const logLabel = isCurrent && !!props.checkHint && blocked === null && sendingAt === undefined;
-          const sig = JSON.stringify([r, number, isCurrent, blocked, editingHere, editingKey, liveSeconds, hold, nudge, currentNote, groupMark, kind, unit, removable, sendingAt, rowKey, cue, logLabel]);
+          const sig = JSON.stringify([r, number, isCurrent, blocked, editingHere, editingKey, liveSeconds, hold, nudge, currentNote, groupMark, kind, unit, removable, sendingAt, rowKey, cue]);
           return (
             <TodoRow
               key={`row-${r.index}`}
@@ -287,7 +278,6 @@ export function SetTable(props: Props) {
               sendingAt={sendingAt}
               rowKey={rowKey}
               cue={cue}
-              logLabel={logLabel}
               sig={sig}
             />
           );
@@ -308,9 +298,12 @@ export function SetTable(props: Props) {
       {/* The tip slot under "+ Add set" (gate P4): the swipe tip never draws over it. Zero height
           and absolute, so nothing moves. Once, with a logged set and no other tip (PLAN 2.2d P1). */}
       {/* PLAN 3.8b: not while the effort question shows, and while it is up it has its own room. */}
-      <div className={`${styles.tipSlot} ${swipeTip && swipeActive ? styles.tipSlotReserved : ''}`}>
-        {swipeTip && <Hint id="swipeSet" className={styles.swipeHint} point="up" compact />}
-      </div>
+      {/* PLAN M17: with the pinned Log set the view shows the swipe tip in Log set's own block. */}
+      {!props.tipInDock && (
+        <div className={`${styles.tipSlot} ${swipeTip && swipeActive ? styles.tipSlotReserved : ''}`}>
+          {swipeTip && <Hint id="swipeSet" className={styles.swipeHint} point="up" compact />}
+        </div>
+      )}
       {props.underRows}
     </div>
   );

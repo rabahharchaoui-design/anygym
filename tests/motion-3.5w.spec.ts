@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import { simulateSafeAreas } from './helpers/layout';
 import { dayLit } from './helpers/tour';
-import { pastIntake } from './helpers/quick';
+import { openTargets, pastIntake } from './helpers/quick';
 import { framesFloor, idleFrames, longestBudget, paintBudget } from './helpers/frames';
 import { bar185, checkCurrent, exerciseView, loggedRows, quickWith, seedFinished } from './workout-helpers';
 
@@ -567,10 +567,11 @@ test.describe('round 2: past the intake', () => {
     }
   });
 
-  test('M4 Quick workout: an idea card answers the press and grows into the deck (nav.ts expand), and Back folds it away @matrix', async ({ page }) => {
+  test('M4 Quick workout: a target row (PLAN Q3a1, the idea card before it) answers the press and grows into the deck (nav.ts expand), and Back folds it away @matrix', async ({ page }) => {
     await pastIntake(page);
     await page.goto('./#/quick?min=30');
-    const first = page.locator('[data-concept]').first();
+    // PLAN Q3a1: the first row that opens a workout (Best for today); the row is its own button.
+    const first = openTargets(page).first();
     await expect(first).toBeVisible();
     await page.waitForFunction(() => !document.documentElement.dataset.nav);
     await page.waitForTimeout(400);
@@ -578,8 +579,8 @@ test.describe('round 2: past the intake', () => {
     type F = { press: number; stage: string | null; fade: number; top: number[] | null; idea: number[] | null };
     const read = `() => {
       const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
-      const card = document.querySelector('[data-concept]');
-      const face = card ? card.querySelector('[data-testid="concept-pick"]') : null;
+      const card = document.querySelector('[data-stage="choose"] [data-target][data-available="true"]');
+      const face = card;
       const stage = document.querySelector('[data-stage]');
       return {
         press: face ? new DOMMatrixReadOnly(getComputedStyle(face).transform).a : 1,
@@ -593,7 +594,7 @@ test.describe('round 2: past the intake', () => {
     const idle = await idleFrames(page);
     const frames = await everyFrame(page, 800, read);
     // A finger rests on the card a moment: a scripted tap lifts in the same frame, so :active would never be drawn in Chromium.
-    const pick = (await first.getByTestId('concept-pick').boundingBox())!;
+    const pick = (await first.boundingBox())!;
     await page.mouse.move(pick.x + pick.width / 2, pick.y + pick.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(90);

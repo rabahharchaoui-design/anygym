@@ -2,7 +2,7 @@
 import { mkdirSync, appendFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, insetsOf, simulateSafeAreas } from './helpers/layout';
-import { checkCurrent, dbAll, dbPut, exerciseView, fillReps, loggedRows, pickExercises, seedFinished, watchErrors, type SeedSet } from './workout-helpers';
+import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, fillReps, loggedRows, pickExercises, seedFinished, watchErrors, type SeedSet } from './workout-helpers';
 
 const SHOTS = 'reports/shots/3.6b-verify';
 mkdirSync(SHOTS, { recursive: true });
@@ -35,7 +35,7 @@ async function words(page: Page, label: string) {
   let bigText = '';
   if (await big(page).count()) { bigText = (await big(page).innerText()).replace(/\s+/g, ' '); await shot(page, label + '-big'); await expect(big(page)).toHaveCount(0, { timeout: 6000 }); }
   await page.waitForTimeout(600);
-  const cards = (await page.getByTestId('finish-win').allInnerTexts()).concat(await page.getByTestId('pr-chip').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
+  const cards = (await page.getByTestId('finish-pr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
   await shot(page, label + '-final');
   const line = `${pn()} | ${label} | BIG: ${bigText || '-'} | CARDS: ${cards.join(' ; ') || '-'}`;
   appendFileSync(LOG, line + '\n');
@@ -106,8 +106,7 @@ test('edit down and delete before Finish: no celebration for it', async ({ page 
   await expect(page).toHaveURL(/\/done$/);
   await page.waitForTimeout(1200);
   await expect(big(page)).toHaveCount(0);
-  await expect(page.getByTestId('finish-win')).toHaveCount(0);
-  await expect(page.getByTestId('pr-chip')).toHaveCount(0);
+  await expect(page.getByTestId('finish-pr')).toHaveCount(0); // PLAN M18b: the PR rows
   await shot(page, 'edited-down-finish');
   expect(errors).toEqual([]);
 });
@@ -122,11 +121,10 @@ test('BIG once: Finish, Undo, Finish does not replay; reload does not replay; BI
   await expect(big(page)).toHaveCount(0); // never during the active workout
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page).toHaveURL(/\/done$/);
-  await expect(big(page)).toHaveCount(1);
-  // any tap skips and does nothing else
-  await page.waitForTimeout(500);
-  await big(page).tap();
-  await expect(big(page)).toHaveCount(0, { timeout: 1500 });
+  // PLAN M18b: the celebration is the screen itself (no full screen moment); any tap skips and does nothing else.
+  await expect.poll(() => seqPhase(page)).toBe('play');
+  await page.getByTestId('finish-hero').tap();
+  await expect.poll(() => seqPhase(page), { timeout: 1500 }).toBe('end');
   await expect(page).toHaveURL(/\/done$/);
   await page.getByRole('button', { name: 'Done' }).tap();
   await expect(page).toHaveURL(/#\/$/);
@@ -139,7 +137,7 @@ test('BIG once: Finish, Undo, Finish does not replay; reload does not replay; BI
   await expect(page.getByTestId('finish-title')).toBeVisible();
   await page.waitForTimeout(800);
   await expect(big(page)).toHaveCount(0);
-  await expect(page.getByTestId('finish-win')).toContainText('195 lb');
+  await expect(page.getByTestId('finish-pr')).toContainText('195 lb');
   await page.reload();
   await page.waitForTimeout(800);
   await expect(big(page)).toHaveCount(0);
@@ -178,7 +176,7 @@ for (const delay of [0, 50, 200]) {
     await expect(page.getByTestId('finish-sets')).toHaveText('12');
     await page.waitForTimeout(500);
     if (await big(page).count()) await big(page).tap();
-    await expect(page.getByTestId('finish-win').or(page.getByTestId('pr-chip')).first()).toContainText('195 lb');
+    await expect(page.getByTestId('finish-pr').first()).toContainText('195 lb');
     expect((await dbAll<{ id: string }>(page, 'sessions')).filter((s) => s.id === id)).toHaveLength(1);
     expect(errors).toEqual([]);
   });
@@ -193,9 +191,9 @@ test('SMALL: three fast sets right after a record set all log', async ({ page })
   await pickExercises(page, [['back squat', 'Barbell Back Squat']]);
   const view = exerciseView(page, SQ);
   await fillReps(view, view.getByTestId('set-todo').first(), 6);
-  // As fast as the app allows: each tap follows the last row appearing. A tap that comes before the table has moved to the next row is the same spot, the double tap the app drops by design.
+  // As fast as the app allows: each tap follows the last row appearing, after the M17 double tap guard's window (a tap sooner at the same spot is the second tap of a double tap, dropped by design).
   for (let i = 0; i < 3; i++) {
-    await checkCurrent(view).tap();
+    await checkNext(page, view, i + 1);
     await expect(loggedRows(view)).toHaveCount(i + 1);
   }
   await expect(loggedRows(view)).toHaveCount(3);
@@ -204,18 +202,19 @@ test('SMALL: three fast sets right after a record set all log', async ({ page })
   expect(errors).toEqual([]);
 });
 
-test('reduced motion words equal normal words; BIG duration', async ({ page }) => {
+test('the celebration lasts about 2.5 s (PLAN M18b, was the BIG duration)', async ({ page }) => {
   await page.goto('./');
   await seedFinished(page, { [SQ]: [{ reps: 5, load: bar(185) }] });
   const id = await seedToday(page, { [SQ]: [{ reps: 5, load: bar(195) }] });
   await page.goto(`./#/workout/${id}/done`);
+  await expect.poll(() => seqPhase(page)).toBe('play');
   const t0 = Date.now();
-  await expect(big(page)).toHaveCount(1);
   await shot(page, 'duration-in');
-  await expect(big(page)).toHaveCount(0, { timeout: 8000 });
-  appendFileSync(LOG, `${pn()} | BIG lasted ~${Date.now() - t0} ms (poll granularity)\n`);
+  await expect.poll(() => seqPhase(page), { timeout: 8000 }).toBe('end');
+  appendFileSync(LOG, `${pn()} | celebration lasted ~${Date.now() - t0} ms (poll granularity)\n`);
 });
 
+const seqPhase = (page: Page) => page.getByTestId('finish-screen').getAttribute('data-phase');
 const scaleText = (page: Page) =>
   page.evaluate(() => {
     const sizes = Array.from(document.querySelectorAll<HTMLElement>('body *')).map((el) => ({ el, size: parseFloat(getComputedStyle(el).fontSize), line: parseFloat(getComputedStyle(el).lineHeight) }));
@@ -226,31 +225,30 @@ const scaleText = (page: Page) =>
   });
 
 for (const scale of [false, true]) {
-  test(`layout: BIG and finish screen inside safe areas${scale ? ' at 130% text' : ''}`, async ({ page }) => {
+  test(`layout: the finish celebration inside safe areas${scale ? ' at 130% text' : ''} (PLAN M18b)`, async ({ page }) => {
     const errors = watchErrors(page);
     await simulateSafeAreas(page);
     await page.goto('./');
     await seedFinished(page, { [SQ]: [{ reps: 5, load: bar(185) }], 'barbell-bent-over-row': [{ reps: 8, load: bar(135) }] });
     const id = await seedToday(page, { [SQ]: [{ reps: 5, load: bar(195) }], 'barbell-bent-over-row': [{ reps: 8, load: bar(155) }] });
     await page.goto(`./#/workout/${id}/done`);
-    await expect(big(page)).toHaveCount(1);
+    await expect.poll(() => seqPhase(page)).toBe('play');
     await page.waitForTimeout(900);
+    await shot(page, `layout-mid${scale ? '-130' : ''}`);
+    await expect.poll(() => seqPhase(page), { timeout: 8000 }).toBe('end');
     if (scale) { await scaleText(page); await page.waitForTimeout(200); }
+    // Every line of the hero inside the screen's width, under the top inset.
     const ins = insetsOf();
-    const parts = await page.evaluate(() => [...document.querySelectorAll('[data-testid="celebrate-big"] *')].filter((e) => e.children.length === 0 && (e.textContent ?? '').trim()).map((e) => { const r = e.getBoundingClientRect(); return { t: (e.textContent ?? '').trim().slice(0, 30), x: r.x, y: r.y, r: r.right, b: r.bottom, sw: e.scrollWidth - (e as HTMLElement).clientWidth }; }));
+    const parts = await page.evaluate(() => [...document.querySelectorAll('[data-testid="finish-screen"] header *')].filter((e) => e.children.length === 0 && (e.textContent ?? '').trim()).map((e) => { const r = e.getBoundingClientRect(); return { t: (e.textContent ?? '').trim().slice(0, 30), x: r.x, y: r.y, r: r.right }; }));
     const vw = page.viewportSize()!;
     for (const q of parts) {
       expect(q.x, q.t).toBeGreaterThanOrEqual(0);
       expect(q.r, q.t).toBeLessThanOrEqual(vw.width);
       expect(q.y, q.t + ' under top inset').toBeGreaterThanOrEqual(ins.top);
-      expect(q.b, q.t + ' under bottom inset').toBeLessThanOrEqual(vw.height - ins.bottom);
     }
-    appendFileSync(LOG, `${pn()} | layout scale=${scale} bigtext=${parts.map((q) => q.t).join('/')}\n`);
-    await shot(page, `layout-big${scale ? '-130' : ''}`);
-    await expect(big(page)).toHaveCount(0, { timeout: 8000 });
-    await page.waitForTimeout(600);
+    appendFileSync(LOG, `${pn()} | layout scale=${scale} hero=${parts.map((q) => q.t).join('/')}\n`);
     await checkLayout(page, { primary: page.getByRole('button', { name: 'Done' }) });
-    for (const t of ['finish-win', 'pr-chip']) await expect(page.getByTestId(t).first()).toBeVisible();
+    for (const i of [0, 1]) await expect(page.getByTestId('finish-pr').nth(i)).toBeVisible();
     const done = (await page.getByRole('button', { name: 'Done' }).boundingBox())!;
     expect(done.height).toBeGreaterThanOrEqual(48);
     await shot(page, `layout-final${scale ? '-130' : ''}`);

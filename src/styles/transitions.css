@@ -35,28 +35,13 @@ html[data-nav='pop']::view-transition-group(*) {
   animation-timing-function: var(--ease-nav-spring);
 }
 
-/* The hero's caption (name, set line, gradient, ⋯) rides with its page above the flying photo, so
-   it never vanishes under it (round 2, critic B1). Only on push and pop; otherwise a plain fade. */
-::view-transition-group(ex-caption) {
-  z-index: 3;
-}
-html[data-nav='push']::view-transition-new(ex-caption) {
-  animation: vt-push-new var(--dur-nav) var(--ease-nav-spring) both;
-}
-html[data-nav='push']::view-transition-old(ex-caption) {
-  display: none;
-}
-html[data-nav='pop']::view-transition-old(ex-caption) {
-  animation: vt-pop-old var(--dur-nav) var(--ease-nav-spring) both;
-}
-html[data-nav='pop']::view-transition-new(ex-caption) {
-  display: none;
-}
-
-/* The photo morphs from the list tile's crop to the hero's 3:2 box: both cover, both centered. */
+/* PLAN M17: the row's exercise name grows into the exercise screen's large name (and back). The
+   words cross fade while their box morphs, pinned to the top left so the letters never stretch. */
+::view-transition-old(ex-hero),
 ::view-transition-new(ex-hero) {
-  width: 100%;
-  object-position: center;
+  height: 100%;
+  object-fit: contain;
+  object-position: left top;
 }
 
 /* push: the new screen slides in from the right over the old one, which moves 30% left and dims */
@@ -109,18 +94,16 @@ html[data-nav='fade']::view-transition-new(root) {
   z-index: 3;
 }
 
-/* The tapped row's tile grows into the exercise hero (and back); Today's Start grows into the
+/* The tapped row's name grows into the exercise screen's name (and back); Today's Start grows into the
    workout header. Only the new picture is drawn while its box morphs, so nothing dims halfway. */
 ::view-transition-group(ex-hero) {
   z-index: 2;
   animation-duration: 280ms;
 }
-::view-transition-old(ex-hero),
 ::view-transition-old(workout-head),
 ::view-transition-old(workout-dock) {
   display: none;
 }
-::view-transition-new(ex-hero),
 ::view-transition-new(workout-head),
 ::view-transition-new(workout-dock) {
   animation: none;

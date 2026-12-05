@@ -90,5 +90,6 @@ describe('no personal names in the art folders or anything public/ ships', () =>
       for (const name of namesInFile(readFileSync(f))) hits.push(`${rel[i]}: ${name}`);
     });
     expect(hits).toEqual([]);
-  });
+    // It reads every badge, stamp and art doc: with all test files running at once the 20 s default is not enough.
+  }, 120_000);
 });

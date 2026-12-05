@@ -76,7 +76,7 @@ export function GymUnitSettings({ gym, toast }: Props) {
       </div>
       <Switch
         label="Colored plates"
-        hint={gym ? `Show plates in competition colors at ${gym.name}. Off: black like most gyms.` : 'Show plates in competition colors.'}
+        hint={gym ? `Show plates in competition colors at ${gym.name}. Off: white and grey.` : 'Show plates in competition colors.'}
         checked={gym?.plateColors === 'color'}
         disabled={!gym}
         onChange={(on) => void plates(on)}

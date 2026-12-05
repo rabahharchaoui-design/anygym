@@ -1,0 +1,112 @@
+/* The finish screen's pinned foot (PLAN M18b): Next up and Share over the full width Done. Solid
+   graphite under it, so nothing scrolls through; BottomCTA adds the home indicator's inset. */
+.bar {
+  background: var(--bg);
+  padding-top: var(--space-2);
+}
+
+/* Done fills the row; Share is cut out of its right end so the two never share a tap. */
+.bar > button:last-child {
+  padding-top: 0;
+  padding-right: calc(var(--tap) + var(--space-8));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  min-height: var(--tap);
+}
+
+/* One quiet line (PLAN 2.0a): "Next up: Day 2 · Chest and triceps  Change". It wraps at 130% text. */
+.next {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nextCopy {
+  min-width: 0;
+}
+
+.nextText {
+  margin: 0;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nextDay {
+  color: var(--text);
+}
+
+.nextWhy {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Words that belong together ("ready Wednesday morning") move to the next line as one. */
+.keep {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* "4 of 17 sets" never breaks apart. */
+.together {
+  white-space: nowrap;
+}
+
+.change {
+  flex: none;
+  position: relative;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+/* Share on Done's row: right aligned, its words on Done's baseline, its 48 pt box ending on the top of
+   the ice line (the bar's padding and the safe area below it, like Done's). */
+.bar .share {
+  position: absolute;
+  z-index: 1;
+  right: calc(var(--space-4) + var(--safe-right));
+  bottom: calc(var(--space-3) + var(--safe-bottom) + var(--bar-primary));
+  min-height: var(--tap);
+  min-width: var(--tap);
+  justify-content: flex-end;
+  padding: 0 0 var(--space-4) var(--space-3);
+  align-items: flex-end;
+}
+
+.nextError,
+.shareNote {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.nextError {
+  color: var(--red-text);
+}
+
+.shareNote {
+  color: var(--text-2);
+}

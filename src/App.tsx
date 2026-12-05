@@ -10,18 +10,16 @@ import { PlansScreen } from './screens/plans/PlansScreen';
 import { PlanViewer } from './screens/plans/PlanViewer';
 import { PlacePlans } from './screens/plans/PlacePlans';
 import { WorkoutScreen } from './screens/workout/WorkoutScreen';
-import { FinishScreen } from './screens/workout/FinishScreen';
 import { PlatesDevScreen } from './screens/dev/PlatesDevScreen';
 import { LoadsDevScreen } from './screens/dev/LoadsDevScreen';
 import { InfoDevScreen } from './screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
 import { UiDevScreen } from './screens/dev/UiDevScreen';
-import { CandidateReviewScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
 import { IntakeScreen } from './screens/intake/IntakeScreen';
-import { QuickScreen } from './screens/quick/QuickScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
 
 const DEV_TOOLS = devToolsEnabled();
@@ -41,7 +39,7 @@ const MusclesDevScreen = lazy(() => import('./screens/dev/MusclesDevScreen').the
 export function App() {
   // PLAN 3.6k: the current plan's photos are saved for offline in the background.
   useWarmPlanPhotos();
-  // The Run tab's chunk and the other lazy tabs (PLAN PB1), once the first screen has settled. A failed fetch is tried again by the tab itself.
+  // The Run tab's chunk, the other lazy tabs (PLAN PB1) and Quick (PB2), once the first screen has settled. A failed fetch is tried again by the tab itself.
   useEffect(() => {
     const t = window.setTimeout(() => {
       void preloadRun();
@@ -94,6 +92,7 @@ export function App() {
           <Route path="plans/place/:placeId" element={<PlacePlans />} />
           <Route path="plans/place/:placeId/:planId" element={<PlanViewer />} />
           <Route path="settings" element={<SettingsScreen />} />
+          <Route path="settings/badges" element={<BadgesScreen />} />
           <Route path="settings/import" element={<ImportReview />} />
           <Route path="settings/gyms" element={<GymsScreen />} />
           <Route path="settings/gyms/:gymId" element={<GymDetail />} />

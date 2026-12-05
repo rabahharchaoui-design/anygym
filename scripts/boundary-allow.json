@@ -36,7 +36,6 @@
     "src/screens/workout/EffortChip.tsx",
     "src/screens/workout/ExerciseMenu.tsx",
     "src/screens/workout/ExercisePicker.tsx",
-    "src/screens/workout/FinishScreen.tsx",
     "src/screens/workout/SetLoadInput.tsx",
     "src/screens/workout/SwapSheet.tsx",
     "src/screens/workout/UpNext.tsx",

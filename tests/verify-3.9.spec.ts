@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
-import { bar185, checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, shotOn, usePlan, watchErrors } from './workout-helpers';
 
 type G = Record<string, unknown> & { id: string; name: string; isActive: boolean; equipment: string[] };
 type Sess = Record<string, unknown> & { id: string; gymId: string; endedAt?: number };
@@ -175,10 +175,10 @@ test('V3 mid workout: log 2 sets, switch to a hotel gym; preview first; sets kee
   await expect(page.getByTestId('workout-title')).toBeVisible();
   await page.getByTestId('row-barbell-back-squat').tap();
   const view = exerciseView(page, 'barbell-back-squat');
-  await checkCurrent(view).tap();
-  await expect(loggedRows(view)).toHaveCount(1);
-  await checkCurrent(view).tap();
-  await expect(loggedRows(view)).toHaveCount(2);
+  for (const n of [1, 2]) {
+    await checkNext(page, view, n); // M17 double tap guard
+    await expect(loggedRows(view)).toHaveCount(n);
+  }
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   const full = (await gyms(page)).find((g) => g.isActive)!;
   const sessBefore = JSON.stringify(sorted(await live(page)));

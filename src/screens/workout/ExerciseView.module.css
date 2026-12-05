@@ -1,8 +1,6 @@
 .tableArea {
   display: flex;
   flex-direction: column;
-  /* The muscle card follows one row gap under the table (PLAN 2.2d), not the page gap. */
-  margin-bottom: calc(var(--row-gap) - var(--page-gap));
 }
 
 /* (.tableArea in front: the global .num reset would otherwise take its margin, and the line would
@@ -26,7 +24,7 @@
 .guide {
   margin: 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--text-mono-caption);
   line-height: 18px;
   overflow-wrap: anywhere;
 }
@@ -50,16 +48,46 @@
   background: var(--surface-1);
 }
 
-/* PLAN 2.2d (G: "dead space"): a quiet slot shaped like a row, one row gap under the last row. */
+/* Board 02 (PLAN M17): "Add set" as quiet words under the lines, no dashed box; a full 48 pt tap. */
 .addSet {
-  width: 100%;
-  min-height: 48px;
-  margin-top: var(--row-gap);
-  border-radius: var(--radius-lg);
-  border: 1px dashed var(--hairline-strong);
+  align-self: flex-start;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  margin-top: var(--space-1);
+  padding: 0;
+  background: none;
+  border: 0;
   color: var(--text-2);
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--text-mono-caption);
+  text-align: left;
+}
+
+/* "Log set": big words over the ice blue line, under the set lines. */
+/* PLAN M17d: Log set is pinned at the foot of the view, out of the page's flow (fixed to the view:
+   the view's own transform during a screen change carries it), above the home indicator and lifted
+   over the rest bar while it counts. Its measured height is the page's bottom room (Workout.module.css),
+   so nothing on the page ever rests under it with no way to scroll it clear. */
+.logSet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + var(--dock-lift, 0px));
+  z-index: 3;
+  padding: var(--space-3) var(--pad-r, var(--space-4)) 0 var(--pad-l, var(--space-4));
+  background: var(--bg);
+}
+
+/* The last time line is a tap that copies it into the next set: it reads as the same quiet line. */
+.guideButton {
+  /* A full 48 pt tap that takes only its line's height in the layout. */
+  position: relative;
+  min-height: var(--tap);
+  margin: -20px 0 -10px;
+  padding: 20px 0 10px;
+  background: none;
+  border: 0;
+  text-align: left;
 }
 
 .status {
@@ -81,13 +109,19 @@
   color: var(--text-2);
 }
 
-.demoTile {
-  display: flex;
-  justify-content: center;
+/* The one time swipe tip over Log set: its own room while it shows (nothing covers it). */
+.tipSlot {
+  position: relative;
+  height: 0;
 }
 
-.demoNote {
-  margin: 0;
-  text-align: center;
-  color: var(--text);
+.tipSlotReserved {
+  height: 28px;
+}
+
+.swipeHint {
+  top: 0;
+  left: 0;
+  right: 0;
+  justify-content: flex-start;
 }

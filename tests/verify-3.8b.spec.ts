@@ -243,8 +243,10 @@ test.describe('verify 3.8b', () => {
       // First screen, nothing scrolled (what the Codex finding judged): both buttons fully above the tab bar.
       // 3.8b round 2: at 130% text the page may scroll (the scrolled-to-end check below still holds); the first screen check is for 100%.
       // PLAN 3.6v: on the 320 x 568 floor the day card alone fills the first screen (no room for both
-      // cards); there the scrolled check below is the rule. Every taller phone keeps the first screen check.
-      if (f === 1 && page.viewportSize()!.height > 600) {
+      // cards); there the scrolled check below is the rule. PLAN M17 (board 01): Today's giant title and
+      // day name fill the first screen of Safari on an SE, iPhone 15 or 17 Pro Max too (up to 800 pt),
+      // so the first screen check holds on taller screens.
+      if (f === 1 && page.viewportSize()!.height > 800) {
       expect.soft(m.resume.b, `first screen: Resume bottom ${m.resume.b} vs tab bar top ${m.capsuleTop}`).toBeLessThanOrEqual(m.capsuleTop);
       expect.soft(m.restart.b, `first screen: Restart bottom ${m.restart.b} vs tab bar top ${m.capsuleTop}`).toBeLessThanOrEqual(m.capsuleTop);
       }
@@ -381,7 +383,13 @@ test.describe('verify 3.8b swipe hint', () => {
       // 3.8b round 2: the slot that holds the swipe hint (the first tipSlot is the zero height ✓ reason slot above "+ Add set").
       const slot = await view.locator('[class*="tipSlot"]:has([data-hint="swipeSet"])').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { h: r.height, y: r.y, cls: el.className }; });
       info.hint = h; info.add = add; info.slot = slot;
-      info.hintOverlapsAdd = inter(h, add);
+      // PLAN M17: the tip shows in the pinned Log set block; what scrolls under that block is hidden by it.
+      const addHidden = await view.getByRole('button', { name: /Add set/ }).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!top?.closest('[data-log-dock]');
+      });
+      info.hintOverlapsAdd = !addHidden && inter(h, add);
       // the first block that follows the slot (what sits right under the hint): does it start above the hint's bottom edge?
       info.nextBlock = await page.evaluate((addBottom) => {
         const hint = document.querySelector('[data-testid="hint"][data-hint="swipeSet"]')!.getBoundingClientRect();
@@ -389,6 +397,8 @@ test.describe('verify 3.8b swipe hint', () => {
         document.querySelectorAll('[data-testid^="exercise-"] *').forEach((el) => {
           const r = el.getBoundingClientRect();
           if (el.closest('[data-testid="hint"]') || el.contains(document.querySelector('[data-testid="hint"]'))) return;
+          const hid = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
+          if (!el.closest('[data-log-dock]') && hid?.closest('[data-log-dock]')) return;
           if (r.width > 200 && r.height > 60 && r.top > addBottom + 2 && r.top < hint.bottom && r.left < hint.right && r.right > hint.left) if (!best || r.top < best.top) best = { cls: String(el.className).slice(0, 40), top: Math.round(r.top), overlapPt: Math.round(hint.bottom - r.top) };
         });
         return best;
@@ -403,6 +413,9 @@ test.describe('verify 3.8b swipe hint', () => {
           if (r.width < 2 || r.height < 2) return;
           if (!(el instanceof HTMLElement) || !(el.innerText || '').trim()) return;
           if (el.children.length) return;
+          // Under the pinned Log set block (PLAN M17): hidden by it, not overlapping on screen.
+          const hid = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
+          if (!el.closest('[data-log-dock]') && hid?.closest('[data-log-dock]')) return;
           if (r.x < hr.x + hr.width && hr.x < r.x + r.width && r.y < hr.y + hr.height && hr.y < r.y + r.height) out.push(`${el.tagName}:${(el.innerText || '').trim().slice(0, 24)}`);
         });
         return out;
@@ -491,8 +504,8 @@ test.describe('verify 3.8b new best badge', () => {
     await page.waitForTimeout(500);
     if (!/\/done$/.test(page.url())) await confirm.tap().catch(() => {});
     await expect(page).toHaveURL(/\/done$/, { timeout: 8000 });
-    await expect(page.getByTestId('finish-win')).toBeVisible();
-    console.log('LEAD', await page.getByTestId('finish-win').innerText());
+    await expect(page.getByTestId('finish-pr').first()).toBeVisible(); // PLAN M18b: the PR rows
+    console.log('LEAD', await page.getByTestId('finish-pr').first().innerText());
     await snap(page, 'b5-finish');
     expect(errors).toEqual([]);
   });

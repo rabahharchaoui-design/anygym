@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, watchErrors } from './workout-helpers';
-import { pastIntake, swipe, PROFILE } from './helpers/quick';
+import { openTargets, pastIntake, PROFILE, swipe } from './helpers/quick';
 import { PRESET_KITS } from '../src/lib/candidates/presets';
 
 // Tester PLAN 3.5e: the gate in the browser, approvals, migration, backup, review deck UX.
@@ -56,7 +56,8 @@ test('GATE browser: no approvals, every route, no candidate id/photo/request @ma
       const names = await page.locator('main, body').first().innerText();
       for (const c of UNIQUE_NAMES) if (names.includes(c.name)) bad.push(`${preset} quick${m} name ${c.name}`);
     }
-    const first = page.locator('[data-concept]').first();
+    // PLAN Q3a1: the first target row that opens a workout here.
+    const first = openTargets(page).first();
     if (await first.count()) {
       await first.tap();
       await page.waitForTimeout(400);
@@ -97,7 +98,8 @@ test('approvals: only approved appear, rejected never, survive reload; chunk loa
         // (the honest empty state): then there is nothing to tap, which is not a failure.
         if (!(await chip.tap({ timeout: 4000 }).then(() => true, () => false))) break;
         await page.waitForTimeout(250);
-        const cards = page.locator('[data-concept]');
+        // PLAN Q3a1: every target row that opens a workout (the style cards before it).
+        const cards = openTargets(page);
         if (i >= (await cards.count())) break;
         await cards.nth(i).tap();
         await page.waitForTimeout(350);
@@ -312,7 +314,7 @@ test('backup export + restore (replace and merge) keep approvals; old backup wit
   expect(errors).toEqual([]);
 });
 
-test('Dexie v10 shaped DB opens, upgrades to v11 and keeps every prior row @matrix', async ({ page }) => {
+test('Dexie v10 shaped DB opens, upgrades to v12 and keeps every prior row @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./icons/favicon-32.png');
   const stores: Record<string, string> = {
@@ -350,7 +352,7 @@ test('Dexie v10 shaped DB opens, upgrades to v11 and keeps every prior row @matr
   await expect(page.getByTestId('history-row')).toHaveCount(1, { timeout: 15000 });
   expect((await dbAll(page, 'sets')).length).toBe(1);
   expect((await dbAll<{ name: string }>(page, 'gyms'))[0]!.name).toBe('Old Gym');
-  expect(await page.evaluate(() => new Promise<number>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const v = q.result.version; q.result.close(); r(v); }; }))).toBe(110);
+  expect(await page.evaluate(() => new Promise<number>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const v = q.result.version; q.result.close(); r(v); }; }))).toBe(120);
   expect(await dbAll(page, 'candidateReviews')).toEqual([]);
   expect(errors).toEqual([]);
 });

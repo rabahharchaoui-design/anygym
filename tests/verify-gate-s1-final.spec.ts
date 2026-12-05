@@ -264,6 +264,8 @@ test('f. partial finish: title, "0 of 12 lifts finished · 1 started", first row
   // PLAN 2.0a: the 4 stretches are not counted (12 working exercises).
   await expect(page.getByTestId('finish-progress')).toHaveText('0 of 12 lifts finished · 1 started');
   await page.waitForTimeout(1500);
+  // PLAN M18b: the list sits under the celebration; scrolled to, the first row shows whole above the pinned bar.
+  await page.getByTestId('finish-exercise').first().scrollIntoViewIfNeeded();
   const first = (await page.getByTestId('finish-exercise').first().boundingBox())!;
   const choices = (await page.getByTestId('finish-next').boundingBox())!;
   expect(first.y).toBeGreaterThanOrEqual(0);
@@ -320,6 +322,9 @@ test('3. data exactness after one full flow: totals equal sumLoad, orders increa
   await page.waitForTimeout(800);
   await expect(loggedRows(squat)).toHaveCount(1);
   for (let i = 2; i <= 4; i++) {
+    // The app drops a second tap on the same spot within 350 ms (the double tap guard); on an SE the
+    // view scrolls the next ✓ to where the last one was (PLAN M17: the giant weight sits above the lines).
+    await page.waitForTimeout(400);
     await checkCurrent(squat).tap();
     await expect(loggedRows(squat)).toHaveCount(i);
   }

@@ -69,3 +69,14 @@ describe('Q3a0: the menu entries', () => {
     expect(out[0]).toMatchObject({ ok: true, target: 'best', builds: 'full', concept: { title: 'Full body circuit' } });
   });
 });
+
+describe('Q3a1: every target keeps the Quick rules for the person', () => {
+  it('a brand new lifter never gets a heavy barbell only lift in any target (Full body circuit included)', () => {
+    const heavyBarbell = ['barbell-back-squat', 'Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row', 'barbell-straight-leg-romanian-deadlift', 'barbell-incline-bench-press', 'overhead-press'];
+    for (const minutes of [15, 30, 45, 60])
+      for (const t of ['push', 'pull', 'legs', 'chest', 'back', 'full'] as const) {
+        const r = buildTarget({ id: t, builds: t }, { base: { goals: ['muscle'], gym: kitOf('full'), experience: 'new' }, minutes, recent: [] }, QUICK_DEPS);
+        if (r.ok) for (const it of r.concept.items) expect(heavyBarbell, `${t} ${minutes} ${it.id}`).not.toContain(it.id);
+      }
+  });
+});

@@ -17,7 +17,7 @@ export function ResumeCard({ active, sets, empty, onResume, onDiscard }: Props) 
         </span>
       </button>
       {empty && (
-        <button type="button" className={`${styles.discard} pressable`} onClick={onDiscard} data-testid="discard-empty">
+        <button type="button" className={`${styles.discard} pressable`} onClick={onDiscard} data-commit data-testid="discard-empty">
           Discard
         </button>
       )}

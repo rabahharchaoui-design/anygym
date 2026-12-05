@@ -27,13 +27,18 @@
 // shows the row as logged once, never as a pending row that could be logged again.
 // Finish refuses while a FAILED row remains (failedRows), so a failed write is never discarded.
 import { newId } from '../../db/ids';
-import { db as defaultDb, type AnyGymDB } from '../../db/schema';
-import { AlreadyLoggedError, LOG_CANCEL_PREFIX, LogConflictError, logSet } from '../../db/workouts';
-import { payloadFp, UNKNOWN_FP } from '../../lib/submission';
+import { AlreadyLoggedError, LogConflictError, logSet } from '../../db/workouts';
+import { saveFreeingRoom } from '../../lib/storageFull';
+import { payloadFp } from '../../lib/submission';
 import { draftsDurableMerge, isDraft, saveDraft, sessionDrafts, writeDrafts, type Draft } from '../../lib/drafts';
 import type { JournalEntry } from '../../db/types';
-import { logKey, logQueue as defaultQueue, type LogQueue } from '../../lib/logQueue';
+import { retrySubmission, sentOf } from '../../lib/sent';
 import { legacyRowKey, reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
+import { db as defaultDb, type AnyGymDB } from '../../db/schema';
+import { logKey, logQueue as defaultQueue, type LogQueue } from '../../lib/logQueue';
+import { cancelKey, cancelledOf, committedMap, committedOf, journalOf } from '../../db/rowReceipts';
+
+export { committedMap, committedOf, journalOf } from '../../db/rowReceipts';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -42,49 +47,14 @@ export type Deps = { db?: AnyGymDB; storage?: StorageLike | null; queue?: LogQue
 
 const parts = (d: Deps) => ({ db: d.db ?? defaultDb, queue: d.queue ?? defaultQueue, makeId: d.makeId ?? newId, s: d.storage });
 
-/** Every committed Log set write of a workout: its submissions, and any set logged without one. */
-export async function committedOf(sessionId: string, db: AnyGymDB = defaultDb): Promise<Committed> {
-  return db.transaction('r', db.sets, db.submissions, db.tombstones, async () => {
-    const out = new Map<string, number | undefined>();
-    const fps = new Map<string, string>();
-    for (const s of await db.sets.where('sessionId').equals(sessionId).primaryKeys()) out.set(String(s), undefined);
-    for (const sub of await db.submissions.where('sessionId').equals(sessionId).toArray()) {
-      out.set(sub.id, sub.rev);
-      if (sub.fp !== undefined) fps.set(sub.id, sub.fp);
-      else {
-        // A receipt from before 2.0l (PLAN 3.2b): what the set holds now stands for what was saved.
-        // Deleted since (PLAN 3.2c): its tombstone, else nothing known (UNKNOWN_FP), never a revision match alone.
-        const set = (await db.sets.get(sub.id)) ?? (await db.tombstones.get(sub.id))?.set;
-        if (!set?.load) fps.set(sub.id, UNKNOWN_FP);
-        else fps.set(sub.id, payloadFp({ ...(set.reps !== undefined ? { reps: set.reps } : {}), ...(set.seconds !== undefined ? { seconds: set.seconds } : {}), load: set.load, kind: set.kind, failure: !!set.failure }));
-      }
-    }
-    return committedMap(out, fps);
-  });
-}
-
-/** A Committed map with what each receipt saved (PLAN 2.0l). */
-export const committedMap = (revs: Map<string, number | undefined>, fps: ReadonlyMap<string, string>): Committed => Object.assign(revs, { fps });
-
-const cancelKey = (sessionId: string, id: string) => `${LOG_CANCEL_PREFIX}${sessionId}:${id}`;
-
-/** The draft ids of this workout whose failed Log the user gave up (PLAN 3.2b), durable in IndexedDB. */
-async function cancelledOf(sessionId: string, db: AnyGymDB): Promise<Set<string>> {
-  const prefix = cancelKey(sessionId, '');
-  return new Set((await db.kv.where('key').startsWith(prefix).primaryKeys()).map((k) => String(k).slice(prefix.length)));
-}
-
-/** The pending write journal of a workout (entries whose write has not committed yet). */
-export async function journalOf(sessionId: string, db: AnyGymDB = defaultDb): Promise<JournalEntry[]> {
-  // Changes to logged sets (PLAN 2.0c, db/mutations.ts) share the table but are not rows.
-  return db.journal.where('sessionId').equals(sessionId).filter((j) => !j.mutation).toArray();
-}
-
 /**
  * Ids whose write landed or that the user discarded while the app runs: a journal read from before
  * that (a live query a moment behind) is never adopted again.
  */
 const landedIds = new Set<string>();
+
+/** drafts.ts takes storage as its last argument; undefined means the phone's own. */
+const storageArg = (deps: Deps): [] | [StorageLike | null] => (deps.storage === undefined ? [] : [deps.storage]);
 
 /**
  * Puts journal entries back into the drafts (PLAN 1.7i): an entry that did not commit is a failed
@@ -120,7 +90,7 @@ export function adoptJournal(
       const now = slots[at]!;
       if (now.submitted !== undefined) continue;
       const base = (now.rev ?? 0) >= e.rev ? now : kept;
-      slots[at] = { ...base, submitted: e.rev };
+      slots[at] = { ...base, submitted: e.rev, sent: kept.sent ?? sentOf(kept) }; // Retry saves what was journaled (SV1)
       continue;
     }
     const slot = Number(e.key.slice(e.key.lastIndexOf('@') + 1));
@@ -140,9 +110,6 @@ export function adoptJournal(
 export function rowsOf(sessionId: string, exerciseId: string, deps: Deps = {}): Array<Draft | null> {
   return slotsOf(sessionDrafts(sessionId, ...storageArg(deps)), exerciseId);
 }
-
-/** drafts.ts takes storage as its last argument; undefined means the phone's own. */
-const storageArg = (deps: Deps): [] | [StorageLike | null] => (deps.storage === undefined ? [] : [deps.storage]);
 
 /** Uses up the drafts of rows whose write committed (see the top of this file). True when something changed. */
 export function reconcileExercise(sessionId: string, exerciseId: string, committed: Committed, deps: Deps = {}): boolean {
@@ -214,7 +181,7 @@ function setOf(sessionId: string, exerciseId: string, d: Draft, id: string) {
   const count = timed ? d.seconds : d.reps;
   if (!count) return null;
   const t = storedType(d.type ?? 'normal');
-  return { id, sessionId, exerciseId, ...(timed ? { seconds: count } : { reps: count }), load: d.load, kind: t.kind, failure: t.failure, rev: d.submitted ?? d.rev ?? 0, ...(d.gymId !== undefined ? { gymId: d.gymId } : {}) };
+  return { id, sessionId, exerciseId, ...(timed ? { seconds: count } : { reps: count }), load: d.load, kind: t.kind, failure: t.failure, rev: d.submitted ?? d.rev ?? 0, ...(d.gymId !== undefined ? { gymId: d.gymId } : {}), ...(d.sent?.at !== undefined ? { tappedAt: d.sent.at } : {}) };
 }
 
 /**
@@ -242,8 +209,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
     logKey(sessionId, exerciseId),
     draft.id,
     async () => {
-      // Journaled in IndexedDB before the write (PLAN 1.7i). If this fails, nothing is written and
-      // the row reports the failure (its mark stays, Finish refuses), never a silent acceptance.
+      // Journaled in IndexedDB first (PLAN 1.7i); a full phone frees pictures and tries once more (R7 4). If it fails, nothing is written and the row reports it (its mark stays, Finish refuses).
       const key = [...sessionDrafts(sessionId, ...storageArg(deps))].find(([, d]) => d.id === draft.id)?.[0] ?? rowKey(exerciseId, 0);
       const { submitted: _mark, ...values } = draft;
       landedIds.delete(`${sessionId}:${draft.id}`); // submitted again (after a discard): journaled again
@@ -252,14 +218,14 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
       // loses earlier pending rows even when localStorage and its mirror failed.
       // Merged row by row into what IndexedDB holds (Codex 2.0k #1), never this tab's whole snapshot.
       const pending = draftsDurableMerge(...storageArg(deps));
-      await db.transaction('rw', db.journal, db.kv, async () => {
+      await saveFreeingRoom(() => db.transaction('rw', db.journal, db.kv, async () => {
         // Given up by the user (PLAN 3.2b, possibly in another tab): never written again under this id.
         if (await db.kv.get(cancelKey(sessionId, draft.id))) throw new Error('That Log was discarded');
         await db.journal.put({ id: draft.id, sessionId, exerciseId, key, rev: set.rev, draft: values as Record<string, unknown>, at: Date.now() });
         if (pending) await pending(db.kv);
-      });
+      }));
       try {
-        await logSet(set, db);
+        await saveFreeingRoom(() => logSet(set, db));
       } catch (err) {
         if (err instanceof LogConflictError) {
           // Other values were logged under this id (PLAN 2.0l): that set stays, this input is kept as
@@ -315,7 +281,7 @@ export async function failedRows(sessionId: string, deps: Deps = {}): Promise<Fa
 }
 
 /**
- * Tries every failed row again, one after another, with its current values. Rows are found by
+ * Tries every failed row again, one after another, with what it submitted. Rows are found by
  * their stable draft id at each step (a landed retry moves the rows below up one slot). True only
  * when no failed row is left. Never rejects.
  */
@@ -327,9 +293,10 @@ export async function retryFailed(sessionId: string, deps: Deps = {}): Promise<b
       if (!found) continue; // used up meanwhile
       const [key, now] = found;
       const exerciseId = key.slice(0, key.lastIndexOf('@'));
-      const again: Draft = { ...now, submitted: now.rev ?? 0, op: newId() }; // a new operation (PLAN 3.2c)
-      saveDraft(sessionId, key, again, ...storageArg(deps));
-      await submitRow(sessionId, exerciseId, again, deps);
+      // A new operation (PLAN 3.2c) saving exactly what was submitted (PLAN SV1, lib/sent.ts).
+      const again = retrySubmission(now, newId());
+      saveDraft(sessionId, key, again.stored, ...storageArg(deps));
+      await submitRow(sessionId, exerciseId, again.payload, deps);
     }
     return (await failedRows(sessionId, deps)).length === 0;
   } catch {

@@ -309,6 +309,7 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
           onClick={() => (plan.open.length > 0 ? firstOpen() : void confirm())}
           disabled={busy || !existing.ready || (plan.open.length === 0 && plan.sets === 0)}
           aria-busy={busy}
+          data-commit
           data-testid="import-confirm"
         >
           {label}

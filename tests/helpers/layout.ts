@@ -54,11 +54,28 @@ function inspect([insets, scopeSel]: [Insets, string | null]): { wide: Problem[]
     }
     return true;
   };
+  /**
+   * The ancestors that can clip `el`. A position: fixed element (the pinned Log set, M17 round 5) is
+   * clipped only from its containing block up: an overflow parent below that (the view's scroller)
+   * does not cut it, as in the browser.
+   */
+  const clippers = (el: Element): Element[] => {
+    const out: Element[] = [];
+    let fixed = getComputedStyle(el).position === 'fixed';
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      const block = s.transform !== 'none' || s.filter !== 'none' || s.perspective !== 'none' || /paint|layout|strict|content/.test(s.contain) || /transform|filter/.test(s.willChange);
+      if (fixed && block) fixed = false;
+      if (!fixed) out.push(p);
+      if (s.position === 'fixed') fixed = true;
+    }
+    return out;
+  };
   /** The element's rect cut by every ancestor that clips (overflow not visible). */
   const clippedRect = (el: Element) => {
     const r = el.getBoundingClientRect();
     let { left, top, right, bottom } = r;
-    for (let p = el.parentElement; p; p = p.parentElement) {
+    for (const p of clippers(el)) {
       const s = getComputedStyle(p);
       if (s.overflowX !== 'visible') {
         const q = p.getBoundingClientRect();
@@ -76,7 +93,7 @@ function inspect([insets, scopeSel]: [Insets, string | null]): { wide: Problem[]
   /** Names the ancestor whose edge cuts the element (for the failure message). */
   const clipperOf = (el: Element) => {
     const r = el.getBoundingClientRect();
-    for (let p = el.parentElement; p; p = p.parentElement) {
+    for (const p of clippers(el)) {
       const s = getComputedStyle(p);
       const q = p.getBoundingClientRect();
       const x = s.overflowX !== 'visible' && (q.left > r.left + 1 || q.right < r.right - 1);
@@ -287,7 +304,7 @@ export async function activeWorkoutProblems(page: Page, parts: ActivePart[] = AC
  * and its ✓ are fully on the screen, uncut and uncovered (call right after opening the workout or
  * starting rest, before checkLayout, which scrolls controls into view).
  */
-export async function checkActiveWorkout(page: Page) {
+export async function checkActiveWorkout(page: Page, parts: ActivePart[] = ACTIVE_PARTS) {
   // Springs settled: the parts stay put for 150 ms.
   await page
     .waitForFunction(
@@ -297,11 +314,11 @@ export async function checkActiveWorkout(page: Page) {
           const a = at();
           setTimeout(() => resolve(at() === a), 150);
         }),
-      ACTIVE_PARTS.map(([, s]) => s),
+      parts.map(([, s]) => s),
       { timeout: 4000 },
     )
     .catch(() => {});
-  expect(await activeWorkoutProblems(page), 'SPEC 13.5: title, current row, reps and ✓ on one screen with no scrolling').toEqual([]);
+  expect(await activeWorkoutProblems(page, parts), 'SPEC 13.5: title, current row, reps and ✓ on one screen with no scrolling').toEqual([]);
 }
 
 // SPEC 13.3 controls audit: tests/helpers/controls.ts (split out in PLAN 3.5h, same behaviour).
