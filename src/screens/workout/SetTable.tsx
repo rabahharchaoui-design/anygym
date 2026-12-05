@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Load, Unit, WorkoutSet } from '../../db/types';
 import { setNumbers, lastTimeCell, typeOfSet, weightHeader, type PendingRow } from '../../lib/setTable';
-import { SETTLE_MS, doneWarmUps, foldWords, sameSpot, type Tap } from '../../lib/warmUpFold';
+import { SETTLE_MS, doneWarmUps, foldWords } from '../../lib/warmUpFold';
+import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import type { PastSet, SetLine } from '../../lib/progression';
 import { Hint } from '../../components/hint/Hint';
 import { hints } from '../../lib/hints';
@@ -175,7 +176,7 @@ export function SetTable(props: Props) {
   // The fold moves the rows under it: the current one stays in view.
   useLayoutEffect(() => keepInView(ref.current), [fold]);
   // The last ✓ tap (screen point and time): the second tap of a double tap never logs a row that moved under it.
-  const lastTap = useRef<Tap | null>(null);
+  const repeat = useSameSpotTap();
 
   // The latest props for the stable handlers below.
   const latest = useRef(props);
@@ -185,11 +186,7 @@ export function SetTable(props: Props) {
       check: (r, e) => {
         // A real tap (detail > 0; a keyboard or a script click has no point) at the spot of the last one,
         // within a double tap: the table moved under it, so it is the same tap, never a second set.
-        if (e && e.detail > 0) {
-          const at = { x: e.clientX, y: e.clientY, t: e.timeStamp }; // when the finger came down, not when a busy thread got to it
-          if (sameSpot(lastTap.current, at)) return;
-          lastTap.current = at;
-        }
+        if (e && repeat(e)) return;
         latest.current.onCheck(r);
       },
       weight: (r) => latest.current.onWeight(r),
