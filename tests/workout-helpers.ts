@@ -194,12 +194,21 @@ export async function pickSetType(page: Page, typeButton: Locator, type: 'normal
  * a test can: when the page saw the two downs that close together, the tap is made again, once.
  */
 export async function tapOpens(page: Page, target: Locator, opened: Locator) {
+  await tapTakes(page, target, () => opened.waitFor({ state: 'visible', timeout: 1500 }));
+}
+
+/**
+ * Taps `target` and waits for `took` (rejects when the tap did nothing). The same rule as tapOpens: a
+ * tap the page saw inside DOUBLE_TAP_MS of the tap before (watchTouches) was the second half of a double
+ * tap by design, so it is made again, once; a tap later than that that did nothing fails.
+ */
+export async function tapTakes(page: Page, target: Locator, took: () => Promise<unknown>) {
   await target.tap();
-  if (await opened.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) return;
+  if (await took().then(() => true, () => false)) return;
   const gap = await touchGap(page);
-  if (gap > DOUBLE_TAP_MS) throw new Error(`the tap did not open it (${Math.round(gap)} ms after the tap before: not a double tap)`);
+  if (gap > DOUBLE_TAP_MS) throw new Error(`the tap did nothing (${Math.round(gap)} ms after the tap before: not a double tap)`);
   await target.tap();
-  await expect(opened).toBeVisible();
+  await took();
 }
 
 /** Sets a row's reps with its stepper (a warm up row starts with none, gate 2), then Done. */
