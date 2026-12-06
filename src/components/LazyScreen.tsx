@@ -1,11 +1,20 @@
-import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
+import { holdTransition, transitionRunning } from '../ui/nav';
 import { LoadError } from './LoadError';
+import { TopBar } from '../ui/TopBar';
+import { BackButton } from '../ui/BackButton';
 import styles from './LazyScreen.module.css';
 
 /** Screens read what they need from the URL, so a lazy screen takes no props. */
 type Load = () => Promise<ComponentType>;
+
+/**
+ * PLAN PB2: a pushed screen (no tab bar under it) keeps its own bar on the load error, so there is
+ * always a way back: its title and the Back it would have had.
+ */
+type Bar = { title: string; back: { to: string; label: string } };
 
 /**
  * PLAN PB1: a screen kept out of the first download. Its chunk is fetched when the screen opens
@@ -14,11 +23,14 @@ type Load = () => Promise<ComponentType>;
  * spinner, nothing that could flash on a fast switch). A failed fetch (no signal before the app was
  * saved) shows the usual load error with Try again, never a blank screen.
  */
-export function lazyScreen(load: Load): { Screen: ComponentType; preload: () => Promise<unknown> } {
+export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; preload: () => Promise<unknown> } {
   let made: ComponentType | null = null;
+  // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
+  // the same commit as the tap, exactly as when it was in the first download: no wait frame.
+  let loaded: ComponentType | null = null;
   const fetchScreen = () =>
     load().then(
-      (C) => ({ default: C }),
+      (C) => ((loaded = C), { default: C }),
       // The page is going away (a reload or a new address): the browser cancelled the fetch. Not a
       // missing file, so no load error flashes and nothing is logged; the next page asks afresh.
       (cause: unknown) => (pageLeaving() ? new Promise<never>(() => {}) : Promise.reject(new ScreenLoadError(cause))),
@@ -29,19 +41,38 @@ export function lazyScreen(load: Load): { Screen: ComponentType; preload: () => 
   };
   function Screen() {
     const [attempt, setAttempt] = useState(0);
-    const C = current();
+    // Chosen once per attempt, so a file that lands while the screen is open never remounts it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const C = useMemo(() => loaded ?? current(), [attempt]);
     return (
-      <LoadBoundary key={attempt} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); })}>
-        <Suspense fallback={<div className={styles.wait} aria-busy="true" data-testid="screen-wait" />}>
+      <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); })}>
+        <Suspense fallback={<Wait />}>
           <C />
         </Suspense>
       </LoadBoundary>
     );
   }
-  return { Screen, preload: () => load().catch(() => undefined) };
+  const preload = () =>
+    load().then(
+      (C) => {
+        loaded = C;
+      },
+      () => undefined,
+    );
+  return { Screen, preload };
 }
 
-type BoundaryProps = { onRetry: () => void; children: ReactNode };
+/**
+ * The plain graphite page while the file arrives. PLAN PB2: when a screen change slides this screen
+ * in (a push), the slide waits for the screen (holdTransition, at most 350 ms) rather than carrying
+ * an empty page in and the screen popping in after.
+ */
+function Wait() {
+  useLayoutEffect(() => (transitionRunning() ? holdTransition() : undefined), []);
+  return <div className={styles.wait} aria-busy="true" data-testid="screen-wait" />;
+}
+
+type BoundaryProps = { onRetry: () => void; bar?: Bar | undefined; children: ReactNode };
 
 /** Catches only the failed chunk fetch of its screen; any other error goes on to the app's net. */
 class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
@@ -56,9 +87,13 @@ class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
     if (!error) return this.props.children;
     // Not a missing file: thrown again so the app's own safety net handles it as before.
     if (!isChunkLoadError(error)) throw error;
+    const { bar, onRetry } = this.props;
+    const failed = <LoadError text="Could not open this screen. Check your signal." onRetry={onRetry} />;
+    if (!bar) return <div className={styles.failed}>{failed}</div>;
     return (
-      <div className={styles.failed}>
-        <LoadError text="Could not open this screen. Check your signal." onRetry={this.props.onRetry} />
+      <div className={styles.failedPushed}>
+        <TopBar title={bar.title} leading={<BackButton to={bar.back.to} label={bar.back.label} />} />
+        {failed}
       </div>
     );
   }

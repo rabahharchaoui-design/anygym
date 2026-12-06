@@ -8,3 +8,11 @@
   min-height: 100dvh;
   padding: calc(var(--safe-top) + 72px) calc(var(--space-5) + var(--safe-right)) 0 calc(var(--space-5) + var(--safe-left));
 }
+
+/* PLAN PB2: a pushed screen's load error under its own bar (title and Back), inside the page's padding. */
+.failedPushed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100dvh;
+}

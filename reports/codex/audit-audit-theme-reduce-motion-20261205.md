@@ -1,0 +1,12 @@
+# Codex audit audit-theme-reduce-motion-20261205 (Dec 05 15:16, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — The tab indicator slides after Reduce Motion is turned on.** [TabBar.tsx:18](/Users/rabah/projects/anygym-codex-build2/src/ui/TabBar.tsx:18)  
+   Open the app with Reduce Motion off, turn it on while the app remains open, then switch tabs. The indicator can still spring across the bar because the preference was read when the tab bar mounted. Replace `useReducedMotion()` with `useReducedMotionLive()`. Add a WebKit test that changes the preference while the app is open and checks that the indicator jumps to the selected tab. **Existing coverage:** [foundation-2.2e.spec.ts:620](/Users/rabah/projects/anygym-codex-build2/tests/foundation-2.2e.spec.ts:620) checks the indicator with Reduce Motion already on.
+
+2. **MINOR — STILL OPEN — Focus priorities move even with Reduce Motion on.** [FocusRank.tsx:53](/Users/rabah/projects/anygym-codex-build2/src/screens/intake/FocusRank.tsx:53)  
+   During setup, choose at least five focus areas, open **Your priorities**, and tap an up or down arrow. The rows animate into their new positions: `FADE` changes the transition timing, but the reorder still animates their position. Make reordered rows change position immediately when Reduce Motion is on, and add a test that samples their positions after an arrow tap. **Existing coverage:** [verify-3.6f.spec.ts:79](/Users/rabah/projects/anygym-codex-build2/tests/verify-3.6f.spec.ts:79) checks reordering, and [verify-3.6f.spec.ts:571](/Users/rabah/projects/anygym-codex-build2/tests/verify-3.6f.spec.ts:571) checks reduced-motion layout, but neither checks motion during a reorder.
+
+3. **MINOR — STILL OPEN — Import review scrolls smoothly with Reduce Motion on.** [ImportReview.tsx:109](/Users/rabah/projects/anygym-codex-build2/src/screens/settings/ImportReview.tsx:109)  
+   Import a history file with an unmatched exercise, scroll away from that exercise, and tap **Answer questions**. The page scrolls smoothly to it even when Reduce Motion is enabled. Read the current preference and use `behavior: 'auto'` when it is on. Add an import test that captures the scroll behavior for both preference settings. **Existing coverage:** [import-3.2.spec.ts:95](/Users/rabah/projects/anygym-codex-build2/tests/import-3.2.spec.ts:95) covers the question flow, but does not check reduced-motion scrolling.
+
+These findings are from code inspection. I did not run tests or change files.

@@ -29,6 +29,7 @@ Follow the CHECKPOINT RULE at the top of PLAN.md: after every item that passes, 
 
 HANDOFF WITH GROK (G, Nov 27 2:55 AM)
 - ~/anygym-handoff.md is the handoff between you and Grok. When the usage guard stops you at your 5 hour or weekly cap, run-overnight.sh writes it with STATUS: Claude paused (time, your usage and resets, what is in flight, what to check), and Grok becomes lead reviewer.
+- GROK INBOX (G, Dec 5): the first thing under the Grok findings line in ~/anygym-handoff.md is the section `### Grok → Claude inbox`. Grok sends you tasks there itself (G no longer relays them). At the start of EVERY run, and again after each PLAN item, act on every `[OPEN]` item first: do the work, write your answer on the `Claude answer:` line under it (AGREE or WRONG with the reason where it is a finding), and change `[OPEN]` to `[DONE]`. Never delete items.
 - At the start of EVERY run: read the Grok findings at the bottom of ~/anygym-handoff.md first and act on each one before other work. Under each finding write AGREE (and fix it) or WRONG with the reason; flagging Grok's mistakes is part of the job, and Grok flags yours. Then run `bash .loop-tools/handoff.sh active` so the file says Claude active.
 - Merging stays yours alone. Grok never merges; you merge only what passed its full suite and Grok's review.
 

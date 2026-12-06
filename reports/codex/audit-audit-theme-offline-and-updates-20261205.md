@@ -1,0 +1,7 @@
+# Codex audit audit-theme-offline-and-updates-20261205 (Dec 05 12:03, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — A reconnect can be missed while offline files are being saved.** [warmAcrossPageHide.ts:19](/Users/rabah/projects/anygym-codex-build2/src/hooks/warmAcrossPageHide.ts:19). Open the Run tab online while the voice pack is still downloading, lose signal during a request, then reconnect before that request finishes failing. The `online` event is ignored because the download is still running. When it subsequently finishes with missing files, no retry starts until another `online` or `pageshow` event. A later offline run can therefore use the phone’s stand-in voice for those cues. The same timing affects current-plan photo warming.
+
+   **Fix:** Remember a retry event received during an active save. When that save settles unsuccessfully, run one more save; clear the pending retry if it succeeded. Add a test that dispatches `online` before a failing save resolves and checks that the missing files are retried. **Existing coverage:** [warmAcrossPageHide-4.4b.test.ts:75](/Users/rabah/projects/anygym-codex-build2/src/hooks/__tests__/warmAcrossPageHide-4.4b.test.ts:75) tests reconnect after the failed save has settled, not during it.
+
+This finding is based on source and test inspection; I did not run the app or tests or reproduce it on an iPhone. No files were changed.

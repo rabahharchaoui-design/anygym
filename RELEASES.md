@@ -5,6 +5,7 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-06: the workout exercise screen, exercise info and Today in the Monolith look (M17), the celebration finish screen and Badges page (M18b, M18c), Quick target rows and the swipe builder (Q3a1, Q8), safer set saving (SV1), History names Quick workouts (HT1), audit fixes R5 to R9, a lighter first download (PB2) (91fcdb31)
 2026-11-27: R4: six audit fixes (honest level up line, Quick names a muscle only after 3 of its own sets, voice saved after Run opened offline, badge art out... (61752b78)
 2026-11-27: M18a and Q3a0: finish logic (workout time rule, badges saved on the phone, weekly streak and count, PR rows) and the Quick target groundwork; no... (515d84e8)
 2026-11-26: H2 and R3: Quick counts a muscle as trained after 3 working sets (one rule in src/lib/recovery), the chest tap, sheet title and list agree, a... (ab3b1ece)

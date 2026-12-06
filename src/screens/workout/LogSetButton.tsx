@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent } from '
 import { Hint } from '../../components/hint/Hint';
 import { hints } from '../../lib/hints';
 import { Button } from '../../ui/Button';
-import { sameSpot, type Tap } from '../../lib/warmUpFold';
+import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import type { PendingRow } from '../../lib/setTable';
 import styles from './ExerciseView.module.css';
 
@@ -23,7 +23,7 @@ const dockOwner = new WeakMap<HTMLElement, HTMLElement>();
 export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false }: Props) {
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
   // A double tap is one set: the second tap at the same spot never logs the row that moved up under it.
-  const lastTap = useRef<Tap | null>(null);
+  const repeat = useSameSpotTap();
   // PLAN M17d: the block's real height is the page's bottom room (--dock-h on the view's scroller), so
   // the last thing on the page always scrolls clear of it; it changes with the swipe tip and text size.
   const dock = useRef<HTMLDivElement>(null);
@@ -53,11 +53,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
     };
   }, []);
   const onClick = (e: MouseEvent) => {
-    if (e.detail > 0) {
-      const at = { x: e.clientX, y: e.clientY, t: e.timeStamp }; // when the finger came down, not when a busy thread got to it
-      if (sameSpot(lastTap.current, at)) return;
-      lastTap.current = at;
-    }
+    if (repeat(e)) return;
     if (blocked) onBlocked(row);
     else onLog(row);
   };

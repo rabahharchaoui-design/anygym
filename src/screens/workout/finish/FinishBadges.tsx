@@ -1,5 +1,6 @@
-import { badgeLabel, badgeName, finishBadges, tierText, type BadgeId } from '../../../lib/badges';
+import { badgeLabel, badgeName, finishBadges, type BadgeId } from '../../../lib/badges';
 import { BadgePicture } from '../../../ui/badges/BadgePicture';
+import { TierText } from '../../../ui/badges/TierText';
 import styles from './Awards.module.css';
 import sections from './Sections.module.css';
 
@@ -16,9 +17,7 @@ export function FinishBadges({ earned }: { earned: readonly BadgeId[] }) {
     <section className={sections.section} aria-label="New badges">
       <h2 className={sections.sectionLabel}>{shown.length + more === 1 ? 'New badge' : 'New badges'}</h2>
       <ul className={styles.badgeList}>
-        {shown.map((id) => {
-          const tier = tierText(id);
-          return (
+        {shown.map((id) => (
             <li key={id} className={styles.badge} data-testid="finish-badge" data-badge-id={id} aria-label={badgeLabel(id)}>
               <span className={styles.badgeArt}>
                 <span className={styles.pulse} data-round="ok" data-seq="pulse" aria-hidden="true" />
@@ -28,15 +27,10 @@ export function FinishBadges({ earned }: { earned: readonly BadgeId[] }) {
               </span>
               <span className={styles.badgeWords} data-seq="badge-words" aria-hidden="true">
                 <span className={styles.badgeName}>{badgeName(id)}</span>
-                {tier ? (
-                  <span className={`${styles.tier} num`}>
-                    {tier.value} <span className={styles.tierUnit}>{tier.unit}</span>
-                  </span>
-                ) : null}
+                <TierText id={id} />
               </span>
             </li>
-          );
-        })}
+        ))}
       </ul>
       {more > 0 ? (
         <p className={styles.more} data-seq="more" data-testid="finish-badges-more">

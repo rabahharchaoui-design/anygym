@@ -76,6 +76,10 @@ test('double tap and rapid taps on Send deliver one report; reload mid-offline-q
   expect(String(sent[0]!.body.message).length).toBeLessThanOrEqual(4000);
   // offline, queue, reload while offline, then online: exactly one
   await sheet.getByRole('button', { name: 'Done' }).tap();
+  // The reload offline is served by the service worker: it controls the page first (as the codex-se
+  // offline specs, journal-editors (9) and edge offline wait), or the reload itself fails under load.
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await context.setOffline(true);
   await page.getByRole('button', { name: /Report a problem/ }).tap();
   await sheet.getByTestId('report-text').fill('queued one');
