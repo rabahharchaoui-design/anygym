@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { TopBar } from '../ui/TopBar';
+import { YouHeader } from './settings/YouHeader';
+import { NameRow } from './settings/NameRow';
+import { saveName, useProfilePhoto } from '../hooks/useYou';
 import { TAB_TOAST_BOTTOM, Toast, type ToastMessage } from '../ui/Toast';
 import { useNav } from '../ui/nav';
 import { undoImport } from '../db/importHistory';
@@ -37,7 +39,8 @@ import { useToastTimeout } from '../ui/useToastTimeout';
 let toastSeq = 0;
 
 /**
- * You, the fifth tab (PLAN M14, board 13; Settings until then, PLAN 1.7e): "You" giant, then plain
+ * You, the fifth tab (PLAN M14, board 13; Settings until then, PLAN 1.7e): "You" giant (since PLAN
+ * YOU1 the first name, with the photo circle over it, and the Name row first), then plain
  * rows split by hairlines, the name on the left and the value or the choice in words on the right.
  * Gyms, units, the coach, how it feels, your plan's answers, backup and restore, privacy, help and
  * which version is running. Every setting does and saves what it did on the old Settings page.
@@ -72,6 +75,14 @@ export function SettingsScreen() {
   const gymNames = gyms.data ? recentGyms(gyms.data).map((g) => g.name).join(', ') : '';
   // The voice coach (SPEC 12.4) is kept with the run setup; the Run tab's settings sheet shows it too.
   const { voice, setVoice } = useRunVoice();
+  // PLAN YOU1: the name and photo of the header and the Name row. The screen shows once both are
+  // read, so the header never jumps from "You" to a name or grows a circle after it appeared.
+  const photo = useProfilePhoto();
+  const name = profile.data?.name ?? '';
+  const onName = (next: string) => {
+    setProfileError(false);
+    saveName(next).catch(() => setProfileError(true));
+  };
   const profileUnits = (patch: Parameters<typeof setProfileUnits>[0]) => {
     setProfileError(false);
     setProfileUnits(patch).catch(() => setProfileError(true));
@@ -105,11 +116,14 @@ export function SettingsScreen() {
   // Every toast on You stays the full Undo time, with or without an action.
   useToastTimeout(toast, setToast, () => UNDO_MS);
 
+  if (!profile.ready || !photo.ready) return null;
+
   return (
     <>
-      <TopBar title="You" giant />
+      <YouHeader name={name} photo={photo} toast={toastMaker} />
       <section className={styles.group} aria-label="Gyms and units">
         <div className={styles.card}>
+          <NameRow name={name} disabled={!profile.ready} onSave={onName} />
           <button type="button" className={`${styles.linkRow} pressable`} onClick={() => go('/settings/badges', { kind: 'push' })} data-testid="settings-badges">
             <span className={styles.unitLabel}>Badges</span>
           </button>
@@ -177,12 +191,6 @@ export function SettingsScreen() {
           Your plan
         </h2>
         <div className={styles.card}>
-          {profile.data?.name && (
-            <p className={styles.row} data-testid="profile-name">
-              <span>Name</span>
-              <span className={styles.value}>{profile.data.name}</span>
-            </p>
-          )}
           <PlanAnswerRows intake={profile.data?.intake} go={(to) => go(to, { kind: 'push' })} />
         </div>
       </section>

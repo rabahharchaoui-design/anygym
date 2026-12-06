@@ -1,0 +1,71 @@
+/* PLAN YOU1: the You tab's photo circle, above the giant name (it holds at 320 pt with a long name:
+   the name keeps the whole line). The one round shape here, as the badge circles are: data-round="ok". */
+.circle {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  overflow: hidden;
+  border: var(--divider);
+  border-radius: 50%;
+  background: var(--surface-solid);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.circle[data-busy] {
+  opacity: var(--press-dim);
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Ice blue only here: the name's first letter. Its size never follows the text size setting: the
+   circle is a picture of the name, and the name itself is the title under it. */
+.letter {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 26px !important;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* The picker is opened by the circle or the sheet; the input itself is never shown. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1) var(--space-3);
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  text-align: center;
+}
+
+.sheetNote {
+  margin: -4px 0 0;
+  color: var(--text-2);
+  line-height: 1.4;
+  text-align: center;
+}

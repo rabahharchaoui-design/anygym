@@ -8,10 +8,14 @@ const TRACKING = -0.045;
 const WIDE = 0.98;
 const NARROW = 0.42;
 const OTHER = 0.72;
+/** A character of a wide script, plus room (it carries no tracking of its own). */
+const WIDE_SCRIPT = 1.06;
 /** A little room so a rounding pixel never pushes a word onto two lines. */
 const SAFETY = 1.04;
 
 function advance(ch: string): number {
+  // PLAN YOU1: a name in a wide script (Chinese, Japanese, Korean) takes a full em per character.
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(ch)) return WIDE_SCRIPT;
   if (/[mwMW@]/.test(ch)) return WIDE;
   if (/[iljtfrI1.,:;'’!|-]/.test(ch)) return NARROW;
   return OTHER;

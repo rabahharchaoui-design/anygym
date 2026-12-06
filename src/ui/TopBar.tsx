@@ -18,6 +18,10 @@ type Props = {
   pinned?: boolean;
   /** PLAN M14: the Monolith screen title (96 px at 430, weight 900) for a tab root drawn as its board. */
   giant?: boolean;
+  /** PLAN YOU1: over the large title, in the header block (the You tab's photo circle). Not on pinned bars. */
+  above?: ReactNode;
+  /** PLAN YOU1: the giant title is one word that must stay on one line (a name): it shrinks, never wraps. */
+  oneLine?: boolean;
 };
 
 /**
@@ -30,7 +34,7 @@ type Props = {
 /** Scroll distance over which the large title hands over to the compact one. */
 export const COLLAPSE_PX = 30;
 
-export function TopBar({ title, leading, trailing, onTitleTap, children, pinned = false, giant = false }: Props) {
+export function TopBar({ title, leading, trailing, onTitleTap, children, pinned = false, giant = false, above, oneLine = false }: Props) {
   const barRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -68,7 +72,7 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
   }, [pinned]);
 
   const large = (
-    <h1 ref={titleRef} className={styles.large} onClick={onTitleTap} data-giant={giant || undefined} style={giant ? ({ '--title-em': titleEm(title).toFixed(3) } as CSSProperties) : undefined}>
+    <h1 ref={titleRef} className={styles.large} onClick={onTitleTap} data-giant={giant || undefined} data-one-line={oneLine || undefined} style={giant ? ({ '--title-em': titleEm(title).toFixed(3) } as CSSProperties) : undefined}>
       {title}
     </h1>
   );
@@ -97,6 +101,7 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
         </div>
       </header>
       <div className={styles.head}>
+        {above}
         {large}
         {children}
       </div>

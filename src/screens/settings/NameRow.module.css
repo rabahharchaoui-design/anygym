@@ -1,0 +1,49 @@
+/* PLAN YOU1: the Name row while it is edited: the same row (label left, words right, 62 pt), the
+   field in place of the value, an ice blue hairline under the row while it has focus. */
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 62px;
+  padding: var(--space-2) 0;
+}
+
+.field:focus-within {
+  border-bottom-color: var(--hairline-strong);
+}
+
+.label {
+  flex: none;
+  font-size: var(--text-mono-body);
+  font-weight: 600;
+}
+
+.input {
+  flex: 1 1 0;
+  min-width: 0;
+  /* iOS zooms into a field under 16 px. */
+  min-height: var(--tap-min);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-none);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: max(16px, var(--text-mono-body));
+  font-weight: 500;
+  text-align: right;
+}
+
+.input:focus {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--text-2);
+}
+
+/* No name yet: "Add" in the secondary grey, like any value. */
+.empty {
+  color: var(--text-2);
+}
