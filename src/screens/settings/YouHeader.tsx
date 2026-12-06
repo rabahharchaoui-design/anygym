@@ -8,7 +8,7 @@ import { TopBar } from '../../ui/TopBar';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/Button';
 import type { ToastMessage } from '../../ui/Toast';
-import { displayName, monogram } from '../../lib/profileName';
+import { cleanName, displayName, monogram } from '../../lib/profileName';
 import { PhotoError } from '../../lib/profilePhotoEncode';
 import { isStorageFull } from '../../lib/storageFull';
 import { choosePhoto, dropPhoto, putPhotoBack, type ProfilePhoto } from '../../hooks/useYou';
@@ -72,7 +72,8 @@ export function YouHeader({ name, photo, toast }: Props) {
 
   return (
     <>
-      <TopBar title={displayName(name)} giant oneLine above={circle} />
+      {/* No name: the TopBar exactly as before YOU1 (no one line flag, nothing above). */}
+      <TopBar title={displayName(name)} giant oneLine={!!cleanName(name)} above={circle} />
       <input
         ref={fileRef}
         type="file"
