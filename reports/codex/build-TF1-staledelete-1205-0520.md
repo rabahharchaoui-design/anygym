@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 6: reviewed by Claude, not merged, FIX FIRST: no app code (Codex says fix blocked); the 3 it.fails fail for the stated reason, but the branch edits the existing extraSets.test.ts (global vi.mock of react plus a copy of test 1 of codex-tf1-stale-delete.test.ts): keep codex-tf1-stale-delete.test.ts only.
 # Codex backup build of PLAN item TF1-staledelete
 Branch: codex-build-TF1-staledelete-1205-0520 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-staledelete-1205-0520
 Changes:  2 files changed, 105 insertions(+), 2 deletions(-)

@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 6: reviewed by Claude (reports/codex/review-batch-1206.md), NOT merged yet; waits for Grok's review and, where noted, a fresh suite: ## TF1-motionlive-1204-1427 (a2edb131) [TOUCHES APP CODE] NEEDS FULL REVIEW
 # Codex backup build of PLAN item TF1-reads
 Branch: codex-build-TF1-reads-1203-1532 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-reads-1203-1532
 Changes:  4 files changed, 14 insertions(+), 8 deletions(-)

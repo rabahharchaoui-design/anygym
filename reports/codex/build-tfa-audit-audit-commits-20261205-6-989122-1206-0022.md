@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 6: reviewed and typechecked by Claude, APPROVED and merged into s4-run (tests only). test.fail spec reproduced (15 min budget session started with 2 exercises over 17 min); tsc 0, merge clean, no sleeps; the asserted rule (do not start unresolved) is the audit's, not literal SPEC text.
 # Codex tests job tfa-audit-audit-commits-20261205-6-989122 on codex-build-tfa-audit-audit-commits-20261205-6-989122-1206-0022 ( 1 file changed, 27 insertions(+))
 
 Added [codex-tfa-builder-budget-change.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-builder-budget-change.spec.ts) as a named expected failure.
