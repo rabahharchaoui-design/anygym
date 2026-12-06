@@ -4,6 +4,7 @@ import type { CoachCardRow, CoachLiftRow, EffortRow } from './coachTypes';
 import type { ChangeRecord } from '../lib/coach/types';
 import type { CandidateReviewRow } from '../lib/candidates/review';
 import type { EarnedBadge } from '../lib/badges/award';
+import type { ProfilePhotoRow } from '../lib/profilePhoto';
 import type { ExerciseSetting, Gym, JournalEntry, OrderCounter, Plan, PlanDay, PlanState, Profile, Run, Session, Submission, Tombstone, WorkoutSet } from './types';
 
 export const DB_NAME = 'anygym';
@@ -138,11 +139,22 @@ export const SCHEMA_V12 = {
   badges: 'id, earnedAt',
 } as const;
 
+/**
+ * Version 13 (PLAN YOU1), additive: profilePhoto, the optional photo on the You tab. One row, id
+ * 'me': the centred square as a base64 JPEG of at most 256 px and about 60 KB (lib/profilePhoto.ts).
+ * Kept as text, not a Blob, so the row is the same on the phone and in a backup file. Its own table:
+ * the profile row stays small and is never rewritten for a photo. Backed up (lib/backup.ts
+ * TABLE_NAMES, LATER_TABLES): an older file leaves it out and Replace then keeps the phone's.
+ */
+export const SCHEMA_V13 = {
+  profilePhoto: 'id',
+} as const;
+
 /** One mirrored localStorage key (lib/durable.ts): its value (null = removed) and write stamp. */
 export type KvRow = { key: string; value: string | null; at: number };
 
 /** The current schema version (the highest this.version below). Backups record it (lib/backup.ts). */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 /** Plan ids that were renamed, old → new. Only the migration reads this. */
 export const RENAMED_PLAN_IDS: Readonly<Record<string, string>> = { 'ohrabah-split': 'five-day-split' };
@@ -172,6 +184,7 @@ export class AnyGymDB extends Dexie {
   efforts!: Table<EffortRow, [string, string]>;
   candidateReviews!: EntityTable<CandidateReviewRow, 'id'>;
   badges!: EntityTable<EarnedBadge, 'id'>;
+  profilePhoto!: EntityTable<ProfilePhotoRow, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -200,6 +213,7 @@ export class AnyGymDB extends Dexie {
     this.version(10).stores(SCHEMA_V10);
     this.version(11).stores(SCHEMA_V11);
     this.version(12).stores(SCHEMA_V12);
+    this.version(13).stores(SCHEMA_V13);
   }
 }
 

@@ -18,6 +18,7 @@ import type { CandidateReviewRow } from './candidates/review';
 import type { CoachCardRow, CoachLiftRow, EffortRow } from '../db/coachTypes';
 import type { ChangeRecord } from './coach/types';
 import type { EarnedBadge } from './badges/award';
+import type { ProfilePhotoRow } from './profilePhoto';
 import { RECORD_CHECKS, isDraft, isMutation, isObj, knownPlates, num, oneOf, recordOf, shape, str, type Check, type Rec } from './backupChecks';
 import { plural } from './words';
 import { dayKey } from './dayKey';
@@ -54,18 +55,20 @@ export type BackupTables = {
   efforts?: EffortRow[];
   /** PLAN M18a: the badges earned, with the date earned (schema 12). An older file leaves it out. */
   badges?: EarnedBadge[];
+  /** PLAN YOU1: the You tab's photo, one row at most (schema 13). An older file leaves it out. */
+  profilePhoto?: ProfilePhotoRow[];
 };
 
 export type TableName = keyof BackupTables;
 
 /** Every table a backup carries, in write order. */
-export const TABLE_NAMES: readonly TableName[] = ['profile', 'gyms', 'plans', 'planDays', 'sessions', 'sets', 'runs', 'exerciseSettings', 'planState', 'orderCounters', 'submissions', 'tombstones', 'journal', 'candidateReviews', 'coachLifts', 'coachChanges', 'coachCards', 'efforts', 'badges'];
+export const TABLE_NAMES: readonly TableName[] = ['profile', 'gyms', 'plans', 'planDays', 'sessions', 'sets', 'runs', 'exerciseSettings', 'planState', 'orderCounters', 'submissions', 'tombstones', 'journal', 'candidateReviews', 'coachLifts', 'coachChanges', 'coachCards', 'efforts', 'badges', 'profilePhoto'];
 
 /**
  * Tables a backup started carrying after their schema version (PLAN 3.6d): a file may leave them
  * out, which means "not in this file" (never "empty"): Replace keeps the phone's, Merge adds none.
  */
-export const LATER_TABLES: readonly TableName[] = ['coachLifts', 'coachChanges', 'coachCards', 'efforts', 'badges'];
+export const LATER_TABLES: readonly TableName[] = ['coachLifts', 'coachChanges', 'coachCards', 'efforts', 'badges', 'profilePhoto'];
 
 /**
  * Tables on the phone that a backup never carries, each on purpose (the coverage test fails when a
@@ -148,6 +151,8 @@ export function buildBackup(tables: BackupTables, drafts: BackupDrafts, appVersi
       efforts: tables.efforts ?? [],
       // PLAN M18a: a backup made now always carries the badges.
       badges: tables.badges ?? [],
+      // PLAN YOU1: and the photo (none: an empty list, so Replace clears the phone's).
+      profilePhoto: tables.profilePhoto ?? [],
     },
     drafts: Object.fromEntries(Object.entries(drafts).filter(([id, d]) => activeIds.has(id) && Object.keys(d).length > 0)),
   };
@@ -181,6 +186,7 @@ export const TABLE_SINCE: Record<TableName, number> = {
   coachCards: 10,
   efforts: 10,
   badges: 12,
+  profilePhoto: 13,
 };
 
 /** The primary key of a record, as a string, so duplicates can be found. */
