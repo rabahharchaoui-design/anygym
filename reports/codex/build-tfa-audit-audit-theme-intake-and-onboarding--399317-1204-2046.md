@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED Dec 6: reviewed and typechecked by Claude, APPROVED and merged into s4-run (tests only). it.fails with reason comment fails on s4-run with working sets 4,3,3,.. for a new lifter (SPEC 7.3: 2 to 3); tsc 0, merge clean.
 # Codex tests job tfa-audit-audit-theme-intake-and-onboarding--399317 on codex-build-tfa-audit-audit-theme-intake-and-onboarding--399317-1204-2046 ( 1 file changed, 27 insertions(+))
 
 **Finding 1 is reproducible.** The plan proposed for the report’s brand-new lifter includes exercises with four working sets; SPEC 7.3 calls for two to three.

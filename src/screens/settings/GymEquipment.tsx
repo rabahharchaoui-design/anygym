@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../ui/TopBar';
 import { BackButton } from '../../ui/BackButton';
@@ -7,8 +7,8 @@ import { Toast, type ToastMessage } from '../../ui/Toast';
 import { MakeActive } from '../../components/gym/MakeActive';
 import { useLive } from '../../hooks/useLive';
 import { db } from '../../db/schema';
-import { setGymEquipment } from '../../db/gymList';
-import { EQUIPMENT_IDS, type DumbbellRange, type EquipmentId } from '../../db/types';
+import { useEquipmentEdit } from '../../components/gym/useEquipmentEdit';
+import { EQUIPMENT_IDS } from '../../db/types';
 import { EquipmentStep } from '../intake/Steps';
 import styles from '../Settings.module.css';
 import gymStyles from './Gyms.module.css';
@@ -23,19 +23,11 @@ import { useToastTimeout } from '../../ui/useToastTimeout';
 export function GymEquipment() {
   const { gymId = '' } = useParams();
   const gym = useLive(() => db.gyms.get(gymId), [gymId]);
-  const [error, setError] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   useToastTimeout(toast, setToast);
-  // A range typed here comes back if dumbbells are turned off and on again on this screen.
-  const lastRange = useRef<DumbbellRange | null>(null);
   const g = gym.data;
+  const edit = useEquipmentEdit(g);
   if (gym.ready && !gym.error && !g) return <Navigate to="/settings/gyms" replace />;
-  if (g?.dumbbellRange) lastRange.current = g.dumbbellRange;
-
-  const write = (equipment: readonly EquipmentId[], range?: DumbbellRange | null) => {
-    setError(false);
-    setGymEquipment(gymId, equipment, range).catch(() => setError(true));
-  };
 
   return (
     <>
@@ -48,15 +40,15 @@ export function GymEquipment() {
         <div className={gymStyles.picker} data-testid="gym-equipment">
           <EquipmentStep
             value={g.equipment}
-            onChange={(next) => write(next, next.includes('dumbbells') && !g.dumbbellRange ? lastRange.current : undefined)}
+            onChange={edit.onChange}
             askRange={g.equipment.includes('dumbbells')}
             range={g.dumbbellRange ?? undefined}
             unit={g.unit}
-            onRange={(r) => r && write(g.equipment, r)}
+            onRange={edit.onRange}
             choices={EQUIPMENT_IDS}
           />
           <p className={styles.error} role="status">
-            {error ? 'Could not save that. Try again.' : ''}
+            {edit.error ? 'Could not save that. Try again.' : ''}
           </p>
           <MakeActive gym={g} onToast={setToast} />
         </div>
