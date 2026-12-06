@@ -1,0 +1,5 @@
+# Codex audit audit-commits-20261206-5 (Dec 06 10:03, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — commit `9b2e47ba`, `tests/lazy-quick-pb2.spec.ts:98`.** The recovery test checks Quick in a new page, not the page where the user tapped Try again. If the original page reloads but remains stuck on the load error, the test still passes as long as a fresh page works. Add an assertion that Quick opens and the error disappears on the original page after the reload.
+
+2. **MINOR — STILL OPEN — commit `9b2e47ba`, `tests/lazy-quick-pb2.spec.ts:127`.** The error is already visible before Try again is tapped, so this assertion also passes if the button does nothing. The test would still confirm that the page did not reload and the workout remains active, but it would miss the failed retry. Instrument the retry attempt or loader and assert that tapping Try again invokes it while the workout is active.

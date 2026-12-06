@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 6: verified against the code (reports/codex/review-batch-1206.md); real points are PLAN item R10; "Continue hidden under the rest bar" was not real (measured on iPhone 15).
 Grok Build honesty audit, written Dec 04 10:07 at 47294a33. A second opinion, not orders: SPEC.md wins.
 
 I'll audit honesty against the spec: read the project rules, the newest reports, and only the code that is already built.

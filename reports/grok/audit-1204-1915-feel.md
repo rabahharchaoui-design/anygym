@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 6: verified against the code (reports/codex/review-batch-1206.md); real points are PLAN item R10; "Continue hidden under the rest bar" was not real (measured on iPhone 15).
 Grok Build feel audit, written Dec 04 19:32 at 507053a1. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the project rules and the newest feel-audit reports, then check only the iPhone issues those reports have not already listed.

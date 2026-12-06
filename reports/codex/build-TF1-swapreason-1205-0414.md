@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-swapreason
 Branch: codex-build-TF1-swapreason-1205-0414 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-swapreason-1205-0414
 Changes:  4 files changed, 94 insertions(+), 50 deletions(-)
@@ -18,3 +18,5 @@ TF1 swap reason: [unit test](/Users/rabah/projects/anygym-codex-build/src/lib/__
 The build passed, as did all 39 swap unit tests. The full Vitest run had four unrelated seeded plan-test timeouts; a separate retry passed one file and timed out on the other three. Repeated post-fix phone-test requests returned empty reports with no pass count.
 
 **Not ready for handoff:** the full suite and post-fix phone tests still need conclusive passing results. No commit was made.
+## Fix round (Dec 06 18:41)
+Codex made no changes. Left for Claude's review.

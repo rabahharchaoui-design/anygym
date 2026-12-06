@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-gymrecheck
 Branch: codex-build-TF1-gymrecheck-1205-0344 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-gymrecheck-1205-0344
 Changes:  3 files changed, 46 insertions(+), 3 deletions(-)
@@ -17,3 +17,5 @@ TF1 gym recheck: [unit test](/Users/rabah/projects/anygym-codex-build/src/lib/__
 The build passed, and both proof tests reproduced the reported failure before the fix. The full Vitest run did **not** pass: 10 tests failed, mostly on timeouts, during heavy concurrent load. A reduced-worker retry also timed out and was stopped. The phone helper returned incomplete post-fix results without pass counts or failure details, so phone acceptance remains unverified.
 
 The change is **not ready for handoff** until the full suite and phone checks pass. No commit was made.
+## Fix round (Dec 06 15:50)
+Codex made no changes. Left for Claude's review.
