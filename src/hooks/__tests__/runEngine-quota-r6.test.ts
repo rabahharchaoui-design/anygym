@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { T0 } from '../../lib/gps/__tests__/fixtures';
 import { DEFAULT_RUN_SETUP } from '../../lib/run';
-import { PHOTO_CACHE } from '../../lib/photoWarm';
+import { PICTURE_CACHES } from '../../lib/photoWarm';
 import { freshApp, phone, run, settle } from './enginePhone';
 
 // PLAN R6 (7): the run autosave finds the phone's storage full (a QuotaExceededError from the put).
@@ -41,7 +41,7 @@ describe('run autosave and a full phone (PLAN R6 7)', () => {
     run(0, 10);
     vi.advanceTimersByTime(5000);
     await settle();
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(engine.get().autosaveFailed).toBe(false);
     const row = await db.runs.get(engine.get().live!.id);
     expect(row!.points.length).toBeGreaterThan(1);
@@ -58,7 +58,7 @@ describe('run autosave and a full phone (PLAN R6 7)', () => {
     run(0, 10);
     vi.advanceTimersByTime(5000);
     await settle();
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(engine.get().autosaveFailed).toBe(true);
   });
 

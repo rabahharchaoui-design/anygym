@@ -8,7 +8,7 @@ import { awardOnSave } from '../finishEarned';
 import { AnyGymDB } from '../schema';
 import type { Load } from '../types';
 import { finishWorkout, getActiveSession, logSet, startWorkout } from '../workouts';
-import { PHOTO_CACHE } from '../../lib/photoWarm';
+import { PICTURE_CACHES } from '../../lib/photoWarm';
 
 const quota = () => Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' });
 const bar: Load = { kind: 'barbell', unit: 'lb', total: 135, barWeight: 45, perSide: [45] };
@@ -49,7 +49,7 @@ describe('Finish on a full phone (PLAN R8 1)', () => {
     const s = await oneSet();
     fullOnEnd(1);
     await expect(finishWorkout(s.id, db, 5000, undefined, undefined, null)).resolves.toMatchObject({ saved: true, sets: 1 });
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect((await db.sessions.get(s.id))?.endedAt).toBe(5000);
     expect(await getActiveSession(db)).toBeUndefined();
   });
@@ -59,7 +59,7 @@ describe('Finish on a full phone (PLAN R8 1)', () => {
     const before = await db.sessions.get(s.id);
     fullOnEnd(2);
     await expect(finishWorkout(s.id, db, 5000, undefined, undefined, null)).rejects.toMatchObject({ name: 'QuotaExceededError' });
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(await db.sessions.get(s.id)).toEqual(before);
     expect(await db.sets.where('sessionId').equals(s.id).count()).toBe(1);
   });
