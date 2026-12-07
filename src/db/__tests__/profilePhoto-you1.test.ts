@@ -8,7 +8,7 @@ import { exportBackup, restoreMerge, restoreReplace } from '../backup';
 import { AnyGymDB, SCHEMA_V1, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_VERSION } from '../schema';
 import { DAMAGED, parseBackup } from '../../lib/backup';
 import { PHOTO_MAX_BYTES } from '../../lib/profilePhoto';
-import { PHOTO_CACHE, freePhotoCache } from '../../lib/photoWarm';
+import { PICTURE_CACHES, freePhotoCache } from '../../lib/photoWarm';
 
 const jpegOf = (n: number, fill = 7) => Buffer.from([0xff, 0xd8, 0xff, ...Array<number>(n - 3).fill(fill)]).toString('base64');
 const PHOTO = { jpeg: jpegOf(12_000), bytes: 12_000 };
@@ -79,10 +79,10 @@ describe('a full phone (PLAN R8/R9)', () => {
       if (left-- > 0) throw quota();
     });
   };
-  it('full once: the picture cache goes, the photo is saved', async () => {
+  it('full once: the picture caches go, the photo is saved', async () => {
     fullOnPut(1);
     await savePhoto(PHOTO, db, 10);
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]); // R10: every picture cache, never the photo table
     expect((await getPhoto(db))?.bytes).toBe(12_000);
   });
   it('still full: fails honestly to the caller, nothing half saved, the old photo kept', async () => {
@@ -93,10 +93,10 @@ describe('a full phone (PLAN R8/R9)', () => {
     await expect(savePhoto(PHOTO, db, 10)).rejects.toMatchObject({ name: 'QuotaExceededError' });
     expect(await getPhoto(db)).toEqual({ id: 'me', ...OTHER, updatedAt: 5 });
   });
-  it('freeing the picture cache never touches the photo', async () => {
+  it('freeing the picture caches never touches the photo', async () => {
     await savePhoto(PHOTO, db, 10);
     await freePhotoCache();
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]); // R10: every picture cache, never the photo table
     expect(await getPhoto(db)).toEqual({ id: 'me', ...PHOTO, updatedAt: 10 });
   });
 });

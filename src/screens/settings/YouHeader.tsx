@@ -13,6 +13,9 @@ import { PhotoError } from '../../lib/profilePhotoEncode';
 import { isStorageFull } from '../../lib/storageFull';
 import { choosePhoto, dropPhoto, putPhotoBack, type ProfilePhoto } from '../../hooks/useYou';
 import styles from './YouHeader.module.css';
+import settingsStyles from '../Settings.module.css';
+// The sheet's words look like the Auto level up sheet's (one copy of that style).
+import sheetStyles from './AutoLevelUp.module.css';
 
 type Props = { name: string; photo: ProfilePhoto; toast: (make: (id: number) => ToastMessage) => void };
 
@@ -78,7 +81,7 @@ export function YouHeader({ name, photo, toast }: Props) {
         ref={fileRef}
         type="file"
         accept="image/*"
-        className={styles.file}
+        className={settingsStyles.file}
         tabIndex={-1}
         aria-hidden="true"
         data-testid="you-photo-file"
@@ -89,9 +92,9 @@ export function YouHeader({ name, photo, toast }: Props) {
         }}
       />
       <Sheet open={sheet} onClose={() => setSheet(false)} label="Your photo">
-        <div className={styles.sheet} data-testid="you-photo-sheet">
-          <h2 className={styles.sheetTitle}>Your photo</h2>
-          <p className={styles.sheetNote}>It stays on this phone and in your backups. It is never sent anywhere.</p>
+        <div className={sheetStyles.body} data-testid="you-photo-sheet">
+          <h2 className={sheetStyles.title}>Your photo</h2>
+          <p className={sheetStyles.sub}>It stays on this phone and in your backups. It is never sent anywhere.</p>
           <Button
             variant="secondary"
             onClick={() => {
