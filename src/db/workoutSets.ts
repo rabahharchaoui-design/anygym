@@ -3,6 +3,7 @@ import { payloadFp, UNKNOWN_FP } from '../lib/submission';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Load, SetKind, WorkoutSet } from './types';
 import { AlreadyLoggedError, LogConflictError, WorkoutFinishedError } from './workoutErrors';
+import { restoredKey } from './workoutKeys';
 
 export type NewSet = {
   /** Made by the caller before the tap; the same id twice writes one set (double tap safe). */
@@ -126,6 +127,15 @@ export async function logSet(input: NewSet, db: AnyGymDB = defaultDb): Promise<W
   });
 }
 
+/**
+ * PLAN SV3 (saving audit 1126 #7): a change to a set is newer than any deletion it was put back from,
+ * so in the change's own transaction the set stops counting as "put back from that deletion" (kv
+ * restoredKey): an older Keep deleted of that deletion can no longer take the corrected set out.
+ */
+async function forgetRestore(db: AnyGymDB, set: WorkoutSet): Promise<void> {
+  await db.kv.delete(restoredKey(set.sessionId, set.id));
+}
+
 /** Changes reps, seconds or load of a logged set. Id, order and exercise stay. */
 export async function updateSet(
   id: string,
@@ -133,7 +143,7 @@ export async function updateSet(
   db: AnyGymDB = defaultDb,
 ): Promise<WorkoutSet> {
   if (!validSet(change)) throw new Error('Invalid set');
-  return db.transaction('rw', db.sessions, db.sets, async () => {
+  return db.transaction('rw', db.sessions, db.sets, db.kv, async () => {
     const set = await db.sets.get(id);
     if (!set) throw new Error('Set not found');
     // A workout that has ended is never changed afterwards (PLAN 1.7k), like updateSetType.
@@ -147,6 +157,7 @@ export async function updateSet(
     if (change.reps !== undefined) next.reps = change.reps;
     if (change.seconds !== undefined) next.seconds = change.seconds;
     await db.sets.put(next);
+    await forgetRestore(db, set);
     return next;
   });
 }
@@ -157,7 +168,7 @@ export async function updateSet(
  * (WorkoutFinishedError), so Finish's count and the plan it moved on always match the saved sets.
  */
 export async function updateSetType(id: string, kind: SetKind, failure = false, db: AnyGymDB = defaultDb): Promise<WorkoutSet> {
-  return db.transaction('rw', db.sessions, db.sets, async () => {
+  return db.transaction('rw', db.sessions, db.sets, db.kv, async () => {
     const set = await db.sets.get(id);
     if (!set) throw new Error('Set not found');
     const session = await db.sessions.get(set.sessionId);
@@ -166,6 +177,7 @@ export async function updateSetType(id: string, kind: SetKind, failure = false, 
     delete next.failure;
     if (failure && kind === 'work') next.failure = true;
     await db.sets.put(next);
+    await forgetRestore(db, set);
     return next;
   });
 }
