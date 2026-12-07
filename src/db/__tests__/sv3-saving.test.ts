@@ -236,3 +236,56 @@ describe('(c) the newest action wins over an older Keep deleted', () => {
     expect(await m.db.sets.get('set')).toEqual(edited);
   });
 });
+
+describe('(b) the other Undos: a deleted set and Finish', () => {
+  it('a deleted set stays deleted after a restart; its Undo puts back exactly that record (id, values, order, type) in one transaction', async () => {
+    let m = await modules();
+    const s = await m.startWorkout('g', m.db, 1000);
+    const a = await m.logSet({ id: 'a', sessionId: s.id, exerciseId: 'lift', reps: 10, load }, m.db);
+    const b = await m.logSet({ id: 'b', sessionId: s.id, exerciseId: 'lift', reps: 8, load, kind: 'work', failure: true }, m.db);
+    const gone = (await m.deleteSetToken('a', m.db))!;
+    m = await restart();
+    expect(await m.db.sets.get('a')).toBeUndefined();
+    expect(await m.db.tombstones.get('a')).toMatchObject({ token: gone.token });
+    // A failed restore writes nothing: the tombstone stays for a retry, the set stays out.
+    const fail = () => {
+      throw new Error('synthetic restore failure');
+    };
+    m.db.sets.hook('creating', fail);
+    try {
+      await expect(m.undoDelete('a', m.db, gone.token, true)).rejects.toThrow('synthetic restore failure');
+    } finally {
+      m.db.sets.hook('creating').unsubscribe(fail);
+    }
+    expect(await m.db.sets.get('a')).toBeUndefined();
+    expect(await m.db.tombstones.get('a')).toBeDefined();
+    expect(await m.undoDelete('a', m.db, gone.token, true)).toEqual(a);
+    expect(await m.setsOf(s.id, m.db)).toEqual([a, b]);
+    expect(await m.db.tombstones.count()).toBe(0);
+  });
+
+  it('Undo of Finish: a failed write reopens nothing and keeps the kept drafts for the next try', async () => {
+    const m = await modules();
+    const s = await m.startWorkout('g', m.db, 1000);
+    await m.logSet({ id: 'a', sessionId: s.id, exerciseId: 'lift', reps: 10, load }, m.db);
+    const drafts = JSON.stringify({ [s.id]: { [m.rowKey('lift', 1)]: pick } });
+    await m.finishWorkout(s.id, m.db, 5000, { drafts, extra: null, rest: null });
+    const fail = (key: unknown) => {
+      if (key === m.DRAFTS_KEY) throw new Error('synthetic drafts write failure');
+    };
+    const failUpdate = (_mods: object, key: unknown) => fail(key);
+    m.db.kv.hook('creating', fail);
+    m.db.kv.hook('updating', failUpdate);
+    try {
+      await expect(m.reopenWorkoutWithPending(s.id, undefined, m.db)).rejects.toThrow('synthetic drafts write failure');
+    } finally {
+      m.db.kv.hook('creating').unsubscribe(fail);
+      m.db.kv.hook('updating').unsubscribe(failUpdate);
+    }
+    expect((await m.db.sessions.get(s.id))?.endedAt).toBe(5000);
+    const again = await m.reopenWorkoutWithPending(s.id, undefined, m.db);
+    expect(again.ok).toBe(true);
+    expect(again.pending?.drafts).toBe(drafts);
+    expect(JSON.parse((await m.db.kv.get(m.DRAFTS_KEY))!.value!)[s.id]).toEqual({ [m.rowKey('lift', 1)]: pick });
+  });
+});
