@@ -17,13 +17,15 @@ export type Discarded = { session: Session; counter: OrderCounter | undefined };
 
 type Store = Record<string, Record<string, Draft>>;
 
+/** The stored drafts value as an object (an unreadable one holds none). */
 function parseStore(value: string | null | undefined): Store {
+  let v: unknown = null;
   try {
-    const v = JSON.parse(value ?? '{}') as unknown;
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Store) : {};
+    v = JSON.parse(value ?? '{}');
   } catch {
-    return {};
+    /* unreadable: none */
   }
+  return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Store) : {};
 }
 
 /**

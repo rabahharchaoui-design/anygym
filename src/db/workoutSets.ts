@@ -136,6 +136,23 @@ async function forgetRestore(db: AnyGymDB, set: WorkoutSet): Promise<void> {
   await db.kv.delete(restoredKey(set.sessionId, set.id));
 }
 
+/**
+ * One change to a logged set, in one transaction with its workout: a workout that has ended is never
+ * changed afterwards (PLAN 1.7k, WorkoutFinishedError); the change also ends its restore provenance.
+ */
+function changeSet(id: string, db: AnyGymDB, make: (set: WorkoutSet) => WorkoutSet): Promise<WorkoutSet> {
+  return db.transaction('rw', db.sessions, db.sets, db.kv, async () => {
+    const set = await db.sets.get(id);
+    if (!set) throw new Error('Set not found');
+    const session = await db.sessions.get(set.sessionId);
+    if (!session || session.endedAt !== undefined) throw new WorkoutFinishedError();
+    const next = make(set);
+    await db.sets.put(next);
+    await forgetRestore(db, set);
+    return next;
+  });
+}
+
 /** Changes reps, seconds or load of a logged set. Id, order and exercise stay. */
 export async function updateSet(
   id: string,
@@ -143,12 +160,7 @@ export async function updateSet(
   db: AnyGymDB = defaultDb,
 ): Promise<WorkoutSet> {
   if (!validSet(change)) throw new Error('Invalid set');
-  return db.transaction('rw', db.sessions, db.sets, db.kv, async () => {
-    const set = await db.sets.get(id);
-    if (!set) throw new Error('Set not found');
-    // A workout that has ended is never changed afterwards (PLAN 1.7k), like updateSetType.
-    const session = await db.sessions.get(set.sessionId);
-    if (!session || session.endedAt !== undefined) throw new WorkoutFinishedError();
+  return changeSet(id, db, (set) => {
     const next: WorkoutSet = { ...set, load: { ...change.load } };
     // A bar picked for it explicitly resolves an unresolved legacy bar (PLAN 2.0c); otherwise the mark stays.
     if (next.load!.barId !== undefined) delete next.load!.legacyBarUnresolved;
@@ -156,8 +168,6 @@ export async function updateSet(
     delete next.seconds;
     if (change.reps !== undefined) next.reps = change.reps;
     if (change.seconds !== undefined) next.seconds = change.seconds;
-    await db.sets.put(next);
-    await forgetRestore(db, set);
     return next;
   });
 }
@@ -168,16 +178,10 @@ export async function updateSet(
  * (WorkoutFinishedError), so Finish's count and the plan it moved on always match the saved sets.
  */
 export async function updateSetType(id: string, kind: SetKind, failure = false, db: AnyGymDB = defaultDb): Promise<WorkoutSet> {
-  return db.transaction('rw', db.sessions, db.sets, db.kv, async () => {
-    const set = await db.sets.get(id);
-    if (!set) throw new Error('Set not found');
-    const session = await db.sessions.get(set.sessionId);
-    if (!session || session.endedAt !== undefined) throw new WorkoutFinishedError();
+  return changeSet(id, db, (set) => {
     const next: WorkoutSet = { ...set, kind };
     delete next.failure;
     if (failure && kind === 'work') next.failure = true;
-    await db.sets.put(next);
-    await forgetRestore(db, set);
     return next;
   });
 }
