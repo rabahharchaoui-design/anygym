@@ -13,10 +13,12 @@ import { UNDO_MS } from './undoQueue';
 
 export type DeleteUndo<T> = {
   /**
-   * Writes the delete now. Rejects if the write failed (the item is still saved) or after close().
+   * Writes the delete now. Resolves false when nothing was deleted (it was already gone: another tab
+   * deleted it, PLAN SV3 issue #8), true when this call deleted it. Rejects if the write failed (the
+   * item is still saved) or after close().
    * `hold` (PLAN 2.0k, a group removal): its Undo window does not start yet; `release` starts it.
    */
-  remove: (item: T, opts?: { hold?: boolean }) => Promise<void>;
+  remove: (item: T, opts?: { hold?: boolean }) => Promise<boolean>;
   /**
    * A group removal (PLAN 3.2b): every item is deleted (held, as with `hold`), then `after` runs
    * (the exercise leaving the list). One tracked write admitted synchronously, so Finish's close()
@@ -164,7 +166,7 @@ export function createDeleteUndo<T extends { id: string }>(
     return rec.restoring;
   };
 
-  const removeOne = async (item: T, opts?: { hold?: boolean }): Promise<void> => {
+  const removeOne = async (item: T, opts?: { hold?: boolean }): Promise<boolean> => {
     const rec: Record = { item, restoring: null };
     records.set(item.id, rec);
     if (!opts?.hold) arm(rec, item.id);
@@ -173,6 +175,7 @@ export function createDeleteUndo<T extends { id: string }>(
       // The record as it was saved at the delete, never the caller's possibly stale copy.
       if (gone) rec.item = gone;
       else if (gone === null && !rec.restoring) forget(rec, item.id);
+      return gone !== null;
     } catch (err) {
       if (!rec.restoring) forget(rec, item.id);
       throw err;
@@ -182,7 +185,7 @@ export function createDeleteUndo<T extends { id: string }>(
   const api: DeleteUndo<T> = {
     async remove(item, opts) {
       if (closed) throw new Error(CLOSED);
-      await removeOne(item, opts);
+      return removeOne(item, opts);
     },
     removeAll(items, after) {
       if (closed) return Promise.reject(new Error(CLOSED));
