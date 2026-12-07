@@ -83,3 +83,56 @@ export async function applyWhenIdle(checkActivity: () => Promise<Activity>, appl
  * counts as active. Resolves true when it reloaded.
  */
 export const reloadWhenIdle = (checkActivity: () => Promise<Activity>, reload: () => void): Promise<boolean> => applyWhenIdle(checkActivity, reload);
+
+/** R10 (3): a new version took over the page (`pending`) and whether the one reload already ran. */
+export type Takeover = { pending: boolean; reloaded: boolean };
+
+/** What to do now about a takeover: reload only when nothing is active (workout, run or countdown). */
+export function takeoverAction(t: Takeover, now: Activity): 'reload' | 'wait' | 'nothing' {
+  if (!t.pending || t.reloaded) return 'nothing';
+  return shouldApplyUpdateNow(now.workout, now.run) ? 'reload' : 'wait';
+}
+
+/** Calls `tick` at the moments worth checking again; returns how to stop. */
+export type IdleWatch = (tick: () => void) => () => void;
+
+/**
+ * R10 (3): the new version has taken over the page, so the old files are gone and the next screen's
+ * file can fail to load. The page reloads once, at the first moment nothing is active: now when idle
+ * (read twice, as applyWhenIdle), otherwise "Update ready" shows and every `watch` tick reads again,
+ * so the reload follows Finish or the run's end. Never during a workout, run or countdown, never twice:
+ * the returned handler is the one for this page.
+ */
+export function takeoverReloader(checkActivity: () => Promise<Activity>, reload: () => void, watch: IdleWatch): () => Promise<boolean> {
+  const state: Takeover = { pending: false, reloaded: false };
+  let stop: (() => void) | null = null;
+  let busy = false;
+  const reloadOnce = () => {
+    if (state.reloaded) return;
+    state.reloaded = true;
+    stop?.();
+    stop = null;
+    setUpdateReady(null);
+    reload();
+  };
+  const tryNow = async (): Promise<boolean> => {
+    if (busy || state.reloaded) return false;
+    busy = true;
+    try {
+      for (let read = 0; read < 2; read++) if (takeoverAction(state, await readActivity(checkActivity)) !== 'reload') return false;
+    } finally {
+      busy = false;
+    }
+    reloadOnce();
+    return true;
+  };
+  return async () => {
+    if (state.reloaded) return false;
+    state.pending = true;
+    if (await tryNow()) return true;
+    if (state.reloaded) return false;
+    setUpdateReady(reloadOnce, checkActivity);
+    if (!stop) stop = watch(() => void tryNow());
+    return false;
+  };
+}

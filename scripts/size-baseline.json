@@ -5,7 +5,7 @@
     "src/components/info/illustrations.tsx": 499,
     "src/components/load/PlateDiagram.module.css": 542,
     "src/components/muscles/MuscleMap.module.css": 409,
-    "src/db/mutations.ts": 455,
+    "src/db/mutations.ts": 434,
     "src/lib/drafts.ts": 511,
     "src/lib/setTable.ts": 514,
     "src/lib/swap.ts": 425,
