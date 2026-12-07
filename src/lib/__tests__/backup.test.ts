@@ -25,7 +25,7 @@ import {
 } from '../backup';
 import { SCHEMA_VERSION } from '../../db/schema';
 
-const empty = (): BackupTables => ({ profile: [], gyms: [], plans: [], planDays: [], sessions: [], sets: [], runs: [], exerciseSettings: [], planState: [], orderCounters: [], submissions: [], tombstones: [], journal: [], candidateReviews: [], coachLifts: [], coachChanges: [], coachCards: [], efforts: [], badges: [] });
+const empty = (): BackupTables => ({ profile: [], gyms: [], plans: [], planDays: [], sessions: [], sets: [], runs: [], exerciseSettings: [], planState: [], orderCounters: [], submissions: [], tombstones: [], journal: [], candidateReviews: [], coachLifts: [], coachChanges: [], coachCards: [], efforts: [], badges: [], profilePhoto: [] });
 
 const gym = { id: 'g', name: 'Home', type: 'home', unit: 'kg', equipment: [], dumbbellRange: null, bars: { olympic: 45, womens: 35, ez_curl: null, trap: null, smith: 0 }, stackStep: 2.5, equipmentWeights: {}, plateInventory: [], collars: 'none', plateColors: 'color', isActive: true, createdAt: 1 };
 const session = { id: 's', gymId: 'g', startedAt: 10, endedAt: 20, imported: false };
@@ -197,6 +197,7 @@ const good: Record<TableName, Record<string, unknown>> = {
   coachCards: { id: 'levelup:2026-11-02', state: 'used', at: 4 },
   efforts: { sessionId: 's', exerciseId: 'bench', effort: 'hard', at: 5 },
   badges: { id: 'new-pr', earnedAt: 6, sessionId: 's' },
+  profilePhoto: { id: 'me', jpeg: '/9j/AAAA', bytes: 6, updatedAt: 7 },
 };
 
 const without = (r: Record<string, unknown>, k: string) => {

@@ -33,7 +33,8 @@ export async function blobToBase64(blob: Blob): Promise<string> {
 
 export type Screenshot = { base64: string; previewUrl: string; bytes: number };
 
-async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
+/** Decodes a picked picture (EXIF orientation applied); shared with the You tab's photo (PLAN YOU1). */
+export async function decodeImage(file: Blob): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   if (typeof createImageBitmap === 'function') {
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -54,12 +55,12 @@ async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: n
   }
 }
 
-const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
+export const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality));
 
 /** Decodes the picked image and re-encodes it within the budget. Throws if it cannot be read. */
 export async function prepareScreenshot(file: Blob): Promise<Screenshot> {
-  const img = await decode(file);
+  const img = await decodeImage(file);
   try {
     if (!img.width || !img.height) throw new Error('empty image');
     const canvas = document.createElement('canvas');

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../ui/TopBar';
+import { SavedField } from '../../ui/SavedField';
 import { BackButton } from '../../ui/BackButton';
 import { Button } from '../../ui/Button';
 import { Skeleton } from '../../ui/Skeleton';
@@ -17,35 +18,7 @@ import { useToastTimeout } from '../../ui/useToastTimeout';
 
 let toastSeq = 0;
 
-/** A text field that saves when the user is done with it (blur or the keyboard's Done). */
-function SavedField({ label, value, placeholder, testId, onSave }: { label: string; value: string; placeholder: string; testId: string; onSave: (v: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  const save = () => {
-    if (text.trim() !== value) onSave(text);
-  };
-  return (
-    <label className={gymStyles.field}>
-      <span className={gymStyles.fieldLabel}>{label}</span>
-      <input
-        type="text"
-        className={gymStyles.input}
-        value={text}
-        maxLength={40}
-        placeholder={placeholder}
-        autoComplete="off"
-        autoCapitalize="words"
-        enterKeyHint="done"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        }}
-        data-testid={testId}
-      />
-    </label>
-  );
-}
+const FIELD = { field: gymStyles.field, label: gymStyles.fieldLabel, input: gymStyles.input };
 
 /**
  * One gym (PLAN 3.9): its name and city, Make active (with the workout preview when one is going),
@@ -101,8 +74,8 @@ export function GymDetail() {
               Name and place
             </h2>
             <div className={gymStyles.fields}>
-              <SavedField label="Name" value={g.name} placeholder="My Gym" testId="detail-name" onSave={(name) => save({ name })} />
-              <SavedField label="City (optional)" value={g.city ?? ''} placeholder="Tokyo" testId="detail-city" onSave={(city) => save({ city })} />
+              <SavedField label="Name" value={g.name} placeholder="My Gym" testId="detail-name" classes={FIELD} onSave={(name) => save({ name })} />
+              <SavedField label="City (optional)" value={g.city ?? ''} placeholder="Tokyo" testId="detail-city" classes={FIELD} onSave={(city) => save({ city })} />
             </div>
             <p className={styles.error} role="status">
               {saveError ? 'Could not save that. Try again.' : ''}

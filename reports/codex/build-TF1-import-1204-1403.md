@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-import
 Branch: codex-build-TF1-import-1204-1403 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-import-1204-1403
 Changes:  3 files changed, 66 insertions(+), 3 deletions(-)
@@ -17,3 +17,5 @@ Finished Dec 06 04:38, 174 min in all
 The focused tests passed (29 tests), as did the phone runner’s two import specs. The full Vitest run did **not** pass: 5,701 tests passed, while ten unrelated planning tests timed out and one speed assertion failed. A lower-concurrency rerun also encountered planning-test timeouts and was stopped. The build generated the app and service worker, but its post-build checks did not finish and were stopped. The requested green full-suite and build gate remains unfinished, so this is not ready for handoff.
 
 For older hashes, the planner treats the first matching source session as already imported and allows other colliding sessions to be saved. Old hashes do not contain enough information to identify which entry was previously saved if an earlier import skipped the first one. No commit was made.
+## Fix round (Dec 07 11:57)
+Codex made no changes. Left for Claude's review.

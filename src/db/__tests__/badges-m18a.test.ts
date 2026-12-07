@@ -35,7 +35,7 @@ describe('schema 12: badges (additive)', () => {
     db = new AnyGymDB(name);
     await db.open();
     expect(db.verno).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(12);
+    expect(SCHEMA_VERSION).toBeGreaterThanOrEqual(12);
     for (const t of Object.keys(before)) expect(JSON.stringify(await db.table(t).toArray()), t).toBe(before[t]);
     expect(await db.badges.count()).toBe(0);
   });

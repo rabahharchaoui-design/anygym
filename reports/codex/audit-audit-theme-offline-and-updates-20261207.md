@@ -1,0 +1,7 @@
+# Codex audit audit-theme-offline-and-updates-20261207 (Dec 07 12:05, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — City stamp artwork is never saved for offline use.** [vite.config.ts:177](/Users/rabah/projects/anygym-codex-build2/vite.config.ts:177) excludes stamp images from the offline download, and there is no runtime cache rule for them. View a city stamp while online, then finish a workout in a new city while offline: the city text appears, but the stamp image does not. [useCachedArt.ts:16](/Users/rabah/projects/anygym-codex-build2/src/ui/useCachedArt.ts:16) looks only in Cache Storage when offline, where the online view never saved it.
+
+   **Fix:** Precache the stamp image, or add a runtime cache rule for `stamps/`. Add a production-build test that views a stamp online, goes offline, and verifies that the image loads on a subsequent finish screen. **Existing coverage:** [codex-week-finish-offline-art.spec.ts:31](/Users/rabah/projects/anygym-codex-build2/tests/codex-week-finish-offline-art.spec.ts:31) checks the text fallback for uncached artwork; it does not verify that a previously viewed stamp is saved.
+
+This finding is based on source and test inspection; I did not run the app or reproduce it on an iPhone. No files were changed.

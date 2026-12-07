@@ -8,6 +8,7 @@ import { newId } from './ids';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type ExerciseSetting, type Session, type WorkoutSet } from './types';
 import { isPerGym } from './exerciseSettings';
+import { saveFreeingRoom } from '../lib/storageFull';
 
 /** What one import wrote, so Undo can take back exactly that. */
 export type ImportResult = {
@@ -24,7 +25,15 @@ export async function importedHashes(db: AnyGymDB = defaultDb): Promise<Set<stri
   return out;
 }
 
+/**
+ * R10 (1): on a full phone the picture caches are freed once and the whole import tried once more
+ * (lib/storageFull.ts); still full, the error goes on to the screen. One transaction: never half imported.
+ */
 export async function writeImport(sessions: readonly WriteSession[], gymId: string, fills: readonly SettingFill[] = [], db: AnyGymDB = defaultDb): Promise<ImportResult> {
+  return saveFreeingRoom(() => writeImportOnce(sessions, gymId, fills, db));
+}
+
+function writeImportOnce(sessions: readonly WriteSession[], gymId: string, fills: readonly SettingFill[], db: AnyGymDB): Promise<ImportResult> {
   return db.transaction('rw', [db.sessions, db.sets, db.exerciseSettings], async () => {
     const imported = await db.sessions.filter((s) => s.imported).toArray();
     const seen = new Set(imported.map((s) => s.importHash).filter(Boolean));

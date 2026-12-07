@@ -962,12 +962,13 @@ test('B7: About says what the name is for and shows when the limit is reached', 
   await expect(page.getByTestId('name-hint')).toHaveText('Shown on your profile. Optional.');
   await expect(page.getByText(/Not used yet|Saved for later/)).toHaveCount(0);
   await expect(page.getByTestId('skip-rest')).toHaveCount(0);
-  await page.getByTestId('name-input').fill('x'.repeat(40));
-  await expect(page.getByTestId('name-hint')).toHaveText("That's the limit: 40 letters.");
+  // PLAN YOU1: 24, the same limit as the You tab's Name row.
+  await page.getByTestId('name-input').fill('x'.repeat(24));
+  await expect(page.getByTestId('name-hint')).toHaveText("That's the limit: 24 letters.");
   await cta(page).tap();
   await atStep(page, 'reveal');
   await page.goto('./#/settings');
-  await expect(page.getByTestId('profile-name')).toContainText('x'.repeat(40));
+  await expect(page.getByTestId('profile-name')).toContainText('x'.repeat(24));
 });
 
 test('P8: an error names its own field; a step that misses the heaviest is flagged; examples are only placeholders', async ({ page }) => {

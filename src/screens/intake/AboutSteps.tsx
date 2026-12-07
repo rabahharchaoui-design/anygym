@@ -10,12 +10,12 @@ import { HEIGHT_CM, HEIGHT_FT, type Height, type IntakeAnswers } from '../../lib
 import { flipBodyweight, RULER_START } from '../../lib/intake/ruler';
 import { cmToFtIn, formatBodyweight, ftInToCm } from '../../lib/load';
 import { BodyweightRuler } from './BodyweightRuler';
+// PLAN YOU1: the same limit as the You tab's Name row (sanitize still reads older answers up to 40).
+import { NAME_MAX } from '../../lib/profileName';
 import styles from './Intake.module.css';
 import fieldStyles from './IntakeFields.module.css';
 import rowStyles from './IntakeRows.module.css';
 
-/** The most a name can be (lib/intake/funnel.ts sanitize keeps the same). */
-const NAME_MAX = 40;
 
 /** SPEC 14 step 13: name, height and age on one optional screen. Each is saved only if given. */
 export function AboutStep({

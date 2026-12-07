@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { T0 } from '../../lib/gps/__tests__/fixtures';
 import { DEFAULT_RUN_SETUP } from '../../lib/run';
-import { PHOTO_CACHE } from '../../lib/photoWarm';
+import { PICTURE_CACHES } from '../../lib/photoWarm';
 import { freshApp, phone, run, settle } from './enginePhone';
 
 // PLAN R7 (4): R6's storage full path for the run's first save and for End too: the picture cache
@@ -37,7 +37,7 @@ describe('run first save and End on a full phone (PLAN R7 4)', () => {
     });
     engine.start(DEFAULT_RUN_SETUP, 'km');
     await settle();
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(await db.runs.get(engine.get().live!.id)).toBeDefined();
   });
 
@@ -55,7 +55,7 @@ describe('run first save and End on a full phone (PLAN R7 4)', () => {
       }
     });
     await engine.end();
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(engine.get().saveFailed).toBe(false);
     expect(engine.get().finished).not.toBeNull();
   });
@@ -68,7 +68,7 @@ describe('run first save and End on a full phone (PLAN R7 4)', () => {
       throw quota();
     });
     await engine.end();
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(engine.get().saveFailed).toBe(true);
     expect(engine.get().live).not.toBeNull();
   });
