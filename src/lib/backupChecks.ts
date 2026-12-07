@@ -8,6 +8,7 @@ import { isKnownPlate, validDumbbellRange, validStackStep } from './load';
 import { isReviewRow } from './candidates/review';
 import { EFFORTS } from './coach/types';
 import { BADGE_IDS } from './badges/catalog';
+import { isPhotoRow } from './profilePhoto';
 import { FOCUS_PICKS } from './intake/options';
 import type { TableName } from './backup';
 
@@ -188,6 +189,8 @@ export const RECORD_CHECKS: Record<TableName, Check> = {
   efforts: shape({ req: { sessionId: str, exerciseId: str, effort: oneOf(...EFFORTS), at: num } }),
   // PLAN M18a: one earned badge, only an M18 badge id.
   badges: shape({ req: { id: oneOf(...BADGE_IDS), earnedAt: num, sessionId: str } }),
+  // PLAN YOU1: the one photo row, a real JPEG within the cap (id 'me', so never two).
+  profilePhoto: isPhotoRow,
 };
 
 /**

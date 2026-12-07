@@ -8,11 +8,22 @@
 export const PHOTO_CACHE = 'exercise-photos';
 
 /**
- * PLAN R6 (7): the phone is out of room for the user's own data (a run save): the kept exercise photos
- * go, they are fetched and kept again as they show (the service worker's purgeOnQuotaError does the
- * same on its side). Resolves false where there is no Cache Storage.
+ * R10 (4): every picture cache the service worker keeps (vite.config.ts runtimeCaching; a test checks
+ * the two agree). All can be fetched again. Never the app shell, the run's voice clips (a run offline
+ * may be playing them) or the candidate move list.
  */
-export const freePhotoCache = (): Promise<boolean> => (typeof caches === 'undefined' ? Promise.resolve(false) : caches.delete(PHOTO_CACHE));
+export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, 'badge-art', 'candidate-photos'];
+
+/**
+ * PLAN R6 (7), R10 (4): the phone is out of room for the user's own data (a save): the kept pictures
+ * go, they are fetched and kept again as they show (the service worker's purgeOnQuotaError does the
+ * same on its side). True when any was there to clear; false where there is no Cache Storage.
+ */
+export async function freePhotoCache(): Promise<boolean> {
+  if (typeof caches === 'undefined') return false;
+  const gone = await Promise.all(PICTURE_CACHES.map((name) => caches.delete(name).catch(() => false)));
+  return gone.some(Boolean);
+}
 
 export interface CacheLike {
   match(url: string): Promise<unknown>;

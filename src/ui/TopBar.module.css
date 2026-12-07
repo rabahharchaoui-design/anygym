@@ -96,6 +96,11 @@
   hyphens: manual;
 }
 
+/* PLAN YOU1: a name as the giant title stays on one line; the fit above already sized it to the line. */
+.large[data-one-line] {
+  white-space: nowrap;
+}
+
 /* The title's line is its size container (cqi above). */
 .head,
 .pinnedTitle {

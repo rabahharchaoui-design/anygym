@@ -5,7 +5,7 @@ import type { Load } from '../../../db/types';
 import { setsOf, startWorkout } from '../../../db/workouts';
 import { writeDrafts, type Draft } from '../../../lib/drafts';
 import { createLogQueue } from '../../../lib/logQueue';
-import { PHOTO_CACHE } from '../../../lib/photoWarm';
+import { PICTURE_CACHES } from '../../../lib/photoWarm';
 import { slotChanges } from '../../../lib/setTable';
 import { failedRows, submitRow, type Deps } from '../rowLog';
 
@@ -64,7 +64,7 @@ describe('a logged set on a full phone (PLAN R7 4)', () => {
     db.sets.hook('creating', failing(1));
     const landed = vi.fn();
     expect(await submitRow(s.id, 'squat', draft, { ...deps, onLanded: landed })).toBe(true);
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect((await setsOf(s.id, db)).map((x) => x.reps)).toEqual([8]);
     expect(landed).toHaveBeenCalled();
   });
@@ -74,7 +74,7 @@ describe('a logged set on a full phone (PLAN R7 4)', () => {
     const { s, draft } = await tapped(deps);
     db.journal.hook('creating', failing(1));
     expect(await submitRow(s.id, 'squat', draft, deps)).toBe(true);
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect((await setsOf(s.id, db)).map((x) => x.reps)).toEqual([8]);
   });
 
@@ -84,7 +84,7 @@ describe('a logged set on a full phone (PLAN R7 4)', () => {
     db.sets.hook('creating', failing(99));
     const landed = vi.fn();
     expect(await submitRow(s.id, 'squat', draft, { ...deps, onLanded: landed })).toBe(false);
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(landed).not.toHaveBeenCalled();
     expect(await setsOf(s.id, db)).toEqual([]);
     expect((await failedRows(s.id, deps)).map((f) => f.draft.id)).toEqual(['a']);

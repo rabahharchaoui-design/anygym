@@ -18,7 +18,9 @@ import type { CrashPreference } from '../preferences';
 import { stubBrowser } from './env';
 
 const SESSION = '7c1e9d2a-5b4f-4e3a-9c8d-1f2e3a4b5c6d';
-const PRIVATE = [SESSION, 'Zeta Secret Gym', 'Quentin', 'Privateperson', 'quentin.private@example.com', 'my secret note', 'token=hunter2'];
+// PLAN YOU1: the You tab's photo (a JPEG kept as base64): no part of it may leave either.
+const PHOTO_JPEG = Buffer.from([0xff, 0xd8, 0xff, ...Array.from({ length: 3000 }, (_, i) => (i * 37) % 251)]).toString('base64');
+const PRIVATE = [SESSION, 'Zeta Secret Gym', 'Quentin', 'Privateperson', 'quentin.private@example.com', 'my secret note', 'token=hunter2', PHOTO_JPEG.slice(0, 64), PHOTO_JPEG.slice(2000, 2064)];
 const on: CrashPreference = { enabled: () => true, ready: async () => true, fresh: async () => true, setEnabled: async () => {}, subscribe: () => () => {} };
 
 let db: AnyGymDB;
@@ -30,6 +32,7 @@ beforeEach(async () => {
   const gym = makeGym({ name: 'Zeta Secret Gym', type: 'hotel', unit: 'kg', isActive: true }, 1000);
   await db.gyms.add(gym);
   await db.profile.add({ id: 'me', name: 'Quentin Privateperson', defaultUnit: 'kg', createdAt: 1 });
+  await db.profilePhoto.add({ id: 'me', jpeg: PHOTO_JPEG, bytes: 3003, updatedAt: 1 });
   await db.sessions.add({ id: SESSION, gymId: gym.id, startedAt: 2000, imported: false });
   await db.sets.add({ id: 's1', sessionId: SESSION, exerciseId: 'barbell-back-squat', order: 0, kind: 'work', reps: 5, load: { kind: 'barbell', unit: 'kg', total: 60, barWeight: 20, perSide: [20] }, note: 'my secret note', uncertain: false });
   const win = stubBrowser(`#/workout/${SESSION}`);
@@ -97,6 +100,20 @@ describe('privacy of reports', () => {
     expect(fb.errors.slice(-2)).toEqual(['Error: details hidden', 'TypeError: details hidden']);
     const sentOld = bodies.map((b) => JSON.parse(b)).find((b) => b.requestId === 'old-crash-000001');
     expect(sentOld).toMatchObject({ message: 'Error: details hidden', stack: 'index-I1j2K3l4.js:1:2', signature: 'Error: details hidden @ index-I1j2K3l4.js:1:2', route: '/workout/:id' });
+  });
+
+  it('YOU1: a profile with a name and a photo: neither is in a report, a crash or what is sent', async () => {
+    expect(await db.profilePhoto.count()).toBe(1);
+    const fb = buildFeedback('Nothing works', gymFacts(await getActiveGym(db)));
+    const cr = buildCrash(new Error('boom'))!;
+    await enqueueCrash(cr, Date.now(), db);
+    const bodies: string[] = [];
+    const fetch = (async (_url: string, init: RequestInit) => (bodies.push(String(init.body)), new Response('{}', { status: 201 }))) as unknown as typeof globalThis.fetch;
+    const t = createTransport({ db, fetch, base: 'https://api.test', prefs: on, schedule: () => {} });
+    const queued = JSON.stringify([fb, cr]);
+    expect(await t.sendFeedback(fb)).toBe('sent');
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const text of [queued, ...bodies]) for (const secret of ['Quentin', 'Privateperson', PHOTO_JPEG.slice(0, 64), PHOTO_JPEG.slice(2000, 2064)]) expect(text, secret).not.toContain(secret);
   });
 
   it('report tables are never in a backup', async () => {

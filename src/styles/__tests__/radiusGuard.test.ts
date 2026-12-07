@@ -102,8 +102,9 @@ describe('Monolith corner guard (PLAN M0)', () => {
 // PLAN M10: only true circles stay round, each marked data-round="ok" in its markup: the map's
 // "you are here" dot (the GPS label's mark is a small square since PLAN M12), the record dot (ResumeBar) and the hold timer's
 // progress ring (TimedInput). PLAN M18b: the finish screen's weekly ring (the doc's 160 pt ring) and the
-// ice ring pulse behind a round badge medallion. A new 50% corner anywhere else is a pill or a round button.
-const ROUND_OK = ['src/components/load/TimedInput.module.css', 'src/screens/run/RunMap.module.css', 'src/ui/ResumeBar.module.css', 'src/screens/workout/finish/Sections.module.css', 'src/screens/workout/finish/Awards.module.css'];
+// ice ring pulse behind a round badge medallion. PLAN YOU1: the You tab's photo circle (the one round
+// shape of its header, as the badge circles are). A new 50% corner anywhere else is a pill or a round button.
+const ROUND_OK = ['src/components/load/TimedInput.module.css', 'src/screens/run/RunMap.module.css', 'src/ui/ResumeBar.module.css', 'src/screens/workout/finish/Sections.module.css', 'src/screens/workout/finish/Awards.module.css', 'src/screens/settings/YouHeader.module.css'];
 
 describe('Monolith circles (PLAN M10)', () => {
   it('a 50% corner lives only in the files of the true circles', () => {
