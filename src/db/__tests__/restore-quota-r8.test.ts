@@ -10,7 +10,7 @@ import { AnyGymDB } from '../schema';
 import type { Load } from '../types';
 import { finishWorkout, logSet, startWorkout } from '../workouts';
 import type { Backup } from '../../lib/backup';
-import { PHOTO_CACHE } from '../../lib/photoWarm';
+import { PICTURE_CACHES } from '../../lib/photoWarm';
 import { REST_KEY } from '../../lib/rest';
 import { isStorageFull } from '../../lib/storageFull';
 
@@ -77,7 +77,7 @@ describe('Restore on a full phone (PLAN R8 2)', () => {
     const backup = await setUp();
     fullOnSets(1);
     await expect(restoreReplace(backup, db, fakeStorage())).resolves.toEqual({ workouts: 1, sets: 1 });
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect((await db.sets.toArray()).map((s) => s.id)).toEqual(['in-file']);
   });
 
@@ -86,7 +86,7 @@ describe('Restore on a full phone (PLAN R8 2)', () => {
     const before = await everything();
     fullOnSets(2);
     await expect(restoreReplace(backup, db, fakeStorage())).rejects.toSatisfy(isStorageFull);
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(await everything()).toEqual(before);
   });
 
@@ -108,7 +108,7 @@ describe('Restore on a full phone (PLAN R8 2)', () => {
     const backup = await setUp();
     fullOnSets(1);
     await expect(restoreMerge(backup, db, fakeStorage())).resolves.toEqual({ workouts: 1, sets: 1 });
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect((await db.sets.toArray()).map((s) => s.id).sort()).toEqual(['in-file', 'phone-only']);
   });
 
@@ -117,7 +117,7 @@ describe('Restore on a full phone (PLAN R8 2)', () => {
     const before = await everything();
     fullOnSets(2);
     await expect(restoreMerge(backup, db, fakeStorage())).rejects.toSatisfy(isStorageFull);
-    expect(deleted).toEqual([PHOTO_CACHE]);
+    expect(deleted).toEqual([...PICTURE_CACHES]);
     expect(await everything()).toEqual(before);
   });
 });

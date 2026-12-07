@@ -151,6 +151,17 @@
   transform: scale(1);
 }
 
+/* Reduce Motion: the tick fades in place, no spring. */
+@media (prefers-reduced-motion: reduce) {
+  .tick svg {
+    transform: none;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .tick[data-on] svg {
+    transform: none;
+  }
+}
+
 .none {
   margin: var(--space-3) 0;
   color: var(--text-2);
