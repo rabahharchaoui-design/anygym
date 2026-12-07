@@ -8,7 +8,7 @@ import { NAME_MAX } from '../../lib/profileName';
 import styles from '../Settings.module.css';
 import own from './NameRow.module.css';
 
-const CLASSES = { field: own.field, label: own.label, input: own.input };
+const CLASSES = { field: `${styles.unitRow} ${own.field}`, label: own.label, input: own.input };
 
 export function NameRow({ name, disabled, onSave }: { name: string; disabled: boolean; onSave: (name: string) => void }) {
   const [editing, setEditing] = useState(false);
