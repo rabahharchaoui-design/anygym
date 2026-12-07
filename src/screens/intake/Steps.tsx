@@ -274,7 +274,8 @@ export function EquipmentStep({
                   ...(id === 'dumbbells' && askRange
                     ? [
                         <li key="dumbbell-range" className={rangeStyles.rangeCell}>
-                          <DumbbellRangeFields range={range} unit={unit} onRange={onRange} />
+                          {/* Typed numbers belong to their unit: a unit change starts the fields again from the saved rack. */}
+                          <DumbbellRangeFields key={unit} range={range} unit={unit} onRange={onRange} />
                         </li>,
                       ]
                     : []),
