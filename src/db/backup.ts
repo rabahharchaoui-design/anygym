@@ -220,7 +220,7 @@ async function sessionsToAdd(backup: Backup, db: AnyGymDB): Promise<Set<string>>
 /**
  * Merge: adds only what is not on the phone. Workouts, gyms, runs, settings and counters by their
  * key; a workout already here is kept as it is (its sets are never added to or brought back).
- * The plan position and the profile only when the phone has none. Added gyms come in inactive
+ * The plan position, the profile and its photo only when the phone has none. Added gyms come in inactive
  * when the phone already has an active gym.
  */
 export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
@@ -232,7 +232,8 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
     for (const t of TABLE_NAMES) {
       const rows = restorable(t, backup.tables[t] ?? []) as Array<Record<string, unknown>>;
       if (rows.length === 0) continue;
-      if ((t === 'profile' || t === 'planState') && (await db.table(t).count()) > 0) continue;
+      // The phone's own profile, plan position and photo (PLAN YOU1) stay: Merge only fills them when missing.
+      if ((t === 'profile' || t === 'planState' || t === 'profilePhoto') && (await db.table(t).count()) > 0) continue;
       const table = db.table(t);
       const have = new Set((await table.toArray()).map((r: Record<string, unknown>) => keyOf(t, r)));
       const perSession = t === 'sets' || t === 'orderCounters' || t === 'submissions' || t === 'tombstones' || t === 'journal' || t === 'efforts';
