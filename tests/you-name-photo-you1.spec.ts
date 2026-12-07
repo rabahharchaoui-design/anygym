@@ -265,7 +265,7 @@ test.describe('YOU1 the name and photo never leave the phone', () => {
         return fill.call(this, text, ...rest);
       };
       const draw = CanvasRenderingContext2D.prototype.drawImage as (...a: unknown[]) => void;
-      CanvasRenderingContext2D.prototype.drawImage = function (...a: unknown[]) {
+      CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
         const src = a[0] as { src?: string; currentSrc?: string } | undefined;
         w.__images.push(String(src?.currentSrc || src?.src || (a[0] as object)?.constructor?.name));
         return draw.apply(this, a);
