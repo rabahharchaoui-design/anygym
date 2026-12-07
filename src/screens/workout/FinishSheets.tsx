@@ -37,7 +37,7 @@ export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep 
         <button type="button" className={`${styles.logButton} pressable`} onClick={onRetry}>
           {leftOver ? ((undoStuck?.length ?? 1) === 1 ? 'Bring it back' : 'Bring them back') : 'Try again'}
         </button>
-        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onKeep}>
+        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onKeep} data-commit>
           {(undoStuck?.length ?? 1) === 1 ? 'Keep it deleted' : 'Keep them deleted'}
         </button>
       </div>
