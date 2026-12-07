@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-toastdock
 Branch: codex-build-TF1-toastdock-1205-0304 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-toastdock-1205-0304
 Changes:  1 file changed, 25 insertions(+)
@@ -21,3 +21,5 @@ TF1: Added [toast-over-dock proof](/Users/rabah/projects/anygym-codex-build/test
 The expected-failure run also reported no failures, but the helper did not give enough detail to confirm which assertion failed in that run. The proof remains a normal test.
 
 Validation: the build passed. Vitest passed with two workers and an extended timeout: 480 files passed, 1 skipped. Earlier runs encountered timeouts under concurrent load.
+## Fix round (Dec 07 04:46)
+Codex made no changes. Left for Claude's review.

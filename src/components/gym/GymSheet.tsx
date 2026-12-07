@@ -12,6 +12,9 @@ import { gymLine, recentGyms } from '../../lib/gymPresets';
 import type { ToastMessage } from '../../ui/Toast';
 import { NewGymForm } from './NewGymForm';
 import { SwitchPreview } from './SwitchPreview';
+import { GymCheck } from './GymCheck';
+import { confirmGymEquipment, lastWorkoutAt } from '../../db/gymCheck';
+import { confirmIsOld, needsGymCheck } from '../../lib/gymCheck';
 import { useGymSwitch } from './useGymSwitch';
 import styles from './Gym.module.css';
 
@@ -27,25 +30,64 @@ type Props = {
 /**
  * The gym sheet (PLAN 3.9, SPEC 19): recent gyms, the active one checked; one tap on another one
  * switches (two taps from the pill). "+ New gym" adds one from a preset and switches to it. In the
- * middle of a workout, a switch that changes it shows the preview first.
+ * middle of a workout, a switch that changes it shows the preview first. PLAN G1: a gym whose
+ * equipment was never confirmed asks "What does <gym> have?" first (before that preview).
  */
 export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: Props) {
   const go = useNav();
   const [view, setView] = useState<'list' | 'new'>('list');
   const [adding, setAdding] = useState(false);
+  // PLAN G1: the gym being checked before the switch, and the Looks right save in flight.
+  const [checkId, setCheckId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const gyms = useLive(() => db.gyms.toArray(), []);
   const sw = useGymSwitch(onToast, () => active?.name);
   const { cancel } = sw;
   useEffect(() => {
     if (!open) return;
     setView('list');
+    setCheckId(null);
     cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const pick = async (gym: Pick<Gym, 'id' | 'name'>) => {
+  // Ask first? Only an old confirmation needs the last workout there (one indexed read).
+  const asks = async (gym: Gym) => {
+    const now = Date.now();
+    const last = confirmIsOld(gym, now) ? await lastWorkoutAt(gym.id).catch(() => undefined) : undefined;
+    return needsGymCheck(gym, active?.id, now, last);
+  };
+
+  const switchTo = async (gym: Pick<Gym, 'id' | 'name'>) => {
+    const done = await sw.pick(gym);
+    // Switched: the sheet closes. Waiting for the preview, or failed: the check is over either way.
+    setCheckId(null);
+    if (done) onClose();
+  };
+
+  const pick = async (gym: Gym) => {
     if (gym.id === active?.id) return onClose();
-    if (await sw.pick(gym)) onClose();
+    if (await asks(gym)) return setCheckId(gym.id);
+    await switchTo(gym);
+  };
+
+  const checking = checkId ? gyms.data?.find((g) => g.id === checkId) : undefined;
+  /** Looks right: confirmed, then the switch. Not now: the switch only, so it asks again next time. */
+  const finishCheck = async (confirm: boolean) => {
+    if (!checking || saving) return;
+    setSaving(true);
+    try {
+      if (confirm) await confirmGymEquipment(checking.id);
+    } catch {
+      setSaving(false);
+      onToast({ id: Date.now(), text: 'Could not save that. Try again.' });
+      return;
+    }
+    try {
+      await switchTo(checking);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const add = async (input: NewGym) => {
@@ -62,19 +104,21 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
   };
 
   const confirming = sw.pending !== null;
-  const back = confirming ? () => sw.cancel() : view === 'new' ? () => setView('list') : null;
+  const back = confirming ? () => sw.cancel() : checking ? () => setCheckId(null) : view === 'new' ? () => setView('list') : null;
   const list = recentGyms(gyms.data ?? []);
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      label={confirming ? 'Switch gym' : view === 'new' ? 'New gym' : 'Gyms'}
+      label={confirming ? 'Switch gym' : checking ? 'Gym check' : view === 'new' ? 'New gym' : 'Gyms'}
       scroll
-      footer={confirming || view === 'new'}
+      footer={confirming || !!checking || view === 'new'}
       header={back ? <BackButton onPress={back} label={confirming ? 'Back to gyms' : 'Back to gyms'} /> : undefined}
     >
       {confirming ? (
         <SwitchPreview pending={sw.pending!} fromName={active?.name} busy={sw.busy} onConfirm={() => void sw.confirm().then((ok) => ok && onClose())} onStay={onClose} />
+      ) : checking ? (
+        <GymCheck key={checking.id} gym={checking} busy={saving || sw.busy} onLooksRight={() => void finishCheck(true)} onNotNow={() => void finishCheck(false)} />
       ) : view === 'new' ? (
         <NewGymForm unit={active?.unit ?? 'lb'} busy={adding || sw.busy} submitLabel="Add and switch" onSubmit={(g) => void add(g)} />
       ) : (

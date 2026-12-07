@@ -302,6 +302,8 @@ test('the last pick is remembered per gym (3.9 pill) @matrix', async ({ page }) 
   // Back to gym A: its sheet opens on 30.
   await page.getByTestId('gym-pill').first().tap();
   await page.getByRole('dialog', { name: 'Gyms' }).getByTestId(`gym-${gymA.id}`).tap();
+  // PLAN G1: gym A (made on first start) was never confirmed, so it asks first; Not now switches.
+  await page.getByTestId('gym-check-later').tap();
   await expect.poll(async () => (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)?.id).toBe(gymA.id);
   await page.reload();
   await start(page);
