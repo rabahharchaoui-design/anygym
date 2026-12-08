@@ -80,12 +80,15 @@ export async function stillBox(target: Locator) {
   await expect(target).toBeVisible();
   // Three looks 150 ms apart that agree: a spring that has not yet had its first frame (a headless frame can
   // take 100 ms) looks still for one look, not for three.
+  // A card being swapped for the next one (a deck after a flick) has no box for a moment: that look
+  // is not still either, so it never counts (and never crashes the look).
+  type Box = { x: number; y: number; width: number; height: number };
   const look = async () => {
     await target.page().waitForTimeout(150);
-    return (await target.boundingBox())!;
+    return target.boundingBox();
   };
-  const same = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-  let box = (await target.boundingBox())!;
+  const same = (a: Box | null, b: Box | null) => !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+  let box: Box | null = await target.boundingBox();
   let agreed = 0;
   await expect
     .poll(async () => {
@@ -95,7 +98,7 @@ export async function stillBox(target: Locator) {
       return agreed;
     })
     .toBeGreaterThanOrEqual(2);
-  return box;
+  return box!;
 }
 
 async function middle(target: Locator) {

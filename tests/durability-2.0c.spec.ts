@@ -1,5 +1,6 @@
 import { expect, seedExistingUser, test, type Locator, type Page } from './fixtures';
 import { checkCurrent, dbAll, exerciseView, fillReps, loggedRows, quickWith, shotOn, watchErrors } from './workout-helpers';
+import { failSetWrites, setWriteFailsLeft, storageFullOnSets } from './helpers/storageFull';
 
 // PLAN 2.0c group 4 (acceptance D) and group 7, in the browser: drafts survive a restart when
 // localStorage access throws; a rest read failure never crashes opening a workout; Finish → Undo
@@ -109,18 +110,7 @@ test('Finish → Undo on Today restores the pending 17 rep edit and the added ro
 
 test('a failed Edit set write survives a reload: Finish still refuses, Try again saves its values once @matrix', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.addInitScript(() => {
-    const w = window as unknown as { __fail?: boolean };
-    const tx = IDBDatabase.prototype.transaction;
-    IDBDatabase.prototype.transaction = function (this: IDBDatabase, s: string | string[], m?: IDBTransactionMode, o?: IDBTransactionOptions) {
-      const names = typeof s === 'string' ? [s] : [...s];
-      if (w.__fail && m === 'readwrite' && names.includes('sets')) {
-        w.__fail = false;
-        throw new DOMException('disk full', 'QuotaExceededError');
-      }
-      return tx.call(this, s, m, o);
-    } as typeof IDBDatabase.prototype.transaction;
-  });
+  await storageFullOnSets(page);
   await quickWith(page, [['goblet', 'Kettlebell Goblet Squat']]);
   const view = exerciseView(page, ID);
   await pick53(page, view);
@@ -132,10 +122,12 @@ test('a failed Edit set write survives a reload: Finish still refuses, Try again
   await loggedRows(view).first().tap();
   const edit = page.getByRole('dialog', { name: 'Edit set' });
   await edit.getByRole('button', { name: 'More reps' }).tap();
-  await page.evaluate(() => void ((window as unknown as { __fail: boolean }).__fail = true));
+  // Storage full on the save and on R10's one retry after freeing room: the edit cannot be saved.
+  await failSetWrites(page, 2);
   await edit.getByRole('button', { name: 'Save' }).tap();
   await expect(page.getByText('Could not save that')).toBeVisible();
   expect((await sets())[0]!.reps).toBe(before);
+  expect(await setWriteFailsLeft(page)).toBe(0); // the save and its one retry both hit storage full
   // The change and its values are journaled in IndexedDB.
   const journal = await dbAll<{ mutation?: { kind: string; change?: { reps?: number } } }>(page, 'journal');
   expect(journal.map((j) => [j.mutation?.kind, j.mutation?.change?.reps])).toEqual([['edit', before + 1]]);

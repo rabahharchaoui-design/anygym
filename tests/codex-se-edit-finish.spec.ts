@@ -1,6 +1,7 @@
-import { expect, test, type Locator, type Page } from './fixtures';
+import { expect, test, type Locator } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
 import { bar185, checkCurrent, dbAll, exerciseView, fitsOneScreen, loggedRows, navIdle, quickWith, seedFinished, watchErrors } from './workout-helpers';
+import { offlineReady } from './helpers/offline';
 
 test.use({ viewport: { width: 375, height: 667 } });
 
@@ -16,12 +17,6 @@ async function exposed(control: Locator, right = 0.85) {
       return hit !== null && (hit === el || el.contains(hit));
     });
   }, right)).toBe(true);
-}
-
-async function offlineReady(page: Page) {
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 }
 
 test('SE: five-row workout keeps inline reps controls and current check exposed during rest without scrolling', async ({ page }) => {

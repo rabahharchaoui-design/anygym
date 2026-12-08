@@ -77,6 +77,10 @@ test.describe('intake', () => {
     test(`calm: intake love/never deck @${pct}`, async ({ page }) => {
       const errors = watchErrors(page);
       await page.goto('./');
+      // The intake saves its own first step as the draft in the task after it shows; a draft put in
+      // before that save is overwritten (a busy machine saves late). Wait for it, then replace it.
+      await expect(page.getByTestId('intake')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('anygym.intakeDraft') !== null)).toBe(true);
       await page.evaluate(([a]) => localStorage.setItem('anygym.intakeDraft', JSON.stringify({ step: 'exercises', answers: a })), [{ goal: 'muscle', units: US, experience: '1_2y', place: 'full', equipment: FULL, dumbbellRange: { min: 5, max: 100, step: 5 } }] as const);
       await page.reload();
       await expect(page.getByTestId('ex-deck')).toBeVisible();
