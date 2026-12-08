@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED by Claude Dec 8: APPROVED tests only, merged into s4-run Dec 8
 # Codex tests job tfa-audit-audit-theme-empty-and-error-states-960151 on codex-build-tfa-audit-audit-theme-empty-and-error-states-960151-1207-0016 ( 1 file changed, 23 insertions(+))
 
 Added [codex-tfa-replace-preferences.test.ts](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/__tests__/codex-tfa-replace-preferences.test.ts) for the report’s only MAJOR finding: Replace offers a choice before saved preferences have been read.
