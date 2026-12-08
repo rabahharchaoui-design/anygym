@@ -776,8 +776,8 @@ test.describe('speed budget (PLAN 2.2e point 4)', () => {
     expect(await named()).toEqual([]);
     await expect(nav.getByRole('link', { name: 'Plan', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'Plan', exact: true }).locator('[data-pill]')).toHaveCount(1);
-    // PLAN M1 (Monolith style sheet): the bar is words only, every tab keeps its word.
+    // PLAN M1 (Monolith style sheet): every tab keeps its word; M19b adds one line icon over each.
     for (const name of ['Today', 'Plan', 'Run', 'History', 'You']) await expect(nav.getByRole('link', { name })).toBeVisible();
-    await expect(nav.locator('svg')).toHaveCount(0);
+    await expect(nav.locator('svg')).toHaveCount(5);
   });
 });

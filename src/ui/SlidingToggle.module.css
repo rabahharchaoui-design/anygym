@@ -11,6 +11,9 @@
   gap: 0;
   padding: 0;
   isolation: isolate;
+  /* PLAN M19b: a real segmented control, square cut: a hairline frame, a hairline between options. */
+  border: var(--line-hair) solid var(--line-secondary);
+  border-radius: var(--radius-none);
 }
 
 .toggle[data-block] {
@@ -65,15 +68,26 @@
   font-size: clamp(15px, 4.8vw, var(--text-mono-body));
 }
 
+.option + .option {
+  border-left: var(--line-hair) solid var(--line-secondary);
+}
+
 .option[aria-checked='true'] {
   color: var(--text);
   font-weight: 700;
 }
 
-/* Pressed: dims on the first frame. */
+/* Pressed: 0.97 and a dim on the first frame (PLAN M19b). */
 .option:active:not(:disabled) {
   opacity: var(--press-dim);
+  transform: scale(var(--press-scale));
   transition-duration: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .option:focus-visible {
@@ -88,6 +102,14 @@
 /* Disabled (critic P15): the pick still shows, its line dimmed, never lost. */
 .toggle[aria-disabled] .option[aria-checked='true'] {
   color: var(--text-2);
+}
+
+.toggle[aria-disabled] {
+  border-color: var(--hairline);
+}
+
+.toggle[aria-disabled] .option + .option {
+  border-left-color: var(--hairline);
 }
 
 .toggle[aria-disabled] .pill {

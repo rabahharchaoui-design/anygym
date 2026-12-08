@@ -167,7 +167,7 @@ for (const width of [0, 320]) {
   });
 }
 
-test('M1 tab bar: docked to the bottom, solid graphite with a hairline, words only, a 20 x 3 ice blue mark that moves', async ({ page }) => {
+test('M1 tab bar: docked to the bottom, solid graphite with a hairline, an icon over each word (M19b), a 20 x 3 ice blue mark that moves', async ({ page }) => {
   await page.goto('./');
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
@@ -181,7 +181,9 @@ test('M1 tab bar: docked to the bottom, solid graphite with a hairline, words on
   expect(bar).toMatchObject({ bg: 'rgb(17, 18, 20)', line: '1px', lineColor: 'rgba(255, 255, 255, 0.12)', shadow: 'none', left: 0 });
   expect(bar.bottom).toBeCloseTo(vh, 0);
   expect(bar.width).toBe(page.viewportSize()!.width);
-  await expect(nav.locator('svg')).toHaveCount(0);
+  // PLAN M19b (moved from "words only"): one line icon per tab, hidden from readers, the word kept.
+  await expect(nav.locator('svg')).toHaveCount(5);
+  await expect(nav.locator('svg[aria-hidden="true"]')).toHaveCount(5);
   await expect(nav.getByRole('link')).toHaveText(['Today', 'Plan', 'Run', 'History', 'You']);
   for (const link of await nav.getByRole('link').all()) {
     const box = (await link.boundingBox())!;
@@ -194,7 +196,8 @@ test('M1 tab bar: docked to the bottom, solid graphite with a hairline, words on
       return { color: s.color, weight: s.fontWeight, size: s.fontSize };
     });
   expect(await label('Today')).toEqual({ color: 'rgb(255, 255, 255)', weight: '700', size: '13px' });
-  expect(await label('Run')).toEqual({ color: 'rgb(163, 166, 171)', weight: '500', size: '13px' });
+  // PLAN M19b: the tabs not picked are titanium (#8A9099).
+  expect(await label('Run')).toEqual({ color: 'rgb(138, 144, 153)', weight: '500', size: '13px' });
   const mark = nav.locator('[data-pill]');
   await expect(mark).toHaveCount(1);
   const m = await mark.evaluate((el) => {

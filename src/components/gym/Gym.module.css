@@ -214,8 +214,13 @@
   align-self: flex-start;
   min-height: 48px;
   padding: 0;
-  color: var(--text-2);
+  /* PLAN M19b: the underlined quiet link (as Button's link variant), so it reads as tappable. */
+  color: var(--text);
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-secondary);
+  text-decoration-thickness: var(--line-hair);
+  text-underline-offset: var(--space-1);
 }
 
 /* ---------------------------------------------------------------- + New gym */

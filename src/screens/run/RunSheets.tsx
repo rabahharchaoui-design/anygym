@@ -72,7 +72,7 @@ export function RunSettingsSheet({ open, autoPause, onAutoPause, voice, onVoice,
           </div>
         )}
         <div className={styles.sheetActions}>
-          <Button variant="secondary" onClick={onClose} data-testid="run-settings-done">
+          <Button onClick={onClose} data-testid="run-settings-done">
             Done
           </Button>
         </div>

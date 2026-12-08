@@ -222,7 +222,7 @@ test('Settings opens only the schedule or only the focus areas, and the reveal r
   // Focus areas: the same way; the back button on the question returns to Settings.
   await page.goto('./#/settings'); await expect(page.getByTestId('redo-schedule')).toContainText('Same days each week · Mon, Wed, Fri, Sat');
   await page.getByTestId('redo-focus').tap(); await step(page, 'focus'); await expect(page.getByTestId('q-focus-arms')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Back to Settings', exact: true }).tap(); await expect(page).toHaveURL(/#\/settings$/);
+  await page.getByRole('button', { name: 'Back to You', exact: true }).tap(); await expect(page).toHaveURL(/#\/settings$/);
   await page.getByTestId('redo-focus').tap(); await step(page, 'focus'); await part(page, 'legs', 'quads');
   await next(page); await step(page, 'reveal'); await expect(page.getByTestId('focus-line-quads')).toBeVisible(); await expect(page.getByTestId('focus-line-triceps')).toBeVisible();
   await page.getByTestId('reveal-cta').getByRole('button', { name: 'Use this plan', exact: true }).tap(); await expect(page).toHaveURL(/#\/$/);
