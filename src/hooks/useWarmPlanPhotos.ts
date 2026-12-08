@@ -28,7 +28,8 @@ const loaded = () =>
     else window.addEventListener('load', () => done(), { once: true });
   });
 
-const lessData = () => wantsLessData(navigator as never, (q) => typeof matchMedia === 'function' && matchMedia(q).matches);
+/** The phone asks to save data (Low Data Mode): nothing is saved ahead. */
+export const lessData = () => wantsLessData(navigator as never, (q) => typeof matchMedia === 'function' && matchMedia(q).matches);
 
 /**
  * Saves these photos now, in the background. A page going away stops the fetches cleanly (WebKit

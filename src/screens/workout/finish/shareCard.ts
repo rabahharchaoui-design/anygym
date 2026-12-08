@@ -8,7 +8,8 @@ import { canvasColors, fitSize, numberWithUnit, track, type CanvasCtx } from '..
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 
-export type ShareBadge = { label: string; tier?: string; picture?: CanvasImageSource };
+/** A new badge on the card: its name, the tier text beside it ("10k" "lb"), and its decoded picture when the phone has it. */
+export type ShareBadge = { label: string; tier?: { value: string; unit: string }; picture?: CanvasImageSource };
 export type ShareSummary = {
   /** "Nov 27, 2026". */
   date: string;
@@ -72,13 +73,23 @@ export function drawShareCard(canvas: HTMLCanvasElement, s: ShareSummary): void 
     s.badges.slice(0, 3).forEach((b, i) => {
       const x = L.pad + slot * i;
       if (b.picture) ctx.drawImage(b.picture, x, L.badgeTop, L.badgeSize, L.badgeSize);
+      else {
+        // PLAN M18d: no picture (offline and never kept): the screen's flat titanium square, never an empty slot.
+        const inset = L.badgeSize * 0.125;
+        ctx.fillStyle = c.titanium;
+        ctx.fillRect(x + inset, L.badgeTop + inset, L.badgeSize - inset * 2, L.badgeSize - inset * 2);
+      }
       ctx.fillStyle = c.text;
       ctx.font = `800 30px ${family}`;
       ctx.fillText(b.label, x, L.badgeNameY, slot - 16);
+      // The tier text beside the art, as on the screen (ui/badges/TierText): the figure white, the unit titanium.
       if (b.tier) {
-        ctx.fillStyle = c.accent;
         ctx.font = `800 28px ${family}`;
-        ctx.fillText(b.tier, x, L.badgeNameY + 36, slot - 16);
+        ctx.fillText(b.tier.value, x, L.badgeNameY + 36, slot - 16);
+        const end = x + Math.min(ctx.measureText(b.tier.value).width, slot - 16) + 8;
+        ctx.fillStyle = c.titanium;
+        ctx.font = `700 24px ${family}`;
+        ctx.fillText(b.tier.unit, end, L.badgeNameY + 36, Math.max(0, x + slot - 16 - end));
       }
     });
   }

@@ -21,7 +21,7 @@ Graphite #131417 background, flat white and titanium #8A9099, ice blue #9FD3FF a
 8. If the workout logged a new city, the passport stamp with a "thunk" rotate in at -8 degrees. Stamps are for cities only; badges must NOT look like stamps. (Runs already have a first run in a city stamp: src/screens/run/RunFacts.tsx, newCityMoment, art public/icons3d/later/passport-*. For a workout, take the city from the active gym if it has one; never read or store the phone's location for this.)
 
 ## Badges (flat medallions, stored locally with the date earned)
-- Single: first-workout, streak-3, streak-7, streak-30, week-complete, new-pr, early-bird (before 7 AM device local time), night-owl (after 9 PM device local time), new-city (first workout in a new city), comeback (a workout after 14+ days off).
+- Single: first-workout, streak-3, streak-7, streak-30, week-complete, new-pr, early-bird (a workout started before 7 AM device local time; the hint reads "Start a workout before 7 AM"), night-owl (a workout started after 9 PM device local time; "Start a workout after 9 PM"), new-city (first workout in a new city), comeback (a workout after 14+ days off).
 - Tiered (one badge, 3 tiers): workouts (10 / 50 / 100) and lifted (1k / 10k / 100k lb). The app draws the number under the badge, never inside the art.
 - Early Bird and Night Owl use device time only. No location stored for them.
 - A Badges page under the You tab: earned badges in a grid at 64 pt, locked ones with progress ("7 of 10 workouts").

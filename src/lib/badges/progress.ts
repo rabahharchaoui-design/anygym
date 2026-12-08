@@ -4,10 +4,11 @@ import { SINGLE_BADGES, STREAK_WEEKS, WORKOUT_TIERS, LIFTED_TIERS, type BadgeId,
 import type { EarnedBadge } from './award';
 
 export type BadgeEntry = { id: BadgeId; earned?: EarnedBadge; progress: string; ladder?: readonly Tier[] };
+// Early bird and night owl go by the START time (SPEC 17.1, lib/streak/moments.ts), so the hint says Start.
 const hints: Record<(typeof SINGLE_BADGES)[number], string> = {
   'first-workout': 'Finish a workout', 'streak-3': '', 'streak-7': '', 'streak-30': '',
-  'week-complete': '', 'new-pr': 'Set a new personal record', 'early-bird': 'Finish a workout before 7 AM',
-  'night-owl': 'Finish a workout after 9 PM', 'new-city': 'Work out in a new city', comeback: 'Come back after 14 days off',
+  'week-complete': '', 'new-pr': 'Set a new personal record', 'early-bird': 'Start a workout before 7 AM',
+  'night-owl': 'Start a workout after 9 PM', 'new-city': 'Work out in a new city', comeback: 'Come back after 14 days off',
 };
 
 const display = (value: number) => Number(formatAmount(value)).toLocaleString('en-US', { maximumFractionDigits: 2 });
