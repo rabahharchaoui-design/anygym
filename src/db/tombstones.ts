@@ -20,6 +20,7 @@
 // transaction, so a delayed operation that read an older deletion never touches a newer one.
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { WorkoutSet } from './types';
+import { pendingMutations } from './mutations';
 import { dropUndoIntent, forgetUndoFallback, hasUndoIntent } from './undoIntents';
 import { WorkoutFinishedError, restoreSet, restoredKey, seedCounter } from './workouts';
 
@@ -124,11 +125,15 @@ export async function recoverDeletes(sessionId: string, db: AnyGymDB = defaultDb
  * can never keep a set the user was told stays deleted.
  * With `token` (PLAN 2.0f) only that deletion: a newer deletion of the same set (its tombstone, its
  * intent) is never touched, and a set is taken out again only when it was put back from that very
- * deletion (kv restoredKey), never a later restored copy.
+ * deletion (kv restoredKey), never a later restored copy, and never one changed since (PLAN SV3: the
+ * newest action wins, so an older Keep deleted leaves a restored set that was then corrected).
  */
 export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId?: string, token?: string, exact = false): Promise<void> {
   let sid = sessionId;
-  await db.transaction('rw', [db.tombstones, db.sets, db.sessions, db.orderCounters, db.kv], async () => {
+  // PLAN SV3: a change to the set held only in memory or the fallback (its journal write failed) is
+  // newer than this Keep deleted too; journaled ones are checked in the transaction below.
+  const heldChange = sid ? (await pendingMutations(sid, db).catch(() => [])).some((j) => j.mutation?.setId === id) : false;
+  await db.transaction('rw', [db.tombstones, db.sets, db.sessions, db.orderCounters, db.kv, db.journal], async () => {
     const t = await db.tombstones.get(id);
     const set = await db.sets.get(id);
     sid = sid ?? t?.sessionId ?? set?.sessionId;
@@ -140,8 +145,11 @@ export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId
       if (!set) return;
     } else if (exact || token !== undefined) {
       // No tombstone: only a copy put back from this very deletion is taken out again.
+      // PLAN SV3 (saving audit 1126 #7): a change made to the restored copy since (an edit clears
+      // restoredKey in its transaction; one not landed yet is journaled or held) is newer: it wins.
       const from = sid ? await db.kv.get(restoredKey(sid, id)) : undefined;
-      if (!sid || !set || token === undefined || from?.value !== token) {
+      const changed = heldChange || (!!sid && (await db.journal.where('sessionId').equals(sid).toArray()).some((j) => j.mutation?.setId === id));
+      if (!sid || !set || token === undefined || from?.value !== token || changed) {
         if (sid) await dropUndoIntent(sid, id, db, token);
         return;
       }
