@@ -427,12 +427,15 @@ for (const scale of [1, 1.3]) test(`round 3 (critic 16): the fifth pick never sc
     const row = document.querySelector('[data-testid="focus-rank-open"]')?.getBoundingClientRect(), cta = document.querySelector('[data-bottom-cta]')!.getBoundingClientRect();
     return { top: sc.scrollTop, title: h.top - s.top, rowTop: row?.top ?? 0, rowBottom: row?.bottom ?? 0, cta: cta.top, titleBottom: h.bottom };
   });
-  await pick(page, 'focus', 'legs'); const sheet = page.getByRole('dialog', { name: / focus$/ }); await expect(sheet).toBeVisible();
   // (Reaching a tile under the fold is the person's own scroll; what must not happen is the page moving when the row comes.)
-  // Measured as the sheet opens: while it is up the sheet may move the page under it and puts it back when it closes.
+  // Measured before the sheet opens: an open sheet steps the app behind back (scale 0.94, SPEC 23.1), so a look while it
+  // comes up catches the page part way (a busy machine looked 1 to 4 px off), and after it closes once the app is back at full size.
+  await page.getByTestId('q-focus-legs').scrollIntoViewIfNeeded();
   const before = await measure();
+  await pick(page, 'focus', 'legs'); const sheet = page.getByRole('dialog', { name: / focus$/ }); await expect(sheet).toBeVisible();
   await sheet.getByTestId('focus-part-quads').tap(); await sheet.getByRole('button', { name: 'Done', exact: true }).tap(); await expect(sheet).not.toBeVisible();
   await expect(page.getByTestId('focus-rank-open')).toBeVisible(); await page.waitForTimeout(700);
+  await expect.poll(() => page.evaluate(() => !document.documentElement.dataset.sheets && ['none', '1'].includes(getComputedStyle(document.getElementById('root')!).scale))).toBe(true);
   // The rank row is in view above Continue without the page having moved: the screen's title stays where it was.
   const at = await measure();
   // (Within a pixel: a scroll position between two pixels settles on one when the row is laid out.)
