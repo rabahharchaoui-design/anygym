@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { fixedDaysAfter } from './helpers/fixedSchedule';
 import { CURRENT_IDB_VERSION, idbVersion } from './helpers/schema';
+import { offlineReady } from './helpers/offline';
 import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, usePlan, watchErrors } from './workout-helpers';
 import { DB_NAME, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9 } from '../src/db/schema';
 
@@ -523,7 +524,8 @@ test.describe('verify 3.8', () => {
     await seedAt(page, lastWeek(1), [...three('barbell-back-squat', 12, BAR200), ...three('overhead-press', 12, lb(95, [25]))]);
     await seedAt(page, Date.now() - 2 * 3_600_000, three('bicep-curl', 9, DB25));
     await page.goto('./');
-    await page.reload();
+    // Reloads under the service worker: what the app loads after going offline below comes from its copy.
+    await offlineReady(page);
     await expect(page.getByTestId('coach-card')).toHaveAttribute('data-kind', 'level_up');
     await page.evaluate(() => {
       const els = Array.from(document.querySelectorAll<HTMLElement>('body *'));
