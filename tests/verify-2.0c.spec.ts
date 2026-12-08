@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, seedExistingUser } from './fixtu
 import type { Gym, WorkoutSet } from '../src/db/types';
 import { sumLoad } from '../src/lib/load';
 import { checkCurrent, dbAll, exerciseView, fillReps, loggedRows, quickWith, shotOn, watchErrors } from './workout-helpers';
+import { failSetWrites, setWriteFailsLeft, storageFullOnSets } from './helpers/storageFull';
 
 // Tester verification of PLAN 2.0c (A, B, C, D, G, H, I, J and the data sweep). Synthetic data only.
 
@@ -210,18 +211,7 @@ test('H: rest kv read throws -> the workout opens with an empty rest, no crash @
 
 test('I: a failed Edit set write outstanding: Finish refuses with a retry, Try again saves once @matrix', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.addInitScript(() => {
-    const w = window as unknown as { __fail?: boolean };
-    const tx = IDBDatabase.prototype.transaction;
-    IDBDatabase.prototype.transaction = function (this: IDBDatabase, s: string | string[], m?: IDBTransactionMode, o?: IDBTransactionOptions) {
-      const names = typeof s === 'string' ? [s] : [...s];
-      if (w.__fail && m === 'readwrite' && names.includes('sets')) {
-        w.__fail = false;
-        throw new DOMException('disk full', 'QuotaExceededError');
-      }
-      return tx.call(this, s, m, o);
-    } as typeof IDBDatabase.prototype.transaction;
-  });
+  await storageFullOnSets(page);
   await quickWith(page, [['back squat', 'Barbell Back Squat']]);
   const view = exerciseView(page, SQ);
   await view.getByTestId('weight-cell').first().tap();
@@ -234,10 +224,12 @@ test('I: a failed Edit set write outstanding: Finish refuses with a retry, Try a
   await loggedRows(view).first().tap();
   const edit = page.getByRole('dialog', { name: 'Edit set' });
   await edit.getByRole('button', { name: 'More reps' }).tap();
-  await page.evaluate(() => void ((window as unknown as { __fail: boolean }).__fail = true));
+  // Storage full on the save and on R10's one retry after freeing room: the edit cannot be saved.
+  await failSetWrites(page, 2);
   await edit.getByRole('button', { name: 'Save' }).tap();
   await expect(page.getByText('Could not save that')).toBeVisible();
   expect((await sets(page))[0]!.reps).toBe(before); // the write really failed
+  expect(await setWriteFailsLeft(page)).toBe(0); // the save and its one retry both hit storage full
   await dragDown(page, edit); // the user gives up on the sheet; the change stays outstanding
   await expect(edit).toHaveCount(0);
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
