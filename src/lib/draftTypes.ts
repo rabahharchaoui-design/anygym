@@ -60,6 +60,12 @@ export type Draft = {
    * never this: Retry saves what was submitted, and the edits become the next row once it lands.
    */
   sent?: Sent;
+  /**
+   * PLAN SV2 (additive): the fingerprints (lib/submission.ts) of what this row held before its later
+   * edits under the same id, newest last and bounded (draftLineage.ts). Its Log set write keeps them in
+   * the receipt, so a stale copy of an earlier edit is proven superseded, never logged again.
+   */
+  ancestors?: string[];
 };
 
 /** What a ✓ submitted (Draft.sent). */

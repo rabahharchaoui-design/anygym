@@ -26,6 +26,8 @@ export type NewSet = {
   gymId?: string;
   /** PLAN SV1: when its ✓ was tapped (lib/sent.ts tapStamp): the set goes in tap order, not landing order. */
   tappedAt?: number;
+  /** PLAN SV2: fingerprints of the row's earlier payloads (Draft.ancestors), kept in its submission. */
+  ancestors?: string[];
 };
 
 /**
@@ -117,7 +119,7 @@ export async function logSet(input: NewSet, db: AnyGymDB = defaultDb): Promise<W
     // Tapped at one gym, written after the workout moved to another: the set stays at the gym it was lifted at.
     if (input.gymId !== undefined && input.gymId !== session.gymId) set.gymId = input.gymId;
     await db.sets.add(set);
-    await db.submissions.put({ id: input.id, sessionId: input.sessionId, exerciseId: input.exerciseId, rev: input.rev ?? 0, fp, ...(input.tappedAt !== undefined ? { at: input.tappedAt } : {}) });
+    await db.submissions.put({ id: input.id, sessionId: input.sessionId, exerciseId: input.exerciseId, rev: input.rev ?? 0, fp, ...(input.tappedAt !== undefined ? { at: input.tappedAt } : {}), ...(input.ancestors?.length ? { ancestors: [...input.ancestors] } : {}) });
     // Its pending write journal entry (PLAN 1.7i) is used up in the same transaction.
     await db.journal.delete(input.id);
     if (!(session.exerciseIds ?? []).includes(input.exerciseId)) {

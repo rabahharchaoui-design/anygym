@@ -8,13 +8,13 @@ import { cancelUndo, expireDelete, undoDelete } from '../../../db/tombstones';
 import { exportBackup, restoreMerge, restoreReplace } from '../../../db/backup';
 import { parseBackup, serializeBackup } from '../../../lib/backup';
 import { UndoUnresolvedError, createDeleteUndo } from '../../../lib/deleteUndo';
-import { DRAFTS_KEY, hydrateDrafts, loadDraft, sessionDrafts, writeDrafts, type Draft } from '../../../lib/drafts';
+import { DRAFTS_KEY, hydrateDrafts, loadDraft, saveDraft, sessionDrafts, writeDrafts, type Draft } from '../../../lib/drafts';
 import { restoreMirrors } from '../../../lib/durable';
 import { createLogQueue } from '../../../lib/logQueue';
 import { sameResistance, MAX_DUMBBELLS, barbellLoad, bodyweightLoad, dumbbellLoad, dumbbellsInRange, nearestLoadable, singleLoad, stackLoad, timedLoad, validDumbbellRange } from '../../../lib/load';
 import { progress, type PastSession, type PastSet } from '../../../lib/progression';
 import { recordsFor } from '../../../lib/records';
-import { blockedReason, keptCell, markSubmitted, pendingRows, reconcileRows, rowKey, savedCells, slotChanges, type BuildInput } from '../../../lib/setTable';
+import { blockedReason, draftFp, keptCell, markSubmitted, pendingRows, reconcileRows, rowKey, savedCells, slotChanges, type BuildInput, type Committed } from '../../../lib/setTable';
 import { currentLoad, pickProblem } from '../exerciseLoad';
 import { adoptJournal, failedRows, prepareFinish, reconcileSession, retryFailed, rowsOf, submitRow, type Deps } from '../rowLog';
 
@@ -221,15 +221,67 @@ describe('(2) a failed Undo acceptance is an unresolved Undo', () => {
 describe('(3) draft recovery against committed revision 2', () => {
   const id = () => makeId();
   const at = (rev: number): Draft => ({ id: 'r', load: b135, reps: 8, rev, submitted: Math.min(rev, 2) });
-  it('older and equal revisions are used up; only a strictly newer one survives, once, under a fresh id', () => {
+  // PLAN SV2: the receipt says what was saved (its fingerprint); a revision alone proves nothing.
+  const saved = (): Committed => Object.assign(new Map([['r', 2]]), { fps: new Map([['r', draftFp(at(2))!]]) });
+  it('matching payloads at the saved revision or older are used up; other input survives, once, under the successor id', () => {
     const next: Draft = { id: 'x', load: b135, reps: 5, rev: 1 };
-    expect(reconcileRows([at(1), next], new Map([['r', 2]]), id)).toEqual([next]);
-    expect(reconcileRows([at(2), next], new Map([['r', 2]]), id)).toEqual([next]);
-    const kept = reconcileRows([at(3), next], new Map([['r', 2]]), id)!;
-    expect(kept.map((d) => [d?.reps, d?.rev])).toEqual([[8, 3], [5, 1]]);
+    expect(reconcileRows([at(1), next], saved(), id)).toEqual([next]);
+    expect(reconcileRows([at(2), next], saved(), id)).toEqual([next]);
+    // A lower revision from another context is not proof that different input was superseded.
+    const independent = reconcileRows([{ ...at(1), reps: 6 }, next], saved(), id)!;
+    expect(independent[0]).toMatchObject({ id: 'r~1', reps: 6 });
+    const kept = reconcileRows([{ ...at(3), reps: 9 }, next], saved(), id)!;
+    expect(kept.map((d) => [d?.reps, d?.rev])).toEqual([[9, 3], [5, 1]]);
     expect(kept[0]!.id).not.toBe('r');
     // Rebuilding visible rows again cannot expose the committed lift a second time.
-    expect(reconcileRows(kept, new Map([['r', 2]]), id)).toBeNull();
+    expect(reconcileRows(kept, saved(), id)).toBeNull();
+  });
+
+  it('a saved edit supersedes the earlier payload in its own lineage, never a later edit', async () => {
+    const p = phone();
+    const deps: Deps = { db, storage: p.storage(), queue: createLogQueue(), makeId };
+    const s = await startWorkout('g', db);
+    const key = rowKey('squat', 0);
+    const old: Draft = { id: 'r', load: b135, reps: 7, rev: 1 };
+    saveDraft(s.id, key, old, deps.storage);
+    saveDraft(s.id, key, { ...old, reps: 9, rev: 2 }, deps.storage);
+    expect(await submitRow(s.id, 'squat', tap(s.id, 'squat', 0, deps), deps)).toBe(true);
+    expect((await db.submissions.get('r'))?.ancestors).toEqual([draftFp(old)]);
+    // Storage kept the stale rev 1: proven superseded by the receipt, used up.
+    writeDrafts(s.id, new Map([[key, old]]), deps.storage);
+    await reconcileSession(s.id, deps);
+    expect(rowsOf(s.id, 'squat', deps)).toEqual([]);
+    // Other values the receipt never held: kept as the next set.
+    writeDrafts(s.id, new Map([[key, { ...old, reps: 11 }]]), deps.storage);
+    await reconcileSession(s.id, deps);
+    expect(rowsOf(s.id, 'squat', deps)[0]).toMatchObject({ id: 'r~1', reps: 11 });
+    // The lineage payload edited back AFTER the save (rev 3): the user's edit, kept.
+    writeDrafts(s.id, new Map([[key, { ...old, rev: 3 }]]), deps.storage);
+    await reconcileSession(s.id, deps);
+    expect(rowsOf(s.id, 'squat', deps)[0]).toMatchObject({ id: 'r~1', reps: 7, rev: 3 });
+  });
+
+  it('a set saved without a receipt is matched by what the set holds: its own draft is used up, other values stay', async () => {
+    const p = phone();
+    const deps: Deps = { db, storage: p.storage(), queue: createLogQueue(), makeId };
+    const s = await startWorkout('g', db);
+    await db.sets.add({ id: 'r', sessionId: s.id, exerciseId: 'squat', order: 0, kind: 'work', reps: 8, load: b135 } as WorkoutSet);
+    writeDrafts(s.id, new Map([[rowKey('squat', 0), at(1)]]), deps.storage);
+    await reconcileSession(s.id, deps);
+    expect(rowsOf(s.id, 'squat', deps)).toEqual([]);
+    writeDrafts(s.id, new Map([[rowKey('squat', 0), { ...at(1), reps: 6 }]]), deps.storage);
+    await reconcileSession(s.id, deps);
+    expect(rowsOf(s.id, 'squat', deps)).toEqual([{ id: 'r~1', load: b135, reps: 6, rev: 1 }]);
+  });
+
+  it('a set with neither a receipt nor a load says nothing about the draft: it is kept, never dropped', async () => {
+    const p = phone();
+    const deps: Deps = { db, storage: p.storage(), queue: createLogQueue(), makeId };
+    const s = await startWorkout('g', db);
+    await db.sets.add({ id: 'r', sessionId: s.id, exerciseId: 'squat', order: 0, kind: 'work', reps: 8 } as WorkoutSet);
+    writeDrafts(s.id, new Map([[rowKey('squat', 0), at(1)]]), deps.storage);
+    await reconcileSession(s.id, deps);
+    expect(rowsOf(s.id, 'squat', deps)).toEqual([{ id: 'r~1', load: b135, reps: 8, rev: 1 }]);
   });
 });
 

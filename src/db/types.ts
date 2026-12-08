@@ -282,6 +282,8 @@ export type Submission = {
    */
   fp?: string;
   at?: number; // PLAN SV1 (additive, not indexed): when its ✓ was tapped; a late write is placed in tap order
+  /** PLAN SV2 (additive, not indexed): fingerprints of the row's earlier payloads (Draft.ancestors). */
+  ancestors?: string[];
 };
 
 /**
