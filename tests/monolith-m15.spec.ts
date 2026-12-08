@@ -71,7 +71,7 @@ for (const big of [false, true]) {
     const title = await look(sheet.getByRole('heading', { level: 2 }));
     expect(title.align).toMatch(/left|start/);
     expect(Number(title.weight)).toBeGreaterThanOrEqual(800);
-    // Switches: real switches with their state; the state a word, no track.
+    // Switches: real switches with their state as a word (PLAN M19b adds a square cut switch beside it).
     const auto = sheet.getByRole('switch', { name: /Auto pause/ });
     await expect(auto).toHaveAttribute('aria-checked', 'true');
     await expect(sheet.getByText('On', { exact: true }).first()).toBeVisible();

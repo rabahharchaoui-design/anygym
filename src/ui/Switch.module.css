@@ -49,32 +49,18 @@
   pointer-events: none;
 }
 
-.row:active .word {
+.row:active .word,
+.row:active .track {
   opacity: var(--press-dim);
 }
 
 .word {
-  position: relative;
   flex: none;
   min-width: 2.2em;
-  padding: var(--space-2) 0;
   text-align: right;
   color: var(--text-2);
   font-size: var(--text-mono-body);
   font-weight: 500;
-}
-
-.word::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  width: 100%;
-  height: var(--tab-mark-h);
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-tap-spring);
 }
 
 .input:checked + .word {
@@ -82,17 +68,48 @@
   font-weight: 700;
 }
 
-.input:checked + .word::after {
-  transform: scaleX(1);
+/* PLAN M19b: the square cut switch. A hairline box with a square knob: off, titanium on the left;
+   on, the box and the knob ice blue, the knob on the right. Square corners, no fill, no glow. */
+.track {
+  position: relative;
+  flex: none;
+  width: var(--switch-w);
+  height: var(--switch-h);
+  border: var(--line-hair) solid var(--line-secondary);
+  border-radius: var(--radius-none);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
-.input:focus-visible + .word {
+.knob {
+  position: absolute;
+  top: calc((var(--switch-h) - 2 * var(--line-hair) - var(--switch-knob)) / 2);
+  left: calc((var(--switch-h) - 2 * var(--line-hair) - var(--switch-knob)) / 2);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-none);
+  background: var(--titanium);
+  transition:
+    transform var(--dur-base) var(--ease-tap-spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.input:checked ~ .track {
+  border-color: var(--accent);
+}
+
+.input:checked ~ .track .knob {
+  background: var(--accent);
+  transform: translateX(calc(var(--switch-w) - var(--switch-h)));
+}
+
+.input:focus-visible ~ .track {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word::after {
+  .knob,
+  .track {
     transition: none;
   }
 }

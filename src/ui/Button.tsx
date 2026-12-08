@@ -1,8 +1,9 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import styles from './Button.module.css';
 
-/** primary: heavy text over an ice blue bar. secondary: heavy text over a hairline. quiet: text only. destructive: red text. */
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive';
+/** primary: heavy text over an ice blue bar. secondary: heavy text over a hairline. quiet: text only.
+ * link (PLAN M19b): quiet words, underlined, so a small action looks tappable. destructive: red text. */
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'link' | 'destructive';
 /** xl: the live run's Pause (60 to 84 px, SPEC 10); lg: the screen's one big action (heading size, 56 pt tall at least); md: two share a row (48 pt). */
 export type ButtonSize = 'xl' | 'lg' | 'md';
 
@@ -34,7 +35,7 @@ export function Button({ variant = 'primary', size, block, disabledReason, class
   const button = (
     <button
       type={type}
-      className={`${styles.button} ${className ?? ''}`}
+      className={`${styles.button} ${variant === 'link' ? styles.link : ''} ${className ?? ''}`}
       data-variant={variant}
       data-size={look.size}
       data-block={look.block || undefined}

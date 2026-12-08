@@ -13,6 +13,11 @@ describe('tabs (SPEC 23.1, PLAN M1)', () => {
       ['/settings', 'You'],
     ]);
   });
+  it('every tab carries its own line icon from the one icon family (PLAN M19b)', () => {
+    expect(TABS.map((t) => t.id)).toEqual(['today', 'plan', 'run', 'history', 'you']);
+    for (const t of TABS) expect(t.icon, t.label).toBeTruthy();
+    expect(new Set(TABS.map((t) => t.icon)).size).toBe(TABS.length);
+  });
   it('a path lights its own tab, a listed route, or anything below it', () => {
     expect(activeTab('/')).toBe('/');
     expect(activeTab('/settings')).toBe('/settings');
@@ -30,8 +35,8 @@ describe('tab bar look (Monolith style sheet)', () => {
     expect(css).toMatch(/\.bar \{[^}]*bottom: 0;[^}]*background: var\(--glass-bg-bar\);[^}]*border-top: var\(--divider\)/);
     expect(css).not.toMatch(/backdrop-filter|box-shadow|gradient|radius-pill|::before/);
   });
-  it('the active tab: white, bold, a 20 x 3 ice blue mark; the rest secondary text', () => {
-    expect(css).toMatch(/\.tab \{[^}]*color: var\(--text-2\)/);
+  it('the active tab: white, bold, a 20 x 3 ice blue mark; the rest titanium (PLAN M19b)', () => {
+    expect(css).toMatch(/\.tab \{[^}]*color: var\(--titanium\)/);
     expect(css).toMatch(/\.tab\[data-active\] \{\s*color: var\(--text\)/);
     expect(css).toMatch(/\.tab\[data-active\] \.label \{\s*font-weight: 700/);
     expect(css).toMatch(/\.pill \{[^}]*width: var\(--tab-mark-w\);\s*height: var\(--tab-mark-h\);[^}]*background: var\(--accent\)/);

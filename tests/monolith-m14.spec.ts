@@ -97,8 +97,9 @@ test('M14 the old address opens You; Gyms goes back to it; browser back moves li
   await expect(page.getByRole('heading', { level: 1, name: 'Gyms' })).toBeVisible();
   // Pushed: the tab bar hides, the back is plain words.
   await expect(page.locator('nav[aria-label="Main"]')).toHaveAttribute('data-hidden', 'true');
-  const back = page.getByRole('link', { name: 'Back to Settings' });
-  await expect(back).toContainText('Back');
+  // PLAN M19b: the back is named after the tab it returns to ("You", not "Back to Settings").
+  const back = page.getByRole('link', { name: 'Back to You' });
+  await expect(back).toContainText('You');
   await back.tap();
   await expect(page.getByRole('heading', { level: 1, name: 'You', exact: true })).toBeVisible();
   // Tab to History, then the browser's back: You again, as History → Plan would do.

@@ -51,6 +51,8 @@
 
 .button:active:not(:disabled) {
   transform: scale(var(--press-scale));
+  /* PLAN M19b: every press is 0.97 plus a slight dim, on the first frame. */
+  opacity: var(--press-dim);
 }
 
 .button[data-block] {
@@ -101,6 +103,7 @@
 
 /* quiet and destructive: text only, at body size */
 .button[data-variant='quiet'],
+.button[data-variant='link'],
 .button[data-variant='destructive'] {
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-body);
@@ -114,14 +117,14 @@
   color: var(--text-2);
 }
 
+/* link (PLAN M19b): the quiet words with the shared underlined link look (ui/link.module.css). */
+.link {
+  composes: link from './link.module.css';
+}
+
 /* destructive: red text, undo instead of dialogs */
 .button[data-variant='destructive'] {
   color: var(--red-text);
-}
-
-.button[data-variant='quiet']:active:not(:disabled),
-.button[data-variant='destructive']:active:not(:disabled) {
-  opacity: var(--press-dim);
 }
 
 /* disabled: dim text over a dim bar (the reason sits under it) */

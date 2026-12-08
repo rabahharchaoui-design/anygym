@@ -1,0 +1,10 @@
+/* The underlined quiet link (PLAN M19b, "anything tappable looks tappable"): white words underlined
+   with the secondary line, so a small action never reads as a caption. One look, shared by Button's
+   link variant, the gym sheet's Edit gyms and the Run tab's "Turn on GPS". */
+.link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-secondary);
+  text-decoration-thickness: var(--line-hair);
+  text-underline-offset: var(--space-1);
+}

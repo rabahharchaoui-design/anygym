@@ -57,6 +57,8 @@ export function AppShell() {
   // PLAN 3.5w: a tab switch moves only the arriving screen (never the tab bar), before its first paint.
   useLayoutEffect(() => playTabArrival(layerRef.current), [pathname]);
   const pushed = pathname === '/quick' || pathname.startsWith('/plans/') || pathname.startsWith('/history/') || pathname.startsWith('/settings/');
+  // PLAN M19b: History's own pages (a workout, a run, run records) keep the tab bar, so History stays lit.
+  const barHidden = pushed && !pathname.startsWith('/history/');
   const active = useLive(() => getActiveSession(), []);
   // Today has its own in progress card; the bar is for the other tabs.
   const resuming = !!active.data && !pushed && pathname !== '/';
@@ -93,8 +95,9 @@ export function AppShell() {
       </div>
       {/* A workout in progress floats above the tab bar on every tab (one tap back to its list). */}
       <ResumeBar session={resuming ? (active.data ?? null) : null} run={running} hidden={!resuming && !running} />
-      {/* Like iOS, pushed screens hide the tab bar (Settings is the You tab since M14: it keeps it). */}
-      <TabBar hidden={pushed} />
+      {/* Like iOS, pushed screens hide the tab bar (Settings is the You tab since M14: it keeps it;
+          History's detail pages keep it too, PLAN M19b). */}
+      <TabBar hidden={barHidden} />
     </div>
   );
 }

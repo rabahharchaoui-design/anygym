@@ -343,8 +343,9 @@ test.describe('3.5f Preview today\'s plan day before Start', () => {
     await dbPut(page, { profile: [PROFILE] });
     await page.reload();
     const title = (await page.getByTestId('day-card-title').textContent())!;
-    // Start stays the one primary action; Preview is a quiet text button beside Change day.
-    await expect(page.getByTestId('day-preview')).toHaveAttribute('data-variant', 'quiet');
+    // Start stays the one primary action; Preview is a quiet text button beside Change day, underlined
+    // since PLAN M19b (the link variant) so it looks tappable.
+    await expect(page.getByTestId('day-preview')).toHaveAttribute('data-variant', 'link');
     await shot(page, 'today-preview-link');
     await page.getByTestId('day-preview').tap();
     await expect(card(page)).toBeVisible();
