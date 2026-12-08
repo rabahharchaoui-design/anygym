@@ -35,7 +35,7 @@ export function Button({ variant = 'primary', size, block, disabledReason, class
   const button = (
     <button
       type={type}
-      className={`${styles.button} ${className ?? ''}`}
+      className={`${styles.button} ${variant === 'link' ? styles.link : ''} ${className ?? ''}`}
       data-variant={variant}
       data-size={look.size}
       data-block={look.block || undefined}

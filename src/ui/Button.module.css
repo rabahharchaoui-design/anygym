@@ -117,14 +117,9 @@
   color: var(--text-2);
 }
 
-/* link (PLAN M19b, "anything tappable looks tappable"): the quiet words in white, underlined with the
-   secondary line, so a small action never reads as a caption. */
-.button[data-variant='link'] {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--line-secondary);
-  text-decoration-thickness: var(--line-hair);
-  text-underline-offset: var(--space-1);
+/* link (PLAN M19b): the quiet words with the shared underlined link look (ui/link.module.css). */
+.link {
+  composes: link from './link.module.css';
 }
 
 /* destructive: red text, undo instead of dialogs */

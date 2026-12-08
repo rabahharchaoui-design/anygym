@@ -25,7 +25,9 @@ describe('Button look (M1)', () => {
     expect(rule(".button[data-variant='secondary']")).toMatch(/--line: var\(--line-hair\);\s*--line-color: var\(--line-secondary\)/);
   });
   it('link (PLAN M19b): quiet words in white, underlined with the secondary line', () => {
-    expect(rule(".button[data-variant='link']")).toMatch(/color: var\(--text\);\s*text-decoration: underline;\s*text-decoration-color: var\(--line-secondary\)/);
+    expect(rule('.link')).toMatch(/composes: link from '\.\/link\.module\.css'/);
+    const shared = readFileSync(join(__dirname, '../link.module.css'), 'utf8');
+    expect(shared).toMatch(/\.link \{\s*color: var\(--text\);\s*text-decoration: underline;\s*text-decoration-color: var\(--line-secondary\)/);
   });
   it('every press: 0.97 and a slight dim, on the first frame (PLAN M19b)', () => {
     expect(rule('.button:active:not(:disabled)')).toMatch(/transform: scale\(var\(--press-scale\)\);\s*opacity: var\(--press-dim\)/);
