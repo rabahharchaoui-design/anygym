@@ -36,7 +36,7 @@ export function HistoryDetail() {
 
   return (
     <>
-      <TopBar title={value ? workoutTitle(value.session, value.logged) : 'Workout'} leading={<BackButton to="/history" label="Back to History" />}>
+      <TopBar title={value ? workoutTitle(value.session, value.logged) : 'Workout'} leading={<BackButton plain to="/history" label="Back to History" />}>
         {value && (
           <p className={`${styles.meta} num`} data-testid="history-meta">
             {meta}

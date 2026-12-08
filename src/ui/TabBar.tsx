@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { tick } from './haptics';
 import { SPRING } from './motion';
@@ -31,10 +31,9 @@ export function TabBar({ hidden = false }: { hidden?: boolean }) {
         {TABS.map(({ to, label, id, icon: Icon }) => {
           const active = activeTab(pathname) === to;
           return (
-            <NavLink
+            <Link
               key={to}
               to={to}
-              end
               className={styles.tab}
               data-active={active || undefined}
               aria-current={active ? 'page' : undefined}
@@ -57,7 +56,7 @@ export function TabBar({ hidden = false }: { hidden?: boolean }) {
               )}
               <Icon className={styles.icon} strokeWidth={ICON_STROKE} aria-hidden="true" focusable="false" />
               <span className={styles.label}>{label}</span>
-            </NavLink>
+            </Link>
           );
         })}
       </div>
