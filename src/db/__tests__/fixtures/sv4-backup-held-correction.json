@@ -1,0 +1,208 @@
+{
+ "pendingChanges": [
+  {
+   "id": "mem:edit:a:1700000100000:3f0c4172-29ec-40eb-af20-8b648765b859",
+   "sessionId": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+   "exerciseId": "goblet",
+   "key": "edit:a",
+   "rev": -1,
+   "draft": {
+    "id": "mem:edit:a:1700000100000:3f0c4172-29ec-40eb-af20-8b648765b859",
+    "load": null
+   },
+   "at": 1700000100000,
+   "mutation": {
+    "kind": "edit",
+    "setId": "a",
+    "change": {
+     "reps": 19,
+     "load": {
+      "kind": "single",
+      "unit": "lb",
+      "total": 60
+     }
+    }
+   }
+  }
+ ],
+ "format": "anygym-backup-v1",
+ "appVersion": "0.1.0",
+ "schemaVersion": 13,
+ "exportedAt": 1700000200000,
+ "tables": {
+  "profile": [],
+  "gyms": [
+   {
+    "id": "dd856799-d607-4275-8311-263d69ea057f",
+    "name": "Synthetic gym",
+    "type": "full",
+    "unit": "lb",
+    "equipment": [
+     "barbell_rack",
+     "flat_bench",
+     "adjustable_bench",
+     "dumbbells",
+     "kettlebells",
+     "cable_station",
+     "smith_machine",
+     "leg_press",
+     "leg_extension",
+     "leg_curl",
+     "chest_press_machine",
+     "pec_deck",
+     "lat_pulldown",
+     "seated_row",
+     "shoulder_press_machine",
+     "calf_raise_machine",
+     "hip_adductor_abductor",
+     "hyperextension_bench",
+     "pull_up_bar",
+     "dip_station",
+     "resistance_bands",
+     "ez_curl_bar",
+     "treadmill",
+     "bike",
+     "stair_climber",
+     "rower",
+     "jump_rope",
+     "elliptical",
+     "yoga_mat"
+    ],
+    "dumbbellRange": {
+     "min": 5,
+     "max": 100,
+     "step": 5
+    },
+    "bars": {
+     "olympic": 45,
+     "womens": 35,
+     "ez_curl": null,
+     "trap": null,
+     "smith": null
+    },
+    "stackStep": 5,
+    "equipmentWeights": {},
+    "plateInventory": [
+     {
+      "weight": 100,
+      "enabled": false
+     },
+     {
+      "weight": 55,
+      "enabled": false
+     },
+     {
+      "weight": 45,
+      "enabled": true
+     },
+     {
+      "weight": 35,
+      "enabled": true
+     },
+     {
+      "weight": 25,
+      "enabled": true
+     },
+     {
+      "weight": 10,
+      "enabled": true
+     },
+     {
+      "weight": 5,
+      "enabled": true
+     },
+     {
+      "weight": 2.5,
+      "enabled": true
+     },
+     {
+      "weight": 1.25,
+      "enabled": false
+     }
+    ],
+    "collars": "none",
+    "plateColors": "black",
+    "isActive": true,
+    "createdAt": 1
+   }
+  ],
+  "plans": [],
+  "planDays": [],
+  "sessions": [
+   {
+    "id": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+    "gymId": "dd856799-d607-4275-8311-263d69ea057f",
+    "startedAt": 1700000000000,
+    "imported": false,
+    "exerciseIds": [
+     "goblet"
+    ]
+   }
+  ],
+  "sets": [
+   {
+    "id": "a",
+    "sessionId": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+    "exerciseId": "goblet",
+    "order": 0,
+    "kind": "work",
+    "load": {
+     "kind": "single",
+     "unit": "lb",
+     "total": 53
+    },
+    "uncertain": false,
+    "reps": 10
+   },
+   {
+    "id": "b",
+    "sessionId": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+    "exerciseId": "goblet",
+    "order": 1,
+    "kind": "work",
+    "load": {
+     "kind": "single",
+     "unit": "lb",
+     "total": 53
+    },
+    "uncertain": false,
+    "reps": 8
+   }
+  ],
+  "runs": [],
+  "exerciseSettings": [],
+  "planState": [],
+  "orderCounters": [
+   {
+    "sessionId": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+    "next": 2
+   }
+  ],
+  "submissions": [
+   {
+    "id": "a",
+    "sessionId": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+    "exerciseId": "goblet",
+    "rev": 0,
+    "fp": "{\"failure\":false,\"kind\":\"work\",\"load\":{\"kind\":\"single\",\"total\":53,\"unit\":\"lb\"},\"reps\":10}"
+   },
+   {
+    "id": "b",
+    "sessionId": "7a8abfbf-1881-4ba1-9a69-3fded327bd19",
+    "exerciseId": "goblet",
+    "rev": 0,
+    "fp": "{\"failure\":false,\"kind\":\"work\",\"load\":{\"kind\":\"single\",\"total\":53,\"unit\":\"lb\"},\"reps\":8}"
+   }
+  ],
+  "tombstones": [],
+  "journal": [],
+  "candidateReviews": [],
+  "coachLifts": [],
+  "coachChanges": [],
+  "coachCards": [],
+  "efforts": [],
+  "badges": [],
+  "profilePhoto": []
+ },
+ "drafts": {}
+}
