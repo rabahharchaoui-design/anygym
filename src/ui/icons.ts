@@ -6,6 +6,7 @@ export {
   History as HistoryIcon,
   ListChecks as PlansIcon,
   Settings as SettingsIcon,
+  User as YouIcon,
   ChevronLeft,
   ChevronDown,
   ChevronRight,

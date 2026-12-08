@@ -6,7 +6,7 @@
 // share image, the console or any request. Invented names only; the photo is a generated solid colour.
 import { expect, test, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
-import { largestTextExact } from './helpers/largeText';
+import { largestText, largestTextExact } from './helpers/largeText';
 import { pastIntake } from './helpers/quick';
 import { mockReportApi } from './helpers/reportApi';
 
@@ -151,6 +151,39 @@ test.describe('YOU1 name and photo on the You tab @matrix', () => {
     await titleFits(page, 'long name, largest text');
     await shotIn(page, SHOTS, 'long-name-largest-text');
   });
+
+  // PLAN M19b (screenshot defect): at the largest text the Name value stays a row value: no bigger
+  // than the Gyms row's value, the whole word, one line, the row as tall as its neighbour. Both text
+  // size helpers, since the one-pass helper used to scale the inherited value many times over.
+  for (const [how, scale] of [['one pass', largestText], ['exact', largestTextExact]] as const) {
+    for (const name of ['', LONG]) {
+      test(`M19b the Name value at the largest text (${how}, ${name ? '24 characters' : 'no name'}): a row value, whole, one line @matrix`, async ({ page }) => {
+        await pastIntake(page);
+        await you(page);
+        if (name) await setName(page, name);
+        const value = page.getByTestId('profile-name-value');
+        await expect(value).toHaveText(name || 'Add');
+        await scale(page);
+        await page.waitForTimeout(300);
+        const m = await page.evaluate(() => {
+          const v = document.querySelector<HTMLElement>('[data-testid="profile-name-value"]')!;
+          const g = document.querySelector<HTMLElement>('[data-testid="settings-gyms-value"]')!;
+          const row = v.closest('button')!.getBoundingClientRect();
+          const gymRow = g.closest('button')!.getBoundingClientRect();
+          const line = parseFloat(getComputedStyle(v).lineHeight) || parseFloat(getComputedStyle(v).fontSize) * 1.3;
+          return { size: parseFloat(getComputedStyle(v).fontSize), gym: parseFloat(getComputedStyle(g).fontSize), cut: v.scrollWidth > v.clientWidth + 0.5, h: v.getBoundingClientRect().height, line, row: row.height, gymRow: gymRow.height, right: v.getBoundingClientRect().right, w: innerWidth };
+        });
+        expect(m.size, 'no bigger than the Gyms value').toBeLessThanOrEqual(m.gym + 0.01);
+        // A row value is 16 px; the largest text scales it once (130%), never again per parent.
+        expect(m.gym, 'the Gyms value: scaled once').toBeLessThanOrEqual(16 * 1.3 + 0.1);
+        expect(m.cut, 'the whole word, never cut').toBe(false);
+        expect(m.h, 'one line').toBeLessThanOrEqual(m.line * 1.5);
+        expect(Math.abs(m.row - m.gymRow), 'as tall as the Gyms row').toBeLessThanOrEqual(2);
+        expect(m.right).toBeLessThanOrEqual(m.w);
+        await expect(page.getByTestId('settings-badges')).toBeAttached();
+      });
+    }
+  }
 
   test('a photo through the file input: a centred 256 px JPEG under 60 KB, kept after a reload; Remove with Undo', async ({ page }) => {
     await pastIntake(page);

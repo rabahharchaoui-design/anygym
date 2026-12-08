@@ -448,7 +448,7 @@ test('Settings → Answer the questions again: answers come back, Back leaves, t
   await atStep(page, 'units');
   await backButton(page).tap();
   await atStep(page, 'goal');
-  await page.locator('header').getByRole('button', { name: 'Back to Settings' }).tap();
+  await page.locator('header').getByRole('button', { name: 'Back to You' }).tap();
   await expect(page).toHaveURL(/#\/settings$/);
   expect(await dbAll(page, 'profile')).toEqual(before);
   await page.getByTestId('redo-intake').tap();

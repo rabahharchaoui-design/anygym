@@ -84,7 +84,7 @@ export function GymsScreen() {
   const list = recentGyms(gyms.data ?? []);
   return (
     <>
-      <TopBar title="Gyms" leading={<BackButton plain to="/settings" label="Back to Settings" />} />
+      <TopBar title="Gyms" leading={<BackButton plain to="/settings" label="Back to You" />} />
       <p className={gymStyles.intro}>Where you train. Each gym keeps its own equipment, plates and units.</p>
       {!gyms.ready ? (
         <Skeleton height={200} />

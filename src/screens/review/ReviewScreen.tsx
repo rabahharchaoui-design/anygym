@@ -69,7 +69,7 @@ export function ReviewScreen() {
         nameTestId="review-name"
         count={deck ? `${r.index + 1} of ${r.total}` : ''}
         countTestId="review-pos"
-        backLabel="Back to Settings"
+        backLabel="Back to You"
         onBack={() => go('/settings', { kind: 'pop' })}
         onMenu={() => setOpen('menu')}
       />

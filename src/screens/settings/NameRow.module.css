@@ -38,3 +38,8 @@
 .empty {
   color: var(--text-2);
 }
+
+/* PLAN M19b: the value takes the room the label leaves, so a long name shrinks only as far as it must. */
+.value {
+  flex: 1 1 0;
+}

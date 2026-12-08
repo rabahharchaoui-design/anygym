@@ -35,7 +35,7 @@ export function RunDetail() {
   const ghost = row && data ? ghostWords(ghostResult(row, data.runs), unit) : null;
   return (
     <>
-      <TopBar title={row ? runTitle(row) : 'Run'} leading={<BackButton to="/history" label="Back to History" />}>
+      <TopBar title={row ? runTitle(row) : 'Run'} leading={<BackButton plain to="/history" label="Back to History" />}>
         {row && <p className={`${styles.meta} num`}>{workoutDate(row.startedAt)}</p>}
       </TopBar>
       {all.error ? <LoadError text="Could not load this run" onRetry={all.retry} /> : null}

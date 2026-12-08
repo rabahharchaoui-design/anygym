@@ -18,6 +18,9 @@
 
 /* A stack of rows: a hairline over the first and under every row. */
 .card {
+  /* PLAN M19b: size and line set, not inherited, so a text size change scales them once */
+  font-size: var(--text-base);
+  line-height: 1.4;
   border-top: var(--divider);
 }
 
@@ -46,6 +49,9 @@
 }
 
 .row {
+  /* PLAN M19b: size and line set, not inherited, so a text size change scales them once */
+  font-size: var(--text-base);
+  line-height: 1.4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -59,6 +65,9 @@
 
 .value {
   min-width: 0;
+  /* PLAN M19b: its own size and line (what it always inherited), so a text size change scales them once. */
+  font-size: var(--text-base);
+  line-height: 1.4;
   color: var(--text-2);
   font-weight: 500;
   text-align: right;
@@ -81,6 +90,9 @@
 
 /* A row with a choice of words on the right (lb kg, km mi, Male Female). */
 .unitRow {
+  /* PLAN M19b: size and line set, not inherited, so a text size change scales them once */
+  font-size: var(--text-base);
+  line-height: 1.4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -97,6 +109,7 @@
 }
 
 .unitLabel {
+  line-height: 1.4; /* PLAN M19b: its own, never inherited */
   font-size: var(--text-mono-body);
   font-weight: 600;
 }
@@ -108,6 +121,9 @@
 
 /* A row that opens something: the whole row is the button, its value (if any) on the right. */
 .linkRow {
+  /* PLAN M19b: size and line set, not inherited, so a text size change scales them once */
+  font-size: var(--text-base);
+  line-height: 1.4;
   width: 100%;
   display: flex;
   align-items: center;

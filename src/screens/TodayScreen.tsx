@@ -307,6 +307,8 @@ export function TodayScreen() {
           // 3.5b round 4 (P15): the picker has one label on Today and on Quick workout.
           <button type="button" ref={quickRef} className={`${styles.quick} pressable`} data-small="" onClick={() => void quick()} data-testid="quick-card" aria-label="Quick workout: pick exercises myself">
             <span className={styles.quickLabel}>Pick exercises myself</span>
+            {/* PLAN M19b: the row with a chevron, so it reads as a way in, not a heading. */}
+            <ChevronRight className={styles.buildChevron} width={20} height={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
         )}
         {/* Competitor gap 4: from logged sets only; nothing logged lately, no card. */}

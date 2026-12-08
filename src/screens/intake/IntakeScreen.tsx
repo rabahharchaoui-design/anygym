@@ -263,7 +263,7 @@ function Funnel({ initial, redo, only }: { initial: FunnelState; redo: boolean; 
     content = (
       <div className={styles.screen} data-testid="intake" data-step={step}>
         <header className={styles.top}>
-          {showBack ? <BackButton label={toSettings ? 'Back to Settings' : 'Back'} onPress={() => back()} /> : <span className={styles.topSpacer} aria-hidden="true" />}
+          {showBack ? <BackButton label={toSettings ? 'Back to You' : 'Back'} onPress={() => back()} /> : <span className={styles.topSpacer} aria-hidden="true" />}
           {only ? (
             // One question on its own has no progress to show: the bar's place is kept.
             <span className={styles.progress} data-none aria-hidden="true" />

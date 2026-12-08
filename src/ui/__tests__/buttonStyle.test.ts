@@ -24,6 +24,12 @@ describe('Button look (M1)', () => {
   it('secondary: a hairline at white 35%', () => {
     expect(rule(".button[data-variant='secondary']")).toMatch(/--line: var\(--line-hair\);\s*--line-color: var\(--line-secondary\)/);
   });
+  it('link (PLAN M19b): quiet words in white, underlined with the secondary line', () => {
+    expect(rule(".button[data-variant='link']")).toMatch(/color: var\(--text\);\s*text-decoration: underline;\s*text-decoration-color: var\(--line-secondary\)/);
+  });
+  it('every press: 0.97 and a slight dim, on the first frame (PLAN M19b)', () => {
+    expect(rule('.button:active:not(:disabled)')).toMatch(/transform: scale\(var\(--press-scale\)\);\s*opacity: var\(--press-dim\)/);
+  });
   it('disabled: dim text over a dim bar', () => {
     expect(rule('.button:disabled')).toMatch(/color: var\(--text-disabled\)/);
     expect(css).toMatch(/:disabled \{\s*--line-color: var\(--bar-disabled\)/);
