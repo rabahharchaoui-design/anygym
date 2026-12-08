@@ -1,12 +1,15 @@
 // The five main tabs and which one a path belongs to (SPEC 23.1, PLAN M14: G's round 2 boards).
-// The tab bar draws them. Settings is the You tab; its sub screens (gyms, import) light no tab.
+// The tab bar draws them from this one list (PLAN M19b: an icon over each word); a new tab or a new
+// order is a change here, never in the bar's layout. Settings is the You tab; its sub screens (gyms,
+// import) light no tab.
+import { HistoryIcon, PlansIcon, RunIcon, TodayIcon, YouIcon } from './icons';
 
 export const TABS = [
-  { to: '/', label: 'Today', id: 'today', also: [] },
-  { to: '/plans', label: 'Plan', id: 'plan', also: [] },
-  { to: '/run', label: 'Run', id: 'run', also: [] },
-  { to: '/history', label: 'History', id: 'history', also: [] },
-  { to: '/settings', label: 'You', id: 'you', also: [] },
+  { to: '/', label: 'Today', id: 'today', icon: TodayIcon, also: [] },
+  { to: '/plans', label: 'Plan', id: 'plan', icon: PlansIcon, also: [] },
+  { to: '/run', label: 'Run', id: 'run', icon: RunIcon, also: [] },
+  { to: '/history', label: 'History', id: 'history', icon: HistoryIcon, also: [] },
+  { to: '/settings', label: 'You', id: 'you', icon: YouIcon, also: [] },
 ] as const;
 
 /** The tab roots, each at depth 0 of the navigation. */
