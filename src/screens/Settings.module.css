@@ -49,9 +49,6 @@
 }
 
 .row {
-  /* PLAN M19b: size and line set, not inherited, so a text size change scales them once */
-  font-size: var(--text-base);
-  line-height: 1.4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -61,6 +58,7 @@
   padding: var(--space-2) 0;
   font-size: var(--text-mono-body);
   font-weight: 600;
+  line-height: 1.4; /* PLAN M19b: its own line, never inherited */
 }
 
 .value {

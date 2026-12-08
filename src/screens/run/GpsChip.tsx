@@ -2,6 +2,7 @@ import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import type { GpsStatus, GpsWords } from '../../lib/run';
 import styles from './Run.module.css';
+import link from '../../ui/link.module.css';
 
 type ChipProps = { status: GpsStatus; words: GpsWords; onPress: () => void };
 
@@ -12,7 +13,8 @@ type ChipProps = { status: GpsStatus; words: GpsWords; onPress: () => void };
 export function GpsChip({ status, words, onPress }: ChipProps) {
   return (
     <button type="button" className={`${styles.gps} pressable`} data-testid="gps-chip" data-status={status} data-tone={words.tone} aria-label={`${words.chip}. What this means`} onClick={onPress}>
-      <span className={styles.gpsFace}>
+      {/* Location off ("Turn on GPS", PLAN M19b): the shared underlined link, so it reads as a button. */}
+      <span className={`${styles.gpsFace} ${words.tone === 'off' ? link.link : ''}`}>
         <span className={styles.gpsDot} aria-hidden="true" />
         {words.chip}
       </span>
