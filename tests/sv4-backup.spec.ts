@@ -100,7 +100,7 @@ test('a set edited while its write is held: back up, wipe, restore, and the edit
 
   // The workout is back in progress with its change pending: Finish asks, Try again saves it.
   await page.getByTestId('tab-today').tap();
-  await page.getByTestId('resume-bar').tap();
+  await page.getByRole('button', { name: /^Resume Quick workout/ }).tap();
   await expect(page).toHaveURL(/#\/workout\//);
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
   const unsaved = page.getByTestId('unsaved-sheet');
