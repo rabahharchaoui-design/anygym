@@ -1,25 +1,45 @@
 // Discard an empty workout from Today, with Undo (PLAN 3.5g). Split from TodayScreen so the whole
 // sequence (the database part and the drafts) is tested as one.
-import { discardEmptyWorkout, undoDiscard, type Discarded } from '../db/discard';
-import type { AnyGymDB } from '../db/schema';
+// PLAN SV3 (saving audit 1126 #4): never while a write of the workout is unresolved: a Log or a
+// change still saving (the log queue), or one that failed and was not given up (its row still says
+// Try again, or the change is held). Undo stores the workout, its counter and its drafts in one
+// transaction (db/discard.ts undoDiscard) and resolves true only after it committed.
+import { discardEmptyWorkout, undoDiscard, unsentLogs, type Discarded } from '../db/discard';
+import { pendingMutations } from '../db/mutations';
+import { db as defaultDb, type AnyGymDB } from '../db/schema';
 import { clearSessionDrafts, sessionDrafts, writeDrafts } from '../lib/drafts';
+import { logQueue } from '../lib/logQueue';
+import { failedRows } from '../screens/workout/rowLog';
 
 export type DiscardDeps = { db?: AnyGymDB };
 
+/** Why Discard is refused right now: a write still saving, one that failed and waits for Try again, or null. */
+export async function discardBlocker(sessionId: string, deps: DiscardDeps = {}): Promise<'saving' | 'failed' | null> {
+  const db = deps.db ?? defaultDb;
+  if (logQueue.busy(sessionId)) return 'saving';
+  if ((await failedRows(sessionId, { db })).length) return 'failed';
+  if ((await pendingMutations(sessionId, db)).length) return 'failed';
+  if ((await unsentLogs(sessionId, db)).length) return 'failed';
+  // Checked again last: a write that started while the reads above ran.
+  return logQueue.busy(sessionId) ? 'saving' : null;
+}
+
 /**
- * Discards the empty workout; null when it is not empty (or gone). Else its Undo: false when
- * another workout started meanwhile. The workout's pending rows go with it and come back with the
- * Undo exactly as they were (PLAN 3.6w): a Log whose write failed (still marked submitted, so Try
- * again logs it once) and every pick not logged yet.
+ * Discards the empty workout; null when it is not empty, gone, or a write is unresolved
+ * (discardBlocker says which). Else its Undo: false when another workout started meanwhile; rejects
+ * when its write failed (nothing came back, Undo can be tried again). The workout's pending rows
+ * (picks not logged yet) go with it and come back with the Undo exactly as they were (PLAN 3.6w).
  */
 export async function discardWorkout(sessionId: string, deps: DiscardDeps = {}): Promise<{ undo: () => Promise<boolean> } | null> {
+  if (await discardBlocker(sessionId, deps)) return null;
   const d: Discarded | null = await discardEmptyWorkout(sessionId, deps.db);
   if (!d) return null;
   const rows = sessionDrafts(sessionId);
   clearSessionDrafts(sessionId);
   return {
     undo: async () => {
-      if (!(await undoDiscard(d, deps.db))) return false;
+      if (!(await undoDiscard(d, deps.db, rows))) return false;
+      // Already durable with the workout; now the live copy (memory and localStorage) shows them.
       if (rows.size) writeDrafts(sessionId, rows);
       return true;
     },
