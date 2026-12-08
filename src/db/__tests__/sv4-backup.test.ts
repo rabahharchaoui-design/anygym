@@ -4,6 +4,8 @@
 // exactly once, with the same ids and order counter. Settings "Back up" is the only export path
 // (there is no automatic backup in the app): every case goes through exportBackup and the file.
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AnyGymDB } from '../schema';
 import { makeGym } from '../gyms';
@@ -11,7 +13,7 @@ import { exportBackup, restoreReplace } from '../backup';
 import { logSet, startWorkout } from '../workouts';
 import { pendingMutations, retryMutations, saveMutation } from '../mutations';
 import type { Load, MutationIntent } from '../types';
-import { parseBackup, serializeBackup } from '../../lib/backup';
+import { TABLE_NAMES, parseBackup, serializeBackup } from '../../lib/backup';
 
 const fakeStorage = () => {
   const m = new Map<string, string>();
@@ -184,5 +186,21 @@ describe('SV4: a backup holds every retained edit', () => {
     const second = await roundTrip(first.d, first.storage);
     expect(done()).toBe(true);
     await expectNewest(second.d, sid, second.storage, 19, 60, 2, 2);
+  });
+
+  it('a file in the format before SV4 (a held correction, synthetic) still restores exactly', async () => {
+    // exportBackup's file with a workout in progress and a held correction; SV4 did not change the format.
+    const file = readFileSync(join(__dirname, 'fixtures/sv4-backup-held-correction.json'), 'utf8');
+    const parsed = parseBackup(file);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const raw = JSON.parse(file) as { tables: Record<string, unknown[]>; pendingChanges: unknown[] };
+    const d = await fresh();
+    const storage = fakeStorage();
+    await restoreReplace(parsed.backup, d, storage);
+    for (const t of TABLE_NAMES) expect(await d.table(t).toArray()).toEqual(raw.tables[t] ?? []);
+    const sid = (raw.tables.sessions![0] as { id: string }).id;
+    expect(await pendingMutations(sid, d, storage)).toEqual(raw.pendingChanges);
+    await expectNewest(d, sid, storage, 19, 60, 2, 2);
   });
 });
