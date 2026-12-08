@@ -40,15 +40,16 @@ const geometry = (page: Page) =>
     };
   });
 
-for (const [route, title] of [
-  ['./', 'Today'],
-  ['./#/history', 'History'],
-  ['./#/plans', 'Plans'],
+// [route, test name, giant heading]: the Plan tab's heading is Plan since M6 board 10 (5ca9e432).
+for (const [route, title, heading] of [
+  ['./', 'Today', 'Today'],
+  ['./#/history', 'History', 'History'],
+  ['./#/plans', 'Plans', 'Plan'],
 ] as const) {
   test(`${title}: tab bar reaches the bottom edge, header sits at the safe area`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(route);
-    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
     const g = await geometry(page);
     expect(g.navBottom).toBe(g.innerHeight);
     expect(g.shellBottom).toBe(g.innerHeight);
