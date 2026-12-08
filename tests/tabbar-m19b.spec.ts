@@ -106,11 +106,17 @@ async function markOn(page: Page, name: string) {
       return c > l.x && c < l.x + l.width;
     })
     .toBe(true);
-  const m = await nav(page).locator('[data-pill]').evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { w: r.width, h: r.height, color: getComputedStyle(el).backgroundColor };
-  });
-  expect(m).toEqual({ w: 20, h: 3, color: 'rgb(159, 211, 255)' });
+  // Polled: the spring may still be settling its last fraction of a pixel.
+  await expect
+    .poll(() =>
+      nav(page)
+        .locator('[data-pill]')
+        .evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, color: getComputedStyle(el).backgroundColor };
+        }),
+    )
+    .toEqual({ w: 20, h: 3, color: 'rgb(159, 211, 255)' });
 }
 
 test('M19b the active bar lands on the tapped tab, and stays after a reload @matrix', async ({ page }) => {
