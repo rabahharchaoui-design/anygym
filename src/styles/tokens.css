@@ -177,6 +177,10 @@
   --tab-mark-w: 20px;
   --tab-mark-h: 3px;
   --tab-icon: 22px; /* PLAN M19b: the tab bar's line icons */
+  /* PLAN M19b: the square cut switch (a hairline box, a square knob) */
+  --switch-w: 44px;
+  --switch-h: 26px;
+  --switch-knob: 18px;
   /* a sheet's grabber: a flat bar */
   --grabber-w: 36px;
   --grabber-h: 4px;

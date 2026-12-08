@@ -12,8 +12,9 @@ type Props = {
 
 /**
  * A row with an on/off switch: the whole row is the 48 pt+ hit area. Monolith (board 13, PLAN M14,
- * M15 everywhere): the state as a word on the right, "On" white over an ice line, "Off" secondary;
- * no track, no filled block. Still a real switch (role, aria-checked) for screen readers and specs.
+ * M15), a real switch since PLAN M19b: the state as a word ("On" white, "Off" secondary) beside a
+ * square cut switch (a hairline box, its square knob titanium on the left when off, ice blue on the
+ * right when on). Still a real switch (role, aria-checked) for screen readers and specs.
  */
 export function Switch({ label, hint, checked, onChange, disabled }: Props) {
   const id = useId();
@@ -38,6 +39,9 @@ export function Switch({ label, hint, checked, onChange, disabled }: Props) {
       />
       <span className={styles.word} aria-hidden="true">
         {checked ? 'On' : 'Off'}
+      </span>
+      <span className={styles.track} aria-hidden="true" data-switch-track>
+        <span className={styles.knob} />
       </span>
     </label>
   );

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
-import { usePlan } from './helpers/quick';
+import { pastIntake, usePlan } from './helpers/quick';
 
 // PLAN M19b (docs/ux-polish-m19.md): anything tappable looks tappable. The controls the doc names get
 // the app's own patterns: the underlined quiet link (Preview, Change day, Edit gyms, Turn on GPS),
@@ -73,4 +73,48 @@ test('M19b Run: Turn on GPS reads as a link, the settings sheet ends on a real D
   await shotIn(page, DIR, 'run-settings-done');
   await done.tap();
   await expect(page.getByTestId('run-settings-sheet')).toHaveCount(0);
+});
+
+test('M19b You: On/Off is a square cut switch, lb/kg a square cut segmented control, both follow a tap @matrix', async ({ page }) => {
+  await pastIntake(page);
+  await page.goto('./#/settings');
+  const haptics = page.getByRole('switch', { name: /Haptics/ });
+  await expect(haptics).toBeAttached();
+  const row = page.locator('label', { has: haptics });
+  await row.scrollIntoViewIfNeeded();
+  const track = row.locator('[data-switch-track]');
+  const look = () =>
+    track.evaluate((t) => {
+      const k = t.firstElementChild as HTMLElement;
+      const ts = getComputedStyle(t);
+      const tb = t.getBoundingClientRect();
+      const kb = k.getBoundingClientRect();
+      return { radius: ts.borderTopLeftRadius, knobRadius: getComputedStyle(k).borderTopLeftRadius, border: ts.borderTopColor, knob: getComputedStyle(k).backgroundColor, right: kb.left - tb.left > tb.width / 2 - kb.width / 2 };
+    });
+  const wasOn = await haptics.isChecked();
+  await expect.poll(async () => (await look()).right).toBe(wasOn);
+  const first = await look();
+  expect(first.radius).toBe('0px');
+  expect(first.knobRadius).toBe('0px');
+  expect(first.knob).toBe(wasOn ? 'rgb(159, 211, 255)' : 'rgb(138, 144, 153)');
+  await big(row, 'Haptics row');
+  await row.tap();
+  await expect(haptics).toBeChecked({ checked: !wasOn });
+  await expect.poll(async () => (await look()).right).toBe(!wasOn);
+  await expect(row).toContainText(wasOn ? 'Off' : 'On');
+  await shotIn(page, DIR, 'you-switch');
+  // lb/kg and the other choices: a framed, square cut segmented control with a line between options.
+  for (const id of ['settings-distance', 'settings-measure']) {
+    const group = page.getByTestId(id);
+    if (!(await group.count())) continue;
+    await group.scrollIntoViewIfNeeded();
+    const g = await group.evaluate((el) => {
+      const s = getComputedStyle(el);
+      const opts = Array.from(el.querySelectorAll('[role="radio"]'));
+      return { border: s.borderTopWidth, radius: s.borderTopLeftRadius, dividers: opts.slice(1).every((o) => getComputedStyle(o).borderLeftWidth === '1px') };
+    });
+    expect(g, id).toEqual({ border: '1px', radius: '0px', dividers: true });
+    for (const r of await group.getByRole('radio').all()) await big(r, `${id} option`);
+  }
+  await shotIn(page, DIR, 'you-segmented');
 });
