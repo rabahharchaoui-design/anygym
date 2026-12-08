@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { fixedDaysAfter } from './helpers/fixedSchedule';
+import { CURRENT_IDB_VERSION, idbVersion } from './helpers/schema';
 import { checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, usePlan, watchErrors } from './workout-helpers';
 import { DB_NAME, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9 } from '../src/db/schema';
 
@@ -457,8 +458,8 @@ test.describe('verify 3.8', () => {
     await page.goto('./');
     await page.reload();
     await expect(page.getByTestId('day-card-title')).toBeVisible();
-    // 3.5e + M18a: schema v12 (IndexedDB 120); the v9 data must survive every upgrade step.
-    await expect.poll(async () => page.evaluate(() => new Promise<number>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const v = q.result.version; q.result.close(); r(v); }; })), { timeout: 15000 }).toBe(120);
+    // The current schema (v12 at 3.5e + M18a, later steps since); the v9 data must survive every upgrade step.
+    await expect.poll(async () => idbVersion(page), { timeout: 15000 }).toBe(CURRENT_IDB_VERSION);
     expect((await dbAll(page, 'gyms')).length).toBe(gymCount);
     expect((await dbAll(page, 'sets')).length).toBe(setCount);
     expect((await dbAll<{ nextDayIndex: number; doneDays: number[] }>(page, 'planState'))[0]).toMatchObject({ nextDayIndex: 3, doneDays: [0, 1, 2] });

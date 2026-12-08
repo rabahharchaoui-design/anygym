@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, watchErrors } from './workout-helpers';
 import { openTargets, pastIntake, PROFILE, swipe } from './helpers/quick';
+import { CURRENT_IDB_VERSION, idbVersion } from './helpers/schema';
 import { PRESET_KITS } from '../src/lib/candidates/presets';
 
 // Tester PLAN 3.5e: the gate in the browser, approvals, migration, backup, review deck UX.
@@ -352,7 +353,8 @@ test('Dexie v10 shaped DB opens, upgrades to v12 and keeps every prior row @matr
   await expect(page.getByTestId('history-row')).toHaveCount(1, { timeout: 15000 });
   expect((await dbAll(page, 'sets')).length).toBe(1);
   expect((await dbAll<{ name: string }>(page, 'gyms'))[0]!.name).toBe('Old Gym');
-  expect(await page.evaluate(() => new Promise<number>((r) => { const q = indexedDB.open('anygym'); q.onsuccess = () => { const v = q.result.version; q.result.close(); r(v); }; }))).toBe(120);
+  // Upgraded all the way: to the app's current schema (v12 when 3.5e shipped, later steps since).
+  expect(await idbVersion(page)).toBe(CURRENT_IDB_VERSION);
   expect(await dbAll(page, 'candidateReviews')).toEqual([]);
   expect(errors).toEqual([]);
 });
