@@ -1,7 +1,7 @@
 // PLAN 3.6w (6), Codex bughunt 1112-1918 #1 and #2, one tab: a Log whose journal write failed (an
 // injected IndexedDB failure), with no localStorage, so after a restart the submitted draft lives
 // only in the durable mirror. Finish (the screen's path: prepareFinish first) must see it; Discard
-// then Undo must bring it back.
+// must see it too and refuse (PLAN SV3); once it is given up, Discard then Undo brings the rows back.
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Draft } from '../../lib/drafts';
@@ -64,25 +64,36 @@ describe('a failed Log kept only in the durable draft mirror (one tab, no localS
     expect(await m.setsOf(s.id, m.db)).toEqual([saved]);
   });
 
-  it('Discard then Undo brings the submitted draft and an ordinary pick back', async () => {
+  // PLAN SV3 (saving audit 1126 #4): a failed Log not given up is unresolved, so Discard is refused
+  // (it used to discard it and bring it back with Undo). Once the user gave it up, Discard and Undo
+  // bring both rows back, with their values, durably.
+  it('Discard is refused while the failed Log is unresolved; once given up, Discard then Undo brings both rows back', async () => {
     let m = await modules();
     const s = await m.startWorkout('g', m.db, 1000);
     const pick: Draft = { id: 'pick', load: lb(40), reps: 8, rev: 1 };
     m.saveDraft(s.id, m.rowKey('other', 0), pick);
     await failedLog(m, s.id, pending);
     m = await restart();
+    expect(await m.discardWorkout(s.id)).toBeNull();
+    expect(await m.db.sessions.get(s.id)).toMatchObject({ id: s.id });
+    expect(m.rowsOf(s.id, 'lift')).toEqual([pending]);
+    expect(m.rowsOf(s.id, 'other')).toEqual([pick]);
+    expect((await m.failedRows(s.id)).map((f) => f.draft.id)).toEqual(['not-saved']);
+    await m.discardFailed(s.id);
+    const given = m.rowsOf(s.id, 'lift')[0]!;
+    const { submitted: _mark, id: _id, ...values } = pending;
+    expect(given).toMatchObject(values);
     const done = await m.discardWorkout(s.id);
     expect(done).not.toBeNull();
     expect(await m.db.sessions.get(s.id)).toBeUndefined();
     expect(await done!.undo()).toBe(true);
     expect(await m.db.sessions.get(s.id)).toMatchObject({ id: s.id });
-    expect(m.rowsOf(s.id, 'lift')).toEqual([pending]);
+    expect(m.rowsOf(s.id, 'lift')).toEqual([given]);
     expect(m.rowsOf(s.id, 'other')).toEqual([pick]);
-    expect((await m.failedRows(s.id)).map((f) => f.draft.id)).toEqual(['not-saved']);
-    // Durable again: a restart shows them too.
-    await vi.waitFor(async () => {
-      const r = await restart();
-      expect(r.rowsOf(s.id, 'lift')).toEqual([pending]);
-    });
+    expect(await m.failedRows(s.id)).toEqual([]);
+    // Durable at once: a restart right after the Undo shows them too.
+    const r = await restart();
+    expect(r.rowsOf(s.id, 'lift')).toEqual([given]);
+    expect(r.rowsOf(s.id, 'other')).toEqual([pick]);
   });
 });

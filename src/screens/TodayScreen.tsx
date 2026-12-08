@@ -7,7 +7,7 @@ import { ChevronRight, CoachIcon } from '../ui/icons';
 import { useNav } from '../ui/nav';
 import { GymPill } from '../components/GymPill';
 import { LoadError } from '../components/LoadError';
-import { TAB_TOAST_BOTTOM, Toast, undoToast, type ToastMessage } from '../ui/Toast';
+import { TAB_TOAST_BOTTOM, Toast, type ToastMessage } from '../ui/Toast';
 import { planById } from '../data/plans';
 import { dayIndexOf } from '../lib/plans';
 import { useTodayData } from '../hooks/useTodayData';
@@ -21,7 +21,7 @@ import { db } from '../db/schema';
 import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
-import { discardWorkout } from '../hooks/discardWorkout';
+import { useDiscard } from './today/useDiscard';
 import { useLive } from '../hooks/useLive';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';
@@ -164,24 +164,7 @@ export function TodayScreen() {
   };
 
   // PLAN 3.5g: an empty workout in progress goes with one tap, with Undo (SPEC 13.1).
-  const discard = useTapGuard(async () => {
-    if (!active) return;
-    const failedText = 'Could not discard it. It has sets now.';
-    try {
-      const d = await discardWorkout(active.id);
-      if (!d) return setToast({ id: Date.now(), text: failedText });
-      setToast(
-        undoToast(Date.now(), 'Empty workout discarded', () => {
-          setToast(null);
-          d.undo()
-            .then((ok) => !ok && setToast({ id: Date.now(), text: 'Could not undo. Another workout is in progress.' }))
-            .catch(() => setToast({ id: Date.now(), text: 'Could not undo that. Try again.' }));
-        }),
-      );
-    } catch {
-      setToast({ id: Date.now(), text: 'Could not discard it. Try again.' });
-    }
-  });
+  const discard = useDiscard(active?.id, setToast);
 
   const startDay = useTapGuard(async () => {
     if (!plan || !planState || blocked) return;

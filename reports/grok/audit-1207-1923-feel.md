@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 8: MAJOR GymSheet toast under the sheet is REAL (narrow), in open-bugs-1201.md
 Grok Build feel audit, written Dec 07 19:40 at 0154795b. A second opinion, not orders: SPEC.md wins.
 
 I'll audit the built iPhone feel against SPEC 13 and 23, starting with the project docs and the newest reports so I don't repeat findings.

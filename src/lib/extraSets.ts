@@ -200,6 +200,12 @@ export function markDeleted(sessionId: string, setId: string, exerciseId: string
   });
 }
 
+/** What the latest delete of this set stored (PLAN SV3, issue #8): its exercise when its row went, else undefined. */
+export function deletedRowOf(sessionId: string, setId: string, kv: KV | null = storage()): string | undefined {
+  const s = read(kv);
+  return s?.sessionId === sessionId ? s.dropped?.[setId] : undefined;
+}
+
 /**
  * Rows added or removed per exercise for this workout, from a stored value (anygym-extra-sets):
  * the + Add set and Remove set count, less one for each removed logged set that is still deleted

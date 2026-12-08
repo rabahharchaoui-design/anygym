@@ -50,20 +50,29 @@ test('(3) a delayed Log never hands the open reps editor to another row @matrix'
   expect(errors).toEqual([]);
 });
 
-test('(5) a failed Edit save is announced inside the dialog, keeps the values and saves once on retry @matrix', async ({ page }) => {
-  const errors = watchErrors(page);
+/**
+ * The next `n` readwrite transactions on the sets store throw "storage full" (set with failSetWrites).
+ * Since R10 (2) an edit on a full phone frees the picture caches and tries once more, so one error is
+ * absorbed by that retry and two make the save fail for real.
+ */
+async function storageFullOnSets(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { __fail?: boolean };
+    const w = window as unknown as { __fails?: number };
     const tx = IDBDatabase.prototype.transaction;
     IDBDatabase.prototype.transaction = function (this: IDBDatabase, s: string | string[], m?: IDBTransactionMode, o?: IDBTransactionOptions) {
       const names = typeof s === 'string' ? [s] : [...s];
-      if (w.__fail && m === 'readwrite' && names.includes('sets')) {
-        w.__fail = false;
+      if ((w.__fails ?? 0) > 0 && m === 'readwrite' && names.includes('sets')) {
+        w.__fails = (w.__fails ?? 0) - 1;
         throw new DOMException('disk full', 'QuotaExceededError');
       }
       return tx.call(this, s, m, o);
     } as typeof IDBDatabase.prototype.transaction;
   });
+}
+const failSetWrites = (page: Page, n: number) => page.evaluate((k) => void ((window as unknown as { __fails: number }).__fails = k), n);
+
+/** A goblet squat logged once, its Edit set sheet open with one more rep. Returns the sheet and the reps before. */
+async function editOneMore(page: Page) {
   await quickWith(page, [['goblet', 'Kettlebell Goblet Squat']]);
   const view = exerciseView(page, ID);
   await pick53(page, view);
@@ -75,20 +84,42 @@ test('(5) a failed Edit save is announced inside the dialog, keeps the values an
   const edit = page.getByRole('dialog', { name: 'Edit set' });
   await expect(edit).toBeVisible();
   await edit.getByRole('button', { name: 'More reps' }).tap();
-  await page.evaluate(() => void ((window as unknown as { __fail: boolean }).__fail = true));
+  return { edit, before };
+}
+
+test('(5) a failed Edit save is announced inside the dialog, keeps the values and saves once on retry @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await storageFullOnSets(page);
+  const { edit, before } = await editOneMore(page);
+  // Storage full on the save and on R10's one retry after freeing room: the edit cannot be saved.
+  await failSetWrites(page, 2);
   await edit.getByRole('button', { name: 'Save' }).tap();
   // Inside the dialog, in a live region.
   const msg = edit.getByTestId('edit-error');
   await expect(msg).toHaveText('Could not save that. Try again.');
   await expect(msg).toHaveAttribute('aria-live', 'polite');
   await expect(edit).toBeVisible();
-  // The entered value stays.
+  // The entered value stays, and nothing was saved yet.
   await expect(edit.getByText(String(before + 1), { exact: true }).first()).toBeVisible();
+  expect((await dbAll<{ reps?: number }>(page, 'sets')).map((s) => s.reps)).toEqual([before]);
   // Retry saves it once.
   await edit.getByRole('button', { name: 'Save' }).tap();
   await expect(edit).toHaveCount(0);
   const sets = await dbAll<{ reps?: number }>(page, 'sets');
   expect(sets.map((s) => s.reps)).toEqual([before + 1]);
+  expect(errors.filter((e) => !/disk full|QuotaExceeded/.test(e))).toEqual([]);
+});
+
+test('(5) one storage full error on an Edit save: the retry after freeing room saves it, no error is shown @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await storageFullOnSets(page);
+  const { edit, before } = await editOneMore(page);
+  await failSetWrites(page, 1);
+  await edit.getByRole('button', { name: 'Save' }).tap();
+  await expect(edit).toHaveCount(0);
+  await expect(page.getByText('Could not save that. Try again.')).toHaveCount(0);
+  expect((await dbAll<{ reps?: number }>(page, 'sets')).map((s) => s.reps)).toEqual([before + 1]);
+  expect(await page.evaluate(() => (window as unknown as { __fails: number }).__fails)).toBe(0);
   expect(errors.filter((e) => !/disk full|QuotaExceeded/.test(e))).toEqual([]);
 });
 

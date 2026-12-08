@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 8: MERGE AFTER FIXES (CoachTips conflict, three waitForTimeout, needs a fresh suite) see review-batch-1208.md
 # Codex backup build of PLAN item TF1-motionlive
 Branch: codex-build-TF1-motionlive-1204-1427 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-motionlive-1204-1427
 Changes:  6 files changed, 96 insertions(+), 9 deletions(-)

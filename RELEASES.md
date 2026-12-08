@@ -5,6 +5,7 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-08: SV3: Discard is refused while a set is still saving or did not save; Undo of Discard brings the workout and its unsent sets back together or not at all; an edit made after Undo is never removed by an older "Keep it deleted"; two test-only branches (checkpoint of c5351082)
 2026-12-08: fix forward for the line below: two unit tests and the copy check failed on 57f9b171, so that commit never deployed; this one carries the same features with the tests corrected (see the next commit hash on master)
 2026-12-08: your name and an optional photo on the You tab, kept on the phone (YOU1); a full phone no longer blocks importing history or editing a logged set, and an update that took over reloads once the workout or run is over (R10) (217d933c)
 2026-12-07: G1: switching to a gym you have not checked yet first asks "What does it have?" with its equipment, editable in place; a dumbbell range keeps its unit (7f97dbd9)
