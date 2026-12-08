@@ -4,6 +4,7 @@ import { dbAll, dbPut } from '../workout-helpers';
 
 /** The IndexedDB seams, for specs that import only from tests/helpers (PLAN M19b). */
 export { dbAll, dbPut };
+export { usePlan } from '../workout-helpers';
 import { mouseFlick, stillBox } from './touch';
 
 // PLAN 3.5a: shared Quick workout helpers (tests/quick-3.5a.spec.ts and tests/video-3.5a.spec.ts).

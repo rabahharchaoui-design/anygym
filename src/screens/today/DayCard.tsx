@@ -169,11 +169,11 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
         {!active && (
           <div className={own.links}>
             {onPreview && (
-              <Button variant="quiet" className={styles.changeDay} onClick={onPreview} data-testid="day-preview">
+              <Button variant="link" className={styles.changeDay} onClick={onPreview} data-testid="day-preview">
                 Preview
               </Button>
             )}
-            <Button variant="quiet" className={styles.changeDay} onClick={() => onChangeDay()}>
+            <Button variant="link" className={styles.changeDay} onClick={() => onChangeDay()}>
               Change day
             </Button>
           </div>
