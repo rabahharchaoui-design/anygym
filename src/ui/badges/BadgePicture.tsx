@@ -22,7 +22,7 @@ export function BadgePicture({ id, size, className, locked = false }: Props) {
   return (
     <span className={`${styles.slot} ${className ?? ''}`} style={{ width: size, height: size }} data-badge={id} data-state={failed ? 'words' : 'art'}>
       {failed ? (
-        <span className={styles.fallback} role="img" aria-label={locked ? `${badgeName(id)}, locked` : badgeName(id)} />
+        <span className={styles.fallback} role="img" aria-label={badgeName(id)} />
       ) : src === 'wait' ? null : (
         <img className={styles.img} src={src} width={size} height={size} alt="" decoding="async" draggable={false} onError={() => setFailedUrl(src)} />
       )}
