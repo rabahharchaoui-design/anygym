@@ -18,7 +18,7 @@ afterEach(async () => { await db.delete(); });
 
 // SPEC 9.1–9.2 and PLAN SV4; saving audit item 6 and weights audit item 7.
 // A correction retained before the table snapshot must survive export and restore.
-it.fails('restores a retained rep and weight correction that arrives during export', async () => {
+it('restores a retained rep and weight correction that arrives during export', async () => {
   const gym = makeGym({ name: 'Test gym', type: 'full', unit: 'kg', isActive: true }, 1);
   await db.gyms.add(gym);
   const session = await startWorkout(gym.id, db, 1000);
