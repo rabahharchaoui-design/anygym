@@ -2,7 +2,7 @@ import { useState, type Dispatch, type MutableRefObject, type SetStateAction } f
 import type { Load, WorkoutSet } from '../../db/types';
 import { WorkoutFinishedError, SetHasPendingChangesError } from '../../db/workouts';
 import { saveMutation } from '../../db/mutations';
-import { markDeleted } from '../../lib/extraSets';
+import { deletedRowOf, markDeleted } from '../../lib/extraSets';
 import { logQueue } from '../../lib/logQueue';
 import { countsToward } from '../../lib/planWorkout';
 import type { ToastMessage } from '../../ui/Toast';
@@ -93,6 +93,11 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
     // PLAN 2.2d round 2: whether its row goes with it is stored with this delete (durably), and holds
     // only while the set is deleted: every Undo path (here, recovery after a restart, Finish's retry)
     // brings the row back with the set. A warm up on a normal lift never used a planned row (1.7j).
+    // PLAN SV3 (GitHub issue #8): a delete from a stale sheet or row (another page deleted the set
+    // first) deletes nothing, so it never rewrites what that newer delete stored about its row: the
+    // record from before is put back.
+    const before = deletedRowOf(sessionId, set.id);
+    const keepRecord = () => markDeleted(sessionId, set.id, before ?? null);
     markDeleted(sessionId, set.id, removeRow && countsToward(w.entryOf(set.exerciseId), set.kind) ? set.exerciseId : null);
     setHidden((h) => new Set(h).add(set.id));
     const shown = toastOf('Set deleted', { label: 'Undo', onPress: () => restore(set) });
@@ -100,11 +105,13 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
     await deletes
       .remove(set)
       // Another tab had already deleted it (PLAN 2.0i): nothing here to undo, so no Undo is offered.
-      .then(() => {
+      .then((deleted) => {
+        if (!deleted) keepRecord();
         if (!deletes.canUndo(set.id)) setToast((cur) => (cur?.id === shown.id ? null : cur));
       })
       .catch((err: unknown) => {
         if (deletes.canUndo(set.id)) return; // an Undo already put it back
+        keepRecord();
         unhide(set.id);
         // Finished meanwhile (another tab, PLAN 2.0e): nothing was deleted, and there is nothing to retry.
         if (err instanceof WorkoutFinishedError) return notice('That workout is already finished');

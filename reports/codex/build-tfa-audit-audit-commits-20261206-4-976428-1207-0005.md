@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED by Claude Dec 8: APPROVED tests only, merged into s4-run Dec 8
 # Codex tests job tfa-audit-audit-commits-20261206-4-976428 on codex-build-tfa-audit-audit-commits-20261206-4-976428-1207-0005 ( 1 file changed, 49 insertions(+))
 
 Added [codex-tfa-finish-and-undo-order.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-finish-and-undo-order.test.ts) with two named expected failures:

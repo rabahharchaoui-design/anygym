@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 8: MERGE AFTER A FRESH SUITE and Grok review, see review-batch-1208.md
 # Codex backup build of PLAN item TF1-swapreason
 Branch: codex-build-TF1-swapreason-1206-1845 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-swapreason-1206-1845
 Changes:  4 files changed, 94 insertions(+), 50 deletions(-)
