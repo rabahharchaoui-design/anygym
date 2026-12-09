@@ -4,49 +4,17 @@
 //   → the last set logged in this workout (rebuilt on today's equipment) → the engine's next load
 //   → a load that is certain without asking (just you, a hold) → empty (the first tap asks).
 // No weight math here: every Load comes from load.ts through the callbacks the screen passes.
+// Set types, reconciling with committed writes and the cells' words live in their own files
+// (setTypes.ts, reconcileRows.ts, setTableWords.ts) and are re-exported here for the callers.
 import type { Load, SetKind, Unit } from '../db/types';
 import type { Draft } from './drafts';
-import { cellWeight, formatAmount, platesOnly } from './load';
-import { cellWords, formatSet } from './setWords';
-import { formatSetsShort, formatWhen, type PastSet, type Progression, type SetLine } from './progression';
+import type { PastSet, Progression, SetLine } from './progression';
 import { newId as newOp } from '../db/ids';
-import { payloadFp, UNKNOWN_FP } from './submission';
 import { sentOf, tapStamp } from './sent';
-
-export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
-
-/** PLAN 3.8: a coach warm up still to do (Draft.auto): its own row, beyond the planned sets. */
-export const isAutoWarmUp = (d: Pick<Draft, 'auto' | 'type'> | null | undefined): boolean => !!d && d.auto === true && d.type === 'warmup';
-
-/** The order of the choices in the "Set type" sheet (SPEC 21.1): Normal, Warm up, Drop set, Until you can't. */
-export const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
-
-/** The word chip on a row's set number: '' for a normal set (never a bare letter, SPEC 13.1). */
-export const SET_TYPE_CHIP: Record<SetType, string> = { normal: '', warmup: 'Warm up', drop: 'Drop set', failure: 'All out' };
-
-/** Plain words for screen readers and the type sheet. */
-export const SET_TYPE_WORDS: Record<SetType, string> = { normal: 'Normal', warmup: 'Warm up', drop: 'Drop set', failure: 'All out' };
-
-/** One plain line per type for the "Set type" sheet, and the glossary entry its ⓘ opens. */
-export const SET_TYPE_INFO: Record<SetType, { line: string; glossary: string }> = {
-  normal: { line: 'A regular set. It counts toward beating last time.', glossary: 'normal-set' },
-  warmup: { line: 'Lighter, to get ready. It never counts toward progress.', glossary: 'warm-up-set' },
-  drop: { line: 'Lower the weight and keep going straight away.', glossary: 'drop-set' },
-  failure: { line: "Until you can't do another rep.", glossary: 'until-you-cant' },
-};
-
-/** How a type is stored (SPEC 2 kinds plus the failure flag). Warm ups never count for progress. */
-export function storedType(t: SetType): { kind: SetKind; failure: boolean } {
-  if (t === 'warmup') return { kind: 'warmup', failure: false };
-  if (t === 'drop') return { kind: 'drop', failure: false };
-  return { kind: 'work', failure: t === 'failure' };
-}
-
-export function typeOfSet(set: { kind: SetKind; failure?: boolean }): SetType {
-  if (set.kind === 'warmup') return 'warmup';
-  if (set.kind === 'drop') return 'drop';
-  return set.failure ? 'failure' : 'normal';
-}
+import { isAutoWarmUp, type SetType } from './setTypes';
+export * from './setTypes';
+export * from './reconcileRows';
+export * from './setTableWords';
 
 /**
  * Draft key of a pending row (PLAN 1.7h): `${exerciseId}@${slot}`, slot 0 = the first row still to
@@ -119,72 +87,6 @@ export function materializeFrom(slots: ReadonlyArray<Draft | null>, rows: readon
     if (!out[j]) out[j] = rowDraft(r, newId());
   }
   return out;
-}
-
-/**
- * Committed Log set writes: set id → the draft version it submitted (undefined: a set with no
- * submission). `fps` (PLAN 2.0l): the fingerprint of what each submission saved, when its receipt
- * says (lib/submission.ts); receipts from before 2.0l have none.
- */
-export type Committed = ReadonlyMap<string, number | undefined> & { readonly fps?: ReadonlyMap<string, string> };
-
-/** The fingerprint of what a draft's Log set write saves (null: it cannot be logged). */
-export function draftFp(d: Draft): string | null {
-  if (!d.load) return null;
-  const timed = d.load.kind === 'timed';
-  const count = timed ? d.seconds : d.reps;
-  if (!count) return null;
-  const t = storedType(d.type ?? 'normal');
-  return payloadFp({ ...(timed ? { seconds: count } : { reps: count }), load: d.load, kind: t.kind, failure: t.failure });
-}
-
-/**
- * The identity a row edited during its own Log set write continues under (PLAN 1.7j): derived
- * from the submitted id alone (A → A~1 → A~2), so it is durable by construction. A restart that
- * reconciles a stale copy of the original draft lands on exactly the id the newer values were
- * logged with, and finds it committed, instead of minting a fresh id that could log them again.
- */
-export function successorOf(id: string): string {
-  const m = /^(.*)~(\d+)$/.exec(id);
-  return m ? `${m[1]}~${Number(m[2]) + 1}` : `${id}~1`;
-}
-
-/** Longest successor chain followed (a guard: real chains are one or two long). */
-const MAX_CHAIN = 64;
-
-/**
- * Reconciles pending row drafts with committed writes (PLAN 1.7h). A draft whose id committed is
- * used up when its version is the committed one or OLDER (a stale copy storage kept after a newer
- * version committed, PLAN 1.7i): its slot goes and the rows below move up one. Only a strictly
- * newer version (edited during the write) stays where it is under its successor id (successorOf,
- * PLAN 1.7j: it becomes the next set), and the drafts below keep their own slots: nothing is
- * overwritten or dropped. The chain is followed: a successor that committed too is used up the
- * same way. Returns the new slots, or null when nothing changed. `_newId` is unused (kept for callers).
- */
-export function reconcileRows(slots: ReadonlyArray<Draft | null>, committed: Committed, _newId?: () => string): Array<Draft | null> | null {
-  const out = [...slots];
-  let changed = false;
-  for (let j = out.length - 1; j >= 0; j--) {
-    let d = out[j] ?? null;
-    for (let hops = 0; d && committed.has(d.id) && hops < MAX_CHAIN; hops++) {
-      changed = true;
-      const rev = committed.get(d.id) ?? d.submitted ?? d.rev ?? 0;
-      // PLAN 2.0l: the same revision with other values (another tab gave this row the same revision
-      // and logged its own input) is not this input saved: it is kept, as the next row.
-      const fp = committed.fps?.get(d.id);
-      // PLAN 3.2c: a receipt whose payload is unknown (UNKNOWN_FP) proves nothing at any revision.
-      const other = fp !== undefined && (fp === UNKNOWN_FP || ((d.rev ?? 0) === rev && draftFp(d) !== fp));
-      if ((d.rev ?? 0) <= rev && !other) d = null;
-      else {
-        const { submitted: _done, ...kept } = d;
-        d = { ...kept, id: successorOf(d.id) };
-      }
-    }
-    if (out[j] && d === null) out.splice(j, 1);
-    else out[j] = d;
-  }
-  while (out.length && out[out.length - 1] === null) out.pop();
-  return changed ? out : null;
 }
 
 /** What a Log set write stores: the row's values at the tap. */
@@ -391,17 +293,6 @@ export function rowDraft(r: PendingRow, id: string): Draft {
 }
 
 /**
- * Whether a logged set counts reps or seconds (PLAN 1.7h): from the set itself (its count, then its
- * load kind). Today's load type is only used for a record that says neither.
- */
-export function countModeOf(set: { reps?: number; seconds?: number; load?: Pick<Load, 'kind'> }, todayKind?: Load['kind']): 'reps' | 'seconds' {
-  if (set.reps !== undefined) return 'reps';
-  if (set.seconds !== undefined) return 'seconds';
-  const kind = set.load?.kind ?? todayKind;
-  return kind === 'timed' ? 'seconds' : 'reps';
-}
-
-/**
  * Why a row's ✓ cannot log yet, in one plain sentence; null when it can. `baseUnknown`: the bar
  * (or a plate machine's starting weight) is not known yet, so even plates cannot make a weight.
  */
@@ -414,101 +305,4 @@ export function blockedReason(kind: Load['kind'], row: Pick<PendingRow, 'load' |
   }
   if (kind === 'timed') return liveSeconds > 0 || (row.seconds ?? 0) > 0 ? null : 'Start the timer';
   return (row.reps ?? 0) > 0 ? null : 'Pick the reps';
-}
-
-// ---------------------------------------------------------------- words for the cells
-
-/**
- * The WEIGHT cell: "185", "30" (one dumbbell), "+25" (added to bodyweight), "Just you", "40 + bar"
- * while the bar weight is unknown, '' when nothing is picked. Units live in the column header.
- */
-export function weightCell(kind: Load['kind'], load: Load | null, plates: readonly number[], unit: Load['unit']): string {
-  if (load) {
-    if (load.kind === 'bodyweight') return load.added ? `+${formatAmount(load.added)}` : 'Just you';
-    const w = cellWeight(load);
-    return w === null ? '' : formatAmount(w);
-  }
-  if ((kind === 'barbell' || kind === 'plate_machine') && plates.length) {
-    return `${formatAmount(platesOnly(plates, unit))} + ${kind === 'barbell' ? 'bar' : 'start'}`;
-  }
-  return '';
-}
-
-/**
- * The WEIGHT cell of a kept pick (PLAN 1.7i): what was picked, with its unit when that is not
- * today's ("135 lb", "+25 lb", "90 lb + bar"), never converted.
- */
-export function keptCell(kept: KeptPick, kind: Load['kind'], unit: Unit): string {
-  const tag = kept.unit !== unit ? ` ${kept.unit}` : '';
-  if (kept.load) {
-    if (kept.load.kind === 'bodyweight') return kept.load.added ? `+${formatAmount(kept.load.added)}${tag}` : 'Just you';
-    const w = cellWeight(kept.load);
-    return w === null ? '' : `${formatAmount(w)}${tag}`;
-  }
-  if (kept.plates.length) return `${formatAmount(platesOnly(kept.plates, kept.unit))}${tag} + ${kind === 'plate_machine' ? 'start' : 'bar'}`;
-  return '';
-}
-
-/**
- * A saved row's cells (PLAN 1.7i), always from the set's own record: its unit, load kind and
- * count. Anything that differs from today's column heading says so: "135 lb" under a kg heading,
- * "30 each" under a plain heading, "60 total" under an "each" or "+ lb" heading, "10 reps" or
- * "10 × 135 lb" in today's Hold column, "45 s" in today's Reps column.
- */
-export function savedCells(set: { reps?: number; seconds?: number; load?: Load }, kind: Load['kind'], unit: Unit): { weight: string; amount: string } {
-  const load = set.load;
-  const mode = countModeOf(set, kind);
-  if (kind === 'timed') {
-    if (mode === 'seconds') return { weight: '', amount: set.seconds ? `${set.seconds} s` : '' };
-    return { weight: '', amount: formatSet(set) };
-  }
-  const amount = mode === 'seconds' ? `${set.seconds ?? 0} s` : set.reps ? `${set.reps}` : '';
-  if (!load) return { weight: '', amount };
-  const tag = load.unit !== unit ? ` ${load.unit}` : '';
-  if (load.kind === 'bodyweight') return { weight: load.added ? `+${formatAmount(load.added)}${tag}` : 'Just you', amount };
-  const w = cellWeight(load);
-  if (w === null) return { weight: '', amount };
-  // The heading says "each" (dumbbells) or "+ lb" (added to bodyweight): a set loaded another way says how.
-  const each = load.kind === 'dumbbell_each' && kind !== 'dumbbell_each' ? ' each' : '';
-  const total = load.kind !== 'dumbbell_each' && (kind === 'dumbbell_each' || kind === 'bodyweight') ? ' total' : '';
-  return { weight: `${formatAmount(w)}${tag}${each}${total}`, amount };
-}
-
-/**
- * The LAST TIME cell, weight first (setWords.cellWords): "185 × 12", "30 × 12", "12 reps", "+25 × 12",
- * "45 s"; a warm up or drop set is tagged ("Warm up 135 × 10"), another unit says so ("185 lb × 12").
- */
-export function lastTimeCell(s: SetLine | PastSet | undefined, activeUnit?: Load['unit']): string {
-  if (!s) return '';
-  const kind = 'kind' in s ? s.kind : 'work';
-  // Words, never a bare letter (gate fix 1): the cell may wrap onto a second line.
-  const tag = kind === 'warmup' ? 'Warm up ' : kind === 'drop' ? 'Drop ' : '';
-  if (s.load.kind === 'bodyweight' || s.load.kind === 'timed') return `${tag}${cellWords(s, null, activeUnit)}`;
-  return `${tag}${cellWords(s, cellWeight(s.load), activeUnit)}`;
-}
-
-/** The WEIGHT column header: "lb", "lb each" for dumbbells, "Added lb" for bodyweight. */
-export function weightHeader(kind: Load['kind'], unit: Load['unit']): string {
-  if (kind === 'dumbbell_each') return `${unit} each`;
-  if (kind === 'bodyweight') return `+ ${unit}`;
-  return unit;
-}
-
-/**
- * The one Last time line above the table (SPEC 6, 20.2): "Last time (Fri): 4 sets × 10 at 185 lb", or
- * the reps when they differ ("Last time (Fri): 185 lb × 12, 12, 10"). Exact
- * numbers, through progression's words.
- */
-export function lastTimeNote(date: number, sets: SetLine[], now: number): string {
-  return `Last time (${formatWhen(date, now)}): ${formatSetsShort(sets)}`;
-}
-
-/**
- * What each row's set number shows (gate 3): warm ups read "W", working sets are numbered 1 to n
- * in order, so "Set 2 of 3" in the header matches the row numbers. Input: every row's type, logged
- * rows first, in table order.
- */
-export function setNumbers(types: readonly SetType[]): string[] {
-  let n = 0;
-  return types.map((t) => (t === 'warmup' ? 'W' : String(++n)));
 }

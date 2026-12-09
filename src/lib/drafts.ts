@@ -2,108 +2,18 @@
 // never loses it). Holds what the user picked (weight, plates, reps) and a running hold as
 // stopwatch timestamps, so the time stays right across a reload. Cleared once the set is logged.
 // No weight math here: the card rebuilds the load through load.ts from what is stored.
-import type { Load } from '../db/types';
+// Split (PLAN SV2, without behavior change): the stored shape and its parser in draftStore.ts, the
+// memory copy in draftState.ts, the merge inside a Log's own transaction in draftMerge.ts.
 import { db as defaultDb } from '../db/schema';
 import { durableRow, mirror as mirrorDurable, mirrorRow, mirrorValue, stampLocal } from './durable';
+import { DRAFTS_KEY as KEY, parseStore, storage, validDraft, type DraftsBlob, type StorageLike, type Store } from './draftStore';
+import { hydrated, isPhone, memoryOf, memoryValue, NO_STORAGE, read, sessionCopy, type Memory } from './draftState';
+import { withLineage } from './draftLineage';
 
 export type { Draft, Sent } from './draftTypes';
 import type { Draft } from './draftTypes';
-
-const KEY = 'anygym-drafts';
-
-/** Every stored draft: sessionId → exerciseId → draft (the shape of the anygym-drafts blob). */
-export type DraftsBlob = Record<string, Record<string, Draft>>;
-
-type Store = Record<string, Record<string, Draft>>;
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-
-const storage = (): StorageLike | null => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
-
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const PICK_KINDS: readonly string[] = ['barbell', 'dumbbell_each', 'single', 'stack', 'plate_machine', 'bodyweight', 'timed'];
-
-/** A stored value that is a complete draft (also used for the IndexedDB journal, PLAN 1.7i). */
-export const isDraft = (v: unknown): v is Draft => validDraft(v);
-
-function validDraft(v: unknown): v is Draft {
-  if (!v || typeof v !== 'object') return false;
-  const d = v as Record<string, unknown>;
-  if (typeof d.id !== 'string' || !d.id) return false;
-  if (d.load !== null && (typeof d.load !== 'object' || !isNum((d.load as Load).total))) return false;
-  if (d.plates !== undefined && !(Array.isArray(d.plates) && d.plates.every(isNum))) return false;
-  if (d.reps !== undefined && !isNum(d.reps)) return false;
-  if (d.unit !== undefined && d.unit !== 'lb' && d.unit !== 'kg') return false;
-  if (d.rev !== undefined && !isNum(d.rev)) return false;
-  if (d.submitted !== undefined && !isNum(d.submitted)) return false;
-  if (d.op !== undefined && typeof d.op !== 'string') return false;
-  if (d.gymId !== undefined && typeof d.gymId !== 'string') return false;
-  if (d.seconds !== undefined && !isNum(d.seconds)) return false;
-  if (d.type !== undefined && !['normal', 'warmup', 'drop', 'failure'].includes(d.type as string)) return false;
-  if (d.pickKind !== undefined && !PICK_KINDS.includes(d.pickKind as string)) return false;
-  if (d.watch !== undefined) {
-    const w = d.watch as Record<string, unknown>;
-    if (!w || typeof w !== 'object' || !isNum(w.accumulated) || !(w.startedAt === null || isNum(w.startedAt))) return false;
-  }
-  return true;
-}
-
-/**
- * Drafts taken straight from their IndexedDB mirror at startup because localStorage refused them
- * (PLAN 1.7i, hydrateDrafts): authoritative over what localStorage holds until a write to it works.
- */
-const hydrated = new WeakMap<object, Store>();
-
-function read(s: StorageLike): Store {
-  const h = hydrated.get(s);
-  if (h) return h;
-  try {
-    const v = JSON.parse(s.getItem(KEY) ?? '{}') as unknown;
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Store) : {};
-  } catch {
-    return {};
-  }
-}
-
-/**
- * The session level memory copy, one per storage (the phone's localStorage, or none): the source
- * of truth while the app is open, so a storage write that fails (full or blocked) never loses a
- * pending weight, reps or running hold when switching cards. Once a workout has a copy it is
- * complete (filled from storage first), and every storage write is that whole copy, never a merge
- * into what storage held: a draft only memory kept comes back after a reload once storage works
- * again, and a cleared draft stays cleared.
- */
-type Memory = { session: string | null; drafts: Map<string, Draft>; failed: boolean; dirty: Set<string>; /** The latest persistRows run: only it publishes to localStorage. */ persist?: number };
-const memories = new WeakMap<object, Memory>();
-const NO_STORAGE = {};
-
-function memoryOf(s: StorageLike | null): Memory {
-  const k = s ?? NO_STORAGE;
-  let m = memories.get(k);
-  if (!m) {
-    m = { session: null, drafts: new Map(), failed: false, dirty: new Set() };
-    memories.set(k, m);
-  }
-  return m;
-}
-
-/** The complete copy of this workout's drafts; other workouts are dropped (only one is in progress). */
-function sessionCopy(m: Memory, sessionId: string, s: StorageLike | null): Map<string, Draft> {
-  if (m.session !== sessionId) {
-    m.session = sessionId;
-    m.drafts = new Map();
-    m.dirty = new Set();
-    const stored = s ? (read(s)[sessionId] ?? {}) : (hydrated.get(NO_STORAGE)?.[sessionId] ?? {});
-    for (const [ex, d] of Object.entries(stored)) if (validDraft(d)) m.drafts.set(ex, d);
-  }
-  return m.drafts;
-}
+export { DRAFTS_KEY, isDraft, type DraftsBlob } from './draftStore';
+export { draftsDurableMerge } from './draftMerge';
 
 type FailListener = () => void;
 const failListeners = new Set<FailListener>();
@@ -116,11 +26,6 @@ export function onDraftStorageFail(fn: FailListener): () => void {
 
 export const DRAFTS_NOT_SAVED = 'Drafts will not survive a reload on this phone';
 
-/** The anygym-drafts value the memory copy stands for (null: no drafts). */
-function memoryValue(m: Memory): string | null {
-  return m.session && m.drafts.size ? JSON.stringify({ [m.session]: Object.fromEntries(m.drafts) }) : null;
-}
-
 /**
  * The anygym-drafts value as the app holds it right now and the durable row for it, for a write
  * that must make every pending row durable in its own transaction (PLAN 2.0c, Log set). null when
@@ -128,40 +33,6 @@ function memoryValue(m: Memory): string | null {
  */
 export function draftsMirrorRow(s = storage()) {
   return mirrorRow(s, KEY, memoryValue(memoryOf(s)));
-}
-
-type KvLike = { get: (key: string) => Promise<{ value: string | null } | undefined>; put: (row: ReturnType<typeof durableRow>) => Promise<unknown> };
-
-/**
- * The pending rows made durable inside a caller's own IndexedDB transaction (PLAN 2.0c, Log set),
- * merged row by row into what IndexedDB holds (Codex 2.0k #1): this tab's row wins when it changed
- * it since its last write or holds a newer revision (PLAN 2.0l: never at an equal one); rows only
- * another tab has stay.
- * null when this storage is not mirrored.
- */
-export function draftsDurableMerge(s = storage()): ((kv: KvLike) => Promise<void>) | null {
-  const m = memoryOf(s);
-  if (!m.session || !mirrorRow(s, KEY, null)) return null;
-  const session = m.session;
-  const mine = new Map(m.drafts);
-  const dirty = new Set(m.dirty);
-  return async (kv) => {
-    const store = parseStore((await kv.get(KEY))?.value);
-    const rows = { ...(store[session] ?? {}) };
-    for (const [k, d] of mine) {
-      const theirs = rows[k];
-      // PLAN 2.0l (Codex 1811 #3): a clean row at the stored revision or older is another tab's
-      // committed word (two tabs can reach one revision on their own): never replaced by this copy.
-      // PLAN 3.2b/3.2c (Codex 1105): revisions are allocated by each tab on its own, so a higher one
-      // never means newer. Only rows this tab changed since its last write (dirty) win; a clean row
-      // adopts what IndexedDB committed, whatever its cached revision.
-      if (dirty.has(k) || !validDraft(theirs)) rows[k] = d;
-    }
-    for (const k of dirty) if (!mine.has(k)) delete rows[k];
-    if (Object.keys(rows).length) store[session] = rows;
-    else delete store[session];
-    await kv.put(durableRow(KEY, Object.keys(store).length ? JSON.stringify(store) : null));
-  };
 }
 
 /**
@@ -199,21 +70,6 @@ try {
   });
 } catch {
   /* no window (tests, workers) */
-}
-
-/** True when `s` is the phone's own storage (or none when the phone has none): the one IndexedDB mirrors, like durable.ts. */
-function isPhone(s: StorageLike | null): boolean {
-  const phoneStorage = storage();
-  return s === null ? phoneStorage === null : s === phoneStorage;
-}
-
-function parseStore(value: string | null | undefined): Store {
-  try {
-    const v = JSON.parse(value ?? '{}') as unknown;
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Store) : {};
-  } catch {
-    return {};
-  }
 }
 
 /**
@@ -364,10 +220,14 @@ export function loadDraft(sessionId: string, exerciseId: string, s = storage()):
   return validDraft(d) ? d : null;
 }
 
-/** Keeps the draft in memory at once, then mirrors it to storage. False when only memory has it. */
+/**
+ * Keeps the draft in memory at once, then mirrors it to storage. False when only memory has it. An
+ * edit of the same row keeps what it replaced in the draft's lineage (draftLineage.ts, PLAN SV2).
+ */
 export function saveDraft(sessionId: string, exerciseId: string, draft: Draft, s = storage()): boolean {
   const m = memoryOf(s);
-  sessionCopy(m, sessionId, s).set(exerciseId, draft);
+  const rows = sessionCopy(m, sessionId, s);
+  rows.set(exerciseId, withLineage(rows.get(exerciseId), draft)); // PLAN SV2: what the row held before
   m.dirty.add(exerciseId);
   return mirror(m, s);
 }
@@ -470,8 +330,6 @@ export function draftsValue(blob: DraftsBlob): string | null {
   return sessions.length ? JSON.stringify(Object.fromEntries(sessions)) : null;
 }
 
-/** The localStorage key drafts live under (mirrored to IndexedDB by durable.ts). */
-export const DRAFTS_KEY = KEY;
 
 /**
  * Restore (PLAN 1.8): replaces every draft with the backup's (an empty blob clears them). The memory

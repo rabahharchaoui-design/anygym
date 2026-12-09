@@ -3,6 +3,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { clearDraft, exportDrafts, hydrateDrafts, saveDraft, type Draft, type DraftsBlob } from '../drafts';
+import { draftFp } from '../setTable';
 
 const r17: Draft = { id: 'r17', load: { kind: 'single', unit: 'lb', total: 53 }, reps: 17, rev: 3, unit: 'lb', type: 'normal' };
 const plates: Draft = { id: 'p1', load: null, plates: [45, 10], unit: 'lb', rev: 1 };
@@ -19,7 +20,8 @@ describe('exportDrafts with no localStorage (PLAN 2.0e)', () => {
     hydrateDrafts(JSON.stringify({ s1: { 'goblet@0': r17, 'squat@0': plates } }), null);
     saveDraft('s1', 'goblet@0', { ...r17, reps: 18, rev: 4 }, null);
     clearDraft('s1', 'squat@0', null);
-    expect(exportDrafts(null)).toEqual({ s1: { 'goblet@0': { ...r17, reps: 18, rev: 4 } } });
+    // PLAN SV2: the edit keeps what the row held before it (its lineage).
+    expect(exportDrafts(null)).toEqual({ s1: { 'goblet@0': { ...r17, reps: 18, rev: 4, ancestors: [draftFp(r17)!] } } });
     clearDraft('s1', 'goblet@0', null);
     expect(exportDrafts(null)).toEqual({});
   });

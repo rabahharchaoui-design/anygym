@@ -5,28 +5,13 @@
 // it (checked in the Discard transaction), and Undo puts back the workout, its order counter and its
 // drafts in ONE transaction, so it reports success only once all three are stored.
 import { durableRow } from '../lib/durable';
+import { DRAFTS_KEY, parseStore } from '../lib/draftStore';
 import type { Draft } from '../lib/draftTypes';
 import { cancelKey } from './rowReceipts';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { OrderCounter, Session } from './types';
 
-/** The localStorage key of the drafts (lib/drafts.ts), mirrored in db.kv (as in workoutReopen.ts). */
-const DRAFTS_KEY = 'anygym-drafts';
-
 export type Discarded = { session: Session; counter: OrderCounter | undefined };
-
-type Store = Record<string, Record<string, Draft>>;
-
-/** The stored drafts value as an object (an unreadable one holds none). */
-function parseStore(value: string | null | undefined): Store {
-  let v: unknown = null;
-  try {
-    v = JSON.parse(value ?? '{}');
-  } catch {
-    /* unreadable: none */
-  }
-  return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Store) : {};
-}
 
 /**
  * The ids of this workout's failed Logs held in the durable drafts row (any tab's): marked submitted

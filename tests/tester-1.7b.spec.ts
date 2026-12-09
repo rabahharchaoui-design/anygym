@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { offlineReady } from './helpers/offline';
 
 const watch = (page: Page) => {
   const errors: string[] = [];
@@ -106,8 +107,9 @@ test('tester: pickers, no held/stack labels, stretch, reload, double tap', async
   const all = await page.evaluate(() => [...document.querySelectorAll('body *')].flatMap((e) => [e.children.length === 0 ? e.textContent ?? '' : '', e.getAttribute('aria-label') ?? '']).filter(Boolean));
   const bad = all.filter((t) => /^(held|stack|each hand|\+ added.*)$/i.test(t.trim()));
   expect(bad).toEqual([]);
-  // reload mid workout
-  await page.reload();
+  // reload mid workout, once the service worker has saved the app: the offline step below is offline as
+  // on a phone (helpers/offline.ts), never a chunk load failing because the first load is still caching.
+  await offlineReady(page);
   await page.waitForTimeout(600);
   console.log('AFTER RELOAD main:', (await page.locator('main').innerText()).slice(0, 300));
   // The timed exercise view: the hold timer, no weight picker.
