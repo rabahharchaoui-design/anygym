@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { collectedErrors, expect, test, type Page } from './fixtures';
-import { endAndDiscard, fix, live, move, openRun, pocketSeen, startRun, type Runner } from './helpers/run';
+import { endAndDiscard, fix, holdClock, live, move, openRun, pocketSeen, startRun, type Runner } from './helpers/run';
 import { simulateSafeAreas } from './helpers/layout';
 
 // PLAN 4.4a, G's hand test of the live run. (1) The clock counts 1, 2, 3 between GPS positions
@@ -22,12 +22,6 @@ const onlyOn = (names: string[]) => test.skip(!names.includes(test.info().projec
 const faceSec = async (page: Page) => Number(await live(page).getAttribute('data-moving-sec'));
 const toSec = (text: string) => text.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
 const shownTime = async (page: Page) => toSec((await page.getByTestId('live-small-time').locator('[data-value]').textContent())!);
-
-/** Stops the page's clock where it is: from here on only runFor moves it. */
-async function holdClock(page: Page) {
-  const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(now + 50);
-}
 
 /** One second on the page's clock; the face shows exactly `expected` (the attribute and the printed time). */
 async function second(page: Page, expected: number) {

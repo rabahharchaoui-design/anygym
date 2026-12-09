@@ -3,6 +3,7 @@
 // box, so a bigger text size or a narrower phone fits again. Only ever shrinks: a short value keeps
 // the size its row gives it.
 import { useLayoutEffect, type RefObject } from 'react';
+import { observeSizeNextFrame } from './observeSize';
 
 /** The font size that makes `scrollWidth` fit `clientWidth`, rounded down to half a pixel. */
 export function fitSize(size: number, clientWidth: number, scrollWidth: number, min: number): number {
@@ -30,19 +31,6 @@ export function useShrinkToFit(ref: RefObject<HTMLElement | null>, text: string,
     el.style.fontSize = '';
     fit();
     // Refit on the next frame, never inside the observer's own callback (no resize loop warning).
-    let frame = 0;
-    const later = () => {
-      if (!frame)
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          fit();
-        });
-    };
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(later) : null;
-    ro?.observe(el);
-    return () => {
-      ro?.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-    };
+    return observeSizeNextFrame(el, fit);
   }, [ref, text, min]);
 }

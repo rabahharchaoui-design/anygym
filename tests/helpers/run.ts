@@ -103,3 +103,21 @@ export async function startRun(page: Page, context: BrowserContext, opts: Parame
   return { page, context, north: 0 };
 }
 
+
+/**
+ * Stops the page's clock where it is (within 50 ms): from here on only runFor moves it.
+ * PLAN FL1: the page's time is read in one round trip and paused in a second. On a loaded machine
+ * more than 50 ms of real time can pass between the two, and Playwright then refuses to pause in
+ * the past ("Cannot fast-forward to the past"; about 1 run in 17). Read the time again and pause
+ * again: the clock is still held at most 50 ms ahead of where the page was. Any other error throws.
+ */
+export async function holdClock(page: Page, tries = 5) {
+  for (let i = 1; ; i++) {
+    const now = await page.evaluate(() => Date.now());
+    try {
+      return await page.clock.pauseAt(now + 50);
+    } catch (e) {
+      if (i >= tries || !/Cannot fast-forward to the past/.test(String(e))) throw e;
+    }
+  }
+}

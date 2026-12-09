@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { fix, live, move, startRun } from './helpers/run';
+import { fix, holdClock, live, move, startRun } from './helpers/run';
 import { stubTiles } from './helpers/tiles';
 
 // R3/R5: a manually paused run must stop claiming a stale GPS fix is the runner's location.
@@ -20,7 +20,7 @@ test('paused run map shows fresh location, drops stale location, and recovers on
 
   await page.getByTestId('live-pause').tap();
   await expect(live(page)).toHaveAttribute('data-status', 'paused');
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  await holdClock(page);
   runner.north += 1;
   await fix(runner);
   const pausedSeconds = await live(page).getAttribute('data-moving-sec');
