@@ -36,7 +36,7 @@ import { retrySubmission, sentOf } from '../../lib/sent';
 import { legacyRowKey, reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
 import { db as defaultDb, type AnyGymDB } from '../../db/schema';
 import { logKey, logQueue as defaultQueue, type LogQueue } from '../../lib/logQueue';
-import { cancelKey, cancelledOf, committedMap, committedOf, journalOf } from '../../db/rowReceipts';
+import { cancelKey, cancelledOf, committedMap, committedOf, journalOf, receiptOf, type Receipt } from '../../db/rowReceipts';
 
 export { committedMap, committedOf, journalOf } from '../../db/rowReceipts';
 
@@ -181,7 +181,7 @@ function setOf(sessionId: string, exerciseId: string, d: Draft, id: string) {
   const count = timed ? d.seconds : d.reps;
   if (!count) return null;
   const t = storedType(d.type ?? 'normal');
-  return { id, sessionId, exerciseId, ...(timed ? { seconds: count } : { reps: count }), load: d.load, kind: t.kind, failure: t.failure, rev: d.submitted ?? d.rev ?? 0, ...(d.gymId !== undefined ? { gymId: d.gymId } : {}), ...(d.sent?.at !== undefined ? { tappedAt: d.sent.at } : {}) };
+  return { id, sessionId, exerciseId, ...(timed ? { seconds: count } : { reps: count }), load: d.load, kind: t.kind, failure: t.failure, rev: d.submitted ?? d.rev ?? 0, ...(d.gymId !== undefined ? { gymId: d.gymId } : {}), ...(d.sent?.at !== undefined ? { tappedAt: d.sent.at } : {}), ...(d.ancestors?.length ? { ancestors: d.ancestors } : {}) };
 }
 
 /**
@@ -198,13 +198,14 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
   // set holds. Reconciled against it, other input is kept (as the next row), never cleared as if it
   // had been saved. Unknown (the receipt could not be read): nothing is cleared or acknowledged here;
   // the view's next reconcile against the committed receipts decides.
+  // PLAN SV2 (review E): the evidence is read the one way committedOf reads it (receiptOf): a receipt
+  // without a fingerprint stands for what its set holds, else UNKNOWN_FP, never a revision alone.
   const fp = payloadFp(set);
-  let landed: { rev: number; fp?: string } | null = null;
+  let landed: Receipt | null = null;
   const receipt = async () => {
-    const sub = await db.submissions.get(draft.id).catch(() => undefined);
-    landed = sub ? { rev: sub.rev, ...(sub.fp !== undefined ? { fp: sub.fp } : {}) } : null;
+    landed = await receiptOf(draft.id, db).catch(() => null);
   };
-  const mine = () => landed !== null && landed.rev === set.rev && (landed.fp === undefined || landed.fp === fp);
+  const mine = () => landed !== null && landed.rev === set.rev && landed.fp === fp;
   return queue.submit(
     logKey(sessionId, exerciseId),
     draft.id,
@@ -230,6 +231,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
         if (err instanceof LogConflictError) {
           // Other values were logged under this id (PLAN 2.0l): that set stays, this input is kept as
           // the next row (reconciled below), and nothing is acknowledged.
+          // The input tapped just now is never judged superseded by that write's lineage (PLAN SV2).
           landed = { rev: err.rev, fp: err.fp };
           return true;
         }
@@ -247,8 +249,8 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
       return true;
     },
     (id) => {
-      const got = landed as { rev: number; fp?: string } | null;
-      if (got) reconcileExercise(sessionId, exerciseId, committedMap(new Map([[id, got.rev]]), new Map(got.fp !== undefined ? [[id, got.fp]] : [])), deps);
+      const got = landed as Receipt | null;
+      if (got) reconcileExercise(sessionId, exerciseId, committedMap(new Map([[id, got.rev]]), new Map(got.fp !== undefined ? [[id, got.fp]] : []), new Map(got.ancestors ? [[id, got.ancestors]] : [])), deps);
     },
   );
 }

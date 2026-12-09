@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnyGymDB } from '../../db/schema';
 import type { Draft } from '../drafts';
+import { draftFp } from '../setTable';
 
 const opened: AnyGymDB[] = [];
 let restoreStorage: () => void;
@@ -79,15 +80,17 @@ describe('PLAN 2.0j draft durability when localStorage recovers', () => {
     B.drafts.hydrateDrafts(initial);
     const newer = draft('first', 73, 2);
     A.drafts.saveDraft('session', 'goblet@0', newer);
-    await vi.waitFor(async () => expect((await stored(A.db)).session?.['goblet@0']).toEqual(newer));
+    // PLAN SV2: the stored edit keeps what the row held before it (its lineage).
+    const kept = { ...newer, ancestors: [draftFp(old)!] };
+    await vi.waitFor(async () => expect((await stored(A.db)).session?.['goblet@0']).toEqual(kept));
     blocked = false;
     const second = draft('second', 35, 1);
     B.drafts.saveDraft('session', 'goblet@1', second);
     await vi.waitFor(async () => expect((await stored(A.db)).session?.['goblet@1']).toEqual(second));
-    expect.soft((await stored(A.db)).session?.['goblet@0']).toEqual(newer);
+    expect.soft((await stored(A.db)).session?.['goblet@0']).toEqual(kept);
     const restarted = await tab();
     restarted.drafts.hydrateDrafts((await restarted.db.kv.get('anygym-drafts'))?.value ?? null);
-    expect(restarted.drafts.loadDraft('session', 'goblet@0')).toEqual(newer);
+    expect(restarted.drafts.loadDraft('session', 'goblet@0')).toEqual(kept);
     expect(restarted.drafts.loadDraft('session', 'goblet@1')).toEqual(second);
   });
 });

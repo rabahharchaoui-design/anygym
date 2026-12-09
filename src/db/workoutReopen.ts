@@ -1,13 +1,13 @@
 // Undo for Finish: reopening a finished workout with its plan and pending rows (split from workouts.ts, PLAN 3.6x).
 import { durableRow } from '../lib/durable';
+import { DRAFTS_KEY } from '../lib/draftStore';
 import { samePlanFamily } from '../data/planFamily';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState } from './types';
 import { FINISH_PENDING_PREFIX, FINISH_PLAN_PREFIX, type FinishPending } from './workoutKeys';
 import { getActiveSession } from './workoutStart';
 
-// The localStorage keys of the live tables (lib/drafts.ts, lib/extraSets.ts), mirrored in db.kv.
-const DRAFTS_KEY = 'anygym-drafts';
+// The localStorage keys of the live tables (lib/draftStore.ts, lib/extraSets.ts), mirrored in db.kv.
 const EXTRA_SETS_KEY = 'anygym-extra-sets';
 const REST_KEY = 'anygym-rest';
 

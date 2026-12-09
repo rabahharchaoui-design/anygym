@@ -5,6 +5,7 @@ import { barbellLoad, bodyweightLoad, dumbbellLoad, stackLoad, timedLoad } from 
 import { progress } from '../progression';
 import {
   SET_TYPES,
+  draftFp,
   blockedReason,
   lastTimeCell,
   lastTimeNote,
@@ -218,7 +219,10 @@ describe('PLAN 1.7c round 2', () => {
     const id = () => `n${++n}`;
     // In order, not edited during the write: used up, the next row moves up.
     const x: Draft = { id: 'x', load: b185, reps: 6, rev: 1 };
-    expect(reconcileRows([{ id: 'a', load: b185, reps: 8, rev: 2, submitted: 2 }, x], new Map([['a', 2]]), id)).toEqual([x]);
+    // PLAN SV2: the receipt says what was saved (its fingerprint); a revision alone proves nothing.
+    const a: Draft = { id: 'a', load: b185, reps: 8, rev: 2, submitted: 2 };
+    const saved = Object.assign(new Map([['a', 2]]), { fps: new Map([['a', draftFp(a)!]]) });
+    expect(reconcileRows([a, x], saved, id)).toEqual([x]);
     // In order, edited during the write (rev 3): the edit stays on that row as the next set, under
     // the submitted id's durable successor (PLAN 1.7j), never a fresh random id.
     expect(reconcileRows([{ id: 'a', load: b185, reps: 9, rev: 3, submitted: 2 }], new Map([['a', 2]]), id)).toEqual([{ id: 'a~1', load: b185, reps: 9, rev: 3 }]);
@@ -273,8 +277,16 @@ describe('PLAN 1.7h: stable pending rows', () => {
     expect(out[1]).toBe(next); // moved down one set (the logged count grew), not overwritten
   });
 
-  it('a committed set without a submission (logged before 1.7h) uses the stored submitted mark', () => {
-    expect(reconcileRows([d('a', 5, { rev: 2, submitted: 2 })], new Map([['a', undefined]]), id)).toEqual([]);
+  // PLAN SV2: a set without a submission (logged before 1.7h) is judged by what it holds (committedOf
+  // hands that fingerprint, db/rowReceipts.ts); with no evidence at all its draft is kept, never dropped.
+  it('a committed set without a submission uses up the draft whose payload it holds', () => {
+    const draft = d('a', 5, { rev: 2, submitted: 2 });
+    expect(reconcileRows([draft], Object.assign(new Map([['a', undefined]]), { fps: new Map([['a', draftFp(draft)!]]) }), id)).toEqual([]);
+  });
+
+  it('a committed set without a submission or any payload evidence keeps the draft as the next row', () => {
+    const { submitted: _s, ...kept } = d('a', 5, { rev: 2, submitted: 2 });
+    expect(reconcileRows([d('a', 5, { rev: 2, submitted: 2 })], new Map([['a', undefined]]), id)).toEqual([{ ...kept, id: 'a~1' }]);
   });
 
   it('markSubmitted stores the row values, version and mark; rows above keep what they show', () => {

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnyGymDB } from '../../../db/schema';
 import { deleteSet, finishWorkout, logSet, restoreSet, setsOf, startWorkout } from '../../../db/workouts';
 import { saveDraft, type Draft } from '../../../lib/drafts';
@@ -26,6 +26,28 @@ const load = { kind: 'single' as const, unit: 'lb' as const, total: 53 };
 // Built PLAN 1.7h/1.7i: duplicate IDs are legitimate after two tabs submit before
 // receiving each other's update. Only the revision actually committed can consume a draft.
 describe('duplicate Log uses the durable submission receipt', () => {
+  // PLAN SV2 (review E): a receipt from before 2.0l with no fingerprint is never taken as this input
+  // saved on its revision alone; when the set it stands for is gone too, nothing is acknowledged.
+  it('does not acknowledge a legacy receipt without payload evidence', async () => {
+    const session = await startWorkout('synthetic-gym', db, 1000);
+    const storage = phone()();
+    const draft: Draft = { id: 'legacy', load, reps: 17, rev: 1, submitted: 1 };
+    const deps = { db, storage, queue: createLogQueue() };
+    await logSet({ id: draft.id, sessionId: session.id, exerciseId: 'goblet', reps: 17, rev: 1, load }, db);
+    await db.submissions.update(draft.id, { fp: undefined });
+    saveDraft(session.id, rowKey('goblet', 0), draft, storage);
+    const get = db.submissions.get.bind(db.submissions);
+    let reads = 0;
+    vi.spyOn(db.submissions, 'get').mockImplementation((...args) => {
+      if (++reads === 2) return db.sets.delete(draft.id).then(() => get(...args));
+      return get(...args);
+    });
+    let acknowledged = false;
+    await submitRow(session.id, 'goblet', draft, { ...deps, onLanded: () => { acknowledged = true; } });
+    expect(acknowledged).toBe(false);
+    expect(rowsOf(session.id, 'goblet', deps)).toMatchObject([{ id: 'legacy~1', reps: 17 }]);
+  });
+
   // CODEX FOUND BUG: Duplicate Log reconciles against its requested revision and discards newer reps absent from the committed set.
   it('keeps a newer revision under a successor ID when an older revision of that ID already committed', async () => {
     const session = await startWorkout('synthetic-gym', db, 1000);
