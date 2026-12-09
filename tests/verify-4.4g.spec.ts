@@ -51,14 +51,17 @@ async function onExercise(page: Page, sets: number) {
 }
 
 /** Still in the workout, on its list, with the sets logged; never Today. */
-async function onList(page: Page, sets: number) {
+async function onList(page: Page, sets: number): Promise<number> {
   await page.waitForTimeout(800);
   const log = await navLog(page);
   await expect(page, log).toHaveURL(/#\/workout\/[^/]+$/);
   await expect(page.getByRole('button', { name: 'Minimize workout' }), log).toBeVisible();
   await expect(page.getByTestId('live-stats')).toContainText(`${sets} sets`);
+  // The steps back so far: Finish's question (PLAN M19a, a sheet) takes its own step back when answered.
+  const steps = await stepsBack(page);
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
   await expect(page.getByTestId('finish-sets')).toHaveText(String(sets));
+  return steps;
 }
 
 test.describe('4.4g Back to the list never leaves the workout', () => {
@@ -75,8 +78,8 @@ test.describe('4.4g Back to the list never leaves the workout', () => {
       w.__onPop = () => void w.__pwClock.controller.fastForward(3000);
       new Function(`return (${src})`)()().click();
     }, backButton.toString());
-    await onList(page, 3);
-    expect(await stepsBack(page), await navLog(page)).toBe(1);
+    const steps = await onList(page, 3);
+    expect(steps, await navLog(page)).toBe(1);
   });
 
   test('a second tap on Back to the list before the list is drawn takes one step back', async ({ page }) => {
@@ -86,8 +89,8 @@ test.describe('4.4g Back to the list never leaves the workout', () => {
       (window as unknown as { __onPop?: () => void }).__onPop = () => back().click();
       back().click();
     }, backButton.toString());
-    await onList(page, 2);
-    expect(await stepsBack(page), await navLog(page)).toBe(1);
+    const steps = await onList(page, 2);
+    expect(steps, await navLog(page)).toBe(1);
   });
 
   for (const gap of [60, 150, 250]) {
