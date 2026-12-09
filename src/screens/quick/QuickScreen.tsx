@@ -239,7 +239,8 @@ export function QuickScreen() {
             <DumbbellIcon width={36} height={36} strokeWidth={1.6} />
           </span>
           <h2 className={styles.emptyTitle}>Not enough here to build one yet</h2>
-          <p className={styles.emptyText}>We only build with moves we can show you, and fewer than 3 fit this gym's equipment. Bodyweight moves don't have demos we're sure of yet, so a gym with no equipment can't get one for now.</p>
+          {/* FS1: true in every state that reaches it (quickEmpty-fs1.test.ts): thin gear, a newer lifter's rules, a never list. */}
+          <p className={styles.emptyText}>We only build with moves we can show you, and too few of them suit this gym and what you've told us.</p>
           <Button onClick={addEquipment}>Add equipment</Button>
           <Button variant="secondary" onClick={() => void pickMyself()}>
             Pick exercises myself
