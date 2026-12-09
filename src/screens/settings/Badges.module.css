@@ -3,3 +3,6 @@
 .name { font-weight: 700; overflow-wrap: anywhere; }
 .detail { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .ladder { padding: var(--space-4); }
+/* PLAN M18d: each tier with its own art (earned, or its -locked file) beside its words. */
+.rung { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2) 0; }
+.rung p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
