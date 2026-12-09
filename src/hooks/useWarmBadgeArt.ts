@@ -7,7 +7,7 @@
 // (ui/badges/BadgePicture falls back to its flat square).
 import { useEffect } from 'react';
 import { listBadges } from '../db/badges';
-import { artToWarm } from '../lib/badges';
+import { artToWarm } from '../lib/badges/art';
 import { BADGE_ART_CACHE, browserWarmDeps } from '../lib/photoWarm';
 import { lessData, startPlanPhotoWarm } from './useWarmPlanPhotos';
 
