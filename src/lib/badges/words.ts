@@ -43,6 +43,3 @@ export function badgeLabel(id: BadgeId): string {
   const t = tierText(id);
   return t ? `${badgeName(id)} ${t.value} ${t.unit}` : badgeName(id);
 }
-
-/** The 512 picture of an earned badge, under the app's base ("badges/badge-new-pr.png"). */
-export const badgeArt = (id: BadgeId): string => `badges/badge-${id}.png`;

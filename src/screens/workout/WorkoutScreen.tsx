@@ -10,6 +10,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { Toast } from '../../ui/Toast';
 import { useNav } from '../../ui/nav';
 import { preloadFinish } from '../lazyScreens';
+import { useWarmBadgeArt } from '../../hooks/useWarmBadgeArt';
 import { deletesFor, recoverSession } from './sessionRecovery';
 import { DayList } from './DayList';
 import { EditSetSheet } from './EditSetSheet';
@@ -67,6 +68,8 @@ export function WorkoutScreen() {
   useEffect(() => {
     void preloadFinish().catch(() => undefined);
   }, []);
+  // PLAN M18d: and the art of the badges it could earn, so they show offline too.
+  useWarmBadgeArt();
 
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const w = useWorkout(sessionId, hidden);

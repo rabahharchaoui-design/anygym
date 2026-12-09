@@ -20,17 +20,21 @@ export function shareSummary(e: WorkoutEarned, root: ParentNode | null): ShareSu
       const t = tierText(id);
       // The picture already decoded on screen, when it is (offline: the name alone).
       const img = root?.querySelector<HTMLImageElement>(`[data-badge="${id}"] img`);
-      return { label: badgeName(id), ...(t ? { tier: `${t.value} ${t.unit}` } : {}), ...(img?.complete && img.naturalWidth > 0 ? { picture: img } : {}) };
+      return { label: badgeName(id), ...(t ? { tier: t } : {}), ...(img?.complete && img.naturalWidth > 0 ? { picture: img } : {}) };
     }),
   };
 }
+
+/** PLAN M18d: the badge pictures on screen finish decoding first, so the card carries the art; one that fails is left out (its square is drawn). */
+const decoded = (root: ParentNode | null): Promise<unknown> =>
+  Promise.all(Array.from(root?.querySelectorAll<HTMLImageElement>('[data-badge] img') ?? []).map((img) => img.decode().catch(() => undefined)));
 
 const said = (o: ShareOutcome): string => (o === 'downloaded' ? 'Saved to your phone' : o === 'needs-tap' ? 'Tap again to share' : '');
 
 export function useFinishShare(earned: WorkoutEarned | undefined, root: React.RefObject<HTMLElement | null>, settled: boolean, sessionId: string) {
   const [note, setNote] = useState('');
   const file = useRef<File | null>(null);
-  const make = () => (earned ? shareCardFile(shareSummary(earned, root.current), `AnyGym-workout-${sessionId.slice(0, 8)}.png`) : Promise.resolve(null));
+  const make = () => (earned ? decoded(root.current).then(() => shareCardFile(shareSummary(earned, root.current), `AnyGym-workout-${sessionId.slice(0, 8)}.png`)) : Promise.resolve(null));
   useEffect(() => {
     if (!settled || !earned) return;
     let live = true;
