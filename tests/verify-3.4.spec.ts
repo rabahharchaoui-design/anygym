@@ -42,12 +42,14 @@ const start = async (page: Page) => {
   await expect(page.getByTestId('workout-title')).toBeVisible();
 };
 const session = async (page: Page) => (await dbAll<Sess>(page, 'sessions')).find((s) => s.endedAt === undefined)!;
-/** Finish, and Done when the finish screen shows (an empty workout just goes home). */
+/** Finish, and Done when the finish screen shows (an empty workout asks first, PLAN M19a: Discard, then home). */
 const finishHome = async (page: Page) => {
   await page.getByRole('button', { name: 'Finish' }).tap();
   const done = page.getByRole('button', { name: 'Done', exact: true });
-  await done.or(page.getByRole('button', { name: 'Start', exact: true })).first().waitFor();
-  if (await done.isVisible()) await done.tap();
+  const discard = page.getByRole('dialog', { name: 'Discard workout?' }).getByRole('button', { name: 'Discard', exact: true });
+  await done.or(discard).or(page.getByRole('button', { name: 'Start', exact: true })).first().waitFor();
+  if (await discard.isVisible()) await discard.tap();
+  else if (await done.isVisible()) await done.tap();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 };
 const openReplace = async (page: Page, name: string) => {
@@ -270,6 +272,8 @@ test('V4 Always use this persists across workouts, Stop restores, the plan data 
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   const s = await session(page);
   await dbPut(page, { sets: [barSet('a1', s.id, 'Smith_Machine_Squat', 0, 5, [45])] });
+  // dbPut writes behind Dexie's back: reload so the screen counts the sets Finish asks about (PLAN M19a).
+  await page.reload();
   await finishHome(page);
   for (let i = 0; i < 2; i++) {
     await start(page);
@@ -421,6 +425,8 @@ test('V7 backup then restore keeps swaps and alwaysUse; an old backup without th
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   const s = await session(page);
   await dbPut(page, { sets: [barSet('b1', s.id, 'front-squat', 0, 5, [45]), barSet('b2', s.id, 'front-squat', 1, 5, [45])] });
+  // dbPut writes behind Dexie's back: reload so the screen counts the sets Finish asks about (PLAN M19a).
+  await page.reload();
   await finishHome(page);
   const sessions = (await dbAll<Sess>(page, 'sessions')).sort((a, b) => a.id.localeCompare(b.id));
   const settings = (await dbAll<Settings>(page, 'exerciseSettings')).filter((x) => x.alwaysUse);

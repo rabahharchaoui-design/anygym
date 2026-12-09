@@ -169,6 +169,8 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
   await expect(again.getByTestId('set-guide')).toHaveText('First time: stop when you could do 2 more reps');
   await expect(again.getByTestId('set-next')).toHaveCount(0);
   await page.getByRole('button', { name: 'Finish' }).tap();
+  // PLAN M19a: nothing logged asks first; Discard throws the empty workout away.
+  await page.getByRole('dialog', { name: 'Discard workout?' }).getByRole('button', { name: 'Discard', exact: true }).tap();
   await expect(page).toHaveURL(/#\/$/);
 
   // Back to day 1 and follow it.

@@ -321,8 +321,8 @@ test('one set on Day 1 keeps Day 1: the finish screen and Today say the same nex
   await put(page, 'sets', { id: 'only-set', sessionId: s.id, exerciseId: s.exerciseIds[1] ?? s.exerciseIds[0], order: 0, kind: 'work', reps: 8, load: { kind: 'dumbbell_each', unit: 'lb', total: 10 }, uncertain: false });
   await page.reload();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
-  const confirm = page.getByRole('dialog').getByRole('button', { name: /Finish/ });
-  if (await confirm.isVisible().catch(() => false)) await confirm.tap();
+  // PLAN M19a: lifts are left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0);
   await expect(page.getByTestId('finish-next')).toHaveText(/^Next up: Day 1 · /);
   await expect(page.getByTestId('finish-next-why')).toHaveText(/^Day 1 again · you did 1 of \d+ sets$/);
   await page.getByRole('button', { name: 'Done', exact: true }).tap();
@@ -465,8 +465,8 @@ test('round 3 (critic 15): the finish screen at 130% text breaks no exercise nam
   for (const id of s.exerciseIds) for (let n = 0; n < 4; n++) await put(page, 'sets', { id: `fin-${order}`, sessionId: s.id, exerciseId: id, order: order++, kind: 'work', reps: 10, load: { kind: 'dumbbell_each', unit: 'lb', total: 30 }, uncertain: false });
   await page.reload();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
-  const confirm = page.getByRole('dialog').getByRole('button', { name: /Finish/ });
-  if (await confirm.isVisible().catch(() => false)) await confirm.tap();
+  // PLAN M19a: lifts are left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0);
   await expect(page.getByTestId('finish-exercise').first()).toBeVisible(); await page.waitForTimeout(900);
   // Both days were just trained, so the next one waits: "After a rest, ready … morning", the last three words on one line.
   const rest = page.getByTestId('finish-next-rest');
@@ -493,8 +493,8 @@ test('truth pass (critic r3 13): on an SE at 130% text the finish row keeps the 
   for (let n = 0; n < 4; n++) await put(page, 'sets', { id: `se-${n}`, sessionId: s.id, exerciseId: s.exerciseIds[0], order: n, kind: 'work', reps: 8, load: { kind: 'barbell', unit: 'lb', total: 45, barWeight: 45, perSide: [] }, uncertain: false });
   await page.reload();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
-  const confirm = page.getByRole('dialog').getByRole('button', { name: /Finish/ });
-  if (await confirm.isVisible().catch(() => false)) await confirm.tap();
+  // PLAN M19a: lifts are left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0);
   const row = page.getByTestId('finish-exercise').first(); await expect(row).toBeVisible(); await page.waitForTimeout(900);
   const name = row.getByTestId('finish-exercise-name');
   await expect(name).toHaveText(/\w+ \w+/);
@@ -537,8 +537,8 @@ test('round 3 (critic 6, 7): four sets keep Day 1 as one story, and Today lands 
   for (const n of [0, 1, 2, 3]) await put(page, 'sets', { id: `bench-${n}`, sessionId: s.id, exerciseId: s.exerciseIds[0], order: n, kind: 'work', reps: 8, load: { kind: 'dumbbell_each', unit: 'lb', total: 10 }, uncertain: false });
   await page.reload();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
-  const confirm = page.getByRole('dialog').getByRole('button', { name: /Finish/ });
-  if (await confirm.isVisible().catch(() => false)) await confirm.tap();
+  // PLAN M19a: lifts are left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0);
   const why = (await page.getByTestId('finish-next-why').innerText()).match(/^Day 1 again · you did (\d+) of (\d+) sets$/)!;
   expect(why).not.toBeNull();
   await page.getByRole('button', { name: 'Done', exact: true }).tap();

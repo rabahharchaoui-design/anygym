@@ -1,4 +1,5 @@
 import { Sheet } from '../../ui/Sheet';
+import { leftTitle, type FinishAsk } from '../../lib/finishAsk';
 import { isLeftOver } from './sessionRecovery';
 import type { Unsaved } from './useFinish';
 import styles from './Sheets.module.css';
@@ -17,6 +18,30 @@ export function UnsavedSheet({ unsaved, onClose, onRetry, onFinishWithout }: Uns
         </button>
         <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onFinishWithout} data-commit>
           {(unsaved?.rows ?? 1) + (unsaved?.edits ?? 0) === 1 ? 'Finish without it' : 'Finish without them'}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+type AskProps = { ask: FinishAsk | null; onClose: () => void; onKeepGoing: () => void; onFinish: () => void; onDiscard: () => void };
+
+/**
+ * PLAN M19a: Finish asks first. Exercises left: "Finish anyway" or "Keep going". Nothing logged:
+ * "Discard workout?" (Today's Discard, with its Undo) or "Keep going". Keep going closes the sheet.
+ */
+export function FinishAskSheet({ ask, onClose, onKeepGoing, onFinish, onDiscard }: AskProps) {
+  const empty = ask?.kind === 'empty';
+  return (
+    <Sheet open={ask !== null} onClose={onClose} label={empty ? 'Discard workout?' : 'Finish anyway?'}>
+      <div className={styles.sheetBody} data-testid="finish-ask" data-ask={ask?.kind}>
+        <h2 className={styles.sheetTitle}>{ask?.kind === 'left' ? leftTitle(ask.exercises) : 'Discard workout?'}</h2>
+        <p className={styles.sheetSub}>{empty ? 'Nothing is logged yet. Undo brings it back.' : 'Save what you did now, or keep going.'}</p>
+        <button type="button" className={`${styles.logButton} pressable`} onClick={empty ? onDiscard : onFinish} data-commit>
+          {empty ? 'Discard' : 'Finish anyway'}
+        </button>
+        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onKeepGoing}>
+          Keep going
         </button>
       </div>
     </Sheet>

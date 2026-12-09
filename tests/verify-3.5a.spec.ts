@@ -306,7 +306,8 @@ test.describe('3.5a verify', () => {
     expect(errors).toEqual([]);
   });
 
-  test('4b. plan concept starts the plan day and counts for the plan', async ({ page }) => {
+  // PLAN M19a: built in Quick (the plan day's content), it starts as the plan day but never moves the plan.
+  test('4b. plan concept starts the plan day and never counts for the plan (M19a)', async ({ page }) => {
     const errors = watchErrors(page);
     await usePlan(page);
     await dbPut(page, { profile: [PROFILE] });
@@ -322,7 +323,7 @@ test.describe('3.5a verify', () => {
     expect(s).toHaveLength(1);
     console.log('plan session:', JSON.stringify(s[0]), 'planState before', JSON.stringify(before));
     expect(s[0]!.planId).toBe('five-day-split');
-    // Do every set the (trimmed) day holds, then finish: it counts for the plan.
+    // Do every set the (trimmed) day holds, then finish: still not a plan day done (M19a).
     const live = s[0] as unknown as { id: string; exerciseIds: string[]; targets: Record<string, { sets: number }> };
     const SETS: Record<string, number> = { 'barbell-back-squat': 4, 'angled-machine-leg-press': 3, 'machine-lying-leg-curl': 2, 'barbell-straight-leg-romanian-deadlift': 3 };
     const rows: unknown[] = [];
@@ -336,10 +337,12 @@ test.describe('3.5a verify', () => {
     await page.getByRole('button', { name: 'Finish', exact: true }).tap();
     await expect(page.getByTestId('finish-title')).toBeVisible();
     await shot(page, 'plan-finish');
-    console.log('finish:', await page.getByTestId('finish-title').textContent(), '|', await page.getByTestId('finish-next').textContent());
+    console.log('finish:', await page.getByTestId('finish-title').textContent());
     const after = await dbAll<{ nextDayIndex: number; doneDays: number[]; partial?: Record<string, number> }>(page, 'planState');
     console.log('planState after', JSON.stringify(after));
-    expect(after[0]!.nextDayIndex === 1 || after[0]!.doneDays.includes(0)).toBe(true);
+    expect(after[0]!.nextDayIndex).toBe(before[0]!.nextDayIndex ?? 0);
+    expect(after[0]!.doneDays).not.toContain(0);
+    expect(after[0]!.partial?.[0]).toBeUndefined();
     expect(errors).toEqual([]);
   });
 

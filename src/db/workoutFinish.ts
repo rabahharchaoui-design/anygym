@@ -1,6 +1,7 @@
 // Finishing a workout: save it, discard it if empty, move the plan on (split from workouts.ts, PLAN 3.6x).
 import { planById } from '../data/plans';
 import { dayIndexOf } from '../lib/plans';
+import { countsForPlan } from '../lib/finishPlan';
 import { adjustEntries, dayProgress, dayWorkout, doneCounts, type DayProgress } from '../lib/planWorkout';
 import { rowAdjustments } from '../lib/extraSets';
 import { slotProgress } from '../lib/swap';
@@ -27,8 +28,9 @@ import {
   type FinishPending,
 } from './workoutKeys';
 
-/** How much of its plan day a session covered, or undefined for a quick workout or unknown day. */
+/** How much of its plan day a session covered, or undefined for a quick workout (M19a: also one built from the plan's day) or unknown day. */
 export async function planProgress(s: Session, db: AnyGymDB, adjust: Session['rowAdjust'] = s.rowAdjust): Promise<DayProgress | undefined> {
+  if (!countsForPlan(s)) return undefined;
   const plan = planById(s.planId);
   const i = plan ? dayIndexOf(plan, s.dayId) : -1;
   if (!plan || i < 0) return undefined;

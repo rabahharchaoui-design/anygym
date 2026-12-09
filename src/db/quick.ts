@@ -5,6 +5,7 @@
 // workout started from (on its session), and when each muscle last had logged sets (read only).
 import { readHelped, readTraining } from './training';
 import { trainedWithin } from '../lib/quickWhy';
+import { QUICK_PLAN_STYLE } from '../lib/finishPlan';
 import { planById } from '../data/plans';
 import { learnLeft, learnNever, learnSwap, RECENT_MS, unlearnNever, type Concept, type ConceptId, type Dislikes } from '../lib/quick';
 import type { Muscle } from '../lib/order';
@@ -144,8 +145,8 @@ export async function recordShown(ids: readonly ConceptId[], db: AnyGymDB = defa
 }
 
 /**
- * Starts the curated workout. A plan day concept starts as that plan day (it counts for the plan),
- * with its trim and the deck's swaps; any other concept is a quick workout holding exactly the
+ * Starts the curated workout. A plan day concept starts as that plan day, with its trim and the
+ * deck's swaps, marked as built in Quick: it never counts for the plan (PLAN M19a); any other concept is a quick workout holding exactly the
  * deck's exercises and targets. A workout already in progress is returned untouched.
  */
 export async function startBuilt(gymId: string, concept: Pick<Concept, 'items' | 'plan'> & { id?: ConceptId; variant?: string }, minutes: number, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Session> {
@@ -158,6 +159,8 @@ export async function startBuilt(gymId: string, concept: Pick<Concept, 'items' |
       const before = await getActiveSession(db);
       if (before) return before;
       const session = await startPlanDayInTransaction(gymId, part.planId, part.dayIndex, db, now);
+      // PLAN M19a: built in Quick, so it never moves the plan (lib/finishPlan.ts countsForPlan).
+      await db.sessions.update(session.id, { quickStyle: QUICK_PLAN_STYLE });
       if (part.trim) await setWorkoutTrim(session.id, minutes, part.trim, db);
       for (const it of concept.items) if (it.id !== it.origin) await swapExercise(session.id, it.origin, it.id, {}, db);
       return (await db.sessions.get(session.id)) ?? session;

@@ -5,6 +5,7 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-10: M19a: a Quick workout built from your plan day no longer moves the plan forward or marks the day done; Finish with exercises left asks "Finish anyway / Keep going", and with nothing logged asks "Discard workout?" (Undo brings it back) (checkpoint of e4d9180f)
 2026-12-10: FL1 and FS1: sheets measure themselves a frame later (ends a rare browser warning on Check this set), picture cache lookups stop when the page is closing, the Quick empty state no longer says bodyweight moves have no demos; flaky tests fixed (the run countdown clock, offline starts, the tab bar look) (checkpoint of 7aa5d063)
 2026-12-09: SV2: a row you typed is only treated as saved when the saved set holds the same values (or an earlier version of that same row), so a second tab or a late save can no longer swallow or double a set; removals stick when the phone's small storage is unavailable (checkpoint of 65d3d356)
 2026-12-09: M18d: the final badge art on the finish screen, the Badges page, the tier list and the share image; the art is saved during a workout so a badge earned with no signal still shows it; if the art never loaded, earned and locked badges show different plain squares; Early bird and Night owl hints say Start, as the rule does; 55 stale or racy tests fixed (checkpoint of 3edf65d3)

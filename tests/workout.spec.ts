@@ -190,16 +190,22 @@ test('unknown exercise: asked once how it is loaded, remembered after reload', a
   expect(errors).toEqual([]);
 });
 
-test('finishing an empty workout discards it', async ({ page }) => {
+test('finishing an empty workout asks "Discard workout?" (PLAN M19a), and Discard discards it', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
   await page.getByRole('button', { name: /Quick workout/ }).tap();
   await page.getByRole('dialog', { name: 'Add exercise' }).getByRole('button', { name: 'Close', exact: true }).tap();
   await expect(page.getByRole('heading', { name: 'Empty workout' })).toBeVisible();
   // A double tap on Finish: the second tap must not land on Today (the Settings icon sits there).
+  // PLAN M19a: the second tap never closes the question it opened.
   await page.getByRole('button', { name: 'Finish' }).dblclick();
+  const ask = page.getByRole('dialog', { name: 'Discard workout?' });
+  await expect(ask).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Discard', exact: true }).tap();
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByRole('status').filter({ hasText: 'Nothing logged · Workout discarded' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Empty workout discarded' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Quick workout/ })).toBeVisible();
   expect(await dbAll(page, 'sessions')).toHaveLength(0);
   expect(errors).toEqual([]);
