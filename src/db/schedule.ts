@@ -10,7 +10,7 @@ import { cleanWeekdays, fixedDaysOf, fixedScheduleHolds } from '../lib/plan/week
 import { getProfile } from './intake';
 import { readTrainingLog } from './training';
 import { countedTraining } from '../lib/plan/recovery';
-import { keptDayOf } from '../lib/finishPlan';
+import { countsForPlan, keptDayOf } from '../lib/finishPlan';
 import { familyDayIndex, samePlanFamily } from '../data/planFamily';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState, Profile } from './types';
@@ -50,7 +50,7 @@ export async function readSchedule(now = Date.now(), db: AnyGymDB = defaultDb) {
     // A rebuilt "Your plan" keeps its days by position (lib/plan/carry.ts), so its earlier builds count too.
     const plan = planById(state?.planId);
     const mine = (id: string | undefined) => !!plan && samePlanFamily(id, plan.id);
-    const finished = style === 'fixed' && plan ? await db.sessions.where('startedAt').between(weekStart(now), now, true, true).filter((s) => !s.imported && s.endedAt !== undefined && !!s.dayId && mine(s.planId)).toArray() : [];
+    const finished = style === 'fixed' && plan ? await db.sessions.where('startedAt').between(weekStart(now), now, true, true).filter((s) => !s.imported && s.endedAt !== undefined && countsForPlan(s) && mine(s.planId)).toArray() : [];
     // PLAN 3.6g2: a plan day finished today on a fixed schedule is done for today (not a day kept up next by the 60% rule: that one still waits).
     // 3.6z A13: "today" is the day the workout started, as in History and the week strip; one that runs past midnight belongs to the day before.
     const midnight = new Date(now).setHours(0, 0, 0, 0);

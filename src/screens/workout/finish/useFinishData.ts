@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { pickFinishNextDay, useFinishRead } from '../../../hooks/useFinishRead';
 import { useSchedule } from '../../../hooks/useSchedule';
 import { restingWords } from '../../../lib/plan/scheduleWords';
+import { countsForPlan } from '../../../lib/finishPlan';
 import { adjustEntries, dayProgress, dayWorkout, doneCounts, startedCount } from '../../../lib/planWorkout';
 import { dayIndexOf } from '../../../lib/plans';
 import { finishRows, slotProgress } from '../../../lib/swap';
@@ -24,7 +25,8 @@ export function useFinishData(sessionId: string) {
 
   const d = detail.data?.d ?? null;
   const plan = d ? planById(d.session.planId) : undefined;
-  const dayIndex = plan && d ? dayIndexOf(plan, d.session.dayId) : -1;
+  // PLAN M19a: a Quick workout built from the plan's day is no plan day here (no progress, no Change).
+  const dayIndex = plan && d && countsForPlan(d.session) ? dayIndexOf(plan, d.session.dayId) : -1;
   // The rows the lifter really had (PLAN 2.2d round 2: rows added or removed, kept on the session).
   const planDay = plan && d && dayIndex >= 0 ? dayWorkout(trimmedPlan(plan, dayIndex, d.session.trim, d.session.weekIndex ?? 0), dayIndex, d.session.weekIndex ?? 0) : [];
   const swaps = d?.session.swaps;
