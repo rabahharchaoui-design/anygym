@@ -66,6 +66,23 @@ const activeGym = (page: Page) =>
       }),
   );
 
+/**
+ * The app's own idle preloads of other screens (the Run tab, Quick) have finished: with the service
+ * worker blocked, going offline in the middle of one cuts it and WebKit logs that, which is not about
+ * the art. Settled when no new file arrived for a second.
+ */
+async function quiet(page: Page) {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const n = await page.evaluate(() => performance.getEntriesByType('resource').length);
+      const same = n === last;
+      last = n;
+      return same;
+    }, { intervals: [1000], timeout: 30_000 })
+    .toBe(true);
+}
+
 const noon = (daysAgo: number) => {
   const d = new Date(Date.now() - daysAgo * DAY);
   d.setHours(12, 0, 0, 0);
@@ -232,6 +249,7 @@ test.describe('the finish screen and its share image @matrix', () => {
 
     // Offline, never kept: the same card with the flat titanium square in the slot.
     await page.goto('./#/');
+    await quiet(page);
     await context.setOffline(true);
     await page.goto(`./#/workout/${id}/done`);
     await expect(page.getByTestId('finish-badge').first().locator('[data-state="words"]')).toBeVisible();
@@ -255,6 +273,7 @@ test.describe('offline and the free-room step @matrix', () => {
     await page.goto('./#/');
     await openBadges(page);
     await page.goto('./#/');
+    await quiet(page);
     await context.setOffline(true);
     await openBadges(page);
     await expect(page.locator('[data-testid="badges-grid"] img')).toHaveCount(0);
@@ -279,6 +298,7 @@ test.describe('offline and the free-room step @matrix', () => {
       for (const name of ['exercise-photos', 'badge-art', 'candidate-photos']) await caches.delete(name);
     });
     await page.goto('./#/');
+    await quiet(page);
     await context.setOffline(true);
     await openBadges(page);
     await expect(page.locator('[data-testid="badges-grid"] img')).toHaveCount(0);
@@ -308,6 +328,7 @@ test.describe('art saved ahead during a workout', () => {
     await expect.poll(async () => (await kept()).filter((f) => !f.includes('locked')).length, { timeout: 30_000 }).toBe(15);
     expect(await kept()).not.toContain('badge-new-pr.png');
     for (const f of FUTURE) expect((await kept()).some((k) => k.includes(f))).toBe(false);
+    await quiet(page);
     await context.setOffline(true);
     await page.goto('./#/workout/m18d-earlier/done');
     await expect(page.getByTestId('finish-screen')).toHaveAttribute('data-phase', 'end');
