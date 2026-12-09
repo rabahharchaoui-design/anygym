@@ -129,10 +129,11 @@ test('the tab bar is solid Monolith: no blur, opaque, square corners, the accent
   expect((await paint(page, style.bg))[3]).toBeGreaterThan(200); // opaque: text never reads through
   expect(style.radius).toBeLessThanOrEqual(4);
   const active = nav.getByRole('link', { name: 'Today' });
-  // PLAN M1 (style sheet): the active tab is white with the ice blue mark above it.
+  // PLAN M1, M19b: the active tab is white with the ice blue bar.
   expect(await active.evaluate((el) => getComputedStyle(el).color)).toBe(await tokenColor(page, '--text'));
   expect(await active.locator('[data-pill]').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await tokenColor(page, '--accent'));
-  expect(await nav.getByRole('link', { name: 'Run' }).evaluate((el) => getComputedStyle(el).color)).toBe(await tokenColor(page, '--text-2'));
+  // PLAN M19b (docs/ux-polish-m19.md): the tabs not picked are titanium, icon and word alike.
+  expect(await nav.getByRole('link', { name: 'Run' }).evaluate((el) => getComputedStyle(el).color)).toBe(await tokenColor(page, '--titanium'));
 });
 
 test('a pushed screen top bar fills in graphite once the page scrolls under it', async ({ page }) => {
