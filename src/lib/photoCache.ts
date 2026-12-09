@@ -8,7 +8,21 @@ export type Frame = readonly string[];
 
 type Match = (url: string) => Promise<unknown>;
 
-const defaultMatch: Match = (url) => (typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(url));
+// PLAN FL1 part 3 (orchestrator, Dec 9): once the page is going away (a reload, a navigation), no
+// new cache lookup starts. WebKit reports a lookup still running on the stopped page as an error
+// ("Context is stopped"), even though it is awaited and caught; the answer is never used anyway.
+let unloading = false;
+/** Marks the page as going away (pagehide) or back (pageshow, from the back/forward cache). Exported for the tests. */
+export const setUnloading = (value: boolean) => void (unloading = value);
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => setUnloading(true));
+  window.addEventListener('pageshow', () => setUnloading(false));
+}
+
+const defaultMatch: Match = (url) => (unloading || typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(url));
+
+/** The cache lookup used by default (exported for the tests). */
+export const matchCached = (url: string) => defaultMatch(url);
 
 /** For each frame, the first candidate the cache holds, or null. Never throws, never fetches. */
 export async function cachedFrames(frames: readonly Frame[], match: Match = defaultMatch): Promise<(string | null)[]> {
