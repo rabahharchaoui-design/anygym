@@ -75,7 +75,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, s: ShareSummary): void 
       if (b.picture) ctx.drawImage(b.picture, x, L.badgeTop, L.badgeSize, L.badgeSize);
       else {
         // PLAN M18d: no picture (offline and never kept): the screen's flat titanium square, never an empty slot.
-        const inset = L.badgeSize * 0.125;
+        const inset = Math.round(L.badgeSize * 0.125);
         ctx.fillStyle = c.titanium;
         ctx.fillRect(x + inset, L.badgeTop + inset, L.badgeSize - inset * 2, L.badgeSize - inset * 2);
       }
