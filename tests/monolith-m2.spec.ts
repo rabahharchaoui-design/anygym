@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { insetsOf } from './helpers/layout';
-import { firstFix, live, move, openRun, startRun, wake, type Runner } from './helpers/run';
+import { firstFix, holdClock, live, move, openRun, startRun, wake, type Runner } from './helpers/run';
 import { stubTiles } from './helpers/tiles';
 import { numberEm, type DataFieldSize } from '../src/ui/dataFieldFit';
 
@@ -178,7 +178,7 @@ test.describe('M2 live run', () => {
     expect(await clipping(page, ids)).toEqual([]);
     await shot(page, 'live-data');
     // The clock stands, so the next tick does not print over the painted numbers.
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    await holdClock(page);
     await paintWorst(page, { 'live-big-field': '99.99', 'live-small-time': '1:59:59', 'live-small-pace': '59:59' });
     expect(await clipping(page, ids)).toEqual([]);
     await shot(page, 'live-data-worst');
