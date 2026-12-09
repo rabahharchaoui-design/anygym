@@ -12,7 +12,7 @@ import { largestText } from './helpers/largeText';
 import { seedWorkingSets } from './helpers/planSeed';
 import { pickTarget, PROFILE } from './helpers/quick';
 import { doubleTap, waitOutCloseGuard } from './helpers/touch';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, usePlan, watchErrors, bar185 } from './workout-helpers';
+import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, usePlan, watchErrors, bar185 } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/m19a';
 const ON = ['iPhone 15', 'iPhone SE', '320 floor'];
@@ -227,6 +227,54 @@ test.describe('M19a bug 2: Finish asks when exercises are left or nothing is log
     await expect(page.getByTestId('toast-text')).toContainText('did not save');
     expect((await active(page)).map((x) => x.id)).toEqual([s!.id]);
     await expect(page).toHaveURL(/#\/workout\//);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('M19a bug 2 and SV1: Finish while a set is still saving', () => {
+  test.beforeEach(only);
+
+  test('no question in front of it: it says it is still saving, waits, then finishes with that set (SV1 as before) @matrix', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('./');
+    await quickWith(page, [['back squat', 'Barbell Back Squat']]);
+    const view = exerciseView(page, 'barbell-back-squat');
+    await expect(view.getByTestId('set-todo').first()).toBeVisible();
+    await navIdle(page);
+    if (!(await checkCurrent(view).isEnabled())) {
+      await view.getByTestId('weight-cell').first().tap();
+      const sheet = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
+      await sheet.getByRole('button', { name: 'Done', exact: true }).tap();
+      await expect(sheet).toHaveCount(0);
+    }
+    // Every Log set write waits behind a readwrite transaction held open on the sets store.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const w = window as Window & { __m19aHold?: boolean };
+          w.__m19aHold = true;
+          const req = indexedDB.open('anygym');
+          req.onsuccess = () => {
+            const store = req.result.transaction('sets', 'readwrite').objectStore('sets');
+            let first = true;
+            const spin = () => {
+              if (first) (first = false), resolve();
+              if (w.__m19aHold) store.get('m19a-hold').onsuccess = spin;
+            };
+            spin();
+          };
+        }),
+    );
+    await checkCurrent(view).tap();
+    await finishButton(page).tap();
+    await expect(page.getByText('Still saving a set. Finishing once it is saved.')).toBeVisible();
+    await expect(ask(page)).toHaveCount(0);
+    await expect(page).not.toHaveURL(/\/done$/);
+    await page.evaluate(() => void ((window as Window & { __m19aHold?: boolean }).__m19aHold = false));
+    await expect(page).toHaveURL(/\/done$/);
+    await expect(ask(page)).toHaveCount(0);
+    expect((await dbAll(page, 'sets')).length).toBe(1);
+    expect(await active(page)).toHaveLength(0);
     expect(errors).toEqual([]);
   });
 });
