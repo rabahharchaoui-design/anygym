@@ -7,12 +7,15 @@
 /** The runtime cache of exercise photos. vite.config.ts names the same cache (a test checks it). */
 export const PHOTO_CACHE = 'exercise-photos';
 
+/** The runtime cache of M18 badge art (vite.config.ts names the same cache; PLAN M18d saves into it ahead). */
+export const BADGE_ART_CACHE = 'badge-art';
+
 /**
  * R10 (4): every picture cache the service worker keeps (vite.config.ts runtimeCaching; a test checks
  * the two agree). All can be fetched again. Never the app shell, the run's voice clips (a run offline
  * may be playing them) or the candidate move list.
  */
-export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, 'badge-art', 'candidate-photos'];
+export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, BADGE_ART_CACHE, 'candidate-photos'];
 
 /**
  * PLAN R6 (7), R10 (4): the phone is out of room for the user's own data (a save): the kept pictures

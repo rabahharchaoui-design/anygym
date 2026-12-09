@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { setTableInFirstScreen } from './workout-helpers';
 import { fullyShown } from './helpers/layout';
+import { waitOutCloseGuard } from './helpers/touch';
 
 // G's programs, early (PLAN 1.10): curated plans, the Today day card, plan day workouts.
 
@@ -40,6 +41,9 @@ const dbAll = (page: Page, store: string) =>
 
 
 test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, finish @matrix', async ({ page }) => {
+  // A whole journey (pick, day 2, finish twice, day 1 with logging, reload, finish): ~20 s on an
+  // iPhone and ~29 s on the Android projects, too close to the 30 s default.
+  test.setTimeout(60_000);
   const errors = watchErrors(page);
   await page.goto('./');
 
@@ -84,6 +88,7 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
   // Day 2 via Change day: the pairs on their rail.
   await page.getByRole('button', { name: 'Change day' }).tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 2 · Chest and triceps/ }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await expect(page.getByTestId('day-card-title')).toHaveText('Next up: Day 2 · Chest and triceps · ~77 min');
   await expect(page.getByTestId('week-day-2')).toHaveAttribute('data-state', 'next');
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
@@ -147,6 +152,7 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
   await expect(page.getByTestId('finish-next')).toHaveText('Next up: Day 2 · Chest and triceps');
   await page.getByTestId('finish-change').tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /^Day 3 · / }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await expect(page.getByTestId('finish-next')).toHaveText(/^Next up: Day 3 · /);
   await page.getByRole('button', { name: 'Done' }).tap();
   await expect(page).toHaveURL(/#\/$/);
@@ -156,6 +162,7 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
   // Warm ups never become Last time: day 2 again still says first time.
   await page.getByRole('button', { name: 'Change day' }).tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 2 ·/ }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
   await page.getByTestId('row-band-internal-shoulder-rotation-0-degrees').tap();
   const again = page.getByTestId('exercise-band-internal-shoulder-rotation-0-degrees');
@@ -167,6 +174,7 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
   // Back to day 1 and follow it.
   await page.getByRole('button', { name: 'Change day' }).tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 1 · Legs/ }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await expect(page.getByTestId('day-card-title')).toHaveText('Next up: Day 1 · Legs (hamstring focus) · ~90 min');
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
   await expect(page).toHaveURL(/#\/workout\/[\w-]+$/);
@@ -248,6 +256,7 @@ test('Classic 5 Day Split: pick it, see day 2 pairs, follow day 1, log, reload, 
   await expect(page.getByTestId('finish-next')).toHaveText('Next up: Day 1 · Legs (hamstring focus)');
   await page.getByTestId('finish-change').tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /^Day 2 · / }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await expect(page.getByTestId('finish-next')).toHaveText(/^Next up: Day 2 · /);
   await page.getByRole('button', { name: 'Done' }).tap();
   await expect(page).toHaveURL(/#\/$/);
@@ -304,6 +313,7 @@ test('after a reload, Change day still updates Today and Start opens that day @m
   await expect(page.getByTestId('day-card-title')).toHaveText(/^Next up: Day 1 ·/);
   await page.getByRole('button', { name: 'Change day' }).tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 4 ·/ }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await expect(page.getByTestId('day-card-title')).toHaveText(/^Next up: Day 4 · Legs \(quad focus\) · ~\d+ min$/);
   await expect(page.getByTestId('week-day-4')).toHaveAttribute('data-state', 'next');
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
@@ -339,6 +349,7 @@ test('long names are fully readable: list title and exercise name wrap, the exer
   await page.getByRole('button', { name: 'Use this plan' }).tap();
   await page.getByRole('button', { name: 'Change day' }).tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 2 ·/ }).tap();
+  await waitOutCloseGuard(page); // the pick closed the sheet: the next tap is not its second half
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
   const header = page.getByTestId('workout-title');
   await expect(header).toHaveText('Day 2 · Chest and triceps');

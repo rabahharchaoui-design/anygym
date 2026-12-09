@@ -298,11 +298,12 @@ async function goHome(page: Page, homeUrl: string) {
     await tapTab(page, name);
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   };
+  // The Plan tab's giant heading is Plan since M6 board 10 (5ca9e432).
   if (homeUrl === '#/') return tab('Today', 'Today');
-  if (homeUrl === '#/plans') return tab('Plan', 'Plans');
+  if (homeUrl === '#/plans') return tab('Plan', 'Plan');
   if (homeUrl === '#/history') return tab('History', 'History');
   if (homeUrl.startsWith('#/plans/')) {
-    await tab('Plan', 'Plans');
+    await tab('Plan', 'Plan');
     await page.getByTestId(`plan-${homeUrl.slice('#/plans/'.length)}`).tap();
   } else if (homeUrl === '#/settings') {
     await tab('You', 'You');

@@ -153,7 +153,8 @@ for (const big of [false, true]) {
     const box = await look(section);
     expect(box.top).toBe(0);
     expect(box.radius).toBe(0);
-    const go = section.getByRole('button', { name: 'Go to Today' });
+    // The action words are M6's (board 12): Start workout.
+    const go = section.getByRole('button', { name: 'Start workout' });
     await expect(go).toHaveAttribute('data-variant', 'primary');
     expect((await look(go)).h).toBeGreaterThanOrEqual(44);
     expect(await noSideScroll(page)).toBe(true);

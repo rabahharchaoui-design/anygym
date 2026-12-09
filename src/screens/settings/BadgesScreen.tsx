@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useBadgesPage } from '../../hooks/useBadgesPage';
-import { badgeLabel, badgeName, type BadgeId } from '../../lib/badges';
+import { badgeLabel, badgeName } from '../../lib/badges';
 import type { BadgeEntry } from '../../lib/badges/progress';
 import { LoadError } from '../../components/LoadError';
 import { Skeleton } from '../../ui/Skeleton';
@@ -24,7 +24,7 @@ export function BadgesScreen() {
         return entry.ladder ? <button type="button" className={styles.item} key={entry.id} onClick={() => setSelected(entry)} data-testid={`badge-${entry.id}`}>{content}</button> : <div className={styles.item} key={entry.id} data-testid={`badge-${entry.id}`}>{content}</div>;
       })}</div>}
     <Sheet open={!!selected} onClose={() => setSelected(null)} label="Badge tiers" scroll>
-      {selected?.ladder && <div className={styles.ladder}><h2>{badgeName(selected.id)} tiers</h2><p>{selected.progress}</p>{selected.ladder.map((tier) => <p key={tier.id}>{badgeLabel(tier.id)} · {owned.get(tier.id as BadgeId) ? `Earned ${date(owned.get(tier.id as BadgeId)!.earnedAt)}` : 'Locked'}</p>)}</div>}
+      {selected?.ladder && <div className={styles.ladder}><h2>{badgeName(selected.id)} tiers</h2><p>{selected.progress}</p>{selected.ladder.map((tier) => { const got = owned.get(tier.id); return <div key={tier.id} className={styles.rung} data-testid={`ladder-${tier.id}`}><BadgePicture id={tier.id} size={64} locked={!got} /><p>{badgeLabel(tier.id)} · {got ? `Earned ${date(got.earnedAt)}` : 'Locked'}</p></div>; })}</div>}
     </Sheet>
   </>;
 }
