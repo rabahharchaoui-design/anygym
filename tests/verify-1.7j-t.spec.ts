@@ -406,7 +406,7 @@ test('g2: progression from a 5 kg plate twist targets 5 kg (an enabled plate), a
     // wait for Today to render before looking for Resume (it is empty right after goto)
     await expect(page.getByRole('button', { name: /Quick workout/ }).first()).toBeVisible();
     const resume = page.getByRole('button', { name: /in progress/ }).first();
-    if (await resume.count()) { await resume.tap(); await page.getByRole('button', { name: 'Finish', exact: true }).tap().catch(() => undefined); await expect(page.getByRole('status').filter({ hasText: 'Workout discarded' })).toBeVisible(); await page.goto('./'); }
+    if (await resume.count()) { await resume.tap(); await page.getByRole('button', { name: 'Finish', exact: true }).tap().catch(() => undefined); await page.getByRole('dialog', { name: 'Discard workout?' }).getByRole('button', { name: 'Discard', exact: true }).tap(); await expect(page.getByRole('status').filter({ hasText: 'Empty workout discarded' })).toBeVisible(); await page.goto('./'); } // PLAN M19a: an empty Finish asks first
   }
   expect(errors).toEqual([]);
 });
