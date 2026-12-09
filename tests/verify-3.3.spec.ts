@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
+import { offlineReady } from './helpers/offline';
 
 // PLAN 3.3 independent verification (tester). Fresh phone, every screen, honest reveals, breakage.
 test.use({ intake: 'fresh' });
@@ -259,7 +260,9 @@ test('Looks good double tap chooses the plan once and starts nothing; offline st
   await page.goto('./');
   await atStep(page, 'goal');
   await draft(page, 'reveal', { goal: 'muscle', units: { weight: 'lb', distance: 'mi', measure: 'in', body: 'male' }, days: 5, place: 'full' });
-  await page.reload();
+  // Offline as on a phone: the service worker controls the page first (helpers/offline.ts). Offline before it
+  // does, WebKit keeps the failed chunk loads and the reload below comes up blank.
+  await offlineReady(page);
   await atStep(page, 'reveal');
   await context.setOffline(true);
   const start = page.getByTestId('reveal-cta').getByRole('button', { name: 'Looks good' });
