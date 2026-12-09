@@ -204,17 +204,14 @@ test.describe('M19a bug 2: Finish asks when exercises are left or nothing is log
     });
   }
 
-  test('nothing logged while Discard is refused (a set did not save): it says so and keeps the workout @matrix', async ({ page }) => {
-    const errors = watchErrors(page);
-    await startEmpty(page);
-    const [s] = await active(page);
-    // A Log whose write failed, held in the durable drafts row (SV3: Discard refuses while it is unresolved).
-    await page.evaluate((id) => {
+  /** A Log whose write failed, held in the durable drafts row (SV3: Discard refuses while it is unresolved). */
+  const plantUnsentLog = (page: Page, id: string) =>
+    page.evaluate((sid) => {
       const req = indexedDB.open('anygym');
       return new Promise<void>((resolve, reject) => {
         req.onsuccess = () => {
           const tx = req.result.transaction('kv', 'readwrite');
-          tx.objectStore('kv').put({ key: 'anygym-drafts', value: JSON.stringify({ [id]: { 'barbell-back-squat:0': { id: 'm19a-unsent', submitted: 1 } } }), at: Date.now() });
+          tx.objectStore('kv').put({ key: 'anygym-drafts', value: JSON.stringify({ [sid]: { 'barbell-back-squat:0': { id: 'm19a-unsent', submitted: 1 } } }), at: Date.now() });
           tx.oncomplete = () => {
             req.result.close();
             resolve();
@@ -222,9 +219,28 @@ test.describe('M19a bug 2: Finish asks when exercises are left or nothing is log
           tx.onerror = () => reject(tx.error);
         };
       });
-    }, s!.id);
+    }, id);
+
+  test('a Log that did not save is something logged: no Discard question, Finish refuses with its own sheet, the workout kept @matrix', async ({ page }) => {
+    const errors = watchErrors(page);
+    await startEmpty(page);
+    const [s] = await active(page);
+    await plantUnsentLog(page, s!.id);
+    await finishButton(page).tap();
+    // Finish refuses as before (SV1/2.0e: its own sheet), never discards.
+    await expect(page.getByTestId('unsaved-sheet')).toBeVisible();
+    await expect(ask(page)).toHaveCount(0);
+    expect((await active(page)).map((x) => x.id)).toEqual([s!.id]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a Log that fails while the question is open: Discard is refused with words (the Discard rule of Today) and the workout stays @matrix', async ({ page }) => {
+    const errors = watchErrors(page);
+    await startEmpty(page);
+    const [s] = await active(page);
     await finishButton(page).tap();
     await expect(ask(page)).toHaveAttribute('data-ask', 'empty');
+    await plantUnsentLog(page, s!.id);
     await ask(page).getByRole('button', { name: 'Discard', exact: true }).tap();
     await expect(page.getByTestId('toast-text')).toContainText('did not save');
     expect((await active(page)).map((x) => x.id)).toEqual([s!.id]);
