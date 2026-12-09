@@ -46,7 +46,7 @@ function planDeck(): Pick<Concept, 'items' | 'plan'> & { id: 'plan' } {
 /** Every exercise of the workout gets 6 working sets: the whole (trimmed) day and more. */
 async function logAll(s: Session) {
   let order = 0;
-  for (const id of s.exerciseIds ?? []) for (let k = 0; k < 6; k++) await db.sets.add({ id: `${s.id}-${id}-${k}`, sessionId: s.id, exerciseId: id, order: order++, kind: 'work', reps: 8, uncertain: false });
+  for (const id of s.exerciseIds ?? []) for (let k = 0; k < 6; k++) await db.sets.add({ id: `${s.id}-${id}-${k}`, sessionId: s.id, exerciseId: id, order: order++, kind: 'work', reps: 8, uncertain: false, load: { kind: 'barbell', unit: 'lb', total: 135 } as never });
 }
 
 const pointer = async () => {
@@ -95,5 +95,20 @@ describe('a Quick workout never moves the plan (PLAN M19a)', () => {
     const counted = await readSchedule(now, db);
     expect(counted.weekDays).toEqual([0]);
     expect(counted.restDay).not.toBeNull();
+  });
+
+  it('on a flexible plan, "Your plan" built in Quick never moves its own day away (48 hour rule); any other workout of the same sets still does', async () => {
+    const now = new Date(2026, 11, 9, 18).getTime();
+    await db.profile.put({ id: 'me', defaultUnit: 'lb', createdAt: 1, intake: { scheduleStyle: 'flexible' } } as never);
+    const at = now - 3600_000;
+    const day1 = dayIdOf(planById('five-day-split')!.days[0]!);
+    const legs = ['barbell-back-squat', 'angled-machine-leg-press', 'machine-lying-leg-curl'];
+    const quick: Session = { id: 'q', gymId: gym.id, startedAt: at, endedAt: at + 1800_000, imported: false, planId: 'five-day-split', dayId: day1, quickStyle: 'plan', exerciseIds: legs };
+    await db.sessions.add(quick);
+    await logAll(quick);
+    expect((await readSchedule(now, db)).resolved?.dayIndex).toBe(0);
+    // The control (PLAN 3.6f unchanged): the same legs in a workout picked by hand move Day 1 away.
+    await db.sessions.put({ id: 'q', gymId: gym.id, startedAt: at, endedAt: at + 1800_000, imported: false, exerciseIds: legs });
+    expect((await readSchedule(now, db)).resolved?.dayIndex).not.toBe(0);
   });
 });

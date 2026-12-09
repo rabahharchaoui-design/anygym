@@ -29,7 +29,8 @@ export function useFinishData(sessionId: string) {
   const dayIndex = plan && d && countsForPlan(d.session) ? dayIndexOf(plan, d.session.dayId) : -1;
   // The rows the lifter really had (PLAN 2.2d round 2: rows added or removed, kept on the session).
   const planDay = plan && d && dayIndex >= 0 ? dayWorkout(trimmedPlan(plan, dayIndex, d.session.trim, d.session.weekIndex ?? 0), dayIndex, d.session.weekIndex ?? 0) : [];
-  const swaps = d?.session.swaps;
+  // Swaps are read against the plan day: none without one (a Quick workout built from it, M19a).
+  const swaps = dayIndex >= 0 ? d?.session.swaps : undefined;
   // A changed workout (PLAN 3.4): the rows it really had, and one slot per plan exercise in the count.
   const dayEntries = d && swaps?.length ? finishRows(planDay, d.session, d.sets, exerciseNamer(d.session)) : adjustEntries(planDay, d?.session.rowAdjust);
   const counted = d ? doneCounts(dayEntries, d.sets) : {};
