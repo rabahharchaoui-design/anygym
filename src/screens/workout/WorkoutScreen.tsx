@@ -102,7 +102,7 @@ export function WorkoutScreen() {
   const { menuFor: menuId, setMenuFor, menuAction } = useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice });
   const { finishNow, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
   // PLAN M19a: Finish asks first when exercises are left or nothing is logged.
-  const { ask, finish, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, notice });
+  const { ask, finish, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice });
 
   const now = useNow(1000);
 

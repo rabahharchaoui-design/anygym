@@ -22,10 +22,12 @@ type Deps = {
   finishing: MutableRefObject<boolean>;
   /** The existing Finish (useFinish), unchanged. */
   finishNow: () => Promise<void>;
+  /** Sets deleted and waiting for their Undo (hidden): Finish resolves them, as before. */
+  deleting: number;
   notice: (text: string) => void;
 };
 
-export function useFinishAsk({ w, sessionId, go, finishing, finishNow, notice }: Deps) {
+export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting, notice }: Deps) {
   const [ask, setAsk] = useState<FinishAsk | null>(null);
   /** An answer acts once: the second tap of a double tap finds it taken. */
   const answered = useRef(false);
@@ -39,8 +41,9 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, notice }:
     if (!w.ready || logQueue.busy(sessionId)) return void finishNow();
     const q = finishAsk(w.entries, w.done, w.sets.length);
     if (!q) return void finishNow();
-    // A Log that did not save (or is saving) is something logged: Finish as before offers Try again.
-    if (q.kind === 'empty' && (await discardBlocker(sessionId).catch(() => 'failed' as const))) return void finishNow();
+    // A Log that did not save (or is saving), or a deleted set waiting for its Undo, is something
+    // logged: Finish as before offers Try again, or Bring it back / Keep it deleted.
+    if (q.kind === 'empty' && (deleting > 0 || (await discardBlocker(sessionId).catch(() => 'failed' as const)))) return void finishNow();
     answered.current = false;
     openedAt.current = performance.now();
     setAsk(q);
