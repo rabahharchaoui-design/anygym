@@ -17,3 +17,6 @@
 
 /* No picture (offline, never cached): a flat titanium square in the same slot, never a circle. */
 .fallback { width: 75%; height: 75%; background: var(--titanium); border-radius: var(--radius-none); }
+
+/* PLAN M18d: a locked badge's square is the dim locked tone of the -locked art (graphite with the hairline), never the earned titanium. */
+.slot[data-locked] .fallback { background: var(--surface-solid-2); box-shadow: inset 0 0 0 1px var(--hairline); }

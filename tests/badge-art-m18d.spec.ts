@@ -231,9 +231,14 @@ test.describe('the finish screen and its share image @matrix', () => {
         return { colours: colours.size, size: [bmp.width, bmp.height], url: c.toDataURL('image/jpeg', 0.7) };
       });
     const showCard = async (url: string, name: string) => {
+      // The shot is the shared PNG alone: a page exactly the card's shape, the picture filling it (no band).
       const card = await page.context().newPage();
-      await card.setViewportSize(page.viewportSize()!);
-      await card.setContent(`<body style="margin:0;background:#000"><img src="${url}" style="width:100%;display:block"></body>`);
+      const width = page.viewportSize()!.width;
+      await card.setViewportSize({ width, height: Math.round((width * 1350) / 1080) });
+      await card.setContent(`<body style="margin:0"><img src="${url}" style="width:100%;display:block"></body>`);
+      const shown = await card.locator('img').evaluate((i: HTMLImageElement) => ({ natural: [i.naturalWidth, i.naturalHeight], box: [i.clientWidth, i.clientHeight], view: [innerWidth, innerHeight] }));
+      expect(shown.natural, 'the real file is the card, 1080 x 1350').toEqual([1080, 1350]);
+      expect(Math.abs(shown.box[1]! - shown.view[1]!), 'the picture fills the shot, no band').toBeLessThanOrEqual(1);
       await shotIn(card, SHOTS, name);
       await card.close();
     };
@@ -283,6 +288,15 @@ test.describe('offline and the free-room step @matrix', () => {
     const box = (await item.locator('[data-state="words"]').boundingBox())!;
     expect([box.width, box.height]).toEqual([64, 64]);
     await checkLayout(page);
+    // Earned keeps the titanium square; locked is the dim locked tone with the hairline (tokens), never the same.
+    const look = (id: string) => page.getByTestId(`badge-${id}`).locator('[data-state="words"] [role="img"]').evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, edge: getComputedStyle(el).boxShadow }));
+    const token = (name: string) => page.evaluate((n) => { const d = document.createElement('i'); d.style.color = `var(${n})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, name);
+    const earnedLook = await look('first-workout');
+    const lockedLook = await look('streak-3');
+    expect(earnedLook.bg).toBe(await token('--titanium'));
+    expect(lockedLook.bg).toBe(await token('--surface-solid-2'));
+    expect(lockedLook.bg).not.toBe(earnedLook.bg);
+    expect(lockedLook.edge).toContain(await token('--hairline'));
     await shotIn(page, SHOTS, 'badges-offline');
     expect(errs).toEqual([]);
   });
