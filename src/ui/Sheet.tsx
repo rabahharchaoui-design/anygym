@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, useRef
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useIsPresent, useReducedMotion, type PanInfo } from 'motion/react';
 import { FADE, SHEET_SPRING } from './motion';
+import { observeSizeNextFrame } from './observeSize';
 import { focusables } from './sheetStack';
 import { useSheetLayer } from './useSheetLayer';
 import styles from './Sheet.module.css';
@@ -115,9 +116,8 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
       setCapped(Number.isFinite(cap) && sheet.offsetHeight >= cap - 1);
     };
     check();
-    const ro = new ResizeObserver(check);
-    ro.observe(sheet);
-    return () => ro.disconnect();
+    // Measured on the next frame, never in the observer's own callback (PLAN FL1: no resize loop).
+    return observeSizeNextFrame(sheet, check);
   }, []);
   useEffect(() => {
     const t = window.setTimeout(() => setSettled(true), SETTLE_FALLBACK_MS);
