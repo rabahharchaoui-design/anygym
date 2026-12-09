@@ -99,7 +99,9 @@ test('minimize the workout: back to the tabs, a resume bar on every tab, one tap
   await expect(page.getByTestId('row-barbell-back-squat')).toBeVisible();
   // Finished: no bar.
   await page.getByRole('button', { name: 'Finish' }).tap();
-  await expect(page.getByText(/Nothing logged/)).toBeVisible();
+  // PLAN M19a: nothing logged asks first; Discard discards it.
+  await page.getByRole('dialog', { name: 'Discard workout?' }).getByRole('button', { name: 'Discard', exact: true }).tap();
+  await expect(page.getByText('Empty workout discarded')).toBeVisible();
   await expect(page.getByTestId('resume-bar')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

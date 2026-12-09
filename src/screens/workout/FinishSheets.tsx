@@ -24,13 +24,13 @@ export function UnsavedSheet({ unsaved, onClose, onRetry, onFinishWithout }: Uns
   );
 }
 
-type AskProps = { ask: FinishAsk | null; onClose: () => void; onFinish: () => void; onDiscard: () => void };
+type AskProps = { ask: FinishAsk | null; onClose: () => void; onKeepGoing: () => void; onFinish: () => void; onDiscard: () => void };
 
 /**
  * PLAN M19a: Finish asks first. Exercises left: "Finish anyway" or "Keep going". Nothing logged:
  * "Discard workout?" (Today's Discard, with its Undo) or "Keep going". Keep going closes the sheet.
  */
-export function FinishAskSheet({ ask, onClose, onFinish, onDiscard }: AskProps) {
+export function FinishAskSheet({ ask, onClose, onKeepGoing, onFinish, onDiscard }: AskProps) {
   const empty = ask?.kind === 'empty';
   return (
     <Sheet open={ask !== null} onClose={onClose} label={empty ? 'Discard workout?' : 'Finish anyway?'}>
@@ -40,7 +40,7 @@ export function FinishAskSheet({ ask, onClose, onFinish, onDiscard }: AskProps) 
         <button type="button" className={`${styles.logButton} pressable`} onClick={empty ? onDiscard : onFinish} data-commit>
           {empty ? 'Discard' : 'Finish anyway'}
         </button>
-        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onClose}>
+        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onKeepGoing}>
           Keep going
         </button>
       </div>

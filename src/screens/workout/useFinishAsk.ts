@@ -4,7 +4,7 @@
 // unresolved (PLAN SV3), and hands its Undo to Today's toast.
 import { useRef, useState, type MutableRefObject } from 'react';
 import { discardBlocker, discardWorkout } from '../../hooks/discardWorkout';
-import { useTapGuard } from '../../hooks/useTapGuard';
+import { TAP_GUARD_MS, useTapGuard } from '../../hooks/useTapGuard';
 import { finishAsk, type FinishAsk } from '../../lib/finishAsk';
 import { logQueue, STILL_SAVING } from '../../lib/logQueue';
 import type { useNav } from '../../ui/nav';
@@ -30,13 +30,19 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, notice }:
   /** An answer acts once: the second tap of a double tap finds it taken. */
   const answered = useRef(false);
 
-  const tap = useTapGuard(() => {
+  /** When the question opened: the second tap of a double tap on Finish never closes it (on the scrim). */
+  const openedAt = useRef(-Infinity);
+
+  const tap = useTapGuard(async () => {
     if (finishing.current) return;
     // Not loaded yet, or a set still saving: Finish as before (it says so and waits, PLAN SV1).
     if (!w.ready || logQueue.busy(sessionId)) return void finishNow();
     const q = finishAsk(w.entries, w.done, w.sets.length);
     if (!q) return void finishNow();
+    // A Log that did not save (or is saving) is something logged: Finish as before offers Try again.
+    if (q.kind === 'empty' && (await discardBlocker(sessionId).catch(() => 'failed' as const))) return void finishNow();
     answered.current = false;
+    openedAt.current = performance.now();
     setAsk(q);
   });
 
@@ -70,7 +76,11 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, notice }:
   return {
     ask,
     finish: tap,
-    keepGoing: () => setAsk(null),
+    /** The scrim, the grabber or Escape: not the second tap of the double tap that opened it. */
+    close: () => {
+      if (performance.now() - openedAt.current >= TAP_GUARD_MS) setAsk(null);
+    },
+    keepGoing: answer(() => undefined),
     finishAnyway: answer(() => void finishNow()),
     discard: answer(() => void discard()),
   };

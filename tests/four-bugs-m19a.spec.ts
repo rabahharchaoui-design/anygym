@@ -15,6 +15,8 @@ import { doubleTap, waitOutCloseGuard } from './helpers/touch';
 import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, usePlan, watchErrors, bar185 } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/m19a';
+// The question itself is what this spec checks: never answered for it (tests/fixtures.ts).
+test.use({ finishAsk: 'ask' });
 const ON = ['iPhone 15', 'iPhone SE', '320 floor'];
 const only = () => test.skip(!ON.includes(test.info().project.name), 'iPhone 15, iPhone SE and the 320 floor');
 const DAY1 = /^Next up: Day 1 · Legs \(hamstring focus\)/;
