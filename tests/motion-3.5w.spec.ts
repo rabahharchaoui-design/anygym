@@ -522,15 +522,36 @@ test.describe('round 2: past the intake', () => {
     await expect.poll(scale).toBe('0.94');
     const idle = await idleFrames(page);
     const frames = await everyFrame(page, 500, `() => { const s = getComputedStyle(document.getElementById('root')).scale; return s === 'none' ? 1 : Number(s); }`);
+    // The app's own scale transition on #root, timed from the same pointerdown as the frames: a snap back
+    // (no transition, or one cut short) never fires transitionstart and transitionend for scale.
+    await page.evaluate(() => {
+      const w = window as unknown as { __b2: { down: number; events: Array<{ type: string; t: number; elapsed: number }> } };
+      w.__b2 = { down: 0, events: [] };
+      const root = document.getElementById('root')!;
+      document.addEventListener('pointerdown', () => (w.__b2.down = performance.now()), { capture: true, once: true });
+      for (const type of ['transitionstart', 'transitionend', 'transitioncancel'])
+        root.addEventListener(type, (e) => {
+          const te = e as TransitionEvent;
+          if (te.target === root && te.propertyName === 'scale') w.__b2.events.push({ type, t: performance.now() - w.__b2.down, elapsed: te.elapsedTime });
+        });
+    });
     await dialog.getByRole('button', { name: 'Done' }).tap();
     const seen = (await frames<number>()).map((f) => ({ t: f.t, s: f.v }));
-    // Frames on the way: several sizes strictly between stepped back and full, only ever growing.
+    const b2 = () => page.evaluate(() => (window as unknown as { __b2: { events: Array<{ type: string; t: number; elapsed: number }> } }).__b2.events);
+    await expect.poll(async () => (await b2()).map((e) => e.type)).toEqual(['transitionstart', 'transitionend']);
+    const [began, ended] = await b2();
+    // About 200 ms of it (--dur-sheet-back), run to the end, never cancelled.
+    expect(ended!.elapsed).toBeGreaterThanOrEqual(0.15);
+    expect(ended!.elapsed).toBeLessThanOrEqual(0.3);
+    const sizes = `sizes seen: ${seen.map((f) => `${f.s.toFixed(3)}@${f.t.toFixed(0)}`).join(' ')}`;
+    // Frames on the way: several sizes strictly between stepped back and full, only ever growing. Only a
+    // healthy host can see them: --ease-out does 97% of the move in its first 100 ms, which a slow host's
+    // 100 to 130 ms frames step over (the transition events above still prove it ran).
     const between = seen.filter((f) => f.s > 0.941 && f.s < 0.999);
-    expect(between.length, `sizes seen: ${seen.map((f) => f.s.toFixed(3)).join(' ')}`).toBeGreaterThanOrEqual(framesFloor(4, 200, idle, 1));
-    for (let i = 1; i < seen.length; i++) expect(seen[i]!.s).toBeGreaterThanOrEqual(seen[i - 1]!.s - 0.0005);
+    if (!idle.slow) expect(between.length, sizes).toBeGreaterThanOrEqual(framesFloor(4, 200, idle, 1));
+    for (let i = 1; i < seen.length; i++) expect(seen[i]!.s, sizes).toBeGreaterThanOrEqual(seen[i - 1]!.s - 0.0005);
     // Full size again inside 300 ms of it starting (about 200 ms, in step with the sheet leaving).
-    const start = between[0]!.t;
-    for (const f of seen.filter((q) => q.t > start + 300)) expect(f.s).toBe(1);
+    for (const f of seen.filter((q) => q.t > began!.t + 300)) expect(f.s, sizes).toBe(1);
     await expect.poll(scale).toBe('none');
     await expect(dialog).toHaveCount(0);
   });
