@@ -1,0 +1,77 @@
+// PLAN M19a bug 2: Finish asks first, in front of the existing finish and discard (it changes
+// nothing they save). Exercises left: "Finish anyway" runs the same Finish. Nothing logged:
+// "Discard" goes through Today's Discard (hooks/discardWorkout.ts) with its refusal while a write is
+// unresolved (PLAN SV3), and hands its Undo to Today's toast.
+import { useRef, useState, type MutableRefObject } from 'react';
+import { discardBlocker, discardWorkout } from '../../hooks/discardWorkout';
+import { useTapGuard } from '../../hooks/useTapGuard';
+import { finishAsk, type FinishAsk } from '../../lib/finishAsk';
+import { logQueue, STILL_SAVING } from '../../lib/logQueue';
+import type { useNav } from '../../ui/nav';
+import { handDiscard } from '../today/discardHandover';
+import { DISCARDED, HAS_SETS } from '../today/useDiscard';
+import type { Workout } from './useWorkout';
+
+/** On the workout itself: a Log that did not save is on its row (Try again there). */
+export const NOT_SAVED_HERE = 'A set did not save. Try it again first.';
+
+type Deps = {
+  w: Workout;
+  sessionId: string;
+  go: ReturnType<typeof useNav>;
+  finishing: MutableRefObject<boolean>;
+  /** The existing Finish (useFinish), unchanged. */
+  finishNow: () => Promise<void>;
+  notice: (text: string) => void;
+};
+
+export function useFinishAsk({ w, sessionId, go, finishing, finishNow, notice }: Deps) {
+  const [ask, setAsk] = useState<FinishAsk | null>(null);
+  /** An answer acts once: the second tap of a double tap finds it taken. */
+  const answered = useRef(false);
+
+  const tap = useTapGuard(() => {
+    if (finishing.current) return;
+    // Not loaded yet, or a set still saving: Finish as before (it says so and waits, PLAN SV1).
+    if (!w.ready || logQueue.busy(sessionId)) return void finishNow();
+    const q = finishAsk(w.entries, w.done, w.sets.length);
+    if (!q) return void finishNow();
+    answered.current = false;
+    setAsk(q);
+  });
+
+  const answer = (fn: () => void) => () => {
+    if (answered.current) return;
+    answered.current = true;
+    setAsk(null);
+    fn();
+  };
+
+  const discard = async () => {
+    if (finishing.current) return;
+    finishing.current = true;
+    try {
+      const d = await discardWorkout(sessionId);
+      if (!d) {
+        finishing.current = false;
+        const why = await discardBlocker(sessionId);
+        notice(why === 'saving' ? STILL_SAVING : why === 'failed' ? NOT_SAVED_HERE : HAS_SETS);
+        return;
+      }
+      // Exactly Today's Discard: nothing else is cleared, so its Undo brings the workout back as it was.
+      handDiscard(sessionId, d);
+      go('/', { kind: 'pop', replace: true, state: { toast: DISCARDED, discarded: sessionId } });
+    } catch {
+      finishing.current = false;
+      notice('Could not discard it. Try again.');
+    }
+  };
+
+  return {
+    ask,
+    finish: tap,
+    keepGoing: () => setAsk(null),
+    finishAnyway: answer(() => void finishNow()),
+    discard: answer(() => void discard()),
+  };
+}

@@ -2,7 +2,7 @@
 // once. After Finish it carries Undo: the workout opens again and the plan goes back to where it was
 // (SPEC 13.1); after a plan was chosen, Undo puts back the plan that was in use (PLAN 2.2d).
 // Moved out of TodayScreen as it was (PLAN 3.5g, code organization), behavior unchanged.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { ToastMessage } from '../../ui/Toast';
 import type { useNav } from '../../ui/nav';
@@ -11,10 +11,12 @@ import type { PlanState } from '../../db/types';
 import { reopenWorkoutWithPending } from '../../db/workouts';
 import { restorePending } from '../../lib/finishPending';
 import { logQueue } from '../../lib/logQueue';
+import { takeDiscard } from './discardHandover';
+import { discardedToast } from './useDiscard';
 
-type ArrivalState = { toast?: string; undo?: { sessionId: string }; planUndo?: { chosen: PlanState; previous: PlanState | null } } | null;
+type ArrivalState = { toast?: string; undo?: { sessionId: string }; planUndo?: { chosen: PlanState; previous: PlanState | null }; discarded?: string } | null;
 
-export function useArrivalToast(setToast: (t: ToastMessage | null) => void, go: ReturnType<typeof useNav>): void {
+export function useArrivalToast(setToast: Dispatch<SetStateAction<ToastMessage | null>>, go: ReturnType<typeof useNav>): void {
   const location = useLocation();
   const navigate = useNavigate();
   const undoing = useRef(false);
@@ -25,6 +27,13 @@ export function useArrivalToast(setToast: (t: ToastMessage | null) => void, go: 
     const undo = st?.undo;
     const planUndo = st?.planUndo;
     const id = Date.now();
+    // PLAN M19a: "Discard workout?" from the workout: the same toast and Undo as Today's own Discard.
+    const discarded = st?.discarded ? takeDiscard(st.discarded) : null;
+    if (discarded) {
+      setToast(discardedToast(discarded, setToast));
+      navigate('.', { replace: true, state: null });
+      return;
+    }
     setToast({
       id,
       text,
