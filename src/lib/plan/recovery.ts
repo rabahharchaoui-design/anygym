@@ -12,6 +12,8 @@ export type TrainingEntry = {
   at: number;
   planId?: string;
   dayId?: string;
+  /** PLAN M19a: a Quick workout's style ('plan': built from a plan day). */
+  quickStyle?: string;
   /** Muscle → certain working sets that trained it (its exercise's targets only, PLAN H1; helpers never count). */
   sets: Readonly<Record<string, number>>;
 };

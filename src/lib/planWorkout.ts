@@ -151,14 +151,15 @@ export function doneCounts(entries: readonly WorkoutEntry[], sets: ReadonlyArray
   return out;
 }
 
-const open = (e: WorkoutEntry, done: DoneCounts) => {
+/** Sets left on this exercise (one the gym cannot do counts only once a set is logged on it). */
+export const hasSetsLeft = (e: Pick<WorkoutEntry, 'exerciseId' | 'sets' | 'noFit'>, done: DoneCounts): boolean => {
   const n = done[e.exerciseId] ?? 0;
   return n < e.sets && !(e.noFit && n === 0);
 };
 
 /** The first exercise with sets left, in day order; null when every set is done. */
 export function firstOpen(entries: WorkoutEntry[], done: DoneCounts): string | null {
-  return entries.find((e) => open(e, done))?.exerciseId ?? null;
+  return entries.find((e) => hasSetsLeft(e, done))?.exerciseId ?? null;
 }
 
 /**
@@ -175,14 +176,14 @@ export function nextCurrent(entries: WorkoutEntry[], done: DoneCounts, logged: s
   if (e.kind === 'pair') {
     const pair = entries.filter((x) => x.block === e.block);
     const mine = done[logged] ?? 0;
-    const behind = pair.find((x) => x.pairIndex > e.pairIndex && (done[x.exerciseId] ?? 0) < mine && open(x, done));
+    const behind = pair.find((x) => x.pairIndex > e.pairIndex && (done[x.exerciseId] ?? 0) < mine && hasSetsLeft(x, done));
     if (behind) return behind.exerciseId;
-    const again = pair.find((x) => open(x, done));
+    const again = pair.find((x) => hasSetsLeft(x, done));
     if (again) return again.exerciseId;
-  } else if (open(e, done)) {
+  } else if (hasSetsLeft(e, done)) {
     return logged;
   }
-  const after = entries.slice(i + 1).find((x) => open(x, done));
+  const after = entries.slice(i + 1).find((x) => hasSetsLeft(x, done));
   return after?.exerciseId ?? firstOpen(entries, done) ?? logged;
 }
 
@@ -199,7 +200,7 @@ export function restAfter(entries: WorkoutEntry[], done: DoneCounts, logged: str
   // PLAN 3.5b round 2, 3.5g: inside a group the next member goes straight on; the rest comes once the round is done.
   if (e.roundRest && e.kind === 'pair') {
     const mine = done[logged] ?? 0;
-    const behind = entries.some((x) => x !== e && x.block === e.block && x.kind === 'pair' && open(x, done) && (done[x.exerciseId] ?? 0) < mine);
+    const behind = entries.some((x) => x !== e && x.block === e.block && x.kind === 'pair' && hasSetsLeft(x, done) && (done[x.exerciseId] ?? 0) < mine);
     if (behind) return 0;
   }
   return e.restSec;
@@ -320,7 +321,7 @@ export function moveInOrder(ids: string[], id: string, dir: -1 | 1, entryOf: (id
 export function upNext(entries: WorkoutEntry[], done: DoneCounts, lastLogged?: string): string | null {
   const after = lastLogged && entries.some((e) => e.exerciseId === lastLogged) ? nextCurrent(entries, done, lastLogged) : null;
   const e = after ? entries.find((x) => x.exerciseId === after) : undefined;
-  if (e && open(e, done)) return e.exerciseId;
+  if (e && hasSetsLeft(e, done)) return e.exerciseId;
   return firstOpen(entries, done);
 }
 

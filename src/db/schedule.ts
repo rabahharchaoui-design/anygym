@@ -10,7 +10,7 @@ import { cleanWeekdays, fixedDaysOf, fixedScheduleHolds } from '../lib/plan/week
 import { getProfile } from './intake';
 import { readTrainingLog } from './training';
 import { countedTraining } from '../lib/plan/recovery';
-import { keptDayOf } from '../lib/finishPlan';
+import { countsForPlan, keptDayOf, QUICK_PLAN_STYLE } from '../lib/finishPlan';
 import { familyDayIndex, samePlanFamily } from '../data/planFamily';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState, Profile } from './types';
@@ -27,13 +27,16 @@ export async function resolveSchedule(state: PlanState, profile: Profile | undef
   const keptDay = keptIndex !== undefined ? plan.days[keptIndex] : undefined;
   // PLAN 3.6j (A5): the kept day's own workout may be from the plan this one was tuned or rebuilt from.
   const kept = keptDay ? { dayIndex: state.nextDayIndex, trained: countedTraining(log, now, (e) => familyDayIndex(plan, e.planId, e.dayId) === keptIndex) } : undefined;
+  // PLAN M19a: a Quick workout built from the day up next ("Your plan", "Got N min?") is that day's own
+  // short version: it never moves that day away either (it does count for every other day).
+  const own = kept ?? { dayIndex: state.nextDayIndex, trained: countedTraining(log, now, (e) => e.quickStyle === QUICK_PLAN_STYLE && familyDayIndex(plan, e.planId, e.dayId) === state.nextDayIndex) };
   const gym = gymId ? await db.gyms.get(gymId) : await db.gyms.filter((g) => g.isActive).first();
   const always = await alwaysPicks(plan.id, db);
   const days = plan.days.map((_, i) => [...new Set(adaptedPlanDay(plan, i, state.weekIndex, gym, always).exerciseIds.flatMap((id) => {
     const p = profileFor(id);
     return p.role === 'lift' ? p.targets : [];
   }))]);
-  const next = resolveNextDay({ state, days, trained: countedTraining(log, now), now, ...(kept ? { kept } : {}) });
+  const next = resolveNextDay({ state, days, trained: countedTraining(log, now), now, kept: own });
   return kept && next.dayIndex === kept.dayIndex ? { ...next, kept: true as const } : next;
 }
 export async function readSchedule(now = Date.now(), db: AnyGymDB = defaultDb) {
@@ -50,7 +53,7 @@ export async function readSchedule(now = Date.now(), db: AnyGymDB = defaultDb) {
     // A rebuilt "Your plan" keeps its days by position (lib/plan/carry.ts), so its earlier builds count too.
     const plan = planById(state?.planId);
     const mine = (id: string | undefined) => !!plan && samePlanFamily(id, plan.id);
-    const finished = style === 'fixed' && plan ? await db.sessions.where('startedAt').between(weekStart(now), now, true, true).filter((s) => !s.imported && s.endedAt !== undefined && !!s.dayId && mine(s.planId)).toArray() : [];
+    const finished = style === 'fixed' && plan ? await db.sessions.where('startedAt').between(weekStart(now), now, true, true).filter((s) => !s.imported && s.endedAt !== undefined && countsForPlan(s) && mine(s.planId)).toArray() : [];
     // PLAN 3.6g2: a plan day finished today on a fixed schedule is done for today (not a day kept up next by the 60% rule: that one still waits).
     // 3.6z A13: "today" is the day the workout started, as in History and the week strip; one that runs past midnight belongs to the day before.
     const midnight = new Date(now).setHours(0, 0, 0, 0);

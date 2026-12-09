@@ -5,7 +5,7 @@ import { clampWeek, type Plan } from '../lib/plans';
 import { familyDayIndex } from '../data/planFamily';
 import { rotationOf } from '../lib/plan/schedule';
 import { carryPlace, type CarriedPlace } from '../lib/plan/carry';
-import { finishPlanPosition, movesOn } from '../lib/finishPlan';
+import { countsForPlan, finishPlanPosition, movesOn } from '../lib/finishPlan';
 import type { DayProgress } from '../lib/planWorkout';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState, Session } from './types';
@@ -183,7 +183,8 @@ export async function setFinishNextDay(sessionId: string, dayIndex: number, db: 
 async function planDayOf(session: Session, db: AnyGymDB) {
   const state = await db.planState.get('active');
   const plan = planById(state?.planId);
-  if (!state || !plan) return undefined;
+  // PLAN M19a: a Quick workout (also one built from the plan's day) never moves the plan.
+  if (!state || !plan || !countsForPlan(session)) return undefined;
   const done = familyDayIndex(plan, session.planId, session.dayId);
   return done === -1 ? undefined : { state, plan, done };
 }

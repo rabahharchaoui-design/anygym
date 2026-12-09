@@ -13,7 +13,7 @@ import type { RepRange } from '../lib/progression';
 import { patternOf, slotOf, swapCandidates, workoutIdOf } from '../lib/swap';
 import { QUICK_DEFAULT, dayWorkout, repRangeOf } from '../lib/planWorkout';
 import { dayIndexOf } from '../lib/plans';
-import { keptDayOf, movesOn } from '../lib/finishPlan';
+import { countsForPlan, keptDayOf, movesOn } from '../lib/finishPlan';
 import { planProgress } from './workoutFinish';
 import { musclesNamed } from '../lib/recovery';
 import { barForName } from '../lib/loadTypeRule';
@@ -257,7 +257,7 @@ async function keptDay(planState: PlanState, finished: readonly Session[], db: A
   const plan = planById(planState.planId);
   const day = plan?.days[planState.nextDayIndex];
   if (!plan || !day) return undefined;
-  const last = finished.find((s) => familyDayIndex(plan, s.planId, s.dayId) === planState.nextDayIndex);
+  const last = finished.find((s) => countsForPlan(s) && familyDayIndex(plan, s.planId, s.dayId) === planState.nextDayIndex);
   const p = last ? await planProgress(last, db) : undefined;
   return p && p.logged > 0 && !p.complete && !movesOn(p.share) ? { dayN: day.n, logged: p.logged, planned: p.planned } : { dayN: day.n };
 }
@@ -295,7 +295,7 @@ function restsToday(profile: Profile | undefined, planState: PlanState | undefin
   if (!plan) return false;
   const style = scheduleStyleOf(profile?.intake);
   const midnight = new Date(now).setHours(0, 0, 0, 0);
-  const doneToday = style === 'fixed' && keptDayOf(planState!) === undefined && finished.some((x) => !x.imported && !!x.dayId && samePlanFamily(x.planId, plan.id) && x.startedAt >= midnight);
+  const doneToday = style === 'fixed' && keptDayOf(planState!) === undefined && finished.some((x) => !x.imported && countsForPlan(x) && samePlanFamily(x.planId, plan.id) && x.startedAt >= midnight);
   return !fixedDaysOf(style, profile?.intake?.weekdays, plan.days.length) && !!restDayOf(style, weekdaysOf(profile, now), now, doneToday);
 }
 

@@ -83,6 +83,8 @@ test('(8) Edit set does not open once Finish started; the finished sets stay as 
   await holdNextSetWrite(page);
   await page.getByRole('button', { name: 'Back to the list' }).tap();
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+  // PLAN M19a: a set is left, so Finish asks first; answered Finish anyway (tests/fixtures.ts finishAsk).
+  await expect(page.getByTestId('finish-ask')).toHaveCount(0);
   await expect.poll(() => heldWrites(page)).toBe(1);
   await page.getByTestId(`row-${SQUAT}`).tap({ timeout: 1500 }).catch(() => undefined);
   const row = loggedRows(view).first().getByRole('button', { name: /Edit$/ });

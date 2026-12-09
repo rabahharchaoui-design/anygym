@@ -390,8 +390,24 @@ export async function seedExistingUser(page: Page) {
   await page.goto('about:blank');
 }
 
-export const test = base.extend<{ errorTrap: void; guardNewContexts: void; networkGuard: void; intake: 'done' | 'fresh' }>({
+export const test = base.extend<{ errorTrap: void; guardNewContexts: void; networkGuard: void; intake: 'done' | 'fresh'; finishAsk: 'answer' | 'ask'; finishAskAnswer: void }>({
   intake: ['done', { option: true }],
+  // PLAN M19a: Finish with exercises left asks "Finish anyway / Keep going". Specs written before it
+  // finish part done workouts on purpose, so by default the question is answered Finish anyway the
+  // moment it shows (only that one; "Discard workout?" is never answered for a spec). Specs about the
+  // question itself opt out with test.use({ finishAsk: 'ask' }).
+  finishAsk: ['answer', { option: true }],
+  finishAskAnswer: [
+    async ({ page, finishAsk }, use) => {
+      if (finishAsk === 'answer') {
+        await page.addLocatorHandler(page.locator('[data-testid="finish-ask"][data-ask="left"]'), async (ask) => {
+          await ask.getByRole('button', { name: 'Finish anyway', exact: true }).tap();
+        });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
   // Set up first, so the collector exists before any page or context of the test.
   errorTrap: [
     async ({ intake }, use, info) => {

@@ -500,9 +500,8 @@ test.describe('verify 3.8b new best badge', () => {
     await tapCircle(page, view);
     await expect(loggedRows(view)).toHaveCount(1);
     await page.getByRole('button', { name: 'Finish' }).tap();
-    const confirm = page.getByRole('button', { name: /^(Finish workout|Finish)$/ }).last();
-    await page.waitForTimeout(500);
-    if (!/\/done$/.test(page.url())) await confirm.tap().catch(() => {});
+    // PLAN M19a: an exercise is left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
+    await expect(page.getByTestId('finish-ask')).toHaveCount(0);
     await expect(page).toHaveURL(/\/done$/, { timeout: 8000 });
     await expect(page.getByTestId('finish-pr').first()).toBeVisible(); // PLAN M18b: the PR rows
     console.log('LEAD', await page.getByTestId('finish-pr').first().innerText());

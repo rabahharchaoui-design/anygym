@@ -13,6 +13,17 @@ export const ADVANCE_SHARE = 0.6;
 /** True when this much of the day moves the plan on (the unrounded share, never a shown percent). */
 export const movesOn = (share: number): boolean => share >= ADVANCE_SHARE;
 
+/** PLAN M19a: the quickStyle a Quick workout built from the plan's day ("Your plan", "Got N min?") stores. */
+export const QUICK_PLAN_STYLE = 'plan';
+
+/**
+ * PLAN M19a: whether a workout counts for its plan (moves Next up, fills the week, ends a fixed day).
+ * Only a plan day started as one does: a Quick workout never does, also one built from the plan's day
+ * (it carries a quickStyle). Read from the saved workout each time, so a Quick workout already in
+ * History never counts later either; nothing stored is changed.
+ */
+export const countsForPlan = (s: { planId?: string; dayId?: string; quickStyle?: string }): boolean => !!s.planId && !!s.dayId && s.quickStyle === undefined;
+
 /**
  * The day kept up next by the 60% rule (the same day again after a part done finish), or undefined:
  * the next day has a share under 60% and no tick. The one place "kept" is decided.

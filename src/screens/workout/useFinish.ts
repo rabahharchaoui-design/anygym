@@ -196,5 +196,5 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       unsavedBusy.current = false;
     }
   };
-  return { finish, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
+  return { finish, finishNow, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
 }
