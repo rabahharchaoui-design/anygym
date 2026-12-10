@@ -64,7 +64,21 @@ for (const large of [false, true]) {
     // The finish screen: the title, and the weekly ring up by one (no workout before this one).
     await whole(page.locator('[data-seq="kicker"]'), TITLE);
     await expect(page.getByTestId('finish-week-count')).toHaveText(/^1 of \d$/);
-    if (!large) await shotIn(page, SHOTS, 'finish');
+    if (!large) {
+      // The push and the celebration have settled: the title stops moving.
+      const kicker = page.locator('[data-seq="kicker"]');
+      let last = '';
+      await expect
+        .poll(async () => {
+          const now = JSON.stringify(await kicker.boundingBox());
+          const still = now === last;
+          last = now;
+          return still;
+        }, { intervals: [300] })
+        .toBe(true);
+      await page.waitForTimeout(1500);
+      await shotIn(page, SHOTS, 'finish');
+    }
     await page.getByRole('button', { name: 'Done', exact: true }).tap();
 
     // Today: the plan stayed, Day 1 is still up next.
