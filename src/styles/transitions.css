@@ -24,7 +24,7 @@ html[data-nav-flat] * {
   mix-blend-mode: normal;
 }
 
-/* push and pop ride the nav spring (PLAN 2.2d), with the shared ex-hero morph on the same spring */
+/* push and pop: 220 ms on the flat M19e push curve, no bounce (motion.ts DUR.nav, EASE.push), the shared ex-hero morph with them */
 html[data-nav='push']::view-transition-old(root),
 html[data-nav='push']::view-transition-new(root),
 html[data-nav='pop']::view-transition-old(root),
@@ -32,7 +32,7 @@ html[data-nav='pop']::view-transition-new(root),
 html[data-nav='push']::view-transition-group(*),
 html[data-nav='pop']::view-transition-group(*) {
   animation-duration: var(--dur-nav);
-  animation-timing-function: var(--ease-nav-spring);
+  animation-timing-function: var(--ease-push);
 }
 
 /* PLAN M17: the row's exercise name grows into the exercise screen's large name (and back). The
@@ -64,16 +64,16 @@ html[data-nav='pop']::view-transition-new(root) {
 }
 
 /* tab: never a view transition (PLAN 3.5w, src/ui/nav.ts): only the arriving screen's content
-   fades in with a 7 px rise, so the tab bar is in no snapshot and its pill slides live. */
+   fades in with a 12 px rise (motion.ts TAB), so the tab bar is in no snapshot and its pill slides live. */
 
 /* expand and fade: the page crossfades while named cards morph into place */
 html[data-nav='expand']::view-transition-old(root),
 html[data-nav='fade']::view-transition-old(root) {
-  animation: vt-fade-out 160ms var(--ease-out) both;
+  animation: vt-fade-out var(--dur-fast) var(--ease-out) both;
 }
 html[data-nav='expand']::view-transition-new(root),
 html[data-nav='fade']::view-transition-new(root) {
-  animation: vt-fade-in 240ms var(--ease-out) both;
+  animation: vt-fade-in var(--dur-fast) var(--ease-out) both;
 }
 
 /* Bars that stay put on a push or pop: no slide, the new state shows at once. */
@@ -98,7 +98,7 @@ html[data-nav='fade']::view-transition-new(root) {
    workout header. Only the new picture is drawn while its box morphs, so nothing dims halfway. */
 ::view-transition-group(ex-hero) {
   z-index: 2;
-  animation-duration: 280ms;
+  animation-duration: var(--dur-settle);
 }
 ::view-transition-old(workout-head),
 ::view-transition-old(workout-dock) {
@@ -113,7 +113,7 @@ html[data-nav='fade']::view-transition-new(root) {
 
 /* down: minimize the workout. It slides down and off (header and rest bar with it) over Today. */
 html[data-nav='down']::view-transition-old(root) {
-  animation: vt-down-old 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: vt-down-old var(--dur-base) var(--ease-drawer) both;
   z-index: 2;
 }
 html[data-nav='down']::view-transition-new(root) {
@@ -122,7 +122,7 @@ html[data-nav='down']::view-transition-new(root) {
 html[data-nav='down']::view-transition-old(workout-head),
 html[data-nav='down']::view-transition-old(workout-dock) {
   display: block;
-  animation: vt-down-old 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: vt-down-old var(--dur-base) var(--ease-drawer) both;
 }
 html[data-nav='down']::view-transition-group(workout-head),
 html[data-nav='down']::view-transition-group(workout-dock) {
@@ -183,11 +183,11 @@ html[data-nav='down']::view-transition-group(workout-dock) {
   /* A clean crossfade (critic P12): the old page out in 80 ms, then the new one in over 120 ms;
      never both half visible at once. */
   ::view-transition-old(*) {
-    animation: vt-fade-out 80ms ease-out both !important;
+    animation: vt-fade-out var(--dur-press) var(--ease-out) both !important;
     filter: none !important;
   }
   ::view-transition-new(*) {
-    animation: vt-fade-in 120ms ease-out 80ms both !important;
+    animation: vt-fade-in var(--dur-quick) var(--ease-out) var(--dur-press) both !important;
     box-shadow: none !important;
   }
   /* The chrome stays solid: the workout header and rest bar show their new state at once. */

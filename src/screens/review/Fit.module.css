@@ -82,7 +82,7 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--white) 6%, transparent);
   -webkit-tap-highlight-color: transparent;
-  transition: transform 160ms var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .thumb:active {

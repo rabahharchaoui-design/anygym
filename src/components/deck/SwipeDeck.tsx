@@ -2,6 +2,7 @@ import { eatNextClick } from './eatNextClick';
 import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { animate } from 'motion/react';
 import { tick } from '../../ui/haptics';
+import { DUR, EASE_CSS } from '../../ui/motion';
 import styles from './Deck.module.css';
 import { DECIDE_SHARE, FLICK, FLY, HOLD_SHOW_MS, LIGHT_FLICK, LIGHT_TRAVEL, LONG_PRESS_MS, SLOP, SPRING, TILT, resist, type Drag } from './swipeTuning';
 import { deckRules, type DeckMode } from './deckMode';
@@ -114,7 +115,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     const el = topRef.current;
     if (el && el.dataset.holding !== undefined) {
       delete el.dataset.holding;
-      el.style.transition = 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1)';
+      el.style.transition = `transform ${DUR.fast}ms ${EASE_CSS.out}`;
       el.style.transform = '';
     }
   };
@@ -142,7 +143,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
                 { opacity: 0, transform: 'translate3d(0,14px,0) scale(0.92)' },
                 { opacity: 1, transform: 'none' },
               ],
-          { duration: reduced ? 160 : 280, easing: reduced ? 'ease-out' : 'cubic-bezier(0.34, 1.36, 0.64, 1)' },
+          { duration: reduced ? DUR.fast : DUR.settle, easing: reduced ? EASE_CSS.out : EASE_CSS.spring },
         );
       }
     }
@@ -177,8 +178,8 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     stop.current?.();
     write(0);
     el.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-12px,0,0)' }, { transform: 'translate3d(9px,0,0)' }, { transform: 'translate3d(-5px,0,0)' }, { transform: 'translate3d(0,0,0)' }], {
-      duration: 320,
-      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      duration: DUR.slow,
+      easing: EASE_CSS.out,
     });
   };
 
@@ -190,7 +191,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     const el = topRef.current;
     if (reduced || !el) {
       // Reduced motion: no movement, the card fades out (SPEC 23.3).
-      const a = el?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' });
+      const a = el?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.fast, easing: EASE_CSS.out, fill: 'forwards' });
       if (a) a.onfinish = () => onDecide(kind);
       else onDecide(kind);
       return;
@@ -232,7 +233,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
       if (!el || !drag.current || drag.current.axis) return;
       el.dataset.holding = '';
       if (!reduced) {
-        el.style.transition = 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1)';
+        el.style.transition = `transform ${DUR.fast}ms ${EASE_CSS.out}`;
         el.style.transform = 'scale(0.97)';
       }
     }, HOLD_SHOW_MS);

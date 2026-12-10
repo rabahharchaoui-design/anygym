@@ -32,7 +32,7 @@
   stroke: var(--accent);
   stroke-width: 10;
   stroke-linecap: round;
-  transition: stroke-dashoffset 200ms linear;
+  transition: stroke-dashoffset var(--dur-follow) linear;
 }
 
 @media (prefers-reduced-motion: reduce) {

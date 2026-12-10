@@ -13,7 +13,7 @@ const UP = (px: number): Frames => [
   { opacity: 0, transform: `translate3d(0, ${px}px, 0)` },
   { opacity: 1, transform: 'translate3d(0, 0, 0)' },
 ];
-const SPRING_OUT = 'cubic-bezier(0.34, 1.36, 0.64, 1)';
+const SPRING_OUT = EASE_CSS.spring;
 
 /** Each piece: its frames, start and length (i: its place among the same kind). */
 function plan(kind: string, i: number, el: HTMLElement): { frames: Frames; at: number; ms: number; easing?: string } | null {
@@ -66,7 +66,7 @@ function plan(kind: string, i: number, el: HTMLElement): { frames: Frames; at: n
         ],
         at: FINISH.stampAt,
         ms: FINISH.stampMs,
-        easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)',
+        easing: EASE_CSS.drop,
       };
     case 'rest':
       return { frames: UP(10), at: FINISH.restAt, ms: 280 };

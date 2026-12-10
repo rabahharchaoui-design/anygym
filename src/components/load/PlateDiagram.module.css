@@ -217,7 +217,7 @@
   fill: var(--white);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 160ms var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .side[data-pressed] .flash {

@@ -3,7 +3,7 @@
 // so they never cover a heading or a row, and nothing moves when they come or go.
 // Moved out of WorkoutScreen as it was (PLAN 3.5g, code organization).
 import { AnimatePresence, motion } from 'motion/react';
-import { FADE, SHEET_SPRING } from '../../ui/motion';
+import { FADE, FADE_OUT, SHEET_SPRING } from '../../ui/motion';
 import { extendRest, shortenRest, type Rest } from '../../lib/rest';
 import { RestDock } from './RestDock';
 import styles from './WorkoutDock.module.css';
@@ -37,7 +37,7 @@ export function WorkoutDock({ chip, reduce, onChipHold, onChipRelease, onChipOpe
             data-testid="next-chip"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.96 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            exit={{ opacity: 0, transition: FADE_OUT }}
             transition={reduce ? FADE : SHEET_SPRING}
           >
             {chip.open ? (
@@ -66,7 +66,7 @@ export function WorkoutDock({ chip, reduce, onChipHold, onChipRelease, onChipOpe
             data-rest={!!rest || undefined}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={{ opacity: 0, transition: { duration: 0.16 } }}
+            exit={{ opacity: 0, transition: FADE_OUT }}
             transition={reduce ? FADE : SHEET_SPRING}
           >
             <button type="button" className={`${styles.groupNext} pressable`} data-testid="group-next" onClick={onPairNext}>

@@ -36,7 +36,7 @@
 .chevron {
   flex: none;
   color: var(--text-2);
-  transition: transform 220ms var(--ease-out);
+  transition: transform var(--dur-nav) var(--ease-out);
 }
 
 .coach[data-open] .chevron {

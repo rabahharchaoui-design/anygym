@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
-import { PAGE, prefersReducedMotion } from './motion';
+import { EASE_CSS, PAGE, prefersReducedMotion } from './motion';
 
 /** The page underneath at progress p (0 covered, 1 home): the shared page transition, followed by the finger. */
 const underAt = (w: number, p: number) => `translate3d(${-0.3 * w * (1 - p)}px,0,0) scale(${1 - (1 - PAGE.scale) * (1 - p)})`;
@@ -14,7 +14,7 @@ type Props = {
   under: () => ReactNode;
 };
 
-const EDGE_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const EDGE_EASE = EASE_CSS.drawer;
 
 /**
  * Interactive back swipe from the left edge (SPEC 23.1): the pushed screen follows the finger

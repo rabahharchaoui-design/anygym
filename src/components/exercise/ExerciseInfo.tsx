@@ -4,7 +4,7 @@
 // app is sure of it (SPEC 4.3); nothing sure at all is one honest empty state.
 import { Suspense, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import { useSheetLayer } from '../../ui/useSheetLayer';
 import { Button } from '../../ui/Button';
@@ -16,6 +16,7 @@ import { FormTips } from './FormTips';
 import { DemoViewer } from './DemoViewer';
 import { InfoMuscles } from './InfoMusclesLazy';
 import styles from './ExerciseInfo.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   open: boolean;
@@ -29,7 +30,7 @@ export function ExerciseInfo({ open, ...rest }: Props) {
 }
 
 function Page({ onClose, name, info }: Omit<Props, 'open'>) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const present = useIsPresent();
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);

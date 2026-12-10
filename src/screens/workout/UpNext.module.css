@@ -6,7 +6,7 @@
   border: 1px solid var(--glass-line);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  animation: rise 260ms var(--ease-out) both;
+  animation: rise var(--dur-nav) var(--ease-out) both;
 }
 
 @keyframes rise {
@@ -137,7 +137,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card {
-    animation: fade 200ms linear both;
+    animation: fade var(--dur-fast) linear both;
   }
   @keyframes fade {
     from {

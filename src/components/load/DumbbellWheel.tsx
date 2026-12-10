@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import type { DumbbellRange, Load, Unit } from '../../db/types';
 import { dumbbellLoad, dumbbellsInRange, formatAmount, formatWeight, heldWeightOf, singleLoad } from '../../lib/load';
 import { SPRING } from '../../ui/motion';
@@ -9,6 +9,7 @@ import { DumbbellPicture, KettlebellPicture, PlatePicture, UprightDumbbellPictur
 import { Hint } from '../hint/Hint';
 import base from './LoadInput.module.css';
 import styles from './DumbbellWheel.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   unit: Unit;
@@ -73,7 +74,7 @@ export function DumbbellWheel({ unit, range, mode, value, onChange, exerciseName
 }
 
 function Wheel({ unit, range, list, mode, value, onChange, exerciseName = '', plate = false, hints = true }: Omit<Props, 'range' | 'weights'> & { range?: DumbbellRange; list?: readonly number[] }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const listKey = list?.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const weights = useMemo(() => (list ? [...list] : range ? dumbbellsInRange(range) : []), [range, listKey]);

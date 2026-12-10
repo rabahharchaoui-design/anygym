@@ -7,13 +7,26 @@
 // as before.
 import { useEffect, useRef, type RefObject } from 'react';
 import { COLLAPSE_PX } from '../../ui/TopBar';
+import { DUR, EASE_CSS, prefersReducedMotion } from '../../ui/motion';
 
 /** Space kept between the toast and the nearest button. */
 const GAP = 8;
 /** The toast's least height (ui/Toast.module.css), for a measure taken before it is drawn. */
 const TOAST_MIN = 52;
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * PLAN M19e, compositor only: the card (and what follows it in its column) takes its old place back
+ * at once and is drawn sliding up from where it was, with a transform, never an animated margin.
+ */
+function stepBack(el: HTMLElement): void {
+  const down = parseFloat(el.style.marginTop) || 0;
+  el.style.marginTop = '';
+  const from = down - (parseFloat(getComputedStyle(el).marginTop) || 0);
+  if (!from || prefersReducedMotion() || typeof el.animate !== 'function') return;
+  const moving: HTMLElement[] = [el];
+  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) if (n instanceof HTMLElement) moving.push(n);
+  for (const m of moving) m.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], { duration: DUR.nav, easing: EASE_CSS.out });
+}
 
 /**
  * `stack`: Today's column of cards. Containers whose children may step down carry `data-room` (the
@@ -30,10 +43,7 @@ export function useToastRoom(toast: unknown, ready: boolean, stack: RefObject<HT
       // The toast went: the card steps back up.
       const el = moved.current;
       moved.current = null;
-      if (el) {
-        el.style.transition = reduced() ? '' : 'margin-top 220ms var(--ease-out)';
-        el.style.marginTop = '';
-      }
+      if (el) stepBack(el);
       return;
     }
     const place = (mayScroll: boolean) => {
@@ -66,7 +76,7 @@ export function useToastRoom(toast: unknown, ready: boolean, stack: RefObject<HT
         // As before: the page scrolls its cards clear, never to rest inside the title's collapse.
         const overlap = card.getBoundingClientRect().bottom - band.top;
         const by = scroller.scrollTop < COLLAPSE_PX ? Math.max(overlap, COLLAPSE_PX - scroller.scrollTop) : overlap;
-        if (overlap > 0) scroller.scrollBy({ top: by, behavior: reduced() ? 'auto' : 'smooth' });
+        if (overlap > 0) scroller.scrollBy({ top: by, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
         return;
       }
       const own = parseFloat(getComputedStyle(unit).marginTop) || 0;
