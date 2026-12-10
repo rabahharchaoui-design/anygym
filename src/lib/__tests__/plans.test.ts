@@ -71,7 +71,9 @@ describe('normalizePlan: Classic 5 Day Split (blocks)', () => {
       progressionMode: 'double',
     });
     expect(split5.weeks).toBeUndefined();
-    expect(split5.summary).toMatch(/^5 day bodybuilding split/);
+    expect(split5.summary).toMatch(/^Two leg days/);
+    // PLAN M19d: every curated plan's line is short (one plain line under its name).
+    for (const p of PLANS) expect(p.summary.length, p.id).toBeLessThanOrEqual(70);
     expect(split5.days.map((d) => d.name)).toEqual([
       'Legs (hamstring focus)',
       'Chest and triceps',
