@@ -39,9 +39,15 @@ export type EngineState = {
   saveFailed: boolean;
   /** PLAN 4.4b (3): the last save during the run failed; it is tried again every 5 s until one lands. */
   autosaveFailed: boolean;
+  /**
+   * Audit MAJOR (RUNread): the phone could not be asked whether a run was still going. One may be
+   * saved there, so Start waits until restore() is tried again and succeeds: a new run never writes
+   * over it.
+   */
+  readFailed: boolean;
 };
 
-let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false };
+let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false };
 const listeners = new Set<() => void>();
 let watchId: number | null = null;
 /** When the watch last started: a lost signal is asked for again from here (PLAN 4.4b 6). */
@@ -237,15 +243,18 @@ export const runEngine = {
    */
   restore(): Promise<void> {
     restoring ??= (async () => {
+      let read = false;
       try {
         const found = state.live ? null : await readLiveRun();
-        if (found && !state.live) {
-          const { setup, unit } = await readRunSetup();
+        const saved = found && !state.live ? await readRunSetup() : null;
+        read = true;
+        if (found && saved && !state.live) {
+          const { setup, unit } = saved;
           const live = restoreLive(found.row, parseSnapshot(found.snapshot, found.row.id), { unit, autoPause: setup.autoPause }, Date.now());
           voice = setup.voice;
           dirty = true;
           runDiagLog.begin(live.id, live.startedAt, false);
-          set({ live, ready: true });
+          set({ live, ready: true, readFailed: false });
           attach();
           // The new watch's first callback may be the phone's old position handed back as new
           // (PLAN R1 7): guarded like rewatch(), with the saved dot standing in for it.
@@ -254,9 +263,15 @@ export const runEngine = {
           return;
         }
       } catch {
-        // Storage unreadable: nothing to bring back; a new run can still start.
+        // A saved run that cannot be rebuilt has nothing to bring back; a new run can still start.
       }
-      set({ ready: true });
+      if (!read) {
+        // The read itself failed (RUNread): a run may be saved there. Start waits for Try again.
+        restoring = null;
+        set({ ready: true, readFailed: true });
+        return;
+      }
+      set({ ready: true, readFailed: false });
     })();
     return restoring;
   },
@@ -266,7 +281,7 @@ export const runEngine = {
    * one is there at GO. Positions before the run exists are not part of it.
    */
   warmGps(): void {
-    if (state.live) return;
+    if (state.live || state.readFailed) return;
     counting = true;
     if (watchId !== null) return;
     earlyTrouble = null;
@@ -283,7 +298,8 @@ export const runEngine = {
   /** Starts a run now (after the countdown). The row exists from the first moment. */
   start(setup: RunSetup, unit: DistanceUnit): void {
     counting = false;
-    if (state.live) return;
+    // RUNread: an unread run may be saved; a new one would write over its saved state.
+    if (state.live || state.readFailed) return;
     const live = startLive({ id: newId(), now: Date.now(), setup, unit, autoPause: setup.autoPause });
     dirty = false;
     voice = setup.voice;

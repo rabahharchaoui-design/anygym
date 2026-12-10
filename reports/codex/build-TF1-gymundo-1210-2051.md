@@ -1,0 +1,3 @@
+STATUS: BUILDING
+# Codex backup build of PLAN item TF1-gymundo (started Dec 10 20:51)
+Claude: if you reach item TF1-gymundo while this says BUILDING, skip ahead to the next item and come back to it.

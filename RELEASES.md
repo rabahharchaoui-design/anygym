@@ -5,6 +5,7 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-10: W4cable and RUNread: each cable exercise keeps its own stack step (the first answer becomes the gym's default, old answers still load); if the app cannot read an unfinished run, Run shows Try again instead of Start, so a new run never overwrites it (checkpoint of 94669faa)
 2026-12-10: M19a2 (G's ruling): a Quick workout built from a plan day is titled "Quick · from Day 1 · ..." on the finish screen, in History and on the resume card, never as the plan day; History titles wrap whole instead of being cut; the weekly ring counts any finished workout, Quick included (now in SPEC) (checkpoint of 8f121fe6)
 2026-12-10: M19a: a Quick workout built from your plan day no longer moves the plan forward or marks the day done; Finish with exercises left asks "Finish anyway / Keep going", and with nothing logged asks "Discard workout?" (Undo brings it back) (checkpoint of e4d9180f)
 2026-12-10: FL1 and FS1: sheets measure themselves a frame later (ends a rare browser warning on Check this set), picture cache lookups stop when the page is closing, the Quick empty state no longer says bodyweight moves have no demos; flaky tests fixed (the run countdown clock, offline starts, the tab bar look) (checkpoint of 7aa5d063)

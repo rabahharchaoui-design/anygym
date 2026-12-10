@@ -1,0 +1,17 @@
+1. **MAJOR — STILL OPEN: Finish can omit a set submitted in another app context.** [useLogRow.ts:53](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:53), [rowLog.ts:222](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:222), [workoutFinish.ts:118](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:118)  
+   Log marks the draft and schedules its durable registration, but does not share Finish’s session lock. If another context finishes before the mark reaches IndexedDB or the journal, Finish sees no unresolved submission and can save without the set. The later Log then finds an ended workout. This is a source-level race; I did not reproduce it on a device.  
+   **Fix:** Register each submission under the session lock, checking that the workout is active. Under the same lock, make Finish reconcile submissions against committed and cancellation receipts and refuse unresolved ones. Include that state in the Finish Undo snapshot.
+
+2. **MAJOR — STILL OPEN: A recovered failed Log is shown as an ordinary unchecked row.** [useExerciseRows.ts:54](/Users/rabah/projects/anygym/src/screens/workout/useExerciseRows.ts:54), [setTable.ts:239](/Users/rabah/projects/anygym/src/lib/setTable.ts:239)  
+   If iOS kills the app after a Log was journaled but before it committed, recovery preserves its values, but the row returns unchecked without saying that the earlier submission needs retrying. The lifter can continue believing the set was recorded; it remains absent from saved history unless retried. Finish does eventually detect unresolved rows.  
+   **Fix:** Carry the recovered submission status into the row UI and show “Not saved yet · Try again,” with a retry action that submits the preserved payload and clears the warning only after commit.
+
+3. **MINOR — STILL OPEN: Rapidly logging the last two sets can miss the completion prompt.** [useAfterSet.ts:29](/Users/rabah/projects/anygym/src/screens/workout/useAfterSet.ts:29), [useLogRow.ts:65](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:65)  
+   When both rows are checked before the first delayed write completes, their callbacks can use the same old `w.done` count. Both sets can save, but neither callback recognizes that the exercise is complete; the rest decision can also use the wrong count.  
+   **Fix:** Calculate post-save progress from the current committed sets after each write, rather than the render captured when Log was tapped.
+
+4. **MINOR — STILL OPEN: Finish can name the wrong best set.** [ExerciseList.tsx:22](/Users/rabah/projects/anygym/src/screens/workout/finish/ExerciseList.tsx:22), [records.ts:76](/Users/rabah/projects/anygym/src/lib/records.ts:76)  
+   The displayed count includes drop sets, but the best-set selector excludes them whenever a normal working set exists. A 50 lb × 8 work set and 60 lb × 8 drop set can therefore show “2 sets · best 50 lb × 8.”  
+   **Fix:** Select the best from the same non-warm-up sets included in the count, or explicitly label the narrower selection.
+
+This was a read-only source audit. I traced Log, edit, delete, Undo, Finish, startup recovery, and the update guard, including failed-write paths. I did not inject failures, run tests, or reproduce process termination or cross-context timing on an iPhone. The earlier rapid-check write-loss, revision-only reconciliation, stale deletion, draft resurrection, and backup findings have corresponding changes in the current source, so I have not repeated their old failure descriptions.

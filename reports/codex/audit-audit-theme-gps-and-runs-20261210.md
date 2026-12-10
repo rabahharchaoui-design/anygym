@@ -1,0 +1,5 @@
+# Codex audit audit-theme-gps-and-runs-20261210 (Dec 10 19:17, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [snapshot.ts:34](/Users/rabah/projects/anygym-codex-build2/src/lib/run/snapshot.ts:34).** Finished runs are never assigned a city or country. Record a run in Tokyo, then another in Osaka: neither gets a city stamp, and History’s heatmap falls back to showing all runs together instead of the current city’s runs. The share card also has no city. **Fix:** Look up the run’s location against the offline city list when finishing, save the city and country on the run, and use “Somewhere new” when no city is within 30 km. Add an end-to-end test that records and finishes runs in two cities and checks the saved city, stamp, share card, and city-filtered heatmap. **Existing coverage:** [finish-4.6.test.ts:152](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/finish-4.6.test.ts:152) tests stamps and heatmaps with city values supplied by the test; it does not check that a recorded run receives one.
+
+This is a source audit; I did not run tests or reproduce the flow on a phone because the request prohibited file changes.

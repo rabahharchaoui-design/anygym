@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-gymrecheck
 Branch: codex-build-TF1-gymrecheck-1206-1558 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-gymrecheck-1206-1558
 Changes:  3 files changed, 56 insertions(+), 11 deletions(-)
@@ -23,3 +23,5 @@ Finished Dec 06 20:59, 156 min in all
 The fix in [gymSwitch.ts](/Users/rabah/projects/anygym-codex-build/src/lib/gymSwitch.ts:91) rechecks swap candidates after “Nothing fits” and keeps that state when the next gym still has no match. The proof tests are in [codex-tfa-gymrecheck.test.ts](/Users/rabah/projects/anygym-codex-build/src/lib/__tests__/codex-tfa-gymrecheck.test.ts:1) and [gyms-3.9.spec.ts](/Users/rabah/projects/anygym-codex-build/tests/gyms-3.9.spec.ts:230). The unit proof reproduced the reported empty change list before the fix; afterward, the focused unit run passed all 39 tests.
 
 `npm run build` passed. The full Vitest run had 11 unrelated test timeouts; a reduced-worker retry also timed out and was stopped. The phone runner timed out during its build step on each attempt, so neither the phone proof’s pre-fix failure nor its post-fix result was verified. The changes remain uncommitted.
+## Fix round (Dec 10 18:31)
+Codex made no changes. Left for Claude's review.

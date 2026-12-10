@@ -21,8 +21,7 @@ async function saved(page: Page) {
 // SPEC 13.3 and PLAN 4.3: an unfinished run returns paused after the app closes.
 // Audit MAJOR: bughunt-1128-1312-tests item 2 / bughunt-1128-1328-general item 2.
 test('recovery read failure blocks Start until Retry restores the unfinished run @matrix', async ({ page, context }) => {
-  // PLAN 4.3; audit MAJOR recovery read failure (both item 2 reports).
-  test.fail();
+  // PLAN 4.3; audit MAJOR recovery read failure (both item 2 reports): fixed in RUNread.
   const runner = await startRun(page, context);
   await move(runner, 5);
   await page.clock.runFor(6000);
@@ -44,14 +43,21 @@ test('recovery read failure blocks Start until Retry restores the unfinished run
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tf-fail-run-read')), { message: 'the recovery read was actually failed' }).toBe('injected');
   await expect(page.getByRole('heading', { level: 1, name: 'Run With Me' })).toBeVisible();
   const start = page.getByTestId('run-start');
-  if (await start.count()) await expect(start, 'Start is unavailable while recovery has failed').toBeDisabled();
-  await expect(page.getByRole('button', { name: /retry/i })).toBeVisible();
+  await expect(start, 'Start is unavailable while recovery has failed').toHaveCount(0);
+  // The app's read failure pattern (components/LoadError): plain words and Try again, at least 44 pt.
+  const retry = page.getByTestId('load-error').getByRole('button', { name: 'Try again', exact: true });
+  await expect(page.getByTestId('load-error')).toContainText('Could not check for a run you did not finish');
+  await expect(retry).toBeVisible();
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await saved(page), 'the original run and snapshot have not been discarded or overwritten').toEqual(before);
-  await page.getByRole('button', { name: /retry/i }).tap();
+  await retry.tap();
   await expect(live(page)).toBeVisible();
   await expect(live(page)).toHaveAttribute('data-status', 'paused');
   const after = await saved(page);
-  expect(after.rows).toEqual(before.rows);
+  // The same one run, its route whole. A restored run saves itself at once, and its moving time is
+  // brought up to the snapshot's (a plain reload with no failure does the same), so only that may differ.
+  const route = (rows: unknown[]) => rows.map((r) => { const { id, startedAt, points, distanceM } = r as Record<string, unknown>; return { id, startedAt, points, distanceM }; });
+  expect(route(after.rows)).toEqual(route(before.rows));
   expect((JSON.parse((after.snapshot as { value: string }).value) as { id: string }).id)
     .toBe((before.rows[0] as { id: string }).id);
 });
