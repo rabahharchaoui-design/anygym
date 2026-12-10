@@ -46,15 +46,31 @@ export function defaultStackStep(unit: Unit): number {
   return unit === 'lb' ? 5 : 2.5;
 }
 
+/**
+ * Weights audit MAJOR 4: each cable exercise is its own station, keyed `cable_station:<exerciseId>`.
+ * Before, every cable shared one `cable_station` answer; that answer is never deleted and still
+ * loads for a station not answered on its own (no data loss on upgrade).
+ */
+export const CABLE_STATION = 'cable_station';
+export const cableStationId = (exerciseId: string): string => `${CABLE_STATION}:${exerciseId}`;
+/** The gym's shared cable answer a cable station falls back to (and seeds, db/equipment.ts), else undefined. */
+export const sharedKey = (machineId: string): string | undefined => (machineId.startsWith(`${CABLE_STATION}:`) ? CABLE_STATION : undefined);
+
+/** This machine's own answer, else (a cable station) the answer once shared by every cable. */
+function answerFor<T>(answers: Partial<Record<string, T>> | undefined, machineId: string): T | undefined {
+  const shared = sharedKey(machineId);
+  return answers?.[machineId] ?? (shared ? answers?.[shared] : undefined);
+}
+
 /** Stack step for a machine: its own 'stack_step' answer if set, else the gym default. */
 export function stackStepFor(gym: Pick<Gym, 'stackStep' | 'equipmentWeights'>, machineId: string): number {
-  const own = gym.equipmentWeights[machineId];
+  const own = answerFor(gym.equipmentWeights, machineId);
   return own?.kind === 'stack_step' && own.value !== null ? own.value : gym.stackStep;
 }
 
 /** The saved answer for a machine at this gym, or undefined when never answered. */
 export function equipmentWeightFor(gym: Pick<Gym, 'equipmentWeights'>, machineId: string): EquipmentWeight | undefined {
-  return gym.equipmentWeights[machineId];
+  return answerFor(gym.equipmentWeights, machineId);
 }
 
 /**
@@ -63,7 +79,7 @@ export function equipmentWeightFor(gym: Pick<Gym, 'equipmentWeights'>, machineId
  * known: the math counts both sides, as before, and the weight sheet asks once).
  */
 export function machineHornsFor(gym: Pick<Gym, 'machineHorns'>, machineId: string, sure?: 1 | 2): 1 | 2 | null {
-  return gym.machineHorns?.[machineId] ?? sure ?? null;
+  return answerFor(gym.machineHorns, machineId) ?? sure ?? null;
 }
 
 /**
@@ -71,7 +87,7 @@ export function machineHornsFor(gym: Pick<Gym, 'machineHorns'>, machineId: strin
  * null until the user answers (then the UI shows "+ start", never a guess).
  */
 export function machineStartFor(gym: Pick<Gym, 'equipmentWeights'>, machineId: string): number | null {
-  const own = gym.equipmentWeights[machineId];
+  const own = answerFor(gym.equipmentWeights, machineId);
   if (own?.kind === 'plates_only') return 0;
   if (own?.kind === 'starting_resistance') return own.value;
   return null;

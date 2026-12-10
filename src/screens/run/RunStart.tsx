@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { rememberTold, wasTold } from '../../hooks/runFlags';
 import { runEngine } from '../../hooks/useRunEngine';
 import { unlockVoice } from '../../hooks/voicePlayer';
+import { LoadError } from '../../components/LoadError';
 import { MusicLinks } from '../../components/MusicLinks';
 import { LocationCard } from './LocationCard';
 import { useGeo } from '../../hooks/useGeo';
@@ -30,6 +31,8 @@ type Props = {
   /** Back to the live run. */
   onOpen: () => void;
   reduceMotion: boolean;
+  /** RUNread: the phone could not say whether a run was left going; Try again before Start. */
+  readFailed?: boolean;
 };
 
 /**
@@ -40,7 +43,7 @@ type Props = {
  * the live run screen takes over. While a run goes on hidden, the controls give way to one card:
  * "Run in progress" and the way back.
  */
-export function RunStart({ going, onOpen, reduceMotion }: Props) {
+export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Props) {
   const { state, change } = useRunSetup();
   const setup = state?.setup ?? DEFAULT_RUN_SETUP;
   const unit = state?.unit ?? 'km';
@@ -198,9 +201,13 @@ export function RunStart({ going, onOpen, reduceMotion }: Props) {
                 <MusicLinks />
               </span>
             </div>
-            <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start}>
-              Start
-            </Button>
+            {readFailed ? (
+              <LoadError text="Could not check for a run you did not finish. Try again before you start a new one." onRetry={() => void runEngine.restore()} />
+            ) : (
+              <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start}>
+                Start
+              </Button>
+            )}
           </>
         )}
       </div>
