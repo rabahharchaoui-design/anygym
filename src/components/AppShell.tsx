@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { TabBar } from '../ui/TabBar';
 import { ResumeBar } from '../ui/ResumeBar';
+import { workoutShortTitle } from '../screens/history/historyWords';
 import { getActiveSession } from '../db/workouts';
 import { getActiveRun } from '../db/runs';
 import { useLive } from '../hooks/useLive';
@@ -94,7 +95,7 @@ export function AppShell() {
         )}
       </div>
       {/* A workout in progress floats above the tab bar on every tab (one tap back to its list). */}
-      <ResumeBar session={resuming ? (active.data ?? null) : null} run={running} hidden={!resuming && !running} />
+      <ResumeBar session={resuming ? (active.data ?? null) : null} label={active.data ? workoutShortTitle(active.data) : undefined} run={running} hidden={!resuming && !running} />
       {/* Like iOS, pushed screens hide the tab bar (Settings is the You tab since M14: it keeps it;
           History's detail pages keep it too, PLAN M19b). */}
       <TabBar hidden={barHidden} />

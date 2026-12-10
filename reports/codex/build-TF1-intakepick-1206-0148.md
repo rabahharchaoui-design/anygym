@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-intakepick
 Branch: codex-build-TF1-intakepick-1206-0148 (based on codex-build-TF1-pickschedule-1203-1544). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-intakepick-1206-0148
 Changes:  4 files changed, 89 insertions(+), 2 deletions(-)
@@ -23,3 +23,5 @@ Implemented both intake-pick fixes. The change remains **uncommitted and is not 
 Both proofs were first run as expected failures and failed because the existing match check returned `true`. The existing [intake spec](/Users/rabah/projects/anygym-codex-build/tests/intake-3.3.spec.ts:804) was updated for the generated beginner plan. The named December 3 audit file was absent from the checkout, so I used the findings supplied in the request.
 
 `npm run build` passed, as did all 36 focused tests. The full Vitest retry passed 5,695 tests but timed out on two unrelated focus tests; one passed in isolation and the other timed out again. Repeated phone-helper requests returned a failure heading with no pass counts or error details. The handoff files were removed.
+## Fix round (Dec 10 18:24)
+Codex made no changes. Left for Claude's review.

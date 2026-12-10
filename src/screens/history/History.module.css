@@ -89,10 +89,10 @@
   font-weight: 900;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  /* PLAN HT1: one line, cut cleanly with an ellipsis (VoiceOver still reads the whole title). */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* PLAN HT1, M19a2: one line when it fits; a longer title ("Quick · from Day 1 · …") wraps whole,
+     never cut, at 320 pt and the largest text. */
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .rowSub {

@@ -1,0 +1,5 @@
+# Codex audit audit-commits-20261210-9 (Dec 10 19:39, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — commit `db218c8e`, [tests/fixtures.ts:239](/Users/rabah/projects/anygym-codex-build2/tests/fixtures.ts:239).** A failed main-frame navigation can leave the page marked as navigating indefinitely: the request increments the flag, but there is no load event to clear it. A later `Context is stopped` page error is then suppressed even though navigation has ended, weakening the error checks. Clear the flag on failed or aborted main-frame navigation, and add a test that fails a navigation and verifies a subsequent error with that message reaches the listener.
+
+2. **MINOR — STILL OPEN — commit `830fbcb3`, [tests/quick-empty-fs1.spec.ts:13](/Users/rabah/projects/anygym-codex-build2/tests/quick-empty-fs1.spec.ts:13).** This adds a second helper for scaling every element’s text and line height by 1.3. The existing `largestTextExact` helper in `tests/helpers/largeText.ts` already does the same work. Replace the local helper with an import of `largestTextExact` so fixes to the shared helper also apply to this test.

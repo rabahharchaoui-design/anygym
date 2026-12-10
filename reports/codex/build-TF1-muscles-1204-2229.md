@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-muscles
 Branch: codex-build-TF1-muscles-1204-2229 (based on codex-build-TF1-pickschedule-1203-1544). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-muscles-1204-2229
 Changes:  4 files changed, 39 insertions(+), 3 deletions(-)
@@ -23,3 +23,5 @@ The two fixes are implemented, but **the change is not ready for handover**: ful
 Both proofs reproduced their reported failures before the fixes. The focused run passed **60 tests** across nine files. No existing History tests required changes: their fixtures use other exercises, and the focused History tests passed. History wording code was untouched.
 
 The full Vitest run reported failures in several long-running tests and had not completed; isolated reruns were still pending. The build passed TypeScript and bundling but had not completed its remaining checks. The phone helper returned twice without a pass count or failure details, so phone tests are unverified. No commit was made.
+## Fix round (Dec 10 18:15)
+Codex made no changes. Left for Claude's review.
