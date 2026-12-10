@@ -106,10 +106,17 @@ export const goalMeters = (g: DistanceGoal): number => g.value * unitMeters(g.un
 export const goalSeconds = (min: number): number => min * 60;
 
 /**
- * A custom distance carried to the other unit: the same number on the wheel (5 km becomes 5 mi),
- * because the wheel shows numbers, not a converted length nobody picked.
+ * PLAN M19d: where the custom wheel starts. Units are set on You only, and a stored number is never
+ * shown under the other unit: a custom goal stays in the unit it was set in (10 km opens as 10 km,
+ * nothing converted, so nothing drifts); a preset in the other unit (5 km on a miles phone) starts
+ * the wheel at the same length in the phone's unit, on the nearest wheel step (3 mi).
  */
-export const withUnit = (g: DistanceGoal, unit: DistanceUnit): DistanceGoal => ({ value: g.value, unit });
+export function wheelGoal(goal: DistanceGoal, phoneUnit: DistanceUnit): DistanceGoal {
+  if (goal.unit === phoneUnit || !isDistancePreset(goal)) return goal;
+  const { min, max, step } = CUSTOM_DISTANCE;
+  const value = Math.min(max, Math.max(min, Math.round(goalMeters(goal) / unitMeters(phoneUnit) / step) * step));
+  return { value, unit: phoneUnit };
+}
 
 /** The one line under the run types: what this run is, and a quiet second line when there is one. */
 export function goalLine(setup: RunSetup): { label: string; detail: string | null } {

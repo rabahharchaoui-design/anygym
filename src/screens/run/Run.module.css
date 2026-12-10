@@ -51,12 +51,6 @@
   min-height: 48px;
 }
 
-/* The gym pill keeps its width; a long title wraps instead (large text). */
-.pillSlot {
-  flex: none;
-  display: inline-flex;
-}
-
 .title {
   min-width: 0;
   font-family: var(--font-display);
@@ -121,6 +115,10 @@
 .gps[data-status='ask'] .gpsFace {
   color: var(--accent);
 }
+/* PLAN M19d: while the location card carries Turn on GPS, the chip is a plain status in grey. */
+.gps[data-quiet] .gpsFace {
+  color: var(--text-2);
+}
 
 @keyframes seek {
   from {
@@ -142,6 +140,13 @@
   gap: var(--space-3);
   padding: 0 calc(var(--run-pad-r) - 2px) 0 var(--run-pad-l);
   pointer-events: none;
+}
+
+/* PLAN M19d: no map is drawn (location off): the map's room closes, the location card follows the
+   title row and the controls move up under it. */
+.stage[data-off] {
+  flex: none;
+  padding-bottom: var(--space-3);
 }
 
 /* The controls, on the app background under the map, from the left edge: the modes, a hairline,

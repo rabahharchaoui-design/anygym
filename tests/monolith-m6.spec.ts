@@ -76,7 +76,7 @@ test.describe('M6 Plan tab (board 10)', () => {
     await dbPut(page, { planState: [planState({})] });
     await page.goto('./#/plans');
     await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeVisible();
-    await expect(page.getByTestId('plan-line')).toHaveText('Classic 5 Day Split');
+    await expect(page.getByTestId('plan-line')).toHaveText("You're on: Classic 5 Day Split"); // M19d: "You're on" at the top
     const week = page.getByTestId('plan-week');
     await expect(week.locator('li')).toHaveCount(5);
     await expect(week.locator('li[data-state="done"]')).toHaveCount(2);
@@ -103,7 +103,7 @@ test.describe('M6 Plan tab (board 10)', () => {
     await pastIntake(page);
     await dbPut(page, { planState: [planState({ planId: 'six-week-volume', nextDayIndex: 0, doneDays: [], weekIndex: 1 })] });
     await page.goto('./#/plans');
-    await expect(page.getByTestId('plan-line')).toHaveText('Six Week Volume Builder · Week 2 of 6');
+    await expect(page.getByTestId('plan-line')).toHaveText("You're on: Six Week Volume Builder · Week 2 of 6");
     await expect(page.getByTestId('plan-week').locator('li[data-state="done"]')).toHaveCount(0);
     await expect(page.getByTestId('plan-week').locator('svg')).toHaveCount(0);
   });
