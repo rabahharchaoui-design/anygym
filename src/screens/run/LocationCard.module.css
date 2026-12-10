@@ -1,31 +1,31 @@
 /* PLAN M19d: the small location card on the Run tab while location is off. Monolith: no box, a
-   hairline over it, words on the graphite, the one action as words over the ice line. */
+   hairline over it, words on the graphite, the one action as words over the ice line. It sits at
+   the foot of the empty map area (the stage), in a row beside its button when there is room. */
 .card {
+  flex: 1 1 100%;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-3) 0 var(--space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  /* Clear of the settings button's 48 pt hit area just above. */
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
   border-top: var(--divider);
 }
 
 .line {
   margin: 0;
-  max-width: 34ch;
+  /* Beside its button on every phone down to 320 (the words wrap), so the card stays short. */
+  flex: 1 1 8em;
   color: var(--text-2);
   font-size: var(--text-mono-body);
   line-height: 1.4;
 }
 
-/* Short phones (568 tall): the card stays small enough that Start keeps its place in the first screen. */
+/* Short phones (568 tall): smaller words, so the card fits the room the map had. */
 @media (max-height: 600px) {
-  .card {
-    gap: 0;
-    padding-top: var(--space-1);
-  }
   .line {
-    max-width: none;
     font-size: var(--text-mono-caption);
     line-height: 1.25;
   }

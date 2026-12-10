@@ -147,8 +147,8 @@ export function RunStart({ going, onOpen, reduceMotion }: Props) {
         </div>
       </div>
       <div className={styles.stage}>
-        {locationOff && <LocationCard status={status} words={words} onAsk={geo.ask} onHelp={() => setGpsOpen(true)} />}
-        <MapCredit />
+        {/* Location off: no map is drawn, so the card stands where its credit was. */}
+        {locationOff ? <LocationCard status={status} words={words} onAsk={geo.ask} onHelp={() => setGpsOpen(true)} /> : <MapCredit />}
         {here && moved && (
           <IconButton plain label="Back to where I am" onPress={() => setRecentre((n) => n + 1)} testId="run-recentre">
             <RecentreIcon aria-hidden="true" />

@@ -80,7 +80,9 @@ test.describe('4.2 run start screen', () => {
     await expect(types).toHaveText(['Free run', 'Distance', 'Time', 'Intervals']);
     await expect(page.getByTestId('run-type-free')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('run-goal')).toContainText('No goal');
-    await expect(page.getByTestId('map-credit')).toHaveText('© OpenFreeMap · OpenMapTiles · OpenStreetMap');
+    // PLAN M19d: with location off no map is drawn (a small location card instead), so no credit.
+    if (await page.getByTestId('run-location-off').count()) await expect(page.getByTestId('map-credit')).toHaveCount(0);
+    else await expect(page.getByTestId('map-credit')).toHaveText('© OpenFreeMap · OpenMapTiles · OpenStreetMap');
     await expect(page.getByTestId('gps-chip')).toBeVisible();
 
     // Music: plain links the user taps, right above Start; nothing is opened by the app itself.
@@ -294,7 +296,8 @@ test.describe('4.2 run start screen', () => {
     await openRun(page);
     await expect(page.getByTestId('map-offline')).toBeVisible();
     await expect(page.getByTestId('map-offline')).toHaveText('Map offline');
-    await expect(page.getByTestId('map-credit')).toBeVisible();
+    // PLAN M19d: the credit shows whenever the map is drawn (location off draws none).
+    if (!(await page.getByTestId('run-location-off').count())) await expect(page.getByTestId('map-credit')).toBeVisible();
     // The map area is the app's own dark, whatever MapLibre managed to draw.
     const dark = await page.evaluate(() => {
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();

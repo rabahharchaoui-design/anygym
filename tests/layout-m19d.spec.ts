@@ -109,6 +109,11 @@ for (const big of [false, true]) {
     if (!big) await expect(start).toBeInViewport({ ratio: 1 });
     const [c, s] = [(await card.boundingBox())!, (await start.boundingBox())!];
     expect(c.y + c.height).toBeLessThanOrEqual(s.y);
+    // It overlaps nothing: under the GPS chip and the settings, above the run types; no map credit (no map).
+    const [chip, gear, types] = [(await page.getByTestId('gps-chip').boundingBox())!, (await page.getByTestId('run-settings').boundingBox())!, (await page.getByTestId('run-types').boundingBox())!];
+    expect(c.y).toBeGreaterThanOrEqual(Math.max(chip.y + chip.height, gear.y + gear.height) - 0.5);
+    expect(c.y + c.height).toBeLessThanOrEqual(types.y + 0.5);
+    await expect(page.getByTestId('map-credit')).toHaveCount(0);
     expect(await cutWords(card)).toEqual([]);
     await noSideScroll(page);
   });

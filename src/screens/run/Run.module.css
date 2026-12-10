@@ -131,9 +131,6 @@
   position: relative;
   flex: 1 0 64px;
   display: flex;
-  /* PLAN M19d: the location card (location off) takes a line of its own over the credit. */
-  flex-wrap: wrap;
-  align-content: flex-end;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-3);
