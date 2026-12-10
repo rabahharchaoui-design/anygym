@@ -1,7 +1,7 @@
 // Per gym, per machine weight answers (SPEC 5.3 first use prompt). Every write is transactional.
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { BarId, EquipmentWeight, Gym, PlateColors, Unit } from './types';
-import { defaultBars, defaultPlateInventory, defaultStackStep, equipmentPreset } from './gyms';
+import { defaultBars, defaultPlateInventory, defaultStackStep, equipmentPreset, sharedKey } from './gyms';
 import { preserveLegacyBars } from './history';
 
 /** Machines whose answer is also a bar weight in `gym.bars`, kept in sync in the same write. */
@@ -39,6 +39,10 @@ export async function setEquipmentWeight(
     if (!gym) throw new Error('Gym not found');
     if (unit !== undefined && unit !== gym.unit) throw new UnitChangedError();
     const next: Gym = { ...gym, equipmentWeights: { ...gym.equipmentWeights, [machineId]: { ...entry } } };
+    // A gym's first cable answer is also its shared default (W4cable): the other cable stations start
+    // from it instead of asking again. Once there, it is never changed by one station's answer.
+    const shared = sharedKey(machineId);
+    if (shared && !gym.equipmentWeights[shared]) next.equipmentWeights[shared] = { ...entry };
     const bar = BAR_OF[machineId];
     if (bar) {
       if (gym.bars[bar] !== entry.value) await preserveLegacyBars(db, gym);

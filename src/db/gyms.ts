@@ -53,7 +53,8 @@ export function defaultStackStep(unit: Unit): number {
  */
 export const CABLE_STATION = 'cable_station';
 export const cableStationId = (exerciseId: string): string => `${CABLE_STATION}:${exerciseId}`;
-const sharedKey = (machineId: string): string | undefined => (machineId.startsWith(`${CABLE_STATION}:`) ? CABLE_STATION : undefined);
+/** The gym's shared cable answer a cable station falls back to (and seeds, db/equipment.ts), else undefined. */
+export const sharedKey = (machineId: string): string | undefined => (machineId.startsWith(`${CABLE_STATION}:`) ? CABLE_STATION : undefined);
 
 /** This machine's own answer, else (a cable station) the answer once shared by every cable. */
 function answerFor<T>(answers: Partial<Record<string, T>> | undefined, machineId: string): T | undefined {

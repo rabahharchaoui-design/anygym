@@ -58,4 +58,50 @@ describe('cable station keys', () => {
     expect(stackStepFor(back, machineIdFor(...PUSHDOWN))).toBe(5);
     expect(machineHornsFor(back, machineIdFor(...PUSHDOWN))).toBe(2);
   });
+
+  // Coordinator follow up: the gym's first cable answer is the shared default for the other stations.
+  async function gymWith(weights: Record<string, { kind: 'stack_step'; value: number }>) {
+    db = new AnyGymDB(`w4-cable-${n++}`);
+    await db.open();
+    const gym = makeGym({ name: 'One stack', type: 'full', unit: 'lb' }, 1);
+    gym.equipmentWeights = weights;
+    await db.gyms.add(gym);
+    const read = async () => (await db!.gyms.get(gym.id))!;
+    const answer = (machine: string, value: number) => setEquipmentWeight(gym.id, machine, { kind: 'stack_step', value }, db!, 'lb');
+    return { read, answer };
+  }
+
+  it('(b) a first cable answer is also the shared default: the next station starts from it, answered, no question', async () => {
+    const { read, answer } = await gymWith({});
+    await answer(machineIdFor(...ROW), 10);
+    const g = await read();
+    expect(g.equipmentWeights.cable_station).toEqual({ kind: 'stack_step', value: 10 });
+    expect(stackStepFor(g, machineIdFor(...PUSHDOWN))).toBe(10);
+    expect(equipmentWeightFor(g, machineIdFor(...PUSHDOWN))?.kind).toBe('stack_step');
+  });
+
+  it('(c) changing the second station changes neither the first nor the shared default', async () => {
+    const { read, answer } = await gymWith({});
+    await answer(machineIdFor(...ROW), 10);
+    await answer(machineIdFor(...PUSHDOWN), 5);
+    const g = await read();
+    expect(stackStepFor(g, machineIdFor(...PUSHDOWN))).toBe(5);
+    expect(stackStepFor(g, machineIdFor(...ROW))).toBe(10);
+    expect(g.equipmentWeights.cable_station).toEqual({ kind: 'stack_step', value: 10 });
+  });
+
+  it('(c) a legacy shared answer is left as it was when one station is answered', async () => {
+    const { read, answer } = await gymWith({ cable_station: { kind: 'stack_step', value: 7.5 } });
+    await answer(machineIdFor(...ROW), 10);
+    const g = await read();
+    expect(g.equipmentWeights.cable_station).toEqual({ kind: 'stack_step', value: 7.5 });
+    expect(stackStepFor(g, machineIdFor(...ROW))).toBe(10);
+    expect(stackStepFor(g, machineIdFor(...PUSHDOWN))).toBe(7.5);
+  });
+
+  it('a non cable machine never writes the shared cable default', async () => {
+    const { read, answer } = await gymWith({});
+    await answer('lat_pulldown', 10);
+    expect((await read()).equipmentWeights.cable_station).toBeUndefined();
+  });
 });

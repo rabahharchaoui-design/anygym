@@ -2,7 +2,8 @@ import { expect, test, type Page } from './fixtures';
 import { dbAll, exerciseView, quickWith, watchErrors } from './workout-helpers';
 
 // Weights audit MAJOR 4 (W4cable), SPEC 5.2-5.3: two cable stations at one gym keep their own stack
-// step. Setting one never changes the other, and both answers hold after a reload. Runs at 393 x 852
+// step. The gym's first cable answer is where the others start; setting one never changes another,
+// and both answers hold after a reload. Runs at 393 x 852
 // on the iPhone 15 project (and every other project).
 const PUSHDOWN = 'cable-tricep-pushdown';
 const ROW = 'cable-seated-close-grip-row';
@@ -46,10 +47,13 @@ test('two cable stations keep their own stack step after a reload @matrix', asyn
   await expect(picker(page).getByRole('button', { name: 'Goes up by 10', exact: true })).toBeVisible();
   await closePicker(page);
 
-  // The other station is not changed by the first one's answer.
+  // The other station starts from the gym's first cable answer (the shared default), shown as a
+  // normal answered step, then gets its own; the first station is not changed by it.
   await openPickerOf(page, ROW);
-  await expect(picker(page).getByRole('button', { name: 'Steps of 5 · Change', exact: true })).toBeVisible();
-  await setStep(page, 'Steps of 5 · Change', 5);
+  await expect(picker(page).getByRole('button', { name: 'Goes up by 10', exact: true })).toBeVisible();
+  await expect(picker(page).getByRole('radio', { name: 'Pin at 15 lb', exact: true })).toHaveCount(0);
+  await setStep(page, 'Goes up by 10', 5);
+  await expect(picker(page).getByRole('button', { name: 'Goes up by 5', exact: true })).toBeVisible();
   await closePicker(page);
 
   await page.reload();
@@ -62,6 +66,7 @@ test('two cable stations keep their own stack step after a reload @matrix', asyn
   expect(gym.equipmentWeights).toMatchObject({
     [`cable_station:${PUSHDOWN}`]: { kind: 'stack_step', value: 10 },
     [`cable_station:${ROW}`]: { kind: 'stack_step', value: 5 },
+    cable_station: { kind: 'stack_step', value: 10 },
   });
   expect(errors).toEqual([]);
 });
