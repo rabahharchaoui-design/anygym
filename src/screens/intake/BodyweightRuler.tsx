@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { useReducedMotion } from 'motion/react';
 import type { Unit } from '../../db/types';
 import { BODYWEIGHT_RANGE } from '../../lib/intake/funnel';
 import { LABEL_EVERY, labels, offsetFor, TICK_PX, valueAt } from '../../lib/intake/ruler';
 import { BODYWEIGHT_STEP, formatAmount } from '../../lib/load';
 import { tick } from '../../ui/haptics';
 import fieldStyles from './IntakeFields.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   unit: Unit;
@@ -22,7 +22,7 @@ type Props = {
  * assistive tech).
  */
 export function BodyweightRuler({ unit, value, touched, onChange }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const ref = useRef<HTMLDivElement>(null);
   const programmatic = useRef(false);
   const settle = useRef<number>(undefined);

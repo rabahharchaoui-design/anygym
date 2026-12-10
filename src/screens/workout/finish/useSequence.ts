@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { claimCelebration } from '../../../hooks/useFinishRead';
 import { afterLanding } from '../../../ui/nav';
-import { FADE } from '../../../ui/motion';
+import { DUR, EASE_CSS } from '../../../ui/motion';
 import { playSequence, type Sequence } from './playSequence';
 
 /** pending: deciding (the pieces wait hidden); play: the sequence runs; end: the end state. */
@@ -30,7 +30,7 @@ export function useSequence(root: RefObject<HTMLElement | null>, sessionId: stri
       if (!mine || reduce) {
         setPhase('end');
         // Reduced motion (SPEC 13.2): only a fade, the numbers already there.
-        if (mine && reduce) root.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (FADE as { duration: number }).duration * 1000, easing: 'ease-out' });
+        if (mine && reduce) root.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.fast, easing: EASE_CSS.out });
         return;
       }
       stop = afterLanding(() => live && setPhase('play'));

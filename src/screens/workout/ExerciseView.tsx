@@ -40,6 +40,8 @@ type Props = {
   onUndoable: (text: string, undo: () => void) => void;
   /** "Exercise 1 of 6" (board 02), when the exercise is in the list. */
   position?: { n: number; of: number } | null;
+  /** PLAN M19e: the last set of this exercise just landed (the ice underline sweeps across its name). */
+  justDone?: boolean;
   /** The running rest, for the clock at the top right (board 02). */
   rest?: Rest | null;
 };
@@ -50,7 +52,7 @@ type Props = {
  * as short plain lines already filled with today's targets, and "Log set" over the ice blue line.
  * Logging a set is one tap (Log set, or a line's ✓). The demo is one tap away (the name).
  */
-export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null }: Props) {
+export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false }: Props) {
   const rx = useExerciseRows(w, sessionId, exerciseId);
   const { gym, name, entry, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
@@ -80,7 +82,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
   return (
     <main className={frame.exMain} data-testid={`exercise-${exerciseId}`} aria-label={name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
-      <ExerciseHead name={name} info={info} note={note} targetText={targetText} entry={entry} position={position} rest={rest} onMenu={onMenu} />
+      <ExerciseHead justDone={justDone ? `${sessionId}:${exerciseId}` : null} name={name} info={info} note={note} targetText={targetText} entry={entry} position={position} rest={rest} onMenu={onMenu} />
 
       {kind && kind !== 'timed' && progression && current && (
         <WeightHero kind={kind} unit={gym.unit} row={current} label={rowName(current)} colorMode={gym.plateColors} onPick={(r) => setPicking({ id: idOf(r), row: r })} />

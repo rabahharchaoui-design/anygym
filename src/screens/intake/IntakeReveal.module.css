@@ -19,7 +19,7 @@
   stroke-width: 3;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: draw 300ms var(--ease-out) 160ms forwards;
+  animation: draw var(--dur-slow) var(--ease-out) var(--dur-fast) forwards;
 }
 
 .checkMark {
@@ -27,7 +27,7 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   /* Done 640 ms after the page lands, 860 ms after the tap (SPEC 23.3: celebrations up to 900 ms). */
-  animation: draw 240ms var(--ease-out) 400ms forwards;
+  animation: draw var(--dur-base) var(--ease-out) calc(var(--dur-base) + var(--dur-fast)) forwards;
 }
 
 .planCard {
@@ -93,6 +93,13 @@
 
 .why[open] > .whySummary::after {
   transform: translateY(1px) rotate(225deg);
+}
+
+/* Reduce Motion (Grok feel audit, Nov 29): the mark shows its new direction at once, never turning. */
+@media (prefers-reduced-motion: reduce) {
+  .whySummary::after {
+    transition: none;
+  }
 }
 
 .caveat {
@@ -250,8 +257,8 @@
   border-bottom: var(--divider);
   opacity: 0;
   transform: translateY(8px);
-  animation: row-in 200ms var(--ease-out) forwards;
-  animation-delay: calc(var(--i) * 40ms);
+  animation: row-in var(--dur-fast) var(--ease-out) forwards;
+  animation-delay: calc(var(--i) * var(--dur-stagger));
 }
 
 /* PLAN 3.5w: the week and the check wait for the page to land, so the slide and the build in
@@ -315,13 +322,13 @@
 @media (prefers-reduced-motion: reduce) {
   .weekRow {
     transform: none;
-    animation: fade-in 200ms ease-out forwards;
+    animation: fade-in var(--dur-fast) var(--ease-out) forwards;
     animation-delay: 0ms;
   }
   .checkRing,
   .checkMark {
     stroke-dashoffset: 0;
-    animation: fade-in 200ms ease-out both;
+    animation: fade-in var(--dur-fast) var(--ease-out) both;
   }
 }
 

@@ -123,16 +123,36 @@
 .reveal {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--dur-base) var(--ease-out);
 }
 
 .reveal[data-open] {
   grid-template-rows: 1fr;
 }
 
+/* PLAN M19e: the rows take their space at once (no height animation, compositor only); they fade in
+   with a small rise. */
 .reveal > div {
   overflow: hidden;
   min-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.reveal[data-open] > div {
+  opacity: 1;
+  transform: none;
+}
+
+/* Reduce Motion (Grok feel audit, Nov 29): the chevron does not turn and the rows do not move or fade;
+   both show their new state at once. Read live: the media query follows the setting. */
+@media (prefers-reduced-motion: reduce) {
+  .more svg,
+  .reveal > div {
+    transition: none;
+  }
 }
 
 .actions {

@@ -118,8 +118,8 @@
   transform: translateX(28px);
   transform-origin: left center;
   transition:
-    transform 240ms var(--ease-spring),
-    opacity 120ms var(--ease-out);
+    transform var(--dur-base) var(--ease-spring),
+    opacity var(--dur-quick) var(--ease-out);
 }
 
 .row[data-pin='true'] .pin {

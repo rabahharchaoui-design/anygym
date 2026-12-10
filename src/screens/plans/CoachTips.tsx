@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { useSameSpotTap } from '../../hooks/useSameSpotTap';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import type { Tip, TipId } from '../../lib/coachTips';
 import { CheckIcon, ChevronDown } from '../../ui/icons';
 import styles from './CoachTips.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   tips: readonly Tip[];
@@ -26,7 +27,7 @@ const HOLD_MS = 400;
 export function CoachTips({ tips, applied, onApply, onUndo, onApplyAll, onHide }: Props) {
   const [open, setOpen] = useState(false);
   const panel = useId();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   // PLAN M17 round 7: a double tap on Apply never reaches what slides under the finger (another tip's
   // Apply, or the Undo that replaces it): one same spot guard for every action in the list.
   const repeat = useSameSpotTap();

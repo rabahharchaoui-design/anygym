@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { HINT_TEXT, hints, type HintId } from '../../lib/hints';
-import { FADE } from '../../ui/motion';
+import { FADE, FADE_OUT, TAP_SPRING } from '../../ui/motion';
 import styles from './Hint.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   id: HintId;
@@ -18,14 +19,13 @@ type Props = {
   plain?: boolean;
 };
 
-const POP = { type: 'spring', visualDuration: 0.22, bounce: 0.2 } as const;
 
 /**
  * First time hint (SPEC 13.5): one short line in a soft bubble, shown once. Any tap anywhere
  * dismisses it, so it never blocks the control underneath (it does not take pointer events).
  */
 export function Hint({ id, className, point = 'down', arrow = 'center', compact = false, plain = false }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const active = useSyncExternalStore(hints.subscribe, hints.active, () => null) === id;
 
   useEffect(() => {
@@ -58,8 +58,8 @@ export function Hint({ id, className, point = 'down', arrow = 'center', compact 
             data-hint={id}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: point === 'down' ? 4 : -4 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0, transition: FADE } : { opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
-            transition={reduce ? FADE : POP}
+            exit={reduce ? { opacity: 0, transition: FADE } : { opacity: 0, scale: 0.97, transition: FADE_OUT }}
+            transition={reduce ? FADE : TAP_SPRING}
           >
             {HINT_TEXT[id]}
           </motion.p>

@@ -9,10 +9,13 @@ import type { WorkoutEntry } from '../../lib/planWorkout';
 import type { Rest } from '../../lib/rest';
 import { RestClock } from './RestClock';
 import { usePinFits } from './usePinFits';
+import { momentStyle } from '../../ui/momentClock';
 import styles from './ExerciseHead.module.css';
 
 type Props = {
   name: string;
+  /** PLAN M19e: the last set just landed: an ice underline sweeps across the name once (this moment's key). */
+  justDone?: string | null;
   info: Info;
   note: string;
   targetText: string;
@@ -24,7 +27,7 @@ type Props = {
   onMenu: () => void;
 };
 
-export function ExerciseHead({ name, info, note, targetText, entry, position, rest, onMenu }: Props) {
+export function ExerciseHead({ name, justDone = null, info, note, targetText, entry, position, rest, onMenu }: Props) {
   const [open, setOpen] = useState(false);
   const pin = usePinFits<HTMLHeadingElement>();
   return (
@@ -45,6 +48,7 @@ export function ExerciseHead({ name, info, note, targetText, entry, position, re
         <button type="button" className={`${styles.nameButton} pressable`} onClick={() => setOpen(true)} aria-label={`How to do ${name}`} data-testid="ex-info-open">
           {name}
         </button>
+        {justDone && <span className={styles.sweep} style={momentStyle(`sweep:${justDone}`)} aria-hidden="true" data-testid="ex-sweep" />}
       </h2>
       <p className={`${styles.exTarget} num`} data-testid="set-target">
         {targetText}

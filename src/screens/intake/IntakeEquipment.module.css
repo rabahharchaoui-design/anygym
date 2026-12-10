@@ -21,7 +21,7 @@
   font-weight: 700;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: opacity 160ms var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .textButton:active {
@@ -74,7 +74,7 @@
   transition:
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
-    transform 160ms var(--ease-out);
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .groupAll:active {
@@ -146,7 +146,7 @@
   transition:
     border-color var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
-    transform 160ms var(--ease-out);
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .tile:active {
@@ -193,7 +193,7 @@
   transform: scale(0.5);
   transition:
     transform var(--dur-tap) var(--ease-tap-spring),
-    opacity 120ms var(--ease-out);
+    opacity var(--dur-quick) var(--ease-out);
 }
 
 .tile[aria-pressed='true'] .tileCheck {

@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type React
 import { animate } from 'motion/react';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { tick } from '../../ui/haptics';
+import { DUR, EASE, EASE_CSS } from '../../ui/motion';
 import type { BarId, Collars, PlateColors, Unit } from '../../db/types';
 import { fitsSleeve, formatAmount, formatMathLine, formatPlatesOn, formatWeight, sumLoad, type Horns } from '../../lib/load';
 import { barSpec, plateSpec } from '../../lib/plates';
@@ -68,7 +69,7 @@ const HORN_SHARE_TIGHT_TALL = 0.15;
 /** Short screens (the 320 x 568 floor) while a question is open: smaller still, so tray and Done fit. */
 const HORN_SHARE_TIGHT_SHORT = 0.112;
 /** Reduced motion: the old and new drawings overlap and crossfade. */
-const CROSSFADE_MS = 150;
+const CROSSFADE_MS = DUR.fast;
 
 /**
  * Plate diagram (SPEC 5.3, 5.6, PLAN 2.0d): tap plates on, tap a sleeve to take the outermost pair
@@ -144,10 +145,10 @@ export function PlateDiagram({ unit, bar, inventory, collars, other = 0, colorMo
       }
       Object.assign(ghost.style, { position: 'absolute', left: '0', top: '0', pointerEvents: 'none' }); // not cssText: the CSP (PLAN 2.2f)
       host.appendChild(ghost);
-      const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CROSSFADE_MS, easing: 'ease-out' });
+      const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CROSSFADE_MS, easing: EASE_CSS.out });
       out.onfinish = () => ghost.remove();
       out.oncancel = () => ghost.remove();
-      svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CROSSFADE_MS, easing: 'ease-out' });
+      svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CROSSFADE_MS, easing: EASE_CSS.out });
     }
     lastSig.current = sig;
     ghostOf.current = reduce && svg ? svg.cloneNode(true) as Element : null;
@@ -169,7 +170,7 @@ export function PlateDiagram({ unit, bar, inventory, collars, other = 0, colorMo
     window.clearTimeout(fullTimer.current);
     fullTimer.current = window.setTimeout(() => setFull(false), FULL_MS);
     if (!reduce && stageRef.current) {
-      void animate(stageRef.current, { x: [0, -7, 7, -4, 4, 0] }, { duration: 0.32, ease: 'easeOut' });
+      void animate(stageRef.current, { x: [0, -7, 7, -4, 4, 0] }, { duration: DUR.slow / 1000, ease: [...EASE.out] });
     }
   };
 

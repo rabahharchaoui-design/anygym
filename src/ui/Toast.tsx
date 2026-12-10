@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { FADE, SHEET_SPRING } from './motion';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { FADE, FADE_OUT, SHEET_SPRING } from './motion';
 import styles from './Toast.module.css';
+import { useReducedMotionLive } from './useReducedMotionLive';
 
 /**
  * `subject`: a name the toast may shorten ("Barbell Back Squ…") so the toast stays on one line
@@ -38,7 +39,7 @@ type Props = { toast: ToastMessage | null; /** Extra space below, e.g. above a b
  * a plain message wraps, never cut (PLAN 4.4b 2).
  */
 export function Toast({ toast, bottom = '0px' }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   return (
     <div className={styles.anchor} style={{ ['--toast-bottom' as string]: bottom }} aria-live="polite" data-toast-anchor>
       <AnimatePresence>
@@ -81,7 +82,7 @@ function ToastCard({ toast, reduce }: { toast: ToastMessage; reduce: boolean }) 
       className={styles.toast}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
       animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, transition: { duration: 0.15 } }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, transition: FADE_OUT }}
       transition={reduce ? FADE : SHEET_SPRING}
     >
       <span className={styles.text} data-testid="toast-text">

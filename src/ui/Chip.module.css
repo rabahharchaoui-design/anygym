@@ -21,7 +21,7 @@
   transition:
     border-color var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
-    transform 160ms var(--ease-out);
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .chip[data-block] {
@@ -120,7 +120,7 @@
   transform: scale(0.6);
   transition:
     transform var(--dur-tap) var(--ease-tap-spring),
-    opacity 120ms var(--ease-out);
+    opacity var(--dur-quick) var(--ease-out);
 }
 
 .chip[data-tile] .tag {
@@ -164,7 +164,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tag {
     transform: none;
-    transition: opacity 150ms ease-out;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .chip:active {
     transform: none;

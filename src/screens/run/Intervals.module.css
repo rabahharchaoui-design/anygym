@@ -97,7 +97,7 @@
   pointer-events: none;
   background: var(--accent);
   opacity: 0;
-  animation: flash 320ms var(--ease-out) both;
+  animation: flash var(--dur-slow) var(--ease-out) both;
 }
 
 .flash[data-effort='ease'] {

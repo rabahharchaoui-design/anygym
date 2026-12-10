@@ -148,26 +148,49 @@
   --press-scale: 0.97;
   --press-scale-tab: 0.94;
   --press-dim: 0.8;
+  /* Durations (motion.ts DUR; M19e: fades 160, pushes 220, odometer rolls 220, the set check 180). */
+  --dur-stagger-tight: 25ms;
+  --dur-stagger: 40ms;
+  --dur-lag: 60ms;
   --dur-press: 80ms;
+  --dur-quick: 120ms;
   --dur-fast: 160ms;
-  --dur-base: 240ms;
-  --dur-slow: 300ms;
+  --dur-tap: 180ms;
+  --dur-check: 180ms;
   /* The app behind a sheet coming forward again as the sheet leaves (motion.ts DUR.sheetBack). */
   --dur-sheet-back: 200ms;
-  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --dur-nav: 220ms;
+  --dur-roll: 220ms;
+  --dur-base: 240ms;
+  --dur-follow: 260ms;
+  --dur-settle: 280ms;
+  --dur-slow: 300ms;
+  --dur-pop: 340ms;
+  --dur-nudge: 420ms;
+  --dur-hold: 480ms;
+  --dur-count: 520ms;
+  --dur-ring: 800ms;
+  --dur-celebrate: 900ms;
+  --dur-breathe: 1200ms;
+  --dur-shimmer: 1300ms;
+  --dur-why: 1600ms;
+  --dur-pulse: 2000ms;
+  /* Curves (motion.ts EASE). M19e: --ease-push for pushes, pops and the tab crossfade (no bounce);
+     --ease-spring overshoots a little and is never used on navigation. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* PLAN 2.2d: screen push and pop as a spring (critically damped, no overshoot past
-     the edge), sampled into linear() and scaled to land exactly at the end, so no sliver of the old
-     screen is left at the edge. Round 3 (critic B1): 220 ms, so the whole change, tap to settled,
-     stays near 280 ms (stiffness about 980 keeps the same curve). */
-  --dur-nav: 220ms;
-  --ease-nav-spring: linear(0, 0.0476 5%, 0.1528 10%, 0.2782 15%, 0.403 20%, 0.5171 25%, 0.616 30%, 0.6989 35%, 0.7668 40%, 0.8213 45%, 0.8646 50%, 0.8985 55%, 0.9248 60%, 0.9451 65%, 0.9607 70%, 0.9725 75%, 0.9815 80%, 0.9882 85%, 0.9933 90%, 0.9971 95%, 1 100%);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-push: cubic-bezier(0.2, 0, 0, 1);
+  --ease-count: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  /* PLAN 2.2d: the old page spring sampled into linear() (kept for the shared hero morph). */
+  --ease-nav-spring: linear(0, 0.0476 5%, 0.1528 10%, 0.2782 15%, 0.403 20%, 0.5171 25%, 0.616 30%, 0.6989 35%, 0.7668 40%, 0.8213 45%, 0.8646 50%, 0.8985 55%, 0.9248 60%, 0.9451 65%, 0.9607 70%, 0.9725 75%, 0.9815 80%, 0.9882 85%, 0.9933 90%, 0.9971 95%, 1 100%);
   /* PLAN 2.2e: the tap spring (stiffness 520, damping 32) sampled for CSS: a small overshoot,
      settled in about 180 ms. Toggles, choice rings, the PR badge. */
-  --dur-tap: 180ms;
   --ease-tap-spring: linear(0, 0.2 8%, 0.52 18%, 0.8 30%, 0.96 42%, 1.03 54%, 1.04 64%, 1.02 78%, 1 100%);
+  /* M19e: the tab crossfade's rise and a plate's settle (motion.ts TAB, PLATE). */
+  --tab-rise: 12px;
+  --plate-settle: 2px;
 
   /* the tab bar (M1): docked to the bottom edge, its row height and the bottom inset under it */
   --tabbar-capsule: 56px;

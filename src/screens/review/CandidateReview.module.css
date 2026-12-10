@@ -63,7 +63,7 @@
   background: color-mix(in srgb, var(--white) 8%, transparent); /* 3.5t */
   color: var(--text);
   font-size: 0.875rem;
-  animation: chip-in var(--dur-fast, 160ms) var(--ease-out);
+  animation: chip-in var(--dur-fast) var(--ease-out);
 }
 
 .undo b {
