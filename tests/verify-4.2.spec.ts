@@ -27,11 +27,12 @@ async function openRun(page: Page) {
   await expect(page.getByTestId('run-map')).toHaveAttribute('data-ready', 'true');
 }
 
-/** Turns location on the way a user does: the chip, then "Use my location" (skipped when the phone already said yes). */
+/** Turns location on the way a user does: Turn on GPS, then "Use my location" (skipped when the phone already said yes). */
 async function useLocation(page: Page) {
   const chip = page.getByTestId('gps-chip');
   if ((await chip.getAttribute('data-status')) !== 'ask') return;
-  await chip.tap();
+  // PLAN M19d: with location off the card's Turn on GPS is the one way in (the chip is a plain status).
+  await page.getByTestId('run-location-on').tap();
   await expect(page.getByTestId('gps-sheet')).toContainText('never leaves your phone');
   await page.getByTestId('gps-ask').tap();
   await expect(page.getByTestId('gps-sheet')).toBeHidden();
@@ -80,7 +81,9 @@ test.describe('4.2 run start screen', () => {
     await expect(types).toHaveText(['Free run', 'Distance', 'Time', 'Intervals']);
     await expect(page.getByTestId('run-type-free')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('run-goal')).toContainText('No goal');
-    await expect(page.getByTestId('map-credit')).toHaveText('© OpenFreeMap · OpenMapTiles · OpenStreetMap');
+    // PLAN M19d: with location off no map is drawn (a small location card instead), so no credit.
+    if (await page.getByTestId('run-location-off').count()) await expect(page.getByTestId('map-credit')).toHaveCount(0);
+    else await expect(page.getByTestId('map-credit')).toHaveText('© OpenFreeMap · OpenMapTiles · OpenStreetMap');
     await expect(page.getByTestId('gps-chip')).toBeVisible();
 
     // Music: plain links the user taps, right above Start; nothing is opened by the app itself.
@@ -92,12 +95,8 @@ test.describe('4.2 run start screen', () => {
       await expect(l).toHaveAttribute('target', '_blank');
       await expect(l).toHaveAttribute('rel', 'noopener');
     }
-    // SPEC 19: the gym pill is on Run too, top right beside the title, never over it.
-    const pill = page.getByTestId('gym-pill');
-    await expect(pill).toBeVisible();
-    const [titleBox, pillBox] = await Promise.all([page.getByRole('heading', { level: 1 }).boundingBox(), pill.boundingBox()]);
-    expect(titleBox!.x + titleBox!.width, 'the pill does not overlap the title').toBeLessThanOrEqual(pillBox!.x + 4);
-    expect(pillBox!.x + pillBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // PLAN M19d (docs/ux-polish-m19.md, over SPEC 19): no gym label on Run.
+    await expect(page.getByTestId('gym-pill')).toHaveCount(0);
     const start = page.getByTestId('run-start');
     const [s, m, t, tab] = await Promise.all([start.boundingBox(), spotify.boundingBox(), types.first().boundingBox(), page.getByRole('navigation', { name: 'Main' }).boundingBox()]);
     expect(m!.y + m!.height, 'music sits right above Start').toBeLessThanOrEqual(s!.y + 1);
@@ -124,9 +123,6 @@ test.describe('4.2 run start screen', () => {
     await checkLayout(page, { primary: start });
     await checkControls(page);
     await shot(page, 'start');
-    // One tap opens the gym sheet.
-    await pill.tap();
-    await expect(page.getByTestId('new-gym-row')).toBeVisible();
   });
 
   test('Distance and Time open a picker; presets are one tap; custom uses the wheel and the unit @matrix', async ({ page }) => {
@@ -141,13 +137,13 @@ test.describe('4.2 run start screen', () => {
     await expect(sheet).toBeHidden();
     await expect(page.getByTestId('run-goal')).toContainText('3 mi');
 
-    // The goal line opens the same picker again; Custom shows the wheel and the unit toggle.
+    // The goal line opens the same picker again; Custom shows the wheel and names the unit.
     await page.getByTestId('run-goal').tap();
     await expect(page.getByTestId('distance-3-mi')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('distance-custom').tap();
     await expect(page.getByTestId('distance-wheel')).toBeVisible();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Kilometers' }).tap();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Miles' }).tap();
+    // PLAN M19d: the unit is set on You only; the sheet names it read only.
+    await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
     await page.getByTestId('distance-wheel-column').focus();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByTestId('goal-done')).toHaveText('Set 3.5 mi');
@@ -181,13 +177,17 @@ test.describe('4.2 run start screen', () => {
     await page.getByTestId('time-20').tap();
     await page.getByTestId('run-type-distance').tap();
     await page.getByTestId('distance-custom').tap();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Kilometers' }).tap();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Miles' }).tap();
+    // PLAN M19d: the unit is set on You only; the sheet names it read only.
+    await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
+    // PLAN M19d: the 5 km preset starts the miles wheel at the same length (3 mi), never "5 mi"; one step on is 3.5 mi.
+    await expect(page.getByTestId('goal-done')).toHaveText('Set 3 mi');
+    await page.getByTestId('distance-wheel-column').focus();
+    await page.keyboard.press('ArrowDown');
     await page.getByTestId('goal-done').tap();
-    await expect(page.getByTestId('run-goal')).toContainText('5 mi');
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
     await page.reload();
     await expect(page.getByTestId('run-type-distance')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('run-goal')).toContainText('5 mi');
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
     // The other goal was kept too, and the unit is the profile's (Settings shows it).
     await page.getByTestId('run-type-time').tap();
     await expect(page.getByTestId('time-20')).toHaveAttribute('aria-pressed', 'true');
@@ -196,7 +196,8 @@ test.describe('4.2 run start screen', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'You', exact: true })).toBeVisible();
     await page.goto('./#/run');
     await page.getByTestId('run-type-distance').tap();
-    await expect(page.getByTestId('run-unit').getByRole('radio', { name: 'Miles' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('distance-custom').tap();
+    await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
   });
 
   test('Start: 3, 2, 1 fills the screen, lands on the live run; an empty run ended and discarded leaves nothing @matrix', async ({ page }) => {
@@ -279,9 +280,9 @@ test.describe('4.2 run start screen', () => {
 
     await useLocation(page);
     await expect(chip).toHaveAttribute('data-status', 'denied');
-    await expect(chip).toContainText('Location is off');
+    await expect(chip).toContainText('GPS off');
     await expect(page.getByTestId('run-dot')).toHaveCount(0);
-    await chip.tap();
+    await page.getByTestId('run-location-on').tap();
     const sheet = page.getByTestId('gps-sheet');
     await expect(sheet.getByRole('listitem').first()).toBeVisible();
     await expect(sheet).toContainText('You can still start a run.');
@@ -300,7 +301,8 @@ test.describe('4.2 run start screen', () => {
     await openRun(page);
     await expect(page.getByTestId('map-offline')).toBeVisible();
     await expect(page.getByTestId('map-offline')).toHaveText('Map offline');
-    await expect(page.getByTestId('map-credit')).toBeVisible();
+    // PLAN M19d: the credit shows whenever the map is drawn (location off draws none).
+    if (!(await page.getByTestId('run-location-off').count())) await expect(page.getByTestId('map-credit')).toBeVisible();
     // The map area is the app's own dark, whatever MapLibre managed to draw.
     const dark = await page.evaluate(() => {
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -347,8 +349,7 @@ test.describe('4.2 run start screen', () => {
       return out;
     });
     expect(cut).toEqual([]);
-    const [h1, gym] = await Promise.all([page.getByRole('heading', { level: 1 }).boundingBox(), page.getByTestId('gym-pill').boundingBox()]);
-    expect(h1!.x + h1!.width, 'the gym pill never sits over the title').toBeLessThanOrEqual(gym!.x + 4);
+    await expect(page.getByTestId('gym-pill')).toHaveCount(0); // PLAN M19d: none on Run
     const start = page.getByTestId('run-start');
     await start.scrollIntoViewIfNeeded();
     await shot(page, 'text-130');

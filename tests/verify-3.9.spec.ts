@@ -118,7 +118,7 @@ test('V1 Settings Gyms: list, exact hotel preset, rename, make active, equipment
 });
 
 // PLAN G1: the seeded second gyms are confirmed (equipmentCheckedAt), so they switch in one tap as before.
-test('V2 the pill on Today, the day list and Run opens the sheet in one tap; a switch is two taps @matrix', async ({ page }) => {
+test('V2 the pill on Today and the day list (not Run, M19d) opens the sheet in one tap; a switch is two taps @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await usePlan(page);
   await expect.poll(async () => (await gyms(page)).length).toBe(1);
@@ -156,13 +156,11 @@ test('V2 the pill on Today, the day list and Run opens the sheet in one tap; a s
   expect(await ids()).toBe(base.id);
   expect((await live(page)).gymId).toBe(base.id);
 
-  // Run.
+  // Run: no gym label there (PLAN M19d, docs/ux-polish-m19.md over SPEC 19).
   await page.goto('./#/run');
-  await expect(page.getByTestId('gym-pill')).toBeVisible();
+  await expect(page.getByTestId('run-screen')).toBeVisible();
+  await expect(page.getByTestId('gym-pill')).toHaveCount(0);
   await checkControls(page);
-  await page.getByTestId('gym-pill').tap();
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByTestId('new-gym-row')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

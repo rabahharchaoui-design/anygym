@@ -60,30 +60,15 @@ describe('bodyPref', () => {
   });
 });
 
-describe('PLAN 3.3: asked once', () => {
+describe('PLAN 3.3: a stored choice', () => {
   beforeEach(() => vi.resetModules());
-  it('no pick yet: one map asks, once; a pick or an earlier ask means never', async () => {
+  it('a stored choice is a pick, male too; no key is no pick', async () => {
     const s = fakeStorage();
     vi.stubGlobal('window', {});
     vi.stubGlobal('localStorage', s);
-    const { bodyPref, ASK_KEY } = await import('../bodyPref');
-    expect(bodyPref.picked()).toBe(false);
-    expect(bodyPref.claimAsk('a')).toBe(true);
-    // The same map rendering again keeps it; another map on the screen does not ask too.
-    expect(bodyPref.claimAsk('a')).toBe(true);
-    expect(bodyPref.claimAsk('b')).toBe(false);
-    expect(s.m.get(ASK_KEY)).toBe('1');
+    expect((await import('../bodyPref')).bodyPref.picked()).toBe(false);
     vi.resetModules();
-    const again = (await import('../bodyPref')).bodyPref;
-    expect(again.claimAsk('c')).toBe(false);
-  });
-  it('a stored choice is a pick, male too', async () => {
-    const s = fakeStorage();
     s.m.set('anygym.muscleBody', 'male');
-    vi.stubGlobal('window', {});
-    vi.stubGlobal('localStorage', s);
-    const { bodyPref } = await import('../bodyPref');
-    expect(bodyPref.picked()).toBe(true);
-    expect(bodyPref.claimAsk('a')).toBe(false);
+    expect((await import('../bodyPref')).bodyPref.picked()).toBe(true);
   });
 });

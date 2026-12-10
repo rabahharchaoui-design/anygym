@@ -37,7 +37,7 @@ export function PlansScreen() {
     <>
       <TopBar title="Plan" giant>
         <p className={styles.lead} data-testid="plan-line">
-          {plan && state.data ? planLine(plan, state.data.weekIndex, sched?.style === 'fixed' ? profile.data?.intake?.weekdays : undefined) : state.ready ? "Pick one. Each day's workout is ready for you." : ' '}
+          {plan && state.data ? `You're on: ${planLine(plan, state.data.weekIndex, sched?.style === 'fixed' ? profile.data?.intake?.weekdays : undefined)}` : state.ready ? "Pick one. Each day's workout is ready for you." : ' '}
         </p>
       </TopBar>
       {plan && rows && <PlanWeek rows={rows} next={nextWord(flexible, !!sched?.restDay)} to={viewer} label={plan.weeks ? `Week ${(state.data?.weekIndex ?? 0) + 1}` : flexible ? 'This rotation' : 'This week'} />}
