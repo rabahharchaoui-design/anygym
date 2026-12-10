@@ -459,7 +459,7 @@ A real feeling passport. Opening it is a moment:
 - Gyms get an optional city field when created, so hotel gym workouts can earn stamps without location tracking.
 
 ## 17. Achievements and motivation
-- Weekly goal ring on Today: "3 of 4 workouts this week", fills with a satisfying animation. Weekly streak (weeks in a row hitting the goal), never daily streaks that punish rest days.
+- Weekly goal ring on Today: "3 of 4 workouts this week", fills with a satisfying animation. Any finished workout counts, Quick included. Weekly streak (weeks in a row hitting the goal), never daily streaks that punish rest days.
 - XP: points for each workout, sets completed, PRs, runs, new cities, Level ups accepted. Levels with names and a progress bar. XP pops up gently at the end of a workout, not during sets.
 - Badges with great looking unlock animations (badge drops in, shines, confetti burst, "Badge unlocked"): First workout · First PR · 5, 25, 100 workouts · 3, 8, 26 week streaks · Hotel Hero (workout at a hotel gym) · Globetrotter (3, 10, 25 cities) · Early Bird · Night Owl · 5K, 10K, half marathon · Iron Week (all planned workouts done) · Comeback (back after 2+ weeks off) · Plate Master (first 2 plate lift, 225 lb or 100 kg) and more.
 - Trophy case screen with locked badges showing how to earn them.

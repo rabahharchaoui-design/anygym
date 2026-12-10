@@ -1,5 +1,6 @@
 // PLAN HT1: a Quick workout's History row is named for what was logged ("Quick · Back + Shoulders"),
-// on one line cut cleanly at every phone width, and VoiceOver reads the whole title and the date.
+// whole at every phone width (one line when it fits, wrapped and never cut since PLAN M19a2), and
+// VoiceOver reads the whole title and the date.
 import { expect, test, type Page } from './fixtures';
 
 const MIN = 60_000;
@@ -57,7 +58,7 @@ async function seed(page: Page) {
   );
 }
 
-test('HT1: Quick rows are named for what was logged, on one clean line, read in full @matrix', async ({ page }) => {
+test('HT1: Quick rows are named for what was logged, whole, read in full @matrix', async ({ page }) => {
   await seed(page);
   await page.goto('./#/history');
   const rows = page.getByTestId('history-row');
@@ -65,16 +66,16 @@ test('HT1: Quick rows are named for what was logged, on one clean line, read in 
   await expect(rows.nth(1)).toContainText('Quick · Legs + Back + Shoulders');
   for (const i of [0, 1]) {
     const title = rows.nth(i).locator('span').first().locator('span').first();
-    // One line: the title box is one line tall and never wider than its row.
+    // Whole (PLAN M19a2 over HT1's ellipsis): never cut, never wider than its row; a title that
+    // does not fit on one line wraps.
     const box = await title.evaluate((el) => {
-      const cs = getComputedStyle(el);
       const r = el.getBoundingClientRect();
       const row = el.closest('a')!.getBoundingClientRect();
-      return { h: r.height, line: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.1, right: r.right, rowRight: row.right, white: cs.whiteSpace, overflow: cs.textOverflow };
+      return { cut: el.scrollWidth > el.clientWidth + 1, right: r.right, rowRight: row.right, overflow: getComputedStyle(el).textOverflow };
     });
-    expect(box.h).toBeLessThanOrEqual(box.line * 1.5);
+    expect(box.cut).toBe(false);
     expect(box.right).toBeLessThanOrEqual(box.rowRight + 0.5);
-    expect([box.white, box.overflow]).toEqual(['nowrap', 'ellipsis']);
+    expect(box.overflow).not.toBe('ellipsis');
   }
   // VoiceOver: the row's name is the whole title and the date, whatever the screen cuts.
   const date = await page.evaluate((d) => new Date(Date.now() - d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), DAY);
