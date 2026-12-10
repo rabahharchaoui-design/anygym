@@ -115,6 +115,8 @@
 }
 
 .large {
+  /* PLAN M19e: shrinks toward the bar's leading edge as the page scrolls (TopBar.tsx). */
+  transform-origin: left bottom;
   /* fast repeated taps never zoom or select (hidden diagnostics gesture on Today) */
   touch-action: manipulation;
   user-select: none;

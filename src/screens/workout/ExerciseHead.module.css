@@ -111,3 +111,47 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+
+/* PLAN M19e: the last set of an exercise landed: an ice underline sweeps across the name, then fades.
+   In flow with a negative margin, so it takes no room (no layout shift); transform and opacity only.
+   --moment (src/ui/momentClock.ts) keeps a re-mount from playing it twice. */
+.sweep {
+  display: block;
+  height: 2px;
+  margin-top: -2px;
+  background: var(--accent);
+  transform-origin: left center;
+  pointer-events: none;
+  animation:
+    sweep-in var(--dur-base) var(--ease-push) both,
+    sweep-out var(--dur-fast) var(--ease-out) var(--dur-celebrate) both;
+  animation-delay: calc(var(--moment, 0ms) * -1), calc(var(--dur-celebrate) - var(--moment, 0ms));
+}
+
+@keyframes sweep-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes sweep-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduce Motion: no sweep; the line fades in, then out. */
+@media (prefers-reduced-motion: reduce) {
+  .sweep {
+    animation:
+      fade-in var(--dur-fast) var(--ease-out) both,
+      sweep-out var(--dur-fast) var(--ease-out) var(--dur-celebrate) both;
+    animation-delay: calc(var(--moment, 0ms) * -1), calc(var(--dur-celebrate) - var(--moment, 0ms));
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

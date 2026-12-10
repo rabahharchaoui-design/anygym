@@ -1,11 +1,15 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { afterPaint } from '../../ui/afterPaint';
+import { buzz } from '../../ui/haptics';
 import type { SetKind } from '../../db/types';
 import { extraSets } from '../../lib/extraSets';
 import { advancesAfterLog, countsToward, nextCurrent, restAfter, upNext } from '../../lib/planWorkout';
 import { saveRest, startRest, type Rest } from '../../lib/rest';
 import type { Chip } from './WorkoutDock';
 import type { Workout } from './useWorkout';
+
+/** A firmer buzz than the ✓'s tick (8 ms) for the exercise's last set. */
+const LAST_SET_BUZZ = [24];
 
 /** How long "Nice. Next" stays before the list comes back (SPEC 20.2). */
 const CHIP_MS = 2500;
@@ -46,6 +50,8 @@ export function useAfterSet({ w, sessionId, exerciseId, order, setRest, setJustD
     // last working set moves on (never a warm up, a stretch, or an extra set after going back).
     if (advancesAfterLog(entries, w.done, id, kind, extraSets(sessionId, id))) {
       const after = upNext(entries, done, id);
+      // PLAN M19e: the last set of an exercise: a stronger haptic (best effort on iPhone outside the tap).
+      buzz(LAST_SET_BUZZ);
       setJustDone(id);
       // The chip is a button straight into the next exercise; untouched, it returns to the list (SPEC 20.2).
       showChip(after ? `Nice. Next: ${w.nameOf(after)}` : 'Nice. Every set is done', CHIP_MS, id, () => goList(), after ?? undefined);

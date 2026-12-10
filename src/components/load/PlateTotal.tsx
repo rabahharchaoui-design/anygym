@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Unit } from '../../db/types';
 import { formatAmount, formatPlatesOn, formatWeight, platesOnly, type Horns } from '../../lib/load';
+import { Odometer } from '../../ui/Odometer';
 import styles from './PlateDiagram.module.css';
 
 type Props = {
@@ -86,7 +87,8 @@ export function PlateTotal({ total, horn, sidesUnknown, horns, bar, value, unit,
   return (
     <>
       <p className={`${styles.total} num`} aria-live="polite" aria-describedby={mathId} data-testid="plate-total" data-math={math} data-fit="total">
-        {formatAmount(total)}
+        {/* PLAN M19e: the total rolls to the load lib's new number (never computed here). */}
+        <Odometer value={formatAmount(total)} />
         <span className={styles.unit}>{unit}</span>
       </p>
       {baseNote && (

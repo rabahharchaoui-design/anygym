@@ -10,12 +10,16 @@ import styles from './Confetti.module.css';
  * invisible, so a skip (every animation finished) leaves nothing on screen. Mounted only while the
  * sequence plays (never with reduced motion).
  */
+/** The pieces leave in eight groups, FINISH.confettiStagger ms apart. */
+const GROUPS = 8;
+const groupDelay = (i: number): number => (i % GROUPS) * FINISH.confettiStagger;
+
 export function Confetti({ width, height }: { width: number; height: number }) {
   const box = useRef<HTMLDivElement>(null);
   const pieces = useMemo(() => confettiPieces(FINISH.confettiCount, width, height), [width, height]);
   useLayoutEffect(() => {
     const els = box.current ? Array.from(box.current.children) : [];
-    const runs = els.map((el, i) => el.animate(pieces[i]!.frames, { duration: FINISH.confettiMs, easing: 'linear', delay: (i % 8) * 12 }));
+    const runs = els.map((el, i) => el.animate(pieces[i]!.frames, { duration: FINISH.confettiMs, easing: 'linear', delay: groupDelay(i) }));
     return () => runs.forEach((a) => a.cancel());
   }, [pieces]);
   return (

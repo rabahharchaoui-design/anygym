@@ -1,10 +1,11 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { Session } from '../db/types';
 import { useNow } from '../hooks/useNow';
 import { formatElapsed } from '../lib/timer';
-import { FADE, SHEET_SPRING } from './motion';
+import { FADE, FADE_OUT, SHEET_SPRING } from './motion';
 import { useNav } from './nav';
 import styles from './ResumeBar.module.css';
+import { useReducedMotionLive } from './useReducedMotionLive';
 
 type Props = { session: Session | null; /** "Day 1" or "Workout" (screens/history/historyWords workoutShortTitle, PLAN M19a2). */ label?: string; hidden?: boolean; /** PLAN 4.3: a run is going on (shown when no workout is): one tap back to the Run tab. */ run?: boolean };
 
@@ -13,7 +14,7 @@ type Props = { session: Session | null; /** "Day 1" or "Workout" (screens/histor
  * like a music mini player): the workout keeps going on any tab, one tap goes back to its list.
  */
 export function ResumeBar({ session, label = 'Workout', hidden = false, run = false }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const go = useNav();
   const show = (!!session || run) && !hidden;
   const now = useNow(1000, show && !!session);
@@ -25,7 +26,7 @@ export function ResumeBar({ session, label = 'Workout', hidden = false, run = fa
           className={styles.wrap}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, transition: { duration: 0.16 } }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, transition: FADE_OUT }}
           transition={reduce ? FADE : SHEET_SPRING}
         >
           {session ? (

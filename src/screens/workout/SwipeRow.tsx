@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { tick } from '../../ui/haptics';
-import { prefersReducedMotion } from '../../ui/motion';
+import { DUR, EASE_CSS, prefersReducedMotion } from '../../ui/motion';
 import styles from './SetRow.module.css';
 
 /** How far the row stays open to show Delete at least (iOS: about 80 pt); a bigger label gets more. */
@@ -13,10 +13,9 @@ const SLOP = 8;
 const LONG_PRESS_MS = 480;
 /** A quick flick opens even when short (px per ms). */
 const FLICK = 0.45;
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /** The slide out, then the row's height and gap close (critic B3). */
-const SLIDE_MS = 180;
-const COLLAPSE_MS = 220;
+const SLIDE_MS = DUR.tap;
+const COLLAPSE_MS = DUR.nav;
 
 /** Rows removed with the animation, by key: when one comes back (Undo) it opens up again. */
 const removedKeys = new Set<string>();
@@ -98,7 +97,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     const host = hostRef.current;
     if (!el || !host) return;
     const moving = animate && !prefersReducedMotion();
-    el.style.transition = moving ? `transform 260ms ${EASE}` : 'none';
+    el.style.transition = moving ? `transform ${DUR.base}ms ${EASE_CSS.drawer}` : 'none';
     el.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
     // The label rides the row's edge once the row passes the open width (iOS full swipe).
     const label = labelRef.current;
@@ -168,7 +167,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
             { height: `${h}px`, marginBottom: '0px', opacity: 1 },
             { height: '0px', marginBottom: `${-gapOf(li)}px`, opacity: 0 },
           ];
-      const a = ghost.animate(frames, { duration: reduce ? 160 : COLLAPSE_MS, easing: reduce ? 'ease-out' : EASE, fill: 'forwards' });
+      const a = ghost.animate(frames, { duration: reduce ? DUR.fast : COLLAPSE_MS, easing: reduce ? EASE_CSS.out : EASE_CSS.drawer, fill: 'forwards' });
       const done = () => {
         ghost.remove();
         li.style.display = '';
@@ -180,7 +179,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     };
     if (reduce) return collapse();
     const w = el.offsetWidth;
-    el.style.transition = `transform ${SLIDE_MS}ms ${EASE}`;
+    el.style.transition = `transform ${SLIDE_MS}ms ${EASE_CSS.drawer}`;
     el.style.transform = `translate3d(${-w}px, 0, 0)`;
     // The label stays pinned to the red area's left edge as it grows (round 3, P1).
     const label = labelRef.current;
@@ -228,7 +227,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     if (!li || !removedKeys.has(rowKey)) return;
     removedKeys.delete(rowKey);
     const a = prefersReducedMotion()
-      ? li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' })
+      ? li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.fast, easing: EASE_CSS.out })
       : (() => {
           const h = li.getBoundingClientRect().height;
           li.style.overflow = 'hidden';
@@ -237,7 +236,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
               { height: '0px', marginBottom: `${-gapOf(li)}px`, opacity: 0 },
               { height: `${h}px`, marginBottom: '0px', opacity: 1 },
             ],
-            { duration: COLLAPSE_MS, easing: EASE },
+            { duration: COLLAPSE_MS, easing: EASE_CSS.drawer },
           );
           anim.onfinish = () => (li.style.overflow = '');
           return anim;

@@ -145,7 +145,7 @@
   opacity: 0.55;
   transform: scale(0.86);
   transition:
-    transform 220ms var(--ease-spring),
+    transform var(--dur-nav) var(--ease-spring),
     opacity var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
   touch-action: manipulation;

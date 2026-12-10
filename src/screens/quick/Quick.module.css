@@ -224,7 +224,7 @@
   border: 1px solid var(--glass-line);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  animation: ready-in 280ms var(--ease-spring) both;
+  animation: ready-in var(--dur-settle) var(--ease-spring) both;
 }
 
 /* Ready to go comes in on the same spring the last card left on (P8). */
@@ -234,8 +234,8 @@
   gap: var(--space-3);
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
-  animation: ready-fade 200ms ease-out both;
-  animation-delay: calc(var(--i, 0) * 25ms);
+  animation: ready-fade var(--dur-fast) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--dur-stagger-tight));
 }
 
 .readyRow + .readyRow {
@@ -249,7 +249,7 @@
 
 .ready[data-reduced],
 .ready[data-reduced] .readyRow {
-  animation: ready-fade 160ms ease-out both;
+  animation: ready-fade var(--dur-fast) var(--ease-out) both;
 }
 
 @keyframes ready-in {

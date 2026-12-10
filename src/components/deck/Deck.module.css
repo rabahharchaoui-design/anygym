@@ -64,7 +64,7 @@
 /* 3.5f round 3 (B3): under a left drag, the move a left puts in (or "Nothing else to swap"); under
    a right drag or at rest, the next card. Switched with opacity only, so nothing moves in layout. */
 .deck[data-split] [data-under] {
-  transition: opacity 120ms var(--ease-out);
+  transition: opacity var(--dur-quick) var(--ease-out);
 }
 
 .deck[data-split] [data-for='swap'],
@@ -274,7 +274,7 @@
 
 .card[data-dragging] .never {
   opacity: 0;
-  transition: opacity 80ms ease-out;
+  transition: opacity var(--dur-press) var(--ease-out);
 }
 
 /* The hold (round 2, P9): a ring fills over the hold, then Never show. */
@@ -312,7 +312,7 @@
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  animation: hold-fill var(--hold-ms, 480ms) linear forwards;
+  animation: hold-fill var(--hold-ms, var(--dur-hold)) linear forwards;
 }
 
 .holdWord {

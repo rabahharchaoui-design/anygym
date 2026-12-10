@@ -53,7 +53,7 @@
   background: var(--accent);
   opacity: 0.45;
   z-index: -1;
-  animation: pulse 2s var(--ease-out) infinite;
+  animation: pulse var(--dur-pulse) var(--ease-out) infinite;
 }
 
 /* Where the run started: a quiet ring, not a second dot. */
@@ -84,7 +84,7 @@
     opacity: 0.22;
   }
   .canvas {
-    transition-duration: 120ms;
+    transition-duration: var(--dur-quick);
   }
 }
 

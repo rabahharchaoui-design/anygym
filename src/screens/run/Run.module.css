@@ -106,7 +106,7 @@
 }
 .gps[data-tone='busy'] .gpsDot {
   background: var(--accent);
-  animation: seek 1.1s var(--ease-in-out) infinite alternate;
+  animation: seek var(--dur-breathe) var(--ease-in-out) infinite alternate;
 }
 .gps[data-status='denied'] .gpsDot {
   background: var(--red);

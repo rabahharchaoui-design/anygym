@@ -6,6 +6,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent }
 import type { PlateColors, Unit } from '../../db/types';
 import { formatAmount, formatWeight } from '../../lib/load';
 import { paintOf } from '../../lib/plateColors';
+import { INSTANT, PLATE, PLATE_OFF, PLATE_ON, PLATE_ZOOM } from '../../ui/motion';
 
 /** Monolith (PLAN M17): the drawing is flat, plain fills in white and greys, no gradient, shadow or texture. */
 const FLAT = { shaft: '#C9CDD3', sleeve: '#E8E8EB', collar: '#A4A8AF', hub: '#8C9098', frame: '#2A2C30', frameEdge: '#4A4B52', gap: '#111214' } as const;
@@ -13,12 +14,6 @@ const FLAT = { shaft: '#C9CDD3', sleeve: '#E8E8EB', collar: '#A4A8AF', hub: '#8C
 import type { BarLayout, PlateRect, Rect, Side } from '../../lib/plateLayout';
 import styles from './PlateDiagram.module.css';
 
-/** Plate slide on: a quick spring with a tiny settle (about 250 ms), drawn from its first frame. */
-const PLATE_SPRING = { type: 'spring', visualDuration: 0.24, bounce: 0.18 } as const;
-/** Plate slide off: fast and clean, outward. */
-const PLATE_OFF = { type: 'tween', duration: 0.18, ease: [0.23, 1, 0.32, 1] } as const;
-/** The camera zoom: settles in about 250 ms, barely any bounce (PLAN 2.0d). */
-const ZOOM_SPRING = { type: 'spring', visualDuration: 0.25, bounce: 0.08 } as const;
 /** A plate slides this far (screen px) on and off, at any zoom, so even a thin one is seen moving. */
 const SLIDE_PX = 14;
 
@@ -75,8 +70,8 @@ export function BarSvg({ layout, unit, colorMode, reduce, outer, onRemove }: Pro
       paint();
       return;
     }
-    const a1 = animate(z, zoom, ZOOM_SPRING);
-    const a2 = animate(ax, cx, ZOOM_SPRING);
+    const a1 = animate(z, zoom, PLATE_ZOOM);
+    const a2 = animate(ax, cx, PLATE_ZOOM);
     return () => {
       a1.stop();
       a2.stop();
@@ -216,6 +211,8 @@ function Plate({ plate, sleeve, colorMode, reduce, zoom, outermost }: PlateProps
   const out = (plate.side === 'right' ? 1 : -1) * (SLIDE_PX / Math.max(zoom, 1e-6));
   // Reduced motion: no slide; the whole picture crossfades (PlateDiagram overlays the old drawing).
   const from = reduce ? { x: plate.x, opacity: 1 } : { x: plate.x + out, opacity: 1 };
+  // M19e: it stops 2 px (on screen) short of its place, then settles in.
+  const settle = (plate.side === 'right' ? 1 : -1) * (PLATE.settlePx / Math.max(zoom, 1e-6));
   const rx = Math.min(w * 0.38, 2.4);
   const cy = y + h / 2;
   const edge = paint.edge;
@@ -231,9 +228,9 @@ function Plate({ plate, sleeve, colorMode, reduce, zoom, outermost }: PlateProps
       data-color={plate.color}
       data-index={plate.index}
       initial={from}
-      animate={{ x: plate.x, opacity: 1 }}
-      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { x: plate.x + out, opacity: 0, transition: PLATE_OFF }}
-      transition={reduce ? { duration: 0 } : PLATE_SPRING}
+      animate={reduce ? { x: plate.x, opacity: 1 } : { x: [plate.x + out, plate.x + settle, plate.x], opacity: 1 }}
+      exit={reduce ? { opacity: 0, transition: INSTANT } : { x: plate.x + out, opacity: 0, transition: PLATE_OFF }}
+      transition={reduce ? INSTANT : PLATE_ON}
     >
       {/* Monolith (PLAN M17): flat, one plain fill, no light, no shade. */}
       <rect x={0} y={y} width={w} height={h} rx={rx} fill={fill} />

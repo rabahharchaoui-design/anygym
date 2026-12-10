@@ -47,7 +47,7 @@
 
 /* The medal answers its own burst: one small spring, the same one the "New best" chip uses. */
 .cardIcon[data-pop] {
-  animation: icon-pop 340ms var(--ease-tap-spring) both;
+  animation: icon-pop var(--dur-pop) var(--ease-tap-spring) both;
 }
 
 @keyframes icon-pop {
@@ -201,8 +201,8 @@
 /* --since: how long ago the tap was (the row showed checked while its write ran), so a re-mounted
    check carries on instead of drawing twice. */
 .check[data-draw] path {
-  animation: check-draw 240ms var(--ease-out) both;
-  animation-delay: calc(60ms - var(--since, 0ms));
+  animation: check-draw var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--dur-lag) - var(--since, 0ms));
 }
 
 @keyframes check-draw {

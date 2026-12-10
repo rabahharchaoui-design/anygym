@@ -103,7 +103,7 @@
   white-space: nowrap;
   pointer-events: none;
   transform-origin: calc(100% - 24px) top;
-  animation: why 1600ms var(--ease-out) both;
+  animation: why var(--dur-why) var(--ease-out) both;
 }
 
 .nudge::after {
@@ -224,7 +224,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
   text-align: left;
-  animation: fold-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: fold-in var(--dur-nav) var(--ease-out) both;
 }
 
 .foldType {

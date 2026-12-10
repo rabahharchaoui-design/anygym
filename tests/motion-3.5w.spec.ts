@@ -482,10 +482,10 @@ test.describe('round 2: past the intake', () => {
     const to = plansBox.x + plansBox.width / 2 - 10;
     if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) expect(xs.filter((x) => x > from + 4 && x < to - 4).length).toBeGreaterThanOrEqual(framesFloor(3, 350, idle));
     await expect.poll(async () => Math.abs((await nav.locator('[data-pill]').boundingBox())!.x - to)).toBeLessThan(1.5);
-    // Only the screen's content moved: it faded in and rose at most 7 px, and is at rest inside 350 ms.
+    // Only the screen's content moved: it faded in and rose at most 12 px (PLAN M19e, motion.ts TAB), and is at rest inside 350 ms.
     const pages = seen.filter((f) => f.v.page).map((f) => ({ t: f.t, o: f.v.page![0], y: f.v.page![1] }));
     expect(pages.some((p) => p.o < 1)).toBe(true);
-    expect(Math.max(...pages.map((p) => p.y))).toBeLessThanOrEqual(7.01);
+    expect(Math.max(...pages.map((p) => p.y))).toBeLessThanOrEqual(12.01);
     expect(Math.max(...pages.map((p) => p.y))).toBeGreaterThan(1);
     // (a slow host starts the rise a frame or two late, so its rest time grows by those frames: helpers/frames.ts)
     for (const p of pages.filter((q) => q.t > paintBudget(350, idle))) expect([p.o, p.y]).toEqual([1, 0]);
