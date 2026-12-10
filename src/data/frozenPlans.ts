@@ -24,7 +24,7 @@ export const FROZEN_PLANS: readonly FrozenPlan[] = [
       meta: {
         id: 'hotel-gym-3-day',
         name: 'Hotel Gym 3 Day',
-        summary: 'Full body three days a week with dumbbells up to 50 lb, a bench and one cable. Built for travel.',
+        summary: 'Full body with dumbbells to 50 lb, a bench and a cable.',
         gymType: 'hotel',
       },
     },
@@ -41,7 +41,7 @@ export const FROZEN_PLANS: readonly FrozenPlan[] = [
       meta: {
         id: 'no-equipment-3-day',
         name: 'No Equipment 3 Day',
-        summary: 'Full body three days a week with just your body. No pulling moves: those need a bar or bands.',
+        summary: 'Full body with just your body. No pulling moves.',
         gymType: 'none',
       },
     },
@@ -59,7 +59,7 @@ export const FROZEN_PLANS: readonly FrozenPlan[] = [
       meta: {
         id: 'beginner-full-body-3-day',
         name: 'Beginner Full Body 3 Day',
-        summary: 'Full body three days a week for a full gym, machines first. Start light and learn the moves.',
+        summary: 'Full body on machines first. Start light, learn the moves.',
         gymType: 'full',
       },
     },

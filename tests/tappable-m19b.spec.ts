@@ -56,15 +56,18 @@ test('M19b Today: Preview and Change day are underlined links, Pick exercises my
   await shotIn(page, DIR, 'gym-sheet-edit-gyms');
 });
 
-test('M19b Run: Turn on GPS reads as a link, the settings sheet ends on a real Done @matrix', async ({ page }) => {
+test('M19b Run: Turn on GPS is one real button, the settings sheet ends on a real Done @matrix', async ({ page }) => {
   await gotoRun(page);
   const chip = page.getByTestId('gps-chip');
   await expect(chip).toBeVisible();
   if ((await chip.getAttribute('data-tone')) === 'off') {
-    const face = chip.locator('span').first();
-    expect(await face.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline');
-  }
-  await big(chip, 'GPS chip');
+    // PLAN M19d: location off: the card's Turn on GPS is the one real button; the chip is a plain status.
+    const turnOn = page.getByRole('button', { name: 'Turn on GPS' });
+    await expect(turnOn).toHaveCount(1);
+    await expect(turnOn).toHaveAttribute('data-variant', 'primary');
+    await big(turnOn, 'Turn on GPS');
+    await expect(chip).toHaveText('GPS off');
+  } else await big(chip, 'GPS chip');
   await page.getByTestId('run-settings').tap();
   const done = page.getByTestId('run-settings-done');
   await expect(done).toBeVisible();

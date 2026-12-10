@@ -16,5 +16,5 @@ export const yourNumber = (weight: string): string => `Your number: ${weight} fo
 /** After the test set, when the same weight is the right one. */
 export const KEEP_NUMBER = 'Your number: keep this weight for the rest of your sets';
 
-export const AUTO_LEVEL_UP_HINT =
-  'When you hit all your reps on a lift for a week, AnyGym adds a little weight for next week on its own (about 5% on big leg lifts, 2.5 to 5% on upper body, more reps first on small exercises). You can always change any weight.';
+// PLAN M19d: one short line under the switch; the sheet behind it shows a worked example.
+export const AUTO_LEVEL_UP_HINT = 'Hit all your reps for a week and the weight goes up a little next week. You can always change it.';

@@ -71,7 +71,7 @@ test('add a hotel gym in Settings, make it active, Today shows the pill, the day
   expect(errors).toEqual([]);
 });
 
-test('the pill opens recent gyms; + New gym switches in two taps; the Run tab has the pill too @matrix', async ({ page }) => {
+test('the pill opens recent gyms; + New gym switches in two taps; the Run tab has none (M19d) @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await openGyms(page);
   await addHotel(page, 'Home', '');
@@ -89,14 +89,17 @@ test('the pill opens recent gyms; + New gym switches in two taps; the Run tab ha
   await page.getByRole('button', { name: 'Undo' }).tap();
   await expect.poll(async () => (await gyms(page)).find((g) => g.isActive)?.id).not.toBe(other.id);
 
+  // PLAN M19d (over SPEC 19): the Run tab has no gym label; + New gym from Today's pill.
   await page.getByRole('link', { name: 'Run' }).tap();
-  await expect(page.getByTestId('gym-pill')).toBeVisible();
-  await page.getByTestId('gym-pill').tap();
+  await expect(page.getByTestId('run-screen')).toBeVisible();
+  await expect(page.getByTestId('gym-pill')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Today' }).tap();
+  await page.getByTestId('gym-pill').first().tap();
   await page.getByTestId('new-gym-row').tap();
   await page.getByTestId('preset-outdoors').tap();
   await page.getByTestId('gym-name').fill('The park');
   await page.getByTestId('add-gym').tap();
-  await expect(page.getByTestId('gym-pill')).toContainText('The park');
+  await expect(page.getByTestId('gym-pill').first()).toContainText('The park');
   const park = (await gyms(page)).find((g) => g.name === 'The park')!;
   expect(park.isActive).toBe(true);
   expect(errors).toEqual([]);

@@ -3,7 +3,7 @@ import { METERS_PER_MILE } from '../../gps';
 import {
   CUSTOM_DISTANCE, CUSTOM_TIME_MIN, DEFAULT_RUN_SETUP, DISTANCE_PRESETS, INTERVAL_PRESETS, RUN_TYPES, TIME_PRESETS_MIN,
   customDistanceValues, customTimeValues, distanceLabel, goalLine, goalMeters, goalSeconds, isDistanceGoal, isDistancePreset,
-  isTimeGoal, isTimePreset, parseRunSetup, sameDistance, sanitizeRunSetup, timeLabel, withUnit,
+  isTimeGoal, isTimePreset, parseRunSetup, sameDistance, sanitizeRunSetup, timeLabel, wheelGoal,
 } from '../goal';
 
 describe('run goal: picker values (SPEC 12.1)', () => {
@@ -57,8 +57,20 @@ describe('run goal: labels and lengths', () => {
     expect(isTimePreset(35)).toBe(false);
     expect(sameDistance({ value: 3, unit: 'mi' }, { value: 3, unit: 'km' })).toBe(false);
   });
-  it('a unit switch keeps the number on the wheel', () => {
-    expect(withUnit({ value: 7.5, unit: 'km' }, 'mi')).toEqual({ value: 7.5, unit: 'mi' });
+  it('PLAN M19d: the custom wheel starts in a unit that tells the truth', () => {
+    // PLAN M19d: never a stored number under the other unit.
+    // A custom goal keeps its own unit both ways (no conversion, so a round trip cannot drift).
+    expect(wheelGoal({ value: 12, unit: 'km' }, 'mi')).toEqual({ value: 12, unit: 'km' });
+    expect(wheelGoal({ value: 7.5, unit: 'mi' }, 'km')).toEqual({ value: 7.5, unit: 'mi' });
+    // The same unit: unchanged.
+    expect(wheelGoal({ value: 10, unit: 'km' }, 'km')).toEqual({ value: 10, unit: 'km' });
+    // A preset in the other unit: the same length in the phone's unit, on the nearest 0.5 step.
+    expect(wheelGoal({ value: 5, unit: 'km' }, 'mi')).toEqual({ value: 3, unit: 'mi' });
+    expect(wheelGoal({ value: 10, unit: 'km' }, 'mi')).toEqual({ value: 6, unit: 'mi' });
+    expect(wheelGoal({ value: 3, unit: 'mi' }, 'km')).toEqual({ value: 5, unit: 'km' });
+    // Round trip through the presets: 5 km -> 3 mi -> 5 km, 3 mi -> 5 km -> 3 mi.
+    expect(wheelGoal(wheelGoal({ value: 5, unit: 'km' }, 'mi'), 'km')).toEqual({ value: 5, unit: 'km' });
+    expect(wheelGoal(wheelGoal({ value: 3, unit: 'mi' }, 'km'), 'mi')).toEqual({ value: 3, unit: 'mi' });
   });
   it('says what the run is in one line', () => {
     expect(goalLine(DEFAULT_RUN_SETUP)).toEqual({ label: 'No goal', detail: 'Run as far as you like' });

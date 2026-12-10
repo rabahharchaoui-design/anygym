@@ -2,9 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { rememberTold, wasTold } from '../../hooks/runFlags';
 import { runEngine } from '../../hooks/useRunEngine';
 import { unlockVoice } from '../../hooks/voicePlayer';
-import { GymPill } from '../../components/GymPill';
 import { LoadError } from '../../components/LoadError';
+import { observeSizeNextFrame } from '../../ui/observeSize';
 import { MusicLinks } from '../../components/MusicLinks';
+import { LocationCard } from './LocationCard';
 import { useGeo } from '../../hooks/useGeo';
 import { useNow } from '../../hooks/useNow';
 import { useRunSetup } from '../../hooks/useRunSetup';
@@ -16,8 +17,6 @@ import { Button } from '../../ui/Button';
 import { ChevronDown, RecentreIcon, TuneIcon } from '../../ui/icons';
 import { Divider } from '../../ui/Divider';
 import { WordToggle } from '../../ui/WordToggle';
-import { Toast, type ToastMessage } from '../../ui/Toast';
-import { useToastTimeout } from '../../ui/useToastTimeout';
 import { Countdown } from './Countdown';
 import { GoalSheet, type GoalKind } from './GoalSheet';
 import { GpsChip, GpsSheet } from './GpsChip';
@@ -46,9 +45,7 @@ type Props = {
  * "Run in progress" and the way back.
  */
 export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Props) {
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  useToastTimeout(toast, setToast);
-  const { state, change, setUnit } = useRunSetup();
+  const { state, change } = useRunSetup();
   const setup = state?.setup ?? DEFAULT_RUN_SETUP;
   const unit = state?.unit ?? 'km';
   // While a run goes on the engine listens to the phone; this screen does not start a second watch.
@@ -77,10 +74,9 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Pr
       setInset((i) => (i.top === top && i.bottom === bottom ? i : { top, bottom }));
     };
     measure();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (topRef.current) ro?.observe(topRef.current);
-    if (panelRef.current) ro?.observe(panelRef.current);
-    return () => ro?.disconnect();
+    // Measured on the next frame, never inside the observer's callback (ui/observeSize: no loop warning).
+    const stops = [topRef.current, panelRef.current].filter((el): el is HTMLDivElement => !!el).map((el) => observeSizeNextFrame(el, measure));
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   const pickType = (type: RunType) => {
@@ -129,21 +125,20 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Pr
   // While the countdown covers it the map sleeps: hidden, and the dot does not move (no WebGL drawing under the count).
   const mapHere = useRef(here);
   if (phase === 'setup') mapHere.current = here;
+  // PLAN M19d: location off: a small card says so, not a map of the whole world (it sleeps meanwhile).
+  const locationOff = !going && words.tone === 'off';
   return (
     <section className={styles.screen} data-testid="run-screen" data-phase={phase} data-going={going ? true : undefined}>
-      <RunMap asleep={phase === 'countdown'} here={mapHere.current} recentre={recentre} reduceMotion={reduceMotion} inset={inset} onOffline={setOffline} onMoved={setMoved} />
+      <RunMap asleep={phase === 'countdown' || locationOff} here={mapHere.current} recentre={recentre} reduceMotion={reduceMotion} inset={inset} onOffline={setOffline} onMoved={setMoved} />
       <div className={styles.float} data-testid="run-float">
       <div className={styles.top} ref={topRef}>
         <div className={styles.titleRow}>
+          {/* PLAN M19d (docs/ux-polish-m19.md, over SPEC 19): no gym label on Run, a run has no gym. */}
           <h1 className={styles.title}>Run With Me</h1>
-          {/* SPEC 19: the gym pill is on the Run tab too. */}
-          <span className={styles.pillSlot}>
-            <GymPill onToast={setToast} />
-          </span>
         </div>
         <div className={styles.chips}>
           {/* While a run goes on the engine has the GPS; this chip would only describe the idle start screen. */}
-          {!going && <GpsChip status={status} words={words} onPress={() => setGpsOpen(true)} />}
+          {!going && <GpsChip status={status} words={words} onPress={() => setGpsOpen(true)} quiet={locationOff} />}
           {offline && <MapOfflineChip />}
           {!going && (
             <span className={styles.settingsSlot}>
@@ -154,8 +149,9 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Pr
           )}
         </div>
       </div>
-      <div className={styles.stage}>
-        <MapCredit />
+      <div className={styles.stage} data-off={locationOff || undefined}>
+        {/* Location off: no map is drawn, so the card stands where its credit was. */}
+        {locationOff ? <LocationCard status={status} words={words} onTurnOn={() => setGpsOpen(true)} /> : <MapCredit />}
         {here && moved && (
           <IconButton plain label="Back to where I am" onPress={() => setRecentre((n) => n + 1)} testId="run-recentre">
             <RecentreIcon aria-hidden="true" />
@@ -216,10 +212,9 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Pr
         )}
       </div>
       </div>
-      <GoalSheet kind={goalKind} setup={setup} unit={unit} onChange={change} onUnit={setUnit} onClose={() => setGoalKind(null)} />
+      <GoalSheet kind={goalKind} setup={setup} unit={unit} onChange={change} onClose={() => setGoalKind(null)} />
       <GpsSheet open={gpsOpen} status={status} words={words} onClose={() => setGpsOpen(false)} onAsk={geo.ask} />
       {phase === 'countdown' && <Countdown reduceMotion={reduceMotion} onDone={toStarted} onCancel={toSetup} />}
-      <Toast toast={toast} bottom="calc(var(--tabbar-capsule) + var(--tabbar-gap) + var(--resume-space, 0px) - var(--safe-bottom) - 4px)" />
       <PocketSheet open={pocket} onGo={afterPocket} onClose={() => setPocket(false)} />
       <RunSettingsSheet open={settings} autoPause={setup.autoPause} onAutoPause={(on) => change({ autoPause: on })} voice={setup.voice} onVoice={(voice) => change({ voice })} unit={unit} onClose={() => setSettings(false)} />
     </section>
