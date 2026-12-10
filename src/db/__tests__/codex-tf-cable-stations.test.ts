@@ -13,8 +13,8 @@ afterEach(async () => { await db.delete(); });
 // The row exercise uses the first physical station; pushdown uses a second one at this gym.
 // Today's API identifies the setting through the exercise; a station-selection API will need
 // to replace these calls when the fix supplies explicit physical station identities.
-// PLAN 1.7; weights audit MAJOR 4: remove .fails once physical stations have separate settings.
-it.fails('keeps a legacy cable setting and independent steps for two physical stations after reload', async () => {
+// PLAN 1.7; weights audit MAJOR 4: fixed in W4cable (each cable exercise is its own station; the shared answer still loads).
+it('keeps a legacy cable setting and independent steps for two physical stations after reload', async () => {
   await db.open();
   const gym = makeGym({ name: 'Two cable stations', type: 'full', unit: 'lb' }, 1);
   await db.gyms.add(gym);
