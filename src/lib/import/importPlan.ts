@@ -272,12 +272,13 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
   const fills: SettingFill[] = [];
   let sets = 0;
   let already = 0;
-  // An old hash can represent only one session, even when several source sessions collided.
+  // An old hash can represent only one session, even when several source sessions collided. A skipped
+  // entry never takes it: the session that old import saved may be the next one (TF1-import review).
   const legacyMatches = new Set<string>();
   const alreadyImported = new Set<ImportedSession>();
   for (const s of parsed.sessions) {
     if (deps.existing.has(s.hash)) alreadyImported.add(s);
-    if (deps.existing.has(s.legacyHash) && !legacyMatches.has(s.legacyHash)) {
+    else if (choices.picks[s.exerciseIndex] !== SKIP && deps.existing.has(s.legacyHash) && !legacyMatches.has(s.legacyHash)) {
       alreadyImported.add(s);
       legacyMatches.add(s.legacyHash);
     }

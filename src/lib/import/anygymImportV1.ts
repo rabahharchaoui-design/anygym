@@ -155,14 +155,31 @@ export function parseImport(data: unknown): ParsedImport | ParseFailure {
         legacyHash: '',
       };
       if (isObj(s) && str(s.note)) session.note = str(s.note);
-      // TF1-import: the file entry, its name and the session note tell apart two entries that share a plan
-      // exercise and sets. legacyHash is the older hash, so a repeat import of a file imported before still matches.
+      // legacyHash: the hash imports wrote before TF1-import, so a repeat import of a file imported then still matches.
       session.legacyHash = contentHash({ p: planExercise, i: sessionIndex, t: loadType, u: unit, s: sets });
-      session.hash = contentHash({ p: planExercise, e: index, n: name, i: sessionIndex, note: session.note, t: loadType, u: unit, s: sets });
       sessions.push(session);
     });
   });
+  withHashes(sessions, unit);
   return { ok: true, unit, exercises, sessions, issues };
+}
+
+/**
+ * TF1-import (review): what a session is, never where it sits in the file: the plan exercise, the
+ * entry's name, the load type, the unit and the sets, plus its occurrence among equal sessions (the
+ * first, the second...). So the same file again, a reordered file, or one with new sessions anywhere
+ * writes only the new ones, and two equal sessions are both kept. A note is no part of it: a note
+ * edited between imports is the same workout (nothing new is written, the stored note stays).
+ */
+function withHashes(sessions: ImportedSession[], unit: Unit): void {
+  const seen = new Map<string, number>();
+  for (const s of sessions) {
+    const content = { p: s.planExercise, n: s.name, t: s.loadType, u: unit, s: s.sets };
+    const base = contentHash(content);
+    const o = seen.get(base) ?? 0;
+    seen.set(base, o + 1);
+    s.hash = contentHash({ v: 2, ...content, o });
+  }
 }
 
 /** One file set, plus its drop set when it has one. undefined when it has no reps. */
