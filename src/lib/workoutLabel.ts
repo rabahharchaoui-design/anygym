@@ -1,9 +1,19 @@
 // PLAN HT1 (Nov 27): a Quick workout is named for what was logged, never for the card it
 // started from: "Quick · Back + Shoulders". The groups are the six recovery groups (src/lib/recovery),
 // counted from logged working sets by primary muscle, the same proving sets recovery reads. Pure.
+import { QUICK_PLAN_STYLE } from './finishPlan';
 import { RECOVERY_GROUPS, TRAINED_MIN_SETS, groupOf, type LoggedWorkout, type RecoveryGroup } from './recovery';
 
 export const QUICK_FALLBACK = 'Quick workout';
+
+/**
+ * PLAN M19a2: a Quick workout built from a plan day (saved with quickStyle 'plan' since M19a) is never
+ * titled as that day. One saved before M19a carries no mark and cannot be told apart: it keeps the day.
+ */
+export const isQuickFromPlanDay = (s: { quickStyle?: string }): boolean => s.quickStyle === QUICK_PLAN_STYLE;
+
+/** PLAN M19a2: "Quick · from Day 1 · Full body A", from the source day's own title. */
+export const quickFromLabel = (dayTitle: string): string => `Quick · from ${dayTitle}`;
 /** A workout with this many groups trained (TRAINED_MIN_SETS sets each) is full body. */
 export const FULL_BODY_GROUPS = 4;
 /** At most this many groups are named. */

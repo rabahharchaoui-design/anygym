@@ -5,6 +5,7 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-10: M19a2 (G's ruling): a Quick workout built from a plan day is titled "Quick · from Day 1 · ..." on the finish screen, in History and on the resume card, never as the plan day; History titles wrap whole instead of being cut; the weekly ring counts any finished workout, Quick included (now in SPEC) (checkpoint of 8f121fe6)
 2026-12-10: M19a: a Quick workout built from your plan day no longer moves the plan forward or marks the day done; Finish with exercises left asks "Finish anyway / Keep going", and with nothing logged asks "Discard workout?" (Undo brings it back) (checkpoint of e4d9180f)
 2026-12-10: FL1 and FS1: sheets measure themselves a frame later (ends a rare browser warning on Check this set), picture cache lookups stop when the page is closing, the Quick empty state no longer says bodyweight moves have no demos; flaky tests fixed (the run countdown clock, offline starts, the tab bar look) (checkpoint of 7aa5d063)
 2026-12-09: SV2: a row you typed is only treated as saved when the saved set holds the same values (or an earlier version of that same row), so a second tab or a late save can no longer swallow or double a set; removals stick when the phone's small storage is unavailable (checkpoint of 65d3d356)

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { GymPill } from '../../components/GymPill';
 import type { WorkoutEntry } from '../../lib/planWorkout';
-import { dayTitle } from '../plans/planWords';
+import { planDayTitle } from '../history/historyWords';
 import { quickTitleOf } from '../../lib/quick';
 import { Thumb } from './Thumb';
 import { demoFor } from '../../data/exerciseInfo';
@@ -93,7 +93,7 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
   const pillName = nextEntry ? w.nameOf(nextEntry.exerciseId) : '';
   const pillSet = nextEntry && nextDone > 0 ? `set ${Math.min(nextDone + 1, nextEntry.sets)} of ${nextEntry.sets}` : '';
   const pillLabel = !nextEntry ? '' : `${pillVerb} ${pillName}${pillSet ? `, ${pillSet}` : ''}`;
-  const title = w.day ? dayTitle(w.day.n, w.day.name) : quickTitleOf(w.session?.quickStyle);
+  const title = (w.session && planDayTitle(w.session)) || quickTitleOf(w.session?.quickStyle);
   // "Continue · Squat · set 3 of 4" when it fits; on a narrow phone the second "·" goes before the
   // name shortens (gate round 2 P5). Measured, so the pill never guesses.
   const nameRef = useRef<HTMLSpanElement>(null);
