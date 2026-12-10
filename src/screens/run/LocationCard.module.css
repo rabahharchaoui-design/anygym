@@ -1,0 +1,30 @@
+/* PLAN M19d: the small location card on the Run tab while location is off. Monolith: no box, a
+   hairline over and under, words on the graphite, the one action as words over the ice line. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4) 0;
+  border-top: var(--divider);
+  border-bottom: var(--divider);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-mono-heading-pair);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--track-heading);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+  line-height: 1.4;
+}
