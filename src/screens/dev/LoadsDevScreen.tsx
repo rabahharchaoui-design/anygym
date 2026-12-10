@@ -7,6 +7,8 @@ import { StackSelector } from '../../components/load/StackSelector';
 import { TimedInput } from '../../components/load/TimedInput';
 import type { Load } from '../../db/types';
 import { useActiveGym } from '../../db/useActiveGym';
+import { GymWritesDb } from '../../components/load/gymWrites';
+import { previewGymDb, usePreviewGym } from '../../hooks/usePreviewGym';
 import type { PromptKind } from '../../lib/equipmentPrompt';
 import { DevErrorBoundary, DevErrorLog } from './DevErrors';
 import styles from './LoadsDevScreen.module.css';
@@ -19,9 +21,12 @@ const BAR_PROMPTS: Array<{ kind: PromptKind; machineId: string; label: string }>
   { kind: 'trap', machineId: 'trap_bar', label: 'Trap bar' },
 ];
 
-/** Dev harness for every load input (#/dev/loads), on the active gym. Hidden behind the dev flag. */
+/**
+ * Dev harness for every load input (#/dev/loads), on a copy of the active gym in its own database
+ * (hooks/usePreviewGym): answers tried here never change the user's gym. Hidden behind the dev flag.
+ */
 export function LoadsDevScreen() {
-  const gym = useActiveGym();
+  const gym = usePreviewGym(useActiveGym());
   const [dumbbell, setDumbbell] = useState<Load | null>(null);
   const [single, setSingle] = useState<Load | null>(null);
   const [kettlebell, setKettlebell] = useState<Load | null>(null);
@@ -34,6 +39,7 @@ export function LoadsDevScreen() {
   const [prompt, setPrompt] = useState<(typeof BAR_PROMPTS)[number] | null>(null);
 
   return (
+    <GymWritesDb.Provider value={previewGymDb()}>
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>Loads</h1>
@@ -103,6 +109,7 @@ export function LoadsDevScreen() {
       )}
       <DevErrorLog />
     </div>
+    </GymWritesDb.Provider>
   );
 }
 

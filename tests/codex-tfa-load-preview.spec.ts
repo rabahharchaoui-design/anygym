@@ -22,9 +22,8 @@ async function activeGym(page: Page) {
 }
 
 for (const prompt of ['Smith', 'EZ curl', 'Trap bar', 'Stack', 'Plate machine'] as const) {
-  // Expected failure: audit-audit-screen-dev-20261129.md finding 1.
+  // audit-audit-screen-dev-20261129.md finding 1: fixed in TF1 run D (the preview has its own gym copy).
   test(`load preview ${prompt} leaves the active gym's equipment answers unchanged @matrix`, async ({ page }) => {
-    test.fail();
     await page.goto('./?dev#/dev/loads');
     await expect(page.getByTestId('section-dumbbell')).toBeVisible();
     const before = await activeGym(page);
