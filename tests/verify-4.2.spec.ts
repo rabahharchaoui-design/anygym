@@ -141,13 +141,13 @@ test.describe('4.2 run start screen', () => {
     await expect(sheet).toBeHidden();
     await expect(page.getByTestId('run-goal')).toContainText('3 mi');
 
-    // The goal line opens the same picker again; Custom shows the wheel and the unit toggle.
+    // The goal line opens the same picker again; Custom shows the wheel and names the unit.
     await page.getByTestId('run-goal').tap();
     await expect(page.getByTestId('distance-3-mi')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('distance-custom').tap();
     await expect(page.getByTestId('distance-wheel')).toBeVisible();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Kilometers' }).tap();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Miles' }).tap();
+    // PLAN M19d: the unit is set on You only; the sheet names it read only.
+    await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
     await page.getByTestId('distance-wheel-column').focus();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByTestId('goal-done')).toHaveText('Set 3.5 mi');
@@ -181,8 +181,8 @@ test.describe('4.2 run start screen', () => {
     await page.getByTestId('time-20').tap();
     await page.getByTestId('run-type-distance').tap();
     await page.getByTestId('distance-custom').tap();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Kilometers' }).tap();
-    await page.getByTestId('run-unit').getByRole('radio', { name: 'Miles' }).tap();
+    // PLAN M19d: the unit is set on You only; the sheet names it read only.
+    await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
     await page.getByTestId('goal-done').tap();
     await expect(page.getByTestId('run-goal')).toContainText('5 mi');
     await page.reload();
@@ -196,7 +196,8 @@ test.describe('4.2 run start screen', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'You', exact: true })).toBeVisible();
     await page.goto('./#/run');
     await page.getByTestId('run-type-distance').tap();
-    await expect(page.getByTestId('run-unit').getByRole('radio', { name: 'Miles' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('distance-custom').tap();
+    await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
   });
 
   test('Start: 3, 2, 1 fills the screen, lands on the live run; an empty run ended and discarded leaves nothing @matrix', async ({ page }) => {

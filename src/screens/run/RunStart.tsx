@@ -45,7 +45,7 @@ type Props = {
 export function RunStart({ going, onOpen, reduceMotion }: Props) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   useToastTimeout(toast, setToast);
-  const { state, change, setUnit } = useRunSetup();
+  const { state, change } = useRunSetup();
   const setup = state?.setup ?? DEFAULT_RUN_SETUP;
   const unit = state?.unit ?? 'km';
   // While a run goes on the engine listens to the phone; this screen does not start a second watch.
@@ -209,7 +209,7 @@ export function RunStart({ going, onOpen, reduceMotion }: Props) {
         )}
       </div>
       </div>
-      <GoalSheet kind={goalKind} setup={setup} unit={unit} onChange={change} onUnit={setUnit} onClose={() => setGoalKind(null)} />
+      <GoalSheet kind={goalKind} setup={setup} unit={unit} onChange={change} onClose={() => setGoalKind(null)} />
       <GpsSheet open={gpsOpen} status={status} words={words} onClose={() => setGpsOpen(false)} onAsk={geo.ask} />
       {phase === 'countdown' && <Countdown reduceMotion={reduceMotion} onDone={toStarted} onCancel={toSetup} />}
       <Toast toast={toast} bottom="calc(var(--tabbar-capsule) + var(--tabbar-gap) + var(--resume-space, 0px) - var(--safe-bottom) - 4px)" />

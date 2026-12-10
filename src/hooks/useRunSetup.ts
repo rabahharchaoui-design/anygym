@@ -2,15 +2,13 @@
 // the profile's distance unit. Changes show at once and are saved behind; a failed save keeps the
 // choice for this visit.
 import { useCallback, useEffect, useState } from 'react';
-import { readRunSetup, saveRunSetup, saveRunUnit, type RunSetupState } from '../db/runSetup';
-import type { DistanceUnit } from '../lib/intake/answers';
+import { readRunSetup, saveRunSetup, type RunSetupState } from '../db/runSetup';
 import type { RunSetup } from '../lib/run';
 
 export type RunSetupHook = {
   /** Null until the saved choice is read (a few milliseconds). */
   state: RunSetupState | null;
   change: (patch: Partial<RunSetup>) => void;
-  setUnit: (unit: DistanceUnit) => void;
 };
 
 export function useRunSetup(): RunSetupHook {
@@ -32,9 +30,5 @@ export function useRunSetup(): RunSetupHook {
       return { ...s, setup };
     });
   }, []);
-  const setUnit = useCallback((unit: DistanceUnit) => {
-    setState((s) => (s ? { ...s, unit } : s));
-    void saveRunUnit(unit).catch(() => undefined);
-  }, []);
-  return { state, change, setUnit };
+  return { state, change };
 }
