@@ -3,6 +3,7 @@ import { DeckButtons as SharedButtons } from '../../components/deck/DeckButtons'
 import type { QuickItem } from '../../lib/quick';
 import { CheckIcon, NeverIcon, SwapIcon } from '../../ui/icons';
 import { Card, itemLine } from './DeckCard';
+import own from '../../components/deck/Curate.module.css';
 
 // Quick workout's curate deck (PLAN 3.5a, SPEC 20.3) on the shared swipe deck (components/deck):
 // right keeps, left swaps, a hold hides ("Never show"). PLAN 3.5f: the card face keeps to the name,
@@ -32,6 +33,7 @@ export function Deck({ onNever, onInfo, ...rest }: Props) {
     <SwipeDeck
       {...rest}
       onNever={onNever}
+      wrapClass={own.roomy}
       label={(top) => `${top.name}. ${itemLine(top)}. ${top.why}`}
       renderCard={(item, at) => <Card item={item} position={at.position} of={at.of} under={at.under} onInfo={() => onInfo(item)} />}
     />

@@ -6,8 +6,8 @@ test.use({ viewport: { width: 393, height: 852 } });
 
 // audit-audit-screen-quick-20261207.md finding 3; SPEC 20.3 and 13.1: a permanent hide
 // must not be confirmed when it could not be saved, and the user can retry it.
+// Flipped with PLAN Q3c (the open bug of Dec 10 is fixed in src/screens/quick/useDeck.ts): no longer expected to fail.
 test('a failed permanent hide is reported and can be saved on retry @matrix', async ({ page }) => {
-  test.fail();
   await pastIntake(page);
   await page.goto('./#/quick?min=45');
   await waitForTargets(page);

@@ -80,6 +80,11 @@
   overflow-wrap: anywhere;
 }
 
+/* PLAN Q3b: one line, never wrapped; ui/useShrinkToFit makes the words smaller until they fit. */
+.label[data-fit] {
+  white-space: nowrap;
+}
+
 /* primary: heavy white text over a 4 px ice blue bar; pressed, the text turns ice blue and the bar 8 px */
 .button[data-variant='primary'] {
   --line: var(--bar-primary);
