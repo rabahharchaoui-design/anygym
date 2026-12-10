@@ -3,6 +3,7 @@ import { rememberTold, wasTold } from '../../hooks/runFlags';
 import { runEngine } from '../../hooks/useRunEngine';
 import { unlockVoice } from '../../hooks/voicePlayer';
 import { LoadError } from '../../components/LoadError';
+import { observeSizeNextFrame } from '../../ui/observeSize';
 import { MusicLinks } from '../../components/MusicLinks';
 import { LocationCard } from './LocationCard';
 import { useGeo } from '../../hooks/useGeo';
@@ -73,10 +74,9 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Pr
       setInset((i) => (i.top === top && i.bottom === bottom ? i : { top, bottom }));
     };
     measure();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (topRef.current) ro?.observe(topRef.current);
-    if (panelRef.current) ro?.observe(panelRef.current);
-    return () => ro?.disconnect();
+    // Measured on the next frame, never inside the observer's callback (ui/observeSize: no loop warning).
+    const stops = [topRef.current, panelRef.current].filter((el): el is HTMLDivElement => !!el).map((el) => observeSizeNextFrame(el, measure));
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   const pickType = (type: RunType) => {

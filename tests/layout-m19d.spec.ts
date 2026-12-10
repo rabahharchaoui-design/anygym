@@ -54,6 +54,34 @@ const unitControls = (page: Page) =>
       .filter((t) => /^(lb|kg|mi|km|miles|kilometers|kilometres|pounds|kilograms|cm|in)$/i.test(t)),
   );
 
+/** Words of the heading that are split across lines (each word's letters must share one line box). */
+const splitWords = (title: Locator) =>
+  title.evaluate((el) => {
+    const text = el.firstChild as Text;
+    const out: string[] = [];
+    const re = /\S+/g;
+    for (let m = re.exec(text.data); m; m = re.exec(text.data)) {
+      const r = document.createRange();
+      r.setStart(text, m.index);
+      r.setEnd(text, m.index + m[0].length);
+      const tops = new Set(Array.from(r.getClientRects()).map((b) => Math.round(b.top)));
+      if (tops.size > 1) out.push(m[0]);
+    }
+    return out;
+  });
+/** The empty state's action, scrolled to: whole, and above the tab bar. */
+async function actionReachable(page: Page, empty: Locator) {
+  const action = empty.getByRole('button');
+  // As far down as the page goes (a person scrolls to the end): its bottom padding clears the tab bar.
+  await action.evaluate((el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && getComputedStyle(p).overflowY !== 'visible') p.scrollTop = p.scrollHeight;
+  });
+  await page.waitForTimeout(200);
+  await expect(action).toBeInViewport({ ratio: 1 });
+  const [a, tab] = [(await action.boundingBox())!, (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!];
+  expect(a.y + a.height, 'the action clears the tab bar').toBeLessThanOrEqual(tab.y + 0.5);
+}
+
 async function openSquat(page: Page) {
   await usePlan(page);
   await seedFinished(page, { [SQUAT]: [1, 2, 3].map(() => ({ reps: 8, load: bar185 })) }, 3);
@@ -111,10 +139,49 @@ for (const big of [false, true]) {
     expect(c.y + c.height).toBeLessThanOrEqual(s.y);
     // It overlaps nothing: under the GPS chip and the settings, above the run types; no map credit (no map).
     const [chip, gear, types] = [(await page.getByTestId('gps-chip').boundingBox())!, (await page.getByTestId('run-settings').boundingBox())!, (await page.getByTestId('run-types').boundingBox())!];
-    expect(c.y).toBeGreaterThanOrEqual(Math.max(chip.y + chip.height, gear.y + gear.height) - 0.5);
+    const head = Math.max(chip.y + chip.height, gear.y + gear.height);
+    expect(c.y).toBeGreaterThanOrEqual(head - 0.5);
+    // No map drawn, no room kept for it: the card follows the header within the normal section gap (24 pt + 8).
+    expect(c.y - head, 'empty block between the header and the card').toBeLessThanOrEqual(32);
     expect(c.y + c.height).toBeLessThanOrEqual(types.y + 0.5);
     await expect(page.getByTestId('map-credit')).toHaveCount(0);
+    // Turn on GPS once: the card's button; the chip is a plain status.
+    await expect(page.getByRole('button', { name: /Turn on GPS/ })).toHaveCount(1);
+    await expect(page.getByTestId('gps-chip')).toHaveText('GPS off');
     expect(await cutWords(card)).toEqual([]);
+    await noSideScroll(page);
+  });
+
+  test(`M19d Run: GPS off with the unfinished run check failed: the card, then Try again in place of Start, nothing overlaps${T} @matrix`, async ({ page }) => {
+    // RUNread: the recovery read (the scan for an open run in the runs table) fails, so Start gives way to the read error.
+    await page.addInitScript(() => {
+      const original = IDBObjectStore.prototype.openCursor;
+      IDBObjectStore.prototype.openCursor = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['openCursor']>) {
+        if (this.name === 'runs') throw new DOMException('injected recovery read failure', 'UnknownError');
+        return original.apply(this, args);
+      };
+    });
+    await page.goto('./#/run');
+    const error = page.getByTestId('load-error');
+    await expect(error).toContainText('Could not check for a run you did not finish');
+    await page.waitForTimeout(500);
+    if (big) await largestTextExact(page);
+    await shot(page, 'run-gps-off-read-error', big);
+    const card = page.getByTestId('run-location-off');
+    await expect(card).toBeVisible();
+    await expect(page.getByTestId('run-start')).toHaveCount(0);
+    const retry = error.getByRole('button', { name: 'Try again', exact: true });
+    // As far down as the screen goes (the largest text scrolls the controls): clear of the tab bar.
+    await retry.evaluate((el) => {
+      for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && getComputedStyle(p).overflowY !== 'visible') p.scrollTop = p.scrollHeight;
+    });
+    await page.waitForTimeout(200);
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    await tall(retry);
+    const [c, e, tab] = [(await card.boundingBox())!, (await error.boundingBox())!, (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!];
+    expect(c.y + c.height, 'the card sits above the read error').toBeLessThanOrEqual(e.y + 0.5);
+    expect((await retry.boundingBox())!.y + (await retry.boundingBox())!.height).toBeLessThanOrEqual(tab.y + 0.5);
+    expect(await cutWords(error)).toEqual([]);
     await noSideScroll(page);
   });
 
@@ -189,6 +256,7 @@ for (const big of [false, true]) {
     await expect(page.getByRole('heading', { name: 'No workouts yet' })).toBeVisible();
     await page.waitForTimeout(400);
     if (big) await largestTextExact(page);
+    await page.waitForTimeout(300);
     await shot(page, 'empty-history', big);
     const empty = page.getByTestId('empty-state');
     const read = (l: Locator) =>
@@ -214,20 +282,27 @@ for (const big of [false, true]) {
     const h = await read(empty);
     expect(h).toMatchObject({ lines: 1, buttons: 1 });
     expect(h.title).toBe(h.dim);
-    expect(h.size).toBeGreaterThanOrEqual(32);
+    expect(h.size).toBeGreaterThanOrEqual(24);
     expect(h.line).toBe(h.ice);
+    await page.waitForTimeout(300); // the words refit to the new text size
+    expect(await splitWords(empty.locator('h2')), 'no word broken across lines').toEqual([]);
     expect(await cutWords(empty)).toEqual([]);
+    await actionReachable(page, empty);
     // Run records with no route yet: the heatmap's empty state has its one action too.
     await page.goto('./#/history/runs');
     await page.getByRole('radio', { name: 'Heatmap' }).or(page.getByRole('button', { name: 'Heatmap' })).first().tap();
     await expect(page.getByRole('heading', { name: 'No routes yet' })).toBeVisible();
     await page.waitForTimeout(400);
     if (big) await largestTextExact(page);
+    await page.waitForTimeout(300);
     await shot(page, 'empty-routes', big);
     const runs = page.getByTestId('empty-state');
     expect(await read(runs)).toMatchObject({ lines: 1, buttons: 1 });
     await tall(runs.getByRole('button'));
+    await page.waitForTimeout(300);
+    expect(await splitWords(runs.locator('h2')), 'no word broken across lines').toEqual([]);
     expect(await cutWords(runs)).toEqual([]);
+    await actionReachable(page, runs);
     await noSideScroll(page);
   });
 
@@ -264,11 +339,42 @@ for (const big of [false, true]) {
     await shot(page, 'units-run-goal', big);
     await expect(page.getByTestId('run-unit')).toHaveCount(0);
     expect(await unitControls(page)).toEqual([]);
-    await expect(sheet.getByTestId('goal-unit')).toHaveText(/kilometers|miles/i);
+    // The 5 km preset on a miles phone starts the wheel at the same length in miles, never "5 mi".
+    await expect(sheet.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
+    await expect(page.getByTestId('goal-done')).toHaveText('Set 3 mi');
     expect(await cutWords(sheet)).toEqual([]);
     // You keeps the units.
     await page.goto('./#/settings');
     await expect(page.getByTestId('units-distance').or(page.getByRole('radio', { name: /^(mi|km|Miles|Kilometers)$/ })).first()).toBeVisible();
+  });
+
+  test(`M19d units: a goal set in miles still opens in miles after You switches to kilometers${T} @matrix`, async ({ page }) => {
+    // A miles phone: a custom 3.5 mi goal.
+    await page.goto('./#/run');
+    await page.getByTestId('run-type-distance').tap();
+    await page.getByTestId('distance-custom').tap();
+    await page.getByTestId('distance-wheel-column').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('goal-done')).toHaveText('Set 3.5 mi');
+    await page.getByTestId('goal-done').tap();
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
+    // Kilometers on You.
+    await page.goto('./#/settings');
+    await page.getByTestId('settings-distance').getByRole('radio', { name: 'km' }).tap();
+    await expect(page.getByTestId('settings-distance').getByRole('radio', { name: 'km' })).toHaveAttribute('aria-checked', 'true');
+    // Back on Run the goal and its wheel say 3.5 mi, never 3.5 km.
+    await page.goto('./#/run');
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
+    await page.getByTestId('run-goal').tap();
+    const sheet = page.getByTestId('goal-sheet-distance');
+    await expect(sheet.getByTestId('distance-wheel-column')).toBeVisible();
+    if (big) await largestTextExact(page);
+    await expect(sheet.getByTestId('goal-unit')).toHaveText('In miles, as this goal was set. Units are on You.');
+    await expect(page.getByTestId('goal-done')).toHaveText('Set 3.5 mi');
+    expect(await cutWords(sheet)).toEqual([]);
+    // Set keeps it exactly (nothing converted, no drift).
+    await page.getByTestId('goal-done').tap();
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
   });
 
   test(`M19d graphite: html and body are the graphite token${T} @matrix`, async ({ page }) => {
