@@ -95,6 +95,13 @@
   transform: translateY(1px) rotate(225deg);
 }
 
+/* Reduce Motion (Grok feel audit, Nov 29): the mark shows its new direction at once, never turning. */
+@media (prefers-reduced-motion: reduce) {
+  .whySummary::after {
+    transition: none;
+  }
+}
+
 .caveat {
   margin: 0;
   color: var(--text-2);
