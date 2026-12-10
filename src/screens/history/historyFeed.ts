@@ -6,9 +6,10 @@ import { weekStart } from '../../lib/coach/time';
 
 export type DatedItem = { kind: 'workout'; at: number; workout: FinishedWorkout } | { kind: 'run'; at: number; run: Run };
 
-/** Dated rows newest first, and the imported workouts left out of that order. */
+/** Dated rows newest first, and the imported workouts left out of that order, in file order. */
 export function historyFeed(workouts: readonly FinishedWorkout[], runs: readonly Run[]): { dated: DatedItem[]; imported: FinishedWorkout[] } {
-  const imported = workouts.filter((w) => w.session.imported);
+  // TF1-intake: imported workouts in file order (importSeq), every import after the one before (SPEC 9.3).
+  const imported = workouts.filter((w) => w.session.imported).sort((a, b) => (a.session.importSeq ?? a.session.startedAt) - (b.session.importSeq ?? b.session.startedAt));
   const dated: DatedItem[] = [
     ...workouts.filter((w) => !w.session.imported).map((workout) => ({ kind: 'workout' as const, at: workout.session.startedAt, workout })),
     ...runs.filter((run) => run.endedAt !== undefined).map((run) => ({ kind: 'run' as const, at: run.endedAt!, run })),

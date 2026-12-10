@@ -130,13 +130,15 @@ describe('B4: shorter', () => {
     // PLAN 3.3a round 2 (B6): the lists are not used yet, so Continue with none is a skip.
     expect(canContinue('exercises', {})).toBe(true);
   });
-  it('Skip the rest from the personal group goes straight to the reveal, with nothing kept', () => {
+  // TF1-intake: this used to expect the Knees just tapped to be thrown away (open-bugs-1201, intake);
+  // SPEC 14 never says so, and a go-easy-on answer is what keeps risky lifts out (SPEC 14 curation).
+  it('Skip the rest keeps the current answer and skips later personal questions', () => {
     const s = funnelReducer({ step: 'easyOn', answers: { easyOn: ['knees'], name: 'Sam', goal: 'muscle' } }, { type: 'skipRest' });
     expect(s.step).toBe('reveal');
     expect(s.answers.goal).toBe('muscle');
-    expect(s.answers.easyOn).toBeUndefined();
+    expect(s.answers.easyOn).toEqual(['knees']);
     expect(s.answers.name).toBeUndefined();
-    expect(s.answers.skipped).toEqual(expect.arrayContaining(['easyOn', 'love', 'never', 'name', 'height', 'age']));
+    expect(s.answers.skipped).toEqual(expect.arrayContaining(['love', 'never', 'name', 'height', 'age']));
     // 3.5u: a hidden question was never asked, so it is not marked skipped.
     expect(s.answers.skipped).not.toContain('when');
     // Not before the group starts.

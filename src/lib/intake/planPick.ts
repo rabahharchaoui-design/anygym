@@ -189,12 +189,15 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   if (a.style === 'bodyweight' && plan.gymType !== 'bodyweight') left.push('bodyweight only');
   if (normalizeFocusPicks(a.focusPicks ?? a.focus).some((f) => f !== 'balance')) left.push('focus');
   if (a.never?.length) left.push('exercises to avoid');
+  // TF1-pickschedule: cardio None and a plan with cardio finishers is no match; the reveal builds one instead.
+  const unwantedCardio = a.cardio === 'none' && plan.days.some((day) => !!day.finisher);
+  if (unwantedCardio) left.push('no cardio');
   const named = left.length > 3 ? [...left.slice(0, 2), 'more'] : left;
   const plural = named.length > 1 || (/s$/.test(named[0] ?? '') && named[0] !== 'focus') || named[0] === 'exercises to avoid';
   const notBuilt = named.length ? `${cap(list(named))} ${plural ? "aren't" : "isn't"} built in yet.` : null;
 
   const quick = mismatch || (timed && longer && a.minutes! <= 30) ? 'primary' : (timed && avg >= a.minutes! * WELL_OVER) || a.experience === 'new' ? 'secondary' : null;
-  const match = goalMatch && daysMatch && !mismatch && !unmetCustomization(a);
+  const match = goalMatch && daysMatch && !mismatch && !unmetCustomization(a) && !unwantedCardio;
   // Round 3 (B2): one line up front; the why stays one tap away (reason and warning, every fact kept).
   const summary = match ? null : [`Closest: ${plan.daysPerWeek} days, about ${avg} min.`, swappedLine(swapped, skipped)].filter(Boolean).join(' ');
 

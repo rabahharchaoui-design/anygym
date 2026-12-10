@@ -34,6 +34,8 @@ type Props = {
   reduceMotion: boolean;
   /** RUNread: the phone could not say whether a run was left going; Try again before Start. */
   readFailed?: boolean;
+  /** TF1-run review: still asking whether a run was left unfinished: Start waits (never a countdown that starts nothing). */
+  checking?: boolean;
 };
 
 /**
@@ -44,7 +46,7 @@ type Props = {
  * the live run screen takes over. While a run goes on hidden, the controls give way to one card:
  * "Run in progress" and the way back.
  */
-export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Props) {
+export function RunStart({ going, onOpen, reduceMotion, readFailed = false, checking = false }: Props) {
   const { state, change } = useRunSetup();
   const setup = state?.setup ?? DEFAULT_RUN_SETUP;
   const unit = state?.unit ?? 'km';
@@ -204,7 +206,7 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false }: Pr
             {readFailed ? (
               <LoadError text="Could not check for a run you did not finish. Try again before you start a new one." onRetry={() => void runEngine.restore()} />
             ) : (
-              <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start}>
+              <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start} disabled={checking} aria-busy={checking}>
                 Start
               </Button>
             )}

@@ -60,7 +60,8 @@ export function HistoryDetail() {
                     <li key={s.id} className={styles.set} data-testid="history-set">
                       <span className={styles.setIndex}>{i + 1}</span>
                       {s.kind === 'warmup' && <span className={styles.warm}>Warm up</span>}
-                      {s.uncertain && s.kind !== 'warmup' && <span className={styles.unsure} data-testid="history-set-unsure">Not sure</span>}
+                      {/* TF1-intake: an unsure warm up says so too (SPEC 0, 9.3). */}
+                      {s.uncertain && <span className={styles.unsure} data-testid="history-set-unsure">Not sure</span>}
                       <span className="num">{formatSet(s)}</span>
                     </li>
                   ))}
