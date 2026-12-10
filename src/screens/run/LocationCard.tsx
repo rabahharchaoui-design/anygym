@@ -5,10 +5,8 @@ import styles from './LocationCard.module.css';
 type Props = {
   status: GpsStatus;
   words: GpsWords;
-  /** Location not asked yet: the phone asks now. */
-  onAsk: () => void;
-  /** Location turned off for AnyGym: the steps to turn it back on (the GPS sheet). */
-  onHelp: () => void;
+  /** Opens the GPS sheet: why we ask, then the phone asks (or, when turned off, how to turn it on). */
+  onTurnOn: () => void;
 };
 
 /**
@@ -16,8 +14,8 @@ type Props = {
  * world (there is nothing to centre it on): what is true in one line, then one real button. A run
  * can still start without it.
  */
-export function LocationCard({ status, words, onAsk, onHelp }: Props) {
-  const action = status === 'ask' ? { label: 'Turn on GPS', run: onAsk } : status === 'denied' ? { label: 'Turn on GPS', run: onHelp } : null;
+export function LocationCard({ status, words, onTurnOn }: Props) {
+  const action = status === 'ask' || status === 'denied' ? { label: 'Turn on GPS', run: onTurnOn } : null;
   return (
     <section className={styles.card} aria-label={words.title} data-testid="run-location-off">
       <p className={styles.line}>{status === 'none' ? words.lines[0] : 'No location, so no map. You can still start.'}</p>

@@ -138,6 +138,13 @@
   pointer-events: none;
 }
 
+/* PLAN M19d: no map is drawn (location off): the map's room closes, the location card follows the
+   title row and the controls move up under it. */
+.stage[data-off] {
+  flex: none;
+  padding-bottom: var(--space-3);
+}
+
 /* The controls, on the app background under the map, from the left edge: the modes, a hairline,
    the goal with the music words, then Start over the ice line. */
 .panel {

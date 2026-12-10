@@ -27,11 +27,12 @@ async function openRun(page: Page) {
   await expect(page.getByTestId('run-map')).toHaveAttribute('data-ready', 'true');
 }
 
-/** Turns location on the way a user does: the chip, then "Use my location" (skipped when the phone already said yes). */
+/** Turns location on the way a user does: Turn on GPS, then "Use my location" (skipped when the phone already said yes). */
 async function useLocation(page: Page) {
   const chip = page.getByTestId('gps-chip');
   if ((await chip.getAttribute('data-status')) !== 'ask') return;
-  await chip.tap();
+  // PLAN M19d: with location off the card's Turn on GPS is the one way in (the chip is a plain status).
+  await page.getByTestId('run-location-on').tap();
   await expect(page.getByTestId('gps-sheet')).toContainText('never leaves your phone');
   await page.getByTestId('gps-ask').tap();
   await expect(page.getByTestId('gps-sheet')).toBeHidden();
@@ -275,9 +276,9 @@ test.describe('4.2 run start screen', () => {
 
     await useLocation(page);
     await expect(chip).toHaveAttribute('data-status', 'denied');
-    await expect(chip).toContainText('Location is off');
+    await expect(chip).toContainText('GPS off');
     await expect(page.getByTestId('run-dot')).toHaveCount(0);
-    await chip.tap();
+    await page.getByTestId('run-location-on').tap();
     const sheet = page.getByTestId('gps-sheet');
     await expect(sheet.getByRole('listitem').first()).toBeVisible();
     await expect(sheet).toContainText('You can still start a run.');

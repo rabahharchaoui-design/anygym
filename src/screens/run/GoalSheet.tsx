@@ -7,7 +7,7 @@ import { Sheet } from '../../ui/Sheet';
 import { WheelColumn } from '../../ui/WheelColumn';
 import type { DistanceUnit } from '../../lib/intake/answers';
 import {
-  DISTANCE_PRESETS, INTERVAL_PRESETS, TIME_PRESETS_MIN, customDistanceValues, customTimeValues, distanceLabel, isDistancePreset, isTimePreset,
+  DISTANCE_PRESETS, INTERVAL_PRESETS, TIME_PRESETS_MIN, customDistanceValues, customTimeValues, distanceLabel, isDistancePreset, wheelGoal, isTimePreset,
   planWords, sameDistance, timeLabel, type DistanceGoal, type RunSetup,
 } from '../../lib/run';
 import styles from './Run.module.css';
@@ -65,10 +65,10 @@ export function GoalSheet({ kind, setup, unit, onChange, onClose }: Props) {
 
 function DistancePicker({ goal, unit, onPick }: { goal: DistanceGoal; unit: DistanceUnit; onPick: (g: DistanceGoal) => void }) {
   const [custom, setCustom] = useState(!isDistancePreset(goal));
-  // The wheel starts on the current number. PLAN M19d: units are set on You only, so the wheel is
-  // in the profile's unit, named here read only (the number is a starting point, never converted).
-  const [value, setValue] = useState(goal.value);
-  const wheelUnit = unit;
+  // PLAN M19d: units are set on You; a stored number is never shown under the other unit (lib/run wheelGoal).
+  const start = wheelGoal(goal, unit);
+  const [value, setValue] = useState(start.value);
+  const wheelUnit = start.unit;
   const unitWords = wheelUnit === 'mi' ? 'miles' : 'kilometers';
   return (
     <>
@@ -87,7 +87,7 @@ function DistancePicker({ goal, unit, onPick }: { goal: DistanceGoal; unit: Dist
           <div className={styles.wheel}>
             <WheelColumn items={DISTANCE_ITEMS} value={value} picked onChange={setValue} label={`Distance in ${unitWords}`} rows={3} testId="distance-wheel-column" />
           </div>
-          <p className={styles.sheetLine} data-testid="goal-unit">{`In ${unitWords}. Change it on You.`}</p>
+          <p className={styles.sheetLine} data-testid="goal-unit">{wheelUnit === unit ? `In ${unitWords}. Change it on You.` : `In ${unitWords}, as this goal was set. Units are on You.`}</p>
           <Button onClick={() => onPick({ value, unit: wheelUnit })} data-testid="goal-done">
             {`Set ${distanceLabel({ value, unit: wheelUnit })}`}
           </Button>
