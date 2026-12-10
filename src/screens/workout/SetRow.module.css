@@ -319,6 +319,7 @@
 .row[data-fresh] .checkDone::after {
   content: '';
   position: absolute;
+  z-index: 2;
   inset: -2px;
   background: var(--bg);
   transform-origin: right center;
@@ -329,6 +330,8 @@
 
 /* Then the ice gives way to the white tick that stays. */
 .checkIce {
+  position: relative;
+  z-index: 1;
   color: var(--accent);
   animation: ice-out var(--dur-fast) var(--ease-out) both;
   animation-delay: calc(var(--dur-slow) - var(--moment, 0ms));

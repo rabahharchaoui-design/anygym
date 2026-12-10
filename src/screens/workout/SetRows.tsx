@@ -130,8 +130,9 @@ export const LoggedRow = memo(
             {/* PLAN M19e, the set logging moment (visual only): it plays once this row exists, which is
                 when the write has committed (SV1: the pending tick stays grey until then). The row dims,
                 an ice check draws in over 180 ms (a cover slides off it), then gives way to the white tick. */}
-            <DrawnCheck className={row.checkIcon} />
+            {/* The ice copy first (drawn on top by its z-index), the white tick that stays last. */}
             {fresh !== undefined && <DrawnCheck className={`${row.checkIcon} ${row.checkIce}`} />}
+            <DrawnCheck className={row.checkIcon} />
           </span>
         </SwipeRow>
       </li>
