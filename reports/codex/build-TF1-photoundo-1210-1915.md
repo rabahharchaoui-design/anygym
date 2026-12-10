@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 10: code review APPROVE (16 app lines: Undo restores only into an empty slot, inside one transaction; a pick shows Photo saved, replacing the Undo toast). NOT merged: its suite died after 4 minutes (web server timeout under load), so it needs RESULT: PASS for c0fefb46 and Grok review first; suite requeued
 # Codex backup build of PLAN item TF1-photoundo
 Branch: codex-build-TF1-photoundo-1210-1915 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-photoundo-1210-1915
 Changes:  5 files changed, 81 insertions(+), 4 deletions(-)
