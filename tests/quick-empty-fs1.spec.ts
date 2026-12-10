@@ -3,7 +3,8 @@ import { dbPut, shotOn, watchErrors } from './workout-helpers';
 import { pastIntake, PROFILE, targetRows } from './helpers/quick';
 
 // PLAN FS1: Quick's empty state says only what is true since D0 (bodyweight moves have sure demos):
-// it is reached by thin gear together with what the person told us (a newer lifter, a never list),
+// it is reached by thin gear together with what the person told us (a never list; PLAN Q3c: no
+// longer a newer lifter alone, the gate asks the target rows),
 // never because "bodyweight moves have no demos" (src/lib/__tests__/quickEmpty-fs1.test.ts pins the
 // facts). The words and both buttons fit at every width, at the normal and the largest text size.
 
@@ -63,14 +64,20 @@ test.describe('Quick empty state words (FS1)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a new lifter at a gym with no equipment: the same true words, fitting at the largest text @matrix', async ({ page }) => {
+  // PLAN Q3c (moved to the new rule): the empty state asks the target rows now, so a new lifter at a
+  // gym with no equipment is no longer "Not enough here": Push and Legs build bodyweight workouts.
+  test('a new lifter at a gym with no equipment: no empty state, the Push and Legs rows build, fitting at the largest text @matrix', async ({ page }) => {
     const errors = watchErrors(page);
     await pastIntake(page, []);
     await dbPut(page, { profile: [{ ...PROFILE, intake: { ...PROFILE.intake, experience: 'new' } }] });
-    await openEmpty(page);
+    await page.reload();
+    await expect(page.getByTestId('build-card')).toBeVisible();
+    await page.goto('./#/quick?min=30');
+    await expect(page.getByTestId('target-rows')).toBeVisible();
+    await expect(page.getByTestId('quick-empty')).toHaveCount(0);
+    for (const t of ['push', 'legs']) await expect(page.locator(`[data-stage="choose"] [data-target="${t}"]`)).toHaveAttribute('data-available', 'true');
     await largestText(page);
-    await expectFits(page);
-    await shotOn(page, 'fs1', 'empty-new-largest');
+    await shotOn(page, 'fs1', 'new-lifter-rows-largest');
     expect(errors).toEqual([]);
   });
 });

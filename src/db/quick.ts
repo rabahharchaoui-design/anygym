@@ -145,6 +145,18 @@ export async function recordShown(ids: readonly ConceptId[], db: AnyGymDB = defa
 }
 
 /**
+ * PLAN Q3b: remembers the time chip just used in Quick, beside the rotation memory (no profile yet:
+ * nothing is remembered). Read back through the profile (`quickIdeas.minutes`, lib/quick lastChip).
+ */
+export async function recordQuickMinutes(minutes: number, db: AnyGymDB = defaultDb): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const p = await getProfile(db);
+    if (!p || p.quickIdeas?.minutes === minutes) return;
+    await db.profile.put({ ...p, quickIdeas: { ...p.quickIdeas, minutes } });
+  });
+}
+
+/**
  * Starts the curated workout. A plan day concept starts as that plan day, with its trim and the
  * deck's swaps, marked as built in Quick: it never counts for the plan (PLAN M19a); any other concept is a quick workout holding exactly the
  * deck's exercises and targets. A workout already in progress is returned untouched.

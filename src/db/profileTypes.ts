@@ -36,7 +36,8 @@ export type Profile = {
   coach?: { autoLevelUp?: boolean; autoIntroAt?: number };
   /** PLAN 3.5b (additive, not indexed): the Quick workout cards shown last time (plan, fresh or a style id), for the rotation. */
   /** PLAN 3.5j round 2: `prev` is the memory the cards of `shown` were chosen with and `at` when: a visit soon after sees the same cards. */
-  quickIdeas?: { shown?: string[]; prev?: string[]; at?: number };
+  /** PLAN Q3b: `minutes` is the time chip last used in Quick (15, 30, 45 or 60): Quick and Today's build card open on it. */
+  quickIdeas?: { shown?: string[]; prev?: string[]; at?: number; minutes?: number };
   /**
    * PLAN 3.5u (additive, not indexed): the first visit welcome on Today. `pending`: the intake was
    * just finished, show it once; `done`: finished or skipped. Absent (everyone from before 3.5u, and

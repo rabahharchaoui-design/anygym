@@ -14,8 +14,9 @@ import styles from './Quick.module.css';
 
 // "Curate it" (PLAN 3.5a, SPEC 20.3; 3.5f): the deck of the chosen workout, or of today's plan day
 // (Preview), one exercise per card. One line above the card (a hint, a notice with Undo, "Show me 6"
-// or the honest end), Swap, Hide and Keep under it, and Start pinned at the bottom: glass while the
-// cards are being decided (Keep is the action then), accent once the deck is done.
+// or the honest end), Swap, Hide and Keep under it, and Start pinned at the bottom. PLAN Q3b/Q3c: the
+// deck is prebuilt, so Start is the Monolith primary action from the first card (no swipe needed);
+// keeping and swapping are for people who want to tweak.
 
 type Props = {
   deck: ReturnType<typeof useDeck>;
@@ -45,6 +46,11 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
             <button type="button" className={`${styles.undo} pressable`} onClick={notice.undo}>
               <UndoIcon width={16} height={16} strokeWidth={2.2} aria-hidden="true" />
               Undo
+            </button>
+          )}
+          {notice.retry && (
+            <button type="button" className={`${styles.undo} pressable`} onClick={notice.retry} data-testid="deck-retry">
+              Try again
             </button>
           )}
         </>
@@ -132,7 +138,8 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
       <BottomCTA
         className={styles.cta}
         onPress={onStart}
-        variant={done ? 'primary' : 'secondary'}
+        commit
+        fit
         disabled={!stage.items.length}
         {...(!stage.items.length ? { disabledReason: 'Nothing left. Go back and pick another.' } : {})}
         testId="quick-start"

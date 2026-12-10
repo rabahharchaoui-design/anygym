@@ -5,10 +5,11 @@
 // its reason, never a padded workout or a nearer day under the target's name.
 import { AREA_RULES, FALLBACK_RULES, type SessionArea } from './order';
 import { focusCard } from './quickFocus';
-import { BUILD, chipOf, newerOf, styleCard, TARGET_TITLE, targetMenu, type QuickTargetId, type TargetEntry, type TrainTargetId } from './quickCards';
+import { BUILD, chipOf, newerOf, QUICK_TARGETS, styleCard, TARGET_TITLE, targetMenu, type QuickTargetId, type TargetEntry, type TrainTargetId } from './quickCards';
 import { buildCard, densityFor, STYLES } from './quickStyles';
 import { fits, gearOf, itemsOf, mainMuscles } from './quickShow';
 import { QUICK_MINUTES, quickDepsFor, type Concept, type QuickDeps, type QuickInput } from './quick';
+import type { GeneratorInput } from './generator';
 import type { Slot } from './generatorRules';
 import type { LoggedWorkout } from './recovery';
 
@@ -102,4 +103,21 @@ export type TargetRow = { entry: TargetEntry; build: TargetBuild };
 /** The whole menu from the log, each entry with its build, in menu order (the Q3a1 screen reads this). */
 export function targetRows(log: readonly LoggedWorkout[], now: number, input: QuickInput, deps: QuickDeps): TargetRow[] {
   return targetMenu(log, now).targets.map((entry) => ({ entry, build: buildTarget(entry, input, deps) }));
+}
+
+const TRAIN = QUICK_TARGETS.filter((t): t is TrainTargetId => t !== 'best');
+
+/**
+ * PLAN Q3c: whether Quick has anything to offer at this gym: one target row or more builds a workout
+ * at one time chip or more (what was learned, Go easy on and the newer lifter rules applied, as on
+ * the rows). False is Quick's honest empty state and hides Today's build card. Longest chip first.
+ */
+export function anyTargetBuilds(base: GeneratorInput, deps0: QuickDeps): boolean {
+  const deps = quickDepsFor(base, deps0);
+  return [...QUICK_MINUTES].reverse().some((minutes) =>
+    TRAIN.some((t) => {
+      const c = buildOne(t, { base, minutes, recent: [] }, deps);
+      return !!c && fits(c.minutes, minutes);
+    }),
+  );
 }

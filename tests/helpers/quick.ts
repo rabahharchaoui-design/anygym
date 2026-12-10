@@ -29,9 +29,11 @@ export async function pastIntake(page: Page, equipment?: string[]) {
 }
 
 /**
- * PLAN D0: the Quick pool is bigger now (bodyweight moves have demos), so no gym is "too empty" by its
- * equipment any more. This is the honest empty state's other way in: the person hid every move with
- * "never show me this" (profile.dislikes.never), so fewer than 3 moves fit and Quick says so.
+ * PLAN D0, Q3c: the Quick pool is bigger now (bodyweight moves have demos), and the empty state asks
+ * the target rows, so no gym is "too empty" by its equipment alone, whatever the experience: even a
+ * new lifter at a gym with no equipment gets the Push and Legs rows (bodyweight). This is the honest
+ * empty state's way in: the person hid every move with "never show me this" (profile.dislikes.never),
+ * so no target row can build a workout and Quick says so.
  */
 export async function hideEveryMove(page: Page) {
   const ids = new Set<string>((JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exercises: { id: string }[] }).exercises.map((e) => e.id));

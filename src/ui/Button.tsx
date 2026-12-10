@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useShrinkToFit } from './useShrinkToFit';
 import styles from './Button.module.css';
 
 /** primary: heavy text over an ice blue bar. secondary: heavy text over a hairline. quiet: text only.
@@ -14,6 +15,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
   block?: boolean;
   /** Shown under a disabled button, so it never just goes grey (SPEC 23.2). */
   disabledReason?: string;
+  /** PLAN Q3b: the words stay on one line, shrinking to fit the width at a big text size (ui/useShrinkToFit). */
+  fit?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -30,8 +33,11 @@ export function buttonLook(variant: ButtonVariant, size?: ButtonSize, block?: bo
  * Destructive: red text. Disabled: dim text over a dim bar, with the reason under it. All press to
  * 0.97 in one frame; every one is at least 44 pt to tap.
  */
-export function Button({ variant = 'primary', size, block, disabledReason, className, children, type = 'button', ...rest }: Props) {
+export function Button({ variant = 'primary', size, block, disabledReason, fit, className, children, type = 'button', ...rest }: Props) {
   const look = buttonLook(variant, size, block);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  // Without `fit` the ref is never attached, so the hook does nothing.
+  useShrinkToFit(labelRef, typeof children === 'string' ? children : '', 20);
   const button = (
     <button
       type={type}
@@ -44,7 +50,9 @@ export function Button({ variant = 'primary', size, block, disabledReason, class
       data-commit={variant === 'destructive' || undefined}
       {...rest}
     >
-      <span className={styles.label}>{children}</span>
+      <span ref={fit ? labelRef : undefined} className={styles.label} data-fit={fit || undefined}>
+        {children}
+      </span>
     </button>
   );
   if (!rest.disabled || !disabledReason) return button;
