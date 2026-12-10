@@ -1,6 +1,6 @@
 // Which load input and equipment ids an exercise uses at a gym (PLAN 1.7). No weight math here:
 // every Load is built by load.ts.
-import { machineHornsFor, machineStartFor, stackStepFor } from '../../db/gyms';
+import { cableStationId, machineHornsFor, machineStartFor, stackStepFor } from '../../db/gyms';
 import { planExercise } from '../../data/planExercises';
 import type { BarId, Gym, Load, Unit } from '../../db/types';
 import {
@@ -54,9 +54,13 @@ export const BAR_PROMPTS: Partial<Record<BarId, { machineId: string; kind: Promp
   trap: { machineId: 'trap_bar', kind: 'trap', info: 'trap-bar' },
 };
 
-/** Machine id for per machine answers (stack step, starting weight): cables share the cable station. */
+/**
+ * Machine id for per machine answers (stack step, starting weight). Each cable exercise is its own
+ * station (weights audit MAJOR 4): stations at one gym can have different stack steps. A station
+ * not answered yet still reads the answer once shared by every cable (db/gyms.ts).
+ */
 export function machineIdFor(exerciseId: string, exerciseName: string): string {
-  return /\bcable\b/i.test(exerciseName) ? 'cable_station' : exerciseId;
+  return /\bcable\b/i.test(exerciseName) ? cableStationId(exerciseId) : exerciseId;
 }
 
 /**
