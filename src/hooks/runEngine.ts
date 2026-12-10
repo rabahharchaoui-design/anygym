@@ -12,10 +12,14 @@ import { freePhotoCache } from '../lib/photoWarm';
 import { saveFreeingRoom } from '../lib/storageFull';
 import {
   DEFAULT_VOICE, finishRun, fixFate, fixTime, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, runCues, runVerdict, startLive, toSnapshot,
-  type LiveAction, type LiveRun, type RunSetup, type VoiceSettings,
+  type LiveAction, type RunSetup, type VoiceSettings,
 } from '../lib/run';
 import { runDiagLog } from './runDiagLog';
-import { createRunWake, type WakeState } from './runWake';
+import { whenHung } from './restoreWait';
+import type { EngineState } from './runEngineState';
+
+export { RESTORE_WAIT_MS } from './restoreWait';
+import { createRunWake } from './runWake';
 import { say, unlockVoice } from './voicePlayer';
 
 /** How often a going run is written to the phone. A crash loses at most this much. */
@@ -26,28 +30,7 @@ export const TICK_EVERY_MS = 250;
 
 const WATCH: PositionOptions = { enableHighAccuracy: true, maximumAge: 0 };
 
-export type FinishedRun = { run: Run; unit: DistanceUnit };
-
-export type EngineState = {
-  /** False until the phone was asked once whether a run was still going. */
-  ready: boolean;
-  live: LiveRun | null;
-  /** The run that just ended, for the summary, until it is dismissed. */
-  finished: FinishedRun | null;
-  wake: WakeState;
-  /** The end could not be saved: the run is still there, paused, to try again. */
-  saveFailed: boolean;
-  /** PLAN 4.4b (3): the last save during the run failed; it is tried again every 5 s until one lands. */
-  autosaveFailed: boolean;
-  /**
-   * Audit MAJOR (RUNread): the phone could not be asked whether a run was still going. One may be
-   * saved there, so Start waits until restore() is tried again and succeeds: a new run never writes
-   * over it.
-   */
-  readFailed: boolean;
-  /** TF1-run: Discard of the finished run could not delete it: the summary stays, Discard tries again. */
-  discardFailed: boolean;
-};
+export type { EngineState, FinishedRun } from './runEngineState';
 
 let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false, discardFailed: false };
 const listeners = new Set<() => void>();
@@ -83,11 +66,6 @@ let restoring: Promise<void> | null = null;
 /** Which restore() is the current one: an older read that settles late never clears a newer one. */
 let restoreGen = 0;
 
-/**
- * TF1-run review: a read for an unfinished run that has not answered after this long is taken as
- * failed (RUNread): Start shows "Could not check..." with Try again instead of waiting for ever.
- */
-export const RESTORE_WAIT_MS = 4000;
 /** The countdown to GO is on (PLAN R6 3): no run exists yet, but an app update must wait for it. */
 let counting = false;
 /** What the watch said before the run existed (it starts at the countdown): told to the run at GO. */
@@ -254,14 +232,6 @@ export const runEngine = {
   restore(): Promise<void> {
     if (restoring) return restoring;
     const gen = ++restoreGen;
-    let settled = false;
-    const hung = setTimeout(() => {
-      if (settled || gen !== restoreGen) return;
-      // Not answered yet: Start waits for Try again (a late answer still brings the run back).
-      restoreGen += 1;
-      restoring = null;
-      set({ ready: true, readFailed: true });
-    }, RESTORE_WAIT_MS);
     restoring = (async () => {
       let read = false;
       try {
@@ -294,9 +264,13 @@ export const runEngine = {
         return;
       }
       set({ ready: true, readFailed: false });
-    })().finally(() => {
-      settled = true;
-      clearTimeout(hung);
+    })();
+    // Not answered in time: Start waits for Try again (a late answer still brings the run back).
+    whenHung(restoring, () => {
+      if (gen !== restoreGen) return;
+      restoreGen += 1;
+      restoring = null;
+      set({ ready: true, readFailed: true });
     });
     return restoring;
   },
