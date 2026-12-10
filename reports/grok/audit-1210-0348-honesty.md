@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 10: MINOR coach fact on the hips-first Quick workout talks about a squat that is not in it: REAL by reading, in open-bugs-1201.md
 Grok Build honesty audit, written Dec 10 04:00 at 13e6555f. A second opinion, not orders: SPEC.md wins.
 
 I'll audit AnyGym for numbers, muscles, demos, and coach lines the app shows without evidence. First I'll read the spec and the newest reports so I don't repeat known findings.
