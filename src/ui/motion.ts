@@ -77,6 +77,24 @@ export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;
 /** M19e: a plate slides on, then settles 2 px back (a flat stop, no spring overshoot). */
 export const PLATE = { slideMs: DUR.nav, settlePx: 2, settleMs: DUR.press } as const;
 
+/** The plate diagram's camera zoom: settles in about 250 ms, barely any bounce (PLAN 2.0d). */
+export const PLATE_ZOOM: Transition = { type: 'spring', visualDuration: 0.25, bounce: 0.08 };
+
+/** A plate sliding off: fast and clean, outward. */
+export const PLATE_OFF: Transition = { type: 'tween', duration: DUR.tap / 1000, ease: [...EASE.out] };
+
+/**
+ * M19e plate loader: a plate slides on over PLATE.slideMs on the push curve, stopping PLATE.settlePx
+ * short, then settles the last 2 px into place (no spring overshoot). Use with keyframes
+ * x: [start, place + settle outward, place].
+ */
+export const PLATE_ON: Transition = {
+  type: 'tween',
+  duration: (PLATE.slideMs + PLATE.settleMs) / 1000,
+  times: [0, PLATE.slideMs / (PLATE.slideMs + PLATE.settleMs), 1],
+  ease: [[...EASE.push], [...EASE.out]],
+};
+
 /** M19e: pushes and pops as a tween (220 ms, EASE.push): the Motion fallback of the View Transition. */
 export const PUSH: Transition = { type: 'tween', duration: DUR.nav / 1000, ease: [...EASE.push] };
 
@@ -172,6 +190,8 @@ export const FINISH = {
   /** 1. Flat confetti from the headline: about 40 pieces, one burst, settled off screen. */
   confettiMs: 1200,
   confettiCount: 40,
+  /** Ms between the eight confetti groups leaving. */
+  confettiStagger: 12,
   /** 2. The workout name, then "Nice work.", then the stats one after another. */
   kickerAt: 0,
   heroAt: 60,

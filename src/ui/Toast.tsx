@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { FADE, SHEET_SPRING } from './motion';
+import { FADE, FADE_OUT, SHEET_SPRING } from './motion';
 import styles from './Toast.module.css';
 import { useReducedMotionLive } from './useReducedMotionLive';
 
@@ -82,7 +82,7 @@ function ToastCard({ toast, reduce }: { toast: ToastMessage; reduce: boolean }) 
       className={styles.toast}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
       animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, transition: { duration: 0.15 } }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8, transition: FADE_OUT }}
       transition={reduce ? FADE : SHEET_SPRING}
     >
       <span className={styles.text} data-testid="toast-text">

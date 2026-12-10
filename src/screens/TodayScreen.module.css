@@ -42,6 +42,6 @@
 .update { min-height: 48px; padding: 0 var(--space-2); color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
 .error { margin: 0; color: var(--red-text); font-size: var(--text-sm); }
 .stack[data-arrive] { opacity: 0; }
-.stack[data-arrive][data-ready] { animation: arrive 240ms var(--ease-out) forwards; }
+.stack[data-arrive][data-ready] { animation: arrive var(--dur-base) var(--ease-out) forwards; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dayCard, .dayStart, .start { view-transition-name: none; } }

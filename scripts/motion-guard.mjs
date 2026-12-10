@@ -44,27 +44,32 @@ export function checkCss(src) {
   stripComments(src)
     .split('\n')
     .forEach((line, i) => {
-      const decl = /^\s*(--[\w-]+|[a-z-]+)\s*:(?!:)/.exec(line);
-      if (decl && !/^\s*[a-z-]+\s*:\s*[a-z-]+\s*\{/.test(line)) prop = decl[1];
-      const motion = prop !== null && (/^(transition|animation)(-[a-z-]+)?$/.test(prop) || prop.startsWith('--'));
-      if (motion) {
-        const value = line.replace(/var\(--[\w-]+\)/g, '').replace(/^\s*[\w-]+\s*:/, '');
-        const times = [...value.matchAll(TIME)].filter((m) => Number(m[1]) !== 0);
-        const word = !prop.startsWith('--') && CSS_EASE_WORD.test(value);
-        if (times.length || /cubic-bezier\(|linear\(/.test(value) || word) hits.push([i + 1, line.trim()]);
+      // A line may hold several declarations (`.a { animation: x 1s; }`): look at each piece.
+      let hit = false;
+      for (const piece of line.split(/(?<=[{;}])/)) {
+        const decl = /^\s*(?:[^{]*\{\s*)?(--[\w-]+|[a-z-]+)\s*:(?!:)\s*(?![^;]*\{)/.exec(piece);
+        if (decl) prop = decl[1];
+        if (prop !== null && (/^(transition|animation)(-[a-z-]+)?$/.test(prop) || prop.startsWith('--'))) {
+          const value = piece.replace(/var\(--[\w-]+\)/g, '').replace(/^[^:]*:/, decl ? '' : '$&');
+          const times = [...value.matchAll(TIME)].filter((m) => Number(m[1]) !== 0);
+          const word = !prop.startsWith('--') && CSS_EASE_WORD.test(value);
+          if (times.length || /cubic-bezier\(|linear\(/.test(value) || word) hit = true;
+        }
+        if (/[;{}]/.test(piece)) prop = null;
       }
-      if (/[;{}]/.test(line)) prop = null;
+      if (hit) hits.push([i + 1, line.trim()]);
     });
   return hits;
 }
 
 const TS_RULES = [
-  /['"`][^'"`\n]*?(?<![\w.-])\d*\.?\d+ms\b/, // "160ms" in a string or template
+  /['"`][^'"`\n]*?(?<![\w.-])(?!0ms)\d*\.?\d+ms\b/, // "160ms" in a string or template
   /cubic-bezier\(/,
-  /\b(duration|delay):\s*(?!0\b)\d*\.?\d+\b/, // a number literal duration (seconds or ms)
+  // a number literal duration or delay (seconds or ms), also behind a ternary; `/ 1000` converts a token
+  (line) => /\b(duration|delay):[^,}]*?(?<![\w.$])(?!0(?![.\d]))\d+(\.\d+)?\b/.test(line.replace(/[*/]\s*1000\b/g, '')),
   /\bvisualDuration:|\bstiffness:|\bdamping:/,
-  /\beasing:\s*['"](ease|ease-in|ease-out|ease-in-out)['"]/,
-  /\bease:\s*(['"](easeOut|easeIn|easeInOut)['"]|\[)/,
+  /['"](ease-in|ease-out|ease-in-out|easeOut|easeIn|easeInOut)['"]/,
+  /\bease:\s*\[(?!\.\.\.EASE)/,
   /\buseReducedMotion\b(?!Live)/, // reduced motion is read live, through src/ui/useReducedMotionLive.ts only
 ];
 
@@ -74,7 +79,7 @@ export function checkTs(src) {
   stripComments(src)
     .split('\n')
     .forEach((line, i) => {
-      if (TS_RULES.some((r) => r.test(line))) hits.push([i + 1, line.trim()]);
+      if (TS_RULES.some((r) => (typeof r === 'function' ? r(line) : r.test(line)))) hits.push([i + 1, line.trim()]);
     });
   return hits;
 }

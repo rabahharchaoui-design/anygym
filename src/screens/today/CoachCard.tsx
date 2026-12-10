@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CoachIcon, XIcon } from '../../ui/icons';
-import { FADE, SPRING } from '../../ui/motion';
+import { FADE, FADE_OUT, SPRING } from '../../ui/motion';
 import { undoToast, type ToastMessage } from '../../ui/Toast';
 import { applyChanges, closeCard, reopenCard, undoApplied } from '../../db/coach';
 import { rebuildWeek, undoRebuildWeek } from '../../db/planState';
@@ -223,7 +223,7 @@ export function CoachCard({ card, data, onToast, onSeeChanges, onStartDay }: Pro
           data-kind={card.kind}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: FADE_OUT }}
           transition={reduce ? FADE : SPRING}
         >
           {card.kind !== 'leveled_up' && (

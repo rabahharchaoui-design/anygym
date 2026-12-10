@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { FADE, SPRING } from '../../ui/motion';
+import { FADE, FADE_OUT, SPRING } from '../../ui/motion';
 import styles from './BackupReminder.module.css';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
@@ -18,7 +18,7 @@ export function BackupReminder({ show, reason, onBackUp, onLater }: Props) {
           data-testid="backup-reminder"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: FADE_OUT }}
           transition={reduce ? FADE : SPRING}
         >
           <span className={styles.reminderWords}>

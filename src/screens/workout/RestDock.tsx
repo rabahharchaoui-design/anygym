@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { FADE, SHEET_SPRING } from '../../ui/motion';
+import { FADE, FADE_OUT, SHEET_SPRING } from '../../ui/motion';
 import { useNow } from '../../hooks/useNow';
 import { REST_STEP_SEC, isRestDone, remainingSec, restFraction, type Rest } from '../../lib/rest';
 import { formatElapsed } from '../../lib/timer';
@@ -58,7 +58,7 @@ export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
       aria-label={done ? 'Rest over' : `Rest, ${left} seconds left`}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, transition: { duration: 0.16 } }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, transition: FADE_OUT }}
       transition={reduce ? FADE : SHEET_SPRING}
     >
       {/* Monolith (PLAN M17): the countdown is a thin ice blue line along the top that shortens. */}

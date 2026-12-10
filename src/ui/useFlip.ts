@@ -3,10 +3,10 @@
 // moves things across the screen: no overshoot, 220 ms), so it runs on the compositor and never
 // animates a layout property. Reduced motion: the rows are simply there.
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { PAGE, prefersReducedMotion } from './motion';
+import { EASE_CSS, PAGE, prefersReducedMotion } from './motion';
 
 /** The page spring as CSS (tokens.css mirrors motion.ts); a plain ease out where linear() is not known. */
-const springEasing = (): string => getComputedStyle(document.documentElement).getPropertyValue('--ease-nav-spring').trim() || 'ease-out';
+const springEasing = (): string => getComputedStyle(document.documentElement).getPropertyValue('--ease-nav-spring').trim() || EASE_CSS.out;
 
 const playing = new WeakMap<HTMLElement, Animation>();
 
@@ -18,7 +18,7 @@ function glide(el: HTMLElement, dy: number): void {
   try {
     run = el.animate(frames, { duration: PAGE.durationMs, easing: springEasing() });
   } catch {
-    run = el.animate(frames, { duration: PAGE.durationMs, easing: 'ease-out' });
+    run = el.animate(frames, { duration: PAGE.durationMs, easing: EASE_CSS.out });
   }
   playing.set(el, run);
 }

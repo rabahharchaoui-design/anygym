@@ -9,7 +9,7 @@ import { useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate, type NavigateOptions, type To } from 'react-router-dom';
 import { sheetHistory } from './sheetHistory';
-import { DUR, EASE, prefersReducedMotion } from './motion';
+import { DUR, EASE_CSS, TAB, prefersReducedMotion } from './motion';
 
 export type NavKind = 'push' | 'pop' | 'tab' | 'expand' | 'fade' | 'down' | 'none';
 
@@ -94,11 +94,11 @@ export function afterLanding(fn: () => void): () => void {
 
 /** PLAN 3.5w: a tab switch is on its way; the arriving screen plays the rise (AppShell asks once). */
 let tabArriving = false;
-const TAB_RISE_PX = 7;
 
 /**
- * The arriving tab's content fades in and rises 7 px over 240 ms (SPEC 23.1), on the compositor and
- * with nothing left on the element afterwards. Reduced motion: a short fade, no movement. Called by
+ * M19e: tabs crossfade. The arriving tab's content fades in and rises 12 px over 160 ms on the push
+ * curve (motion.ts TAB), never a horizontal slide, on the compositor and with nothing left on the
+ * element afterwards. Reduced motion (read live): the same short fade, no movement. Called by
  * the screen's layer in a layout effect; does nothing unless a tab switch brought it.
  */
 export function playTabArrival(layer: HTMLElement | null): void {
@@ -106,9 +106,9 @@ export function playTabArrival(layer: HTMLElement | null): void {
   tabArriving = false;
   if (!layer || typeof layer.animate !== 'function') return;
   const reduce = prefersReducedMotion();
-  layer.animate(reduce ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${TAB_RISE_PX}px)` }, { opacity: 1, transform: 'translateY(0)' }], {
-    duration: reduce ? DUR.fast : DUR.base,
-    easing: `cubic-bezier(${EASE.out.join(',')})`,
+  layer.animate(reduce ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${TAB.risePx}px)` }, { opacity: 1, transform: 'translateY(0)' }], {
+    duration: TAB.durationMs,
+    easing: EASE_CSS.push,
   });
 }
 
@@ -121,7 +121,7 @@ export function playTabArrival(layer: HTMLElement | null): void {
 export function playExpand(screen: HTMLElement | null, card: HTMLElement | null, from: DOMRect | null): void {
   if (!screen || typeof screen.animate !== 'function') return;
   const reduce = prefersReducedMotion();
-  screen.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? DUR.fast : DUR.base, easing: `cubic-bezier(${EASE.out.join(',')})` });
+  screen.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? DUR.fast : DUR.base, easing: EASE_CSS.out });
   if (reduce || !card || !from) return;
   const to = card.getBoundingClientRect();
   if (!to.width || !to.height) return;
@@ -131,7 +131,7 @@ export function playExpand(screen: HTMLElement | null, card: HTMLElement | null,
       { transformOrigin: '0 0', translate: `${from.left - to.left}px ${from.top - to.top}px`, scale: `${from.width / to.width} ${from.height / to.height}` },
       { transformOrigin: '0 0', translate: '0px 0px', scale: '1 1' },
     ],
-    { duration: DUR.base, easing: `cubic-bezier(${EASE.drawer.join(',')})` },
+    { duration: DUR.base, easing: EASE_CSS.drawer },
   );
 }
 

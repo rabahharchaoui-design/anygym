@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { Session } from '../db/types';
 import { useNow } from '../hooks/useNow';
 import { formatElapsed } from '../lib/timer';
-import { FADE, SHEET_SPRING } from './motion';
+import { FADE, FADE_OUT, SHEET_SPRING } from './motion';
 import { useNav } from './nav';
 import styles from './ResumeBar.module.css';
 import { useReducedMotionLive } from './useReducedMotionLive';
@@ -26,7 +26,7 @@ export function ResumeBar({ session, label = 'Workout', hidden = false, run = fa
           className={styles.wrap}
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, transition: { duration: 0.16 } }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, transition: FADE_OUT }}
           transition={reduce ? FADE : SHEET_SPRING}
         >
           {session ? (

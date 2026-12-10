@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent, type PanInfo } from 'motion/react';
-import { FADE, SHEET_SPRING } from '../../ui/motion';
+import { FADE, FADE_OUT, SHEET_SPRING } from '../../ui/motion';
 import { useSheetLayer } from '../../ui/useSheetLayer';
 import { XIcon } from '../../ui/icons';
 import type { DemoImages } from '../../lib/exerciseInfo';
@@ -57,7 +57,7 @@ function Frame({ onClose, name, demo, onDetails }: Omit<Props, 'open'>) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: FADE }}
-      transition={reduce ? FADE : { duration: 0.2 }}
+      transition={reduce ? FADE : FADE_OUT}
       style={{ pointerEvents: present ? undefined : 'none' }}
       onClick={onClose}
     >
