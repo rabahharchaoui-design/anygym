@@ -1,0 +1,24 @@
+# Batch review 1210 (s4-run 5334255d). Started.
+- scratch /tmp/wrev1210 (s4-run 5334255d), npm ci done. All 6 NEW codex builds: TESTS ONLY, 1 file each, merge-tree clean. tsc/scripts/dup-guard run on each scratch merge: tsc 0 except tests-week-2 (1 error, see below); scripts 0 failed; dup guard ok. No unit tests added by any branch.
+- tests-week-1 and -2 add the SAME file name tests/codex-week-gym-check-rack.spec.ts (siblings; only one can merge). Neither is a duplicate of dumbbell-range-unit.spec.ts: that one drives Settings > Gyms equipment screen; these drive the gym-check sheet (no existing gym-check rack spec in gym-check-g1.spec.ts).
+- RUN iPhone 15 (build of s4-run, PW_DIST /tmp/wrev1210-dist): tests-week-1 spec 1 passed (7.7s). tests-week-2 spec FAILED at line 15 (gym-week-rack-hotel not in the dialog: dbPut without page.reload, test-1 reloads) + tsc error TS2339 line 12 (equipmentCheckedAt delete on an inferred type). Helper said "no failures": not true on my run. tests-week-3: "keeps different input" PASSES, "consumes input already saved" FAILS at :34 (expected reps-cell of next todo row not "8", received "8": the next row prefills from the last logged set, so the assertion is wrong, not the app).
+- plans-registry-retry: with marker 1 passed; marker removed fails at toBeVisible /could not load your plans/ (stated reason). Real: PlansScreen.tsx:29 planById(activeId) undefined, :40 says "Pick one" when the generated plan failed to resolve. Reason comment is above test() (2 lines) with test.fail() as the first line of the body.
+- quick-hide-save: with marker 1 passed; removed fails at toBeVisible of a could-not/try-again message (reached after the profile-not-saved and hint assertions). Real: src/screens/quick/useDeck.ts:156 (never) and :125 (answerAsk) do `void recordNever(id).catch(() => undefined)` and show "<name> hidden" anyway. NEW real bug.
+- review-grid-reload: with marker 1 passed; removed fails at toHaveAttribute data-mark "wrong" (received absent, tile shows Approved) = stated reason. Real: src/screens/review/useCandidateReview.ts:133-136 clears place.marks to {} before the awaited save commits (restores only on failure :145), so a reload while the write is held loses the Wrong mark. Grid variant, NOT the deck bug already in open-bugs (#4). Owner tool. Hold-lock helper polls IDB gets (no sleeps), releases in finally.
+- tests-week-1 repeat x3 on iPhone 15: see next line.
+- tests-week-1 repeat x3: 3 passed.
+## PART B Grok audit-1210-1801-pwa: 1 claim (MINOR). REAL: src/db/backup.ts:254 recordBackup and :256 snoozeBackupReminder go through updateProfile (:240) with no saveFreeingRoom (the import at :11 is used only at :129 and :195, restore). useBackup.ts catch swallows ("only the reminder date could not be saved"), TodayScreen.tsx:111 later() toasts "Could not save that. Try again." Not in PLAN.md or open-bugs-1201.md. Rest of report is narration, no other findings.
+- cleaned scratch worktree and dist. Outputs written.
+## FINAL HEADERS
+## tests-week-20261210-1-1210-1841 (cdc0d58b) [TESTS ONLY] APPROVE
+One spec on the gym-check sheet (rack kept in same unit, asked again after a kg change in another tab); passes 1/1 and 3/3 repeats on iPhone 15, tsc 0, no sleeps, not a clone of dumbbell-range-unit.spec.ts (that one drives Settings > Gyms).
+## tests-week-20261210-2-1210-1854 (07a4fa8f) [TESTS ONLY] REJECT
+Same file name as -1 (cannot both merge); fails on iPhone 15 at line 15 (no reload after dbPut so the seeded gym is not in the dialog, timeout), and tsc gives TS2339 at line 12; helper said "no failures". Its extra idea (Looks right disabled until the rack is complete) can be re-added after -1 merges.
+## tests-week-20261210-3-1210-1858 (4cc336a5) [TESTS ONLY] FIX FIRST
+"keeps different input" passes; "consumes input already saved" fails at :34 because the next row prefills reps from the last set (8): replace `not.toHaveText('8')` with a check that no extra pending row exists (draft consumed) and keep the reload count assertion.
+## tfa-audit-audit-screen-plans-20261207-928696-1210-1810 (3bb48ccb) [TESTS ONLY] APPROVE
+test.fail() passes; marker removed it fails at "Could not load your plans" not visible (stated reason, real bug PlansScreen.tsx:29,:40); no sleeps, injected read fails once via sessionStorage marker; tsc 0.
+## tfa-audit-audit-screen-quick-20261207-35268-1210-1822 (52d2945c) [TESTS ONLY] APPROVE
+test.fail() passes; marker removed it fails at the missing could-not/try-again message after the not-saved and hint checks (real: useDeck.ts:156 swallows the write error); no sleeps; note it prescribes a Retry button.
+## tfa-audit-audit-screen-review-20261207-182836-1210-1830 (31236f6d) [TESTS ONLY] APPROVE
+test.fail(true, reason) passes; marker removed it fails at data-mark "wrong" absent (real: useCandidateReview.ts:133-136); write lock held by a second page and released in finally, no sleeps; tsc 0.

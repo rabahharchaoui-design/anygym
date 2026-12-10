@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-keptday
 Branch: codex-build-TF1-keptday-1204-2038 (based on codex-build-TF1-pickschedule-1203-1544). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-keptday-1204-2038
 Changes:  4 files changed, 54 insertions(+), 2 deletions(-)
@@ -19,3 +19,5 @@ Fixed the kept-day bug. The latest finished attempt is now stored separately fro
 The build passed. The final full Vitest run passed: 5,691 tests passed, with 122 existing expected failures and 2 skipped. An earlier full run had a draft-saving test fail; it passed in isolation and in the final run.
 
 The phone helper listed no failures for the three requested plan and schedule specs, but did not provide pass counts. The named audit report was not present in this checkout. No commit was made.
+## Fix round (Dec 10 18:01)
+Codex made no changes. Left for Claude's review.

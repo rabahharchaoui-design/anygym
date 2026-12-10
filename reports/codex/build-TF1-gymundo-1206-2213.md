@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
 # Codex backup build of PLAN item TF1-gymundo
 Branch: codex-build-TF1-gymundo-1206-2213 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-gymundo-1206-2213
 Changes:  5 files changed, 142 insertions(+), 15 deletions(-)
