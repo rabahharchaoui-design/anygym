@@ -317,8 +317,10 @@ export function funnelReducer(state: FunnelState, action: FunnelAction): FunnelS
     case 'skipRest': {
       if (!PERSONAL_GROUP.has(state.step)) return state;
       // 3.5u: a hidden question was never asked, so an older saved answer to it is kept, not cleared.
-      const asked = [...PERSONAL_GROUP].filter((s) => !HIDDEN_SCREENS.has(s));
-      return { step: 'reveal', answers: { ...markSkipped(state.answers, asked.flatMap(fieldsOf)), skipRestFrom: state.step } };
+      // TF1-intake: only the rest is skipped: answers given before, and on this screen (Knees just tapped), are kept.
+      const asked = [...PERSONAL_GROUP].filter((s) => !HIDDEN_SCREENS.has(s) && SCREENS.indexOf(s) >= SCREENS.indexOf(state.step));
+      const fields = asked.flatMap((s) => fieldsOf(s).filter((f) => s !== state.step || isBlank(state.answers[ANSWER_KEY[f]])));
+      return { step: 'reveal', answers: { ...markSkipped(state.answers, fields), skipRestFrom: state.step } };
     }
     case 'back': {
       const prev = prevScreen(state.step, state.answers);

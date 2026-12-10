@@ -8,7 +8,7 @@ import { generatorInputOf } from '../intake/yourPlan';
 
 // audit-audit-theme-intake-and-onboarding-20261201.md finding 1; SPEC 14 and 15:
 // a plan offered as a personal match must honor the person's cardio answer.
-it.fails('does not offer cardio finishers as a matched plan when the person chooses None', () => {
+it('does not offer cardio finishers as a matched plan when the person chooses None', () => {
   const answers: IntakeAnswers = {
     goal: 'muscle', experience: '3y', days: 5, minutes: 75,
     place: 'full', equipment: presetEquipment('full'), cardio: 'none',

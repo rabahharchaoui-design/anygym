@@ -10,6 +10,8 @@ export const RECOVERY_MIN_SETS = 3;
 /** One finished or running workout: when it started and its hard sets per muscle. */
 export type TrainingEntry = {
   at: number;
+  sessionId?: string;
+  endedAt?: number;
   planId?: string;
   dayId?: string;
   /** PLAN M19a: a Quick workout's style ('plan': built from a plan day). */

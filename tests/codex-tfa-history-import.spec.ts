@@ -6,7 +6,6 @@ test.use({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' });
 // SPEC 0 and 9.3: an imported uncertain set must not look confirmed in History.
 // audit-audit-screen-history-20261129.md finding 1.
 test('History marks an imported uncertain warm-up while leaving a confirmed warm-up unmarked @matrix', async ({ page }) => {
-  test.fail(true, 'audit-audit-screen-history-20261129.md finding 1: uncertain warm-up is not marked');
   await page.goto('./');
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
   const gym = (await dbAll<{ id: string }>(page, 'gyms'))[0]!;
@@ -29,7 +28,6 @@ test('History marks an imported uncertain warm-up while leaving a confirmed warm
 // SPEC 9.3: preserve file order when showing imported workouts, including subsequent imports.
 // audit-audit-screen-history-20261129.md finding 2.
 test('History displays imported workouts in file order across imports @matrix', async ({ page }) => {
-  test.fail(true, 'audit-audit-screen-history-20261129.md finding 2: imported workouts display in reverse order');
   await page.goto('./');
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
   const gym = (await dbAll<{ id: string }>(page, 'gyms'))[0]!;

@@ -12,10 +12,14 @@ import { freePhotoCache } from '../lib/photoWarm';
 import { saveFreeingRoom } from '../lib/storageFull';
 import {
   DEFAULT_VOICE, finishRun, fixFate, fixTime, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, runCues, runVerdict, startLive, toSnapshot,
-  type LiveAction, type LiveRun, type RunSetup, type VoiceSettings,
+  type LiveAction, type RunSetup, type VoiceSettings,
 } from '../lib/run';
 import { runDiagLog } from './runDiagLog';
-import { createRunWake, type WakeState } from './runWake';
+import { whenHung } from './restoreWait';
+import type { EngineState } from './runEngineState';
+
+export { RESTORE_WAIT_MS } from './restoreWait';
+import { createRunWake } from './runWake';
 import { say, unlockVoice } from './voicePlayer';
 
 /** How often a going run is written to the phone. A crash loses at most this much. */
@@ -26,28 +30,9 @@ export const TICK_EVERY_MS = 250;
 
 const WATCH: PositionOptions = { enableHighAccuracy: true, maximumAge: 0 };
 
-export type FinishedRun = { run: Run; unit: DistanceUnit };
+export type { EngineState, FinishedRun } from './runEngineState';
 
-export type EngineState = {
-  /** False until the phone was asked once whether a run was still going. */
-  ready: boolean;
-  live: LiveRun | null;
-  /** The run that just ended, for the summary, until it is dismissed. */
-  finished: FinishedRun | null;
-  wake: WakeState;
-  /** The end could not be saved: the run is still there, paused, to try again. */
-  saveFailed: boolean;
-  /** PLAN 4.4b (3): the last save during the run failed; it is tried again every 5 s until one lands. */
-  autosaveFailed: boolean;
-  /**
-   * Audit MAJOR (RUNread): the phone could not be asked whether a run was still going. One may be
-   * saved there, so Start waits until restore() is tried again and succeeds: a new run never writes
-   * over it.
-   */
-  readFailed: boolean;
-};
-
-let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false };
+let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false, discardFailed: false };
 const listeners = new Set<() => void>();
 let watchId: number | null = null;
 /** When the watch last started: a lost signal is asked for again from here (PLAN 4.4b 6). */
@@ -78,6 +63,9 @@ let dirty = false;
 let savedFace = -1;
 let writes: Promise<void> = Promise.resolve();
 let restoring: Promise<void> | null = null;
+/** Which restore() is the current one: an older read that settles late never clears a newer one. */
+let restoreGen = 0;
+
 /** The countdown to GO is on (PLAN R6 3): no run exists yet, but an app update must wait for it. */
 let counting = false;
 /** What the watch said before the run existed (it starts at the countdown): told to the run at GO. */
@@ -242,7 +230,9 @@ export const runEngine = {
    * paused (the time away is a pause in the line, never moving time).
    */
   restore(): Promise<void> {
-    restoring ??= (async () => {
+    if (restoring) return restoring;
+    const gen = ++restoreGen;
+    restoring = (async () => {
       let read = false;
       try {
         const found = state.live ? null : await readLiveRun();
@@ -267,12 +257,21 @@ export const runEngine = {
       }
       if (!read) {
         // The read itself failed (RUNread): a run may be saved there. Start waits for Try again.
-        restoring = null;
-        set({ ready: true, readFailed: true });
+        if (gen === restoreGen) {
+          restoring = null;
+          set({ ready: true, readFailed: true });
+        }
         return;
       }
       set({ ready: true, readFailed: false });
     })();
+    // Not answered in time: Start waits for Try again (a late answer still brings the run back).
+    whenHung(restoring, () => {
+      if (gen !== restoreGen) return;
+      restoreGen += 1;
+      restoring = null;
+      set({ ready: true, readFailed: true });
+    });
     return restoring;
   },
 
@@ -298,13 +297,14 @@ export const runEngine = {
   /** Starts a run now (after the countdown). The row exists from the first moment. */
   start(setup: RunSetup, unit: DistanceUnit): void {
     counting = false;
-    // RUNread: an unread run may be saved; a new one would write over its saved state.
-    if (state.live || state.readFailed) return;
+    // RUNread: an unread run may be saved; a new one would write over its saved state. TF1-run: the
+    // same while restore() is still asking (restoring set, not ready yet): the saved run comes back instead.
+    if (state.live || state.readFailed || (restoring && !state.ready)) return;
     const live = startLive({ id: newId(), now: Date.now(), setup, unit, autoPause: setup.autoPause });
     dirty = false;
     voice = setup.voice;
     runDiagLog.begin(live.id, live.startedAt, true);
-    set({ live, finished: null, saveFailed: false, autosaveFailed: false, ready: true });
+    set({ live, finished: null, saveFailed: false, autosaveFailed: false, discardFailed: false, ready: true });
     say({ type: 'start', first: live.intervals?.plan.blocks[0]?.name ?? null }, voice);
     // PLAN R7 (4): a full phone frees cached pictures once and tries the first save once more.
     void queue(() => saveFreeingRoom(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now()))), freePhotoCache)).catch(() => {
@@ -363,14 +363,22 @@ export const runEngine = {
 
   /** Done on the summary. */
   closeFinished(): void {
-    if (state.finished) set({ finished: null });
+    if (state.finished) set({ finished: null, discardFailed: false });
   },
-  /** Discard on a run with nothing to show: the row is removed. */
+  /**
+   * Discard on a run with nothing to show: the row is removed. TF1-run: the summary closes only once
+   * the row is gone; a failed delete keeps it open with discardFailed, so Discard can be tried again.
+   */
   async discardFinished(): Promise<void> {
     const f = state.finished;
     if (!f) return;
-    set({ finished: null });
+    try {
+      await queue(() => deleteRun(f.run.id));
+    } catch {
+      if (state.finished === f) set({ discardFailed: true });
+      return;
+    }
     runDiagLog.discard(f.run.id);
-    await queue(() => deleteRun(f.run.id)).catch(() => undefined);
+    if (state.finished === f) set({ finished: null, discardFailed: false });
   },
 };

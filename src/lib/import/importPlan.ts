@@ -272,6 +272,17 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
   const fills: SettingFill[] = [];
   let sets = 0;
   let already = 0;
+  // An old hash can represent only one session, even when several source sessions collided. A skipped
+  // entry never takes it: the session that old import saved may be the next one (TF1-import review).
+  const legacyMatches = new Set<string>();
+  const alreadyImported = new Set<ImportedSession>();
+  for (const s of parsed.sessions) {
+    if (deps.existing.has(s.hash)) alreadyImported.add(s);
+    else if (choices.picks[s.exerciseIndex] !== SKIP && deps.existing.has(s.legacyHash) && !legacyMatches.has(s.legacyHash)) {
+      alreadyImported.add(s);
+      legacyMatches.add(s.legacyHash);
+    }
+  }
   for (const ex of parsed.exercises) {
     const own = parsed.sessions.filter((s) => s.exerciseIndex === ex.index);
     const auto = autoTarget([ex.planExercise, ex.name], data);
@@ -279,7 +290,7 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
     const skipped = pick === SKIP;
     const chosen = skipped ? undefined : pickedTarget(pick, ex.name, data);
     const target = skipped ? undefined : (chosen ?? auto);
-    const fresh = own.filter((s) => !deps.existing.has(s.hash));
+    const fresh = own.filter((s) => !alreadyImported.has(s));
     already += own.length - fresh.length;
     const kind = kindOf(ex.loadType) ?? choices.kinds[ex.index];
     const ctx = target ? deps.contextFor(target.id, target.name) : undefined;
@@ -299,7 +310,7 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
     if (ctx && ex.loadType === 'plate_machine_per_side' && ctx.machineStart === null) planned.missingBase = 'plate_machine';
 
     for (const s of own) {
-      const isAlready = deps.existing.has(s.hash);
+      const isAlready = alreadyImported.has(s);
       const ps: PlannedSession = { source: s, already: isAlready, sets: [] };
       s.sets.forEach((set, i) => {
         const key = setKey(s, i);
