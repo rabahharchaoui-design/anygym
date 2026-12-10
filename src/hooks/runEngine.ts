@@ -80,6 +80,14 @@ let dirty = false;
 let savedFace = -1;
 let writes: Promise<void> = Promise.resolve();
 let restoring: Promise<void> | null = null;
+/** Which restore() is the current one: an older read that settles late never clears a newer one. */
+let restoreGen = 0;
+
+/**
+ * TF1-run review: a read for an unfinished run that has not answered after this long is taken as
+ * failed (RUNread): Start shows "Could not check..." with Try again instead of waiting for ever.
+ */
+export const RESTORE_WAIT_MS = 4000;
 /** The countdown to GO is on (PLAN R6 3): no run exists yet, but an app update must wait for it. */
 let counting = false;
 /** What the watch said before the run existed (it starts at the countdown): told to the run at GO. */
@@ -244,7 +252,17 @@ export const runEngine = {
    * paused (the time away is a pause in the line, never moving time).
    */
   restore(): Promise<void> {
-    restoring ??= (async () => {
+    if (restoring) return restoring;
+    const gen = ++restoreGen;
+    let settled = false;
+    const hung = setTimeout(() => {
+      if (settled || gen !== restoreGen) return;
+      // Not answered yet: Start waits for Try again (a late answer still brings the run back).
+      restoreGen += 1;
+      restoring = null;
+      set({ ready: true, readFailed: true });
+    }, RESTORE_WAIT_MS);
+    restoring = (async () => {
       let read = false;
       try {
         const found = state.live ? null : await readLiveRun();
@@ -269,12 +287,17 @@ export const runEngine = {
       }
       if (!read) {
         // The read itself failed (RUNread): a run may be saved there. Start waits for Try again.
-        restoring = null;
-        set({ ready: true, readFailed: true });
+        if (gen === restoreGen) {
+          restoring = null;
+          set({ ready: true, readFailed: true });
+        }
         return;
       }
       set({ ready: true, readFailed: false });
-    })();
+    })().finally(() => {
+      settled = true;
+      clearTimeout(hung);
+    });
     return restoring;
   },
 

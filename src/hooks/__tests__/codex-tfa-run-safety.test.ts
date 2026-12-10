@@ -91,3 +91,30 @@ it('keeps the finished run available until Discard succeeds on retry', async () 
   expect(app.engine.get().finished).toBeNull();
   expect(await app.db.runs.get(finished.run.id)).toBeUndefined();
 });
+
+// TF1-run review: a read for an unfinished run that never answers must not leave Start doing nothing
+// after its countdown: after RESTORE_WAIT_MS it is a failed read (the RUNread "Try again"), and Start
+// stays refused until a read answers.
+it('a restore read that never answers becomes a failed read after the wait, and Try again recovers', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+  vi.setSystemTime(T0);
+  const app = await freshApp();
+  const runs = await import('../../db/runs');
+  const { RESTORE_WAIT_MS } = await import('../runEngine');
+  const spy = vi.spyOn(runs, 'readLiveRun').mockImplementation(() => new Promise(() => undefined));
+  void app.engine.restore();
+  await settle();
+  expect(app.engine.get()).toMatchObject({ ready: false, readFailed: false });
+  app.engine.start(DEFAULT_RUN_SETUP, 'km');
+  expect(app.engine.get().live, 'Start waits while the read has not answered').toBeNull();
+  vi.advanceTimersByTime(RESTORE_WAIT_MS);
+  expect(app.engine.get()).toMatchObject({ ready: true, readFailed: true, live: null });
+  app.engine.start(DEFAULT_RUN_SETUP, 'km');
+  expect(app.engine.get().live).toBeNull();
+  // Try again with a phone that answers: Start works again.
+  spy.mockRestore();
+  await app.engine.restore();
+  expect(app.engine.get()).toMatchObject({ ready: true, readFailed: false, live: null });
+  app.engine.start(DEFAULT_RUN_SETUP, 'km');
+  expect(app.engine.get().live).not.toBeNull();
+});

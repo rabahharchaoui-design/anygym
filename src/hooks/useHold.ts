@@ -2,7 +2,7 @@
 // it is full, never before. Lifting early, sliding off or a cancelled touch empties it and nothing
 // happens. The rules are in lib/run/hold.ts; this hook only follows the finger and the clock.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { HOLD_MS, holdDone, holdFraction, holdLeft, startHold, type Hold } from '../lib/run';
+import { assistClick, HOLD_MS, holdDone, holdFraction, holdLeft, startHold, type Hold } from '../lib/run';
 
 export type HoldBind = {
   onClick: (e: MouseEvent<HTMLElement>) => void;
@@ -17,7 +17,7 @@ export type HoldBind = {
 };
 
 /**
- * `onAssist` (TF1-run, SPEC 13.3): a click with no pointer press behind it (detail 0: VoiceOver's
+ * `onAssist` (TF1-run, SPEC 13.3): a click with no press behind it (lib/run/hold.ts assistClick: VoiceOver's
  * double tap, a switch control) cannot hold, so it asks instead (HoldConfirm). Enter and Space hold
  * as before; their own click is cancelled so they never ask too.
  */
@@ -59,7 +59,7 @@ export function useHold(onDone: () => void, ms = HOLD_MS, onAssist?: () => void)
 
   const bind: HoldBind = {
     onClick: (e) => {
-      if (e.detail === 0) onAssist?.();
+      if (assistClick(e.detail)) onAssist?.();
     },
     onPointerDown: (e) => {
       if (e.button !== 0) return;

@@ -1,6 +1,7 @@
 import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
-import styles from './HoldConfirm.module.css';
+// The same sheet shape as the gym switch (one stylesheet, no copy).
+import styles from '../../components/gym/Gym.module.css';
 
 type Props = { open: boolean; title: string; line: string; action: string; onConfirm: () => void; onCancel: () => void };
 
