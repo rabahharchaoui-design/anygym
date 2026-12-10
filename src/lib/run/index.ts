@@ -14,6 +14,7 @@
 //   summary.ts   the finished row and the summary read from it
 //   efforts.ts   best efforts along a stored run (PLAN 4.6)
 //   records.ts   the personal records and the moments a run newly set
+//   pausedOld.ts auto pauses and the effort math: an old row that auto paused sets no effort
 //   city.ts      a first run in a stored city
 //   ghost.ts     the result of a ghost race, when one was stored
 //   privacy.ts   the share card's 200 m trim
@@ -44,6 +45,7 @@ export * from './progress';
 export * from './summary';
 export * from './efforts';
 export * from './records';
+export * from './pausedOld';
 export * from './city';
 export * from './ghost';
 export * from './privacy';

@@ -49,6 +49,7 @@ export function liveRow(run: LiveRun): Run {
     splitUnit: run.unit,
     timedM: run.tracker.timedM,
     ...(run.tracker.heldMs ? { heldSec: run.tracker.heldMs / 1000 } : {}),
+    ...(run.autoPauses ? { autoPauses: run.autoPauses.map(([a, b]) => [a, b] as [number, number]) } : {}),
     ...(run.intervalPreset ? { intervalPreset: run.intervalPreset } : {}),
   };
 }
@@ -157,5 +158,7 @@ export function restoreLive(row: Run, snapshot: RunSnapshot | null, fallback: { 
     here: last,
     closed: true,
     gps: null,
+    // A row from before TF1 (Dec 11) says nothing of its auto pauses: it stays that way (pausedOld.ts).
+    ...(Array.isArray(row.autoPauses) ? { autoPauses: row.autoPauses.map(([a, b]) => [a, b] as [number, number]) } : {}),
   };
 }
