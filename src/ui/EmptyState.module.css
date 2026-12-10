@@ -21,6 +21,8 @@
   letter-spacing: var(--track-heading);
   line-height: 1;
   overflow-wrap: anywhere;
+  /* PLAN M19d: the big mark is dim, so the one ice blue action is what the eye lands on. */
+  color: var(--text-2);
 }
 
 .next {

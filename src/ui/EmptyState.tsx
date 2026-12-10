@@ -13,12 +13,13 @@ type Props = {
 };
 
 /**
- * Honest empty state (SPEC 13.1, 23.3; Monolith board 12, PLAN M15): giant words on the page, one
- * small line, and the one next step as words over the ice blue line. No box, no fake data.
+ * Honest empty state (SPEC 13.1, 23.3; Monolith board 12, PLAN M15; M19d): one big dim mark (the giant
+ * words, in the secondary grey), one small line, and the one next step as words over the ice blue line.
+ * No box, no fake data.
  */
 export function EmptyState({ title, next, scene, action }: Props) {
   return (
-    <section className={styles.empty}>
+    <section className={styles.empty} data-testid="empty-state">
       {scene && <ArtScene name={scene} width={96} className={styles.scene} />}
       <h2 className={styles.title}>{title}</h2>
       <p className={styles.next}>{next}</p>

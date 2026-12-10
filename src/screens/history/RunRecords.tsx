@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TopBar } from '../../ui/TopBar';
+import { useNav } from '../../ui/nav';
 import { BackButton } from '../../ui/BackButton';
 import { Skeleton } from '../../ui/Skeleton';
 import { Segmented } from '../../ui/Segmented';
@@ -21,6 +22,7 @@ import styles from './History.module.css';
 export function RunRecords() {
   const all = useFinishedRuns();
   const reduce = useReducedMotionLive();
+  const go = useNav();
   const [view, setView] = useState<'records' | 'heatmap'>('records');
   const runs = all.data?.runs;
   const unit = all.data?.unit ?? 'km';
@@ -61,7 +63,7 @@ export function RunRecords() {
               <RouteMap route={geo} reduceMotion={reduce} many resize={shown.length} />
             </section>
           ) : (
-            <EmptyState scene="history" title="No routes yet" next="Runs with a GPS route show up here, all on one map." />
+            <EmptyState scene="history" title="No routes yet" next="Runs with a GPS route show up here, all on one map." action={{ label: 'Start a run', onPress: () => go('/run', { kind: 'tab' }) }} />
           )}
         </>
       )}
