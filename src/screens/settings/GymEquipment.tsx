@@ -44,7 +44,8 @@ export function GymEquipment() {
             askRange={g.equipment.includes('dumbbells')}
             range={g.dumbbellRange ?? undefined}
             unit={g.unit}
-            onRange={edit.onRange}
+            // TF1-quicksettings: a cleared or incomplete rack clears the saved one (never the old maximum kept).
+            onRange={(r) => (r ? edit.onRange(r) : edit.clearRange())}
             choices={EQUIPMENT_IDS}
           />
           <p className={styles.error} role="status">

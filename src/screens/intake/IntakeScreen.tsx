@@ -40,6 +40,7 @@ import { Reveal } from './Reveal';
 import { generate } from '../../data/generator';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import { STAYS_HERE, STAYS_HERE_FIRST } from './copy';
+import { draftFor, draftText } from '../../lib/intake/redoDraft';
 import styles from './Intake.module.css';
 import noPlanStyles from './IntakeNoPlan.module.css';
 
@@ -101,9 +102,9 @@ function subOf(step: ScreenId, _a?: IntakeAnswers): string | undefined {
   return COPY[step].why || undefined;
 }
 
-function readDraft(redo = false): FunnelState | null {
+function readDraftText(redo = false): string | null {
   try {
-    return parseDraft(localStorage.getItem(redo ? INTAKE_REDO_DRAFT_KEY : INTAKE_DRAFT_KEY));
+    return localStorage.getItem(redo ? INTAKE_REDO_DRAFT_KEY : INTAKE_DRAFT_KEY);
   } catch {
     // Blocked storage: the draft is read from IndexedDB kv, just after.
     return null;
@@ -112,8 +113,7 @@ function readDraft(redo = false): FunnelState | null {
 
 /** PLAN 3.6f: the questions Settings can open on their own ("Schedule", "Focus areas"): that one step, then the reveal rebuilds the plan. */
 const ONLY: readonly ScreenId[] = ['focus', 'weekdays'];
-/** A kept draft belongs to this visit only when it is on that one step or its reveal. */
-const mine = (draft: FunnelState | null, only: ScreenId | undefined): FunnelState | null => (!only || (draft && (draft.step === only || draft.step === 'reveal')) ? draft : null);
+const readDraft = (): FunnelState | null => parseDraft(readDraftText());
 
 export function IntakeScreen() {
   const [params] = useSearchParams();
@@ -121,13 +121,13 @@ export function IntakeScreen() {
   const only = redo ? ONLY.find((s) => s === params.get('only')) : undefined;
   // A fresh start resumes its draft at once when localStorage has it; else it looks in IndexedDB
   // first (a blocked localStorage). A redo loads the saved answers first.
-  const [state, setState] = useState<FunnelState | null>(() => mine(readDraft(redo), only));
+  const [state, setState] = useState<FunnelState | null>(() => (redo ? draftFor(readDraftText(true), only) : readDraft()));
   const [leave, setLeave] = useState(false);
   useEffect(() => {
     let alive = true;
     if (redo) {
       redoAnswers({ ...unitsForLocale(phoneLocale()), ...(bodyPref.picked() ? { body: bodyPref.get() } : {}) })
-        .then(async (a) => { const draft = mine(parseDraft(await readIntakeDraft(undefined, true)), only); if (alive) setState(draft ?? (only ? { step: only, answers: a } : startState(a))); })
+        .then(async (a) => { const draft = draftFor(await readIntakeDraft(undefined, true), only); if (alive) setState(draft ?? (only ? { step: only, answers: a } : startState(a))); })
         .catch(() => alive && setState(startState(withUnits({}))));
     } else if (!readDraft()) {
       readIntakeDraft()
@@ -168,9 +168,9 @@ function Funnel({ initial, redo, only }: { initial: FunnelState; redo: boolean; 
   // PLAN 3.5w: the save runs in the next task, out of the screen change's own update (the page is
   // captured sooner). Not later than that: a reload right after a step must come back to it.
   useEffect(() => {
-    const id = window.setTimeout(() => void writeIntakeDraft(serializeDraft(state), undefined, redo), 0);
+    const id = window.setTimeout(() => void writeIntakeDraft(redo ? draftText(state, only) : serializeDraft(state), undefined, redo), 0);
     return () => window.clearTimeout(id);
-  }, [state, redo]);
+  }, [state, redo, only]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const apply = useCallback((action: FunnelAction, kind: NavKind) => {

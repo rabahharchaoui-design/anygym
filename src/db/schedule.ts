@@ -26,7 +26,12 @@ export async function resolveSchedule(state: PlanState, profile: Profile | undef
   // A day kept up next (under 60% done) is never moved away by its own part done workout.
   const keptDay = keptIndex !== undefined ? plan.days[keptIndex] : undefined;
   // PLAN 3.6j (A5): the kept day's own workout may be from the plan this one was tuned or rebuilt from.
-  const kept = keptDay ? { dayIndex: state.nextDayIndex, trained: countedTraining(log, now, (e) => familyDayIndex(plan, e.planId, e.dayId) === keptIndex) } : undefined;
+  // TF1-pickschedule: only that part done workout (the day's latest finished one) is left out; an earlier
+  // full workout of the same day still counts for recovery.
+  const keptWorkout = keptDay
+    ? log.filter((e) => e.endedAt !== undefined && e.endedAt <= now && familyDayIndex(plan, e.planId, e.dayId) === keptIndex).sort((a, b) => b.endedAt! - a.endedAt!)[0]
+    : undefined;
+  const kept = keptDay ? { dayIndex: state.nextDayIndex, trained: countedTraining(log, now, (e) => e.sessionId !== undefined && e.sessionId === keptWorkout?.sessionId) } : undefined;
   // PLAN M19a: a Quick workout built from the day up next ("Your plan", "Got N min?") is that day's own
   // short version: it never moves that day away either (it does count for every other day).
   const own = kept ?? { dayIndex: state.nextDayIndex, trained: countedTraining(log, now, (e) => e.quickStyle === QUICK_PLAN_STYLE && familyDayIndex(plan, e.planId, e.dayId) === state.nextDayIndex) };

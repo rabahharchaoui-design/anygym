@@ -26,6 +26,14 @@ export const holdLeft = (hold: Hold, x: number, y: number): boolean => Math.hypo
 /** Lifting the finger: the action happens only after the full hold, otherwise nothing does. */
 export const releaseHold = (hold: Hold | null, now: number, ms = HOLD_MS): 'done' | 'cancel' => (holdDone(hold, now, ms) ? 'done' : 'cancel');
 
+/**
+ * TF1-run (SPEC 13.3): a click with detail 0 is an activation no finger or mouse made (VoiceOver's
+ * double tap, a switch control), which cannot hold, so the control asks instead. A tap or a mouse
+ * click has detail 1 (WebKit's own click after a quick tap too: tests/codex-tfa-run-accessibility.spec.ts
+ * records it) and does nothing; Enter and Space hold, their click is cancelled (useHold).
+ */
+export const assistClick = (detail: number): boolean => detail === 0;
+
 export type LockControl = 'pause' | 'resume' | 'end' | 'lock' | 'unlock' | 'cycle' | 'page' | 'settings' | 'hide' | 'recentre';
 
 /** Locked: nothing answers a touch but the hold that unlocks. */

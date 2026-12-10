@@ -108,6 +108,20 @@ export function bestEffortSec(points: readonly RunPoint[], gaps: Pairs, distance
       const dt = coverSec(seg, i, distanceM);
       if (dt !== null && (best === null || dt < best)) best = dt;
     }
+    // TF1-run: the fastest window may also end on a sample and start between two earlier ones (time
+    // is read along the step as it is at the far end), so those windows are tried too.
+    let start = 0;
+    for (let end = 1; end < seg.length; end++) {
+      const target = seg[end]!.m - distanceM;
+      if (target < -EPS_M) continue;
+      while (start + 1 < end && seg[start + 1]!.m <= target) start++;
+      const a = seg[start]!;
+      const b = seg[start + 1]!;
+      const span = b.m - a.m;
+      const frac = span > EPS_M ? Math.max(0, Math.min(1, (target - a.m) / span)) : 1;
+      const dt = seg[end]!.sec - (a.sec + frac * (b.sec - a.sec));
+      if (dt > 0 && distanceM / dt <= MAX_SPEED_MPS + 1e-6 && (best === null || dt < best)) best = dt;
+    }
   }
   return best;
 }

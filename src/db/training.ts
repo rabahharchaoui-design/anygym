@@ -86,7 +86,7 @@ export const readHelped = (now: number, db: AnyGymDB = defaultDb, excludeSession
  */
 export async function readTrainingLog(now: number, db: AnyGymDB = defaultDb): Promise<TrainingEntry[]> {
   const { sessions, sets } = await workSince(now - TIRED_MS, now, db);
-  const byId = new Map([...sessions.values()].map((s) => [s.id, { at: s.startedAt, ...(s.planId ? { planId: s.planId } : {}), ...(s.dayId ? { dayId: s.dayId } : {}), ...(s.quickStyle ? { quickStyle: s.quickStyle } : {}), sets: {} as Record<string, number> }]));
+  const byId = new Map([...sessions.values()].map((s) => [s.id, { at: s.startedAt, sessionId: s.id, ...(s.endedAt !== undefined ? { endedAt: s.endedAt } : {}), ...(s.planId ? { planId: s.planId } : {}), ...(s.dayId ? { dayId: s.dayId } : {}), ...(s.quickStyle ? { quickStyle: s.quickStyle } : {}), sets: {} as Record<string, number> }]));
   for (const row of sets) {
     const e = byId.get(row.sessionId)!;
     for (const m of targetsOf(row)) e.sets[m] = (e.sets[m] ?? 0) + 1;
