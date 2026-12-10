@@ -1,12 +1,14 @@
 // PLAN FS1: the facts Quick's empty state words rely on (src/screens/quick/QuickScreen.tsx, quick-empty):
 // "We only build with moves we can show you, and too few of them suit this gym and what you've told us."
 // If one of these changes (a new approved demo, a new card rule), check that sentence again.
+// PLAN Q3c: the empty state is gated on the eight target rows (canBuild asks them).
 import { describe, expect, it } from 'vitest';
 import { QUICK_DEPS } from '../../data/quick';
 import { demoFor } from '../../data/exerciseInfo';
 import type { GymKit } from '../picker';
 import type { GeneratorInput } from '../generator';
 import { canBuild } from '../quick';
+import { buildTarget } from '../quickTargets';
 import { sureGear } from '../quickDeck';
 import { requiresOf } from '../swap';
 
@@ -29,9 +31,28 @@ describe('Quick empty state facts (FS1)', () => {
     for (const experience of ['months', '1_2y', '3y'] as const) expect(canBuild(base({ experience }), QUICK_DEPS), experience).toBe(true);
   });
 
-  it('the empty state is still reached at a gym with no equipment by what the person told us: a new lifter, no answer, or a never list', () => {
-    expect(canBuild(base({ experience: 'new' }), QUICK_DEPS)).toBe(false);
-    expect(canBuild(base(), QUICK_DEPS)).toBe(false);
+  // PLAN Q3c (a deliberate change): the gate asks the eight target rows now, not the older style cards.
+  // Until Q3c a new lifter (or no experience answer) at a gym with no equipment was "Not enough here"
+  // although the Push and Legs rows each build a bodyweight workout; now Quick opens on those rows.
+  it('a new lifter or no experience answer at a gym with no equipment can build: Push and Legs, bodyweight', () => {
+    for (const b of [base({ experience: 'new' }), base()]) {
+      expect(canBuild(b, QUICK_DEPS)).toBe(true);
+      const input = { base: b, minutes: 30 as const, recent: [] };
+      const rows = Object.fromEntries((['push', 'pull', 'legs', 'chest', 'back', 'full', 'abs'] as const).map((t) => [t, buildTarget({ id: t, builds: t }, input, QUICK_DEPS)]));
+      expect(Object.entries(rows).filter(([, r]) => r.ok).map(([t]) => t)).toEqual(['push', 'legs']);
+      for (const t of ['push', 'legs'] as const) {
+        const r = rows[t]!;
+        if (!r.ok) throw new Error(t);
+        // Every move is one we can show and needs no gear at all.
+        for (const it of r.concept.items) {
+          expect(demoFor(it.id), it.id).not.toBeNull();
+          expect(requiresOf(data, it.id), it.id).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('the empty state is still reached at a gym with no equipment by a never list over every bodyweight move', () => {
     const never = ['Bodyweight_Squat', 'Pushups', 'Incline_Push-Up', 'Handstand_Push-Ups', 'Single_Leg_Glute_Bridge', 'Butt_Lift_Bridge', 'crunch', 'Sit-Up'];
     expect(canBuild(base({ experience: '1_2y', never }), QUICK_DEPS)).toBe(false);
   });

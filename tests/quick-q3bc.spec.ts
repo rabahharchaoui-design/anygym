@@ -7,8 +7,10 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { largestText } from './helpers/largeText';
-import { card, dbAll, DUMBBELLS, pastIntake, pickTarget, targetRow, waitForTargets } from './helpers/quick';
-import { watchErrors } from './workout-helpers';
+import { sureDemo } from './helpers/demoOracle';
+import { card, counter, dbAll, dbPut, DUMBBELLS, openTargets, pastIntake, pickTarget, PROFILE, targetRow, usePlan, waitForTargets } from './helpers/quick';
+import { asDoubleTap, doubleTap } from './helpers/touch';
+import { bar185, checkCurrent, seedFinished, watchErrors } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/q3bc';
 const ON = ['iPhone 15', 'iPhone SE', '320 floor', 'iPhone 17 Pro Max'];
@@ -135,3 +137,159 @@ for (const large of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+/**
+ * Today → Quick → a target → Start, counting every tap; lands on the first set with no swipe and no
+ * card decided, one workout open, each of its moves with a sure demo (Quick builds with nothing else).
+ */
+async function threeTaps(page: Page) {
+  const taps = counter();
+  await taps.tap(page.getByTestId('build-card'));
+  await waitForTargets(page);
+  // The deck is prebuilt: a tap shows it with no loading state in between (watched from before the tap).
+  await page.evaluate(() => {
+    const w = window as unknown as { __loading?: boolean };
+    w.__loading = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="targets-loading"], [data-testid="preview-loading"], [aria-busy="true"]')) w.__loading = true;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  const row = openTargets(page).first();
+  const target = await row.getAttribute('data-target');
+  await taps.tap(row);
+  await expect(card(page)).toBeVisible({ timeout: 1000 });
+  expect(await page.evaluate(() => (window as unknown as { __loading?: boolean }).__loading)).toBe(false);
+  await expect(page.getByTestId('deck-count')).toHaveText(/^1 of \d+$/);
+  await shotIn(page, SHOTS, `deck-${target}`);
+  await taps.tap(startButton(page));
+  await expect(checkCurrent(page)).toBeVisible();
+  await expect(page).toHaveURL(/#\/workout\/[^/]+\/[^/]+$/);
+  expect(taps.count).toBe(3);
+  const open = (await dbAll<{ endedAt?: number; exerciseIds: string[] }>(page, 'sessions')).filter((s) => s.endedAt === undefined);
+  expect(open).toHaveLength(1);
+  expect(open[0]!.exerciseIds.length).toBeGreaterThan(0);
+  expect(open[0]!.exerciseIds.filter((id) => !sureDemo(id))).toEqual([]);
+  return target;
+}
+
+test.describe('Q3c: three taps', () => {
+  test('without history: Today, Quick, a target, Start is the first set, no swipe @matrix', async ({ page }) => {
+    only();
+    const errors = watchErrors(page);
+    await pastIntake(page);
+    await threeTaps(page);
+    await shotIn(page, SHOTS, 'first-set');
+    expect(errors).toEqual([]);
+  });
+
+  test('with history: the same three taps (the rows read the log first) @matrix', async ({ page }) => {
+    only();
+    const errors = watchErrors(page);
+    await pastIntake(page);
+    await seedFinished(page, { 'barbell-back-squat': [1, 2, 3].map(() => ({ reps: 8, load: bar185 })) }, 1);
+    await page.reload();
+    await threeTaps(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('a double tap on Start starts one workout @matrix', async ({ page }) => {
+    only();
+    const errors = watchErrors(page);
+    await pastIntake(page);
+    await page.goto('./#/quick?min=30');
+    await waitForTargets(page);
+    await pickTarget(page, 'push');
+    await expect(startButton(page)).toHaveAttribute('data-commit', 'true');
+    await doubleTap(page, startButton(page));
+    await expect(checkCurrent(page)).toBeVisible();
+    await page.waitForTimeout(800);
+    const open = (await dbAll<{ endedAt?: number }>(page, 'sessions')).filter((s) => s.endedAt === undefined);
+    expect(open).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('the second tap of a double tap that closes a sheet over Start never starts the workout @matrix', async ({ page }) => {
+    only();
+    const errors = watchErrors(page);
+    await pastIntake(page);
+    await page.goto('./#/quick?min=30');
+    await waitForTargets(page);
+    await pickTarget(page, 'push');
+    // The top card was swapped away in two workouts before: Swap here asks "Hide it for good?".
+    const id = (await card(page).getAttribute('data-exercise'))!;
+    const profile = (await dbAll<Record<string, unknown>>(page, 'profile'))[0]!;
+    await dbPut(page, { profile: [{ ...profile, dislikes: { lefts: { [id]: ['w1', 'w2'] } } }] });
+    let spot = { x: 0, y: 0, width: 0, height: 0 };
+    await asDoubleTap(
+      async () => {
+        await page.getByTestId('deck-swap').tap();
+        const keep = page.getByTestId('hide-no');
+        await expect(keep).toBeVisible();
+        await keep.tap({ trial: true });
+        spot = (await keep.boundingBox())!;
+        const gap = await doubleTap(page, keep);
+        await page.waitForTimeout(700);
+        return gap;
+      },
+      async () => undefined,
+      1,
+    );
+    await expect(page.getByTestId('hide-ask')).toHaveCount(0);
+    await expect(card(page)).toBeVisible();
+    // The closing button sat over Start: the second tap landed on Start and was held back.
+    const under = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[data-testid="quick-start"]'), { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 });
+    expect(under).toBe(true);
+    expect((await dbAll<{ endedAt?: number }>(page, 'sessions')).filter((s) => s.endedAt === undefined)).toHaveLength(0);
+    // A real tap later still starts it.
+    await startButton(page).tap();
+    await expect(checkCurrent(page)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('a new lifter at a gym with no equipment builds Push and Legs, and starts Push in three taps @matrix', async ({ page }) => {
+    only();
+    const errors = watchErrors(page);
+    await pastIntake(page, []);
+    await dbPut(page, { profile: [{ ...PROFILE, intake: { ...PROFILE.intake, experience: 'new', minutes: 30 } }] });
+    await page.reload();
+    await expect(page.getByTestId('build-card')).toBeVisible();
+    await page.getByTestId('build-card').tap();
+    await waitForTargets(page);
+    await expect(page.getByTestId('quick-empty')).toHaveCount(0);
+    for (const t of ['push', 'legs'] as const) await expect(targetRow(page, t)).toHaveAttribute('data-available', 'true');
+    for (const t of ['pull', 'chest', 'back', 'full', 'abs'] as const) await expect(targetRow(page, t).getByTestId('target-missing')).not.toHaveText('');
+    await shotIn(page, SHOTS, 'new-lifter-no-gear');
+    await pickTarget(page, 'push');
+    await startButton(page).tap();
+    await expect(checkCurrent(page)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('a Quick build of the plan day still does not move the plan @matrix', async ({ page }) => {
+    only();
+    const errors = watchErrors(page);
+    await usePlan(page);
+    await dbPut(page, { profile: [PROFILE] });
+    await page.reload();
+    const before = (await dbAll<Record<string, unknown>>(page, 'planState'))[0];
+    const taps = counter();
+    await taps.tap(page.getByTestId('build-card'));
+    await waitForTargets(page);
+    await taps.tap(targetRow(page, 'plan'));
+    await expect(card(page)).toBeVisible();
+    await taps.tap(startButton(page));
+    await expect(checkCurrent(page)).toBeVisible();
+    expect(taps.count).toBe(3);
+    const open = (await dbAll<{ endedAt?: number; quickStyle?: string }>(page, 'sessions')).filter((s) => s.endedAt === undefined);
+    expect(open).toHaveLength(1);
+    expect(open[0]!.quickStyle).toBe('plan');
+    // The plan has not moved: the same next day, nothing marked done (starting may only fill in which
+    // days of this week are still to do, Day 1 among them).
+    const after = (await dbAll<{ nextDayIndex?: number; doneDays?: unknown[]; weekIndex?: number; pendingDayIndices?: number[] }>(page, 'planState'))[0]!;
+    const { pendingDayIndices, ...rest } = after;
+    const { pendingDayIndices: _was, ...restBefore } = before as typeof after;
+    expect(rest).toEqual(restBefore);
+    expect(pendingDayIndices ?? [0]).toContain(0);
+    expect(errors).toEqual([]);
+  });
+});

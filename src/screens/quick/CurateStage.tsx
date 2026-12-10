@@ -48,6 +48,11 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
               Undo
             </button>
           )}
+          {notice.retry && (
+            <button type="button" className={`${styles.undo} pressable`} onClick={notice.retry} data-testid="deck-retry">
+              Try again
+            </button>
+          )}
         </>
       ) : done ? null : deck.atEnd ? (
         <span className={styles.noticeText} data-testid="deck-end">
