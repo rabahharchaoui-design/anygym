@@ -15,6 +15,7 @@ import { RepsStepper } from './RepsStepper';
 import { SwipeRow } from './SwipeRow';
 import { DrawnCheck, PRBadge } from '../../ui/celebrate';
 import { momentStyle } from '../../ui/momentClock';
+import moment from './SetMoment.module.css';
 import type { SetRecord } from '../../lib/records';
 import styles from './SetRowParts.module.css';
 import row from './SetRow.module.css';
@@ -104,12 +105,12 @@ export const LoggedRow = memo(
           onDelete={() => api.removeLogged(s)}
           onLongPress={() => api.loggedType(s)}
           enabled={removable}
-          face={{ className: row.row, 'data-state': 'logged', 'data-fresh': fresh !== undefined || undefined, style: fresh === undefined ? undefined : { ...since(fresh), ...momentStyle(`set:${s.id}`) } }}
+          face={{ className: fresh === undefined ? row.row : `${row.row} ${moment.fresh}`, 'data-state': 'logged', 'data-fresh': fresh !== undefined || undefined, style: fresh === undefined ? undefined : { ...since(fresh), ...momentStyle(`set:${s.id}`) } }}
         >
           <TypeButton t={t} number={number} onPress={() => api.loggedType(s)} />
           <button
             type="button"
-            className={`${table.loggedBody} pressable`}
+            className={`${table.loggedBody} ${moment.dim} pressable`}
             onClick={() => api.edit(s)}
             aria-label={`Set ${at + 1}${t === 'normal' ? '' : `, ${SET_TYPE_WORDS[t]}`}: ${formatSet(s)}${record ? ', personal record' : ''}. Edit`}
           >
@@ -126,12 +127,12 @@ export const LoggedRow = memo(
           </button>
           {/* After the reps, outside the edit button (critic B3): its own 44 pt tap shows what it beat. */}
           {record && <PRBadge setId={s.id} detail={prDetail(record)} className={row.prBadge} />}
-          <span className={row.checkDone} aria-hidden="true">
+          <span className={`${row.checkDone} ${moment.mark}`} aria-hidden="true">
             {/* PLAN M19e, the set logging moment (visual only): it plays once this row exists, which is
                 when the write has committed (SV1: the pending tick stays grey until then). The row dims,
                 an ice check draws in over 180 ms (a cover slides off it), then gives way to the white tick. */}
             {/* The ice copy first (drawn on top by its z-index), the white tick that stays last. */}
-            {fresh !== undefined && <DrawnCheck className={`${row.checkIcon} ${row.checkIce}`} />}
+            {fresh !== undefined && <DrawnCheck className={`${row.checkIcon} ${moment.ice}`} />}
             <DrawnCheck className={row.checkIcon} />
           </span>
         </SwipeRow>

@@ -298,66 +298,6 @@
   stroke-linejoin: round;
 }
 
-/* PLAN M19e, the set logging moment, on commit (the row exists only once its write committed). Opacity
-   and transform only. --moment: ms since this row first appeared (src/ui/momentClock.ts), so a re-mount
-   carries on instead of playing again. The light haptic is the ✓ tap's own (useLogRow, in the gesture). */
-.row[data-fresh] > :not(.checkDone):not(.prBadge) {
-  animation: set-dim var(--dur-check) var(--ease-out) both;
-  animation-delay: calc(var(--moment, 0ms) * -1);
-}
-
-.checkDone {
-  position: relative;
-  display: inline-grid;
-}
-
-.checkDone > * {
-  grid-area: 1 / 1;
-}
-
-/* The ice check draws in: a cover in the row's colour slides off it, left to right, over 180 ms. */
-.row[data-fresh] .checkDone::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  inset: -2px;
-  background: var(--bg);
-  transform-origin: right center;
-  pointer-events: none;
-  animation: check-uncover var(--dur-check) var(--ease-out) both;
-  animation-delay: calc(var(--moment, 0ms) * -1);
-}
-
-/* Then the ice gives way to the white tick that stays. */
-.checkIce {
-  position: relative;
-  z-index: 1;
-  color: var(--accent);
-  animation: ice-out var(--dur-fast) var(--ease-out) both;
-  animation-delay: calc(var(--dur-slow) - var(--moment, 0ms));
-}
-
-@keyframes set-dim {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-@keyframes check-uncover {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes ice-out {
-  to {
-    opacity: 0;
-  }
-}
-
 /* The check draws itself: src/ui/celebrate (DrawnCheck, PLAN 3.6b), on the same --since clock. */
 
 @keyframes pop {
@@ -370,15 +310,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Reduce Motion: nothing moves; the check fades in (no cover sliding), the ice still gives way. */
-  .row[data-fresh] .checkDone::after {
-    animation: none;
-    display: none;
-  }
-  .row[data-fresh] .checkDone {
-    animation: fade var(--dur-fast) var(--ease-out) both;
-    animation-delay: calc(var(--moment, 0ms) * -1);
-  }
   /* SV1: the pending tick keeps its grey, with no movement at all. */
   .row[data-sending]::before,
   .row[data-sending] .checkCircle {
