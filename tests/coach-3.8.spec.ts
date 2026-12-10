@@ -47,7 +47,7 @@ test.describe('the coach (PLAN 3.8)', () => {
     const coach = page.getByTestId('settings-coach');
     const sw = coach.getByRole('switch', { name: /Auto level up/ });
     await expect(sw).not.toBeChecked();
-    await expect(coach).toContainText('When you hit all your reps on a lift for a week, AnyGym adds a little weight for next week on its own');
+    await expect(coach).toContainText('Hit all your reps for a week and the weight goes up a little next week. You can always change it.');
     await expect(coach).toContainText('You can always change any weight.');
     await shotOn(page, '3.8', 'settings-coach');
     await coach.getByText('Auto level up', { exact: true }).tap();
