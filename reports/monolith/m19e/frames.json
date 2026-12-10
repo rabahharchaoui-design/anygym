@@ -1,0 +1,56 @@
+{
+  "iPhone 15": {
+    "note": "requestAnimationFrame gaps in ms on the test machine (WebKit, iPhone 15 profile). Not a phone: real 60 fps needs G on his iPhone.",
+    "at": "2026-12-10T15:47:15.452Z",
+    "moments": {
+      "tab crossfade": {
+        "frames": 38,
+        "p50": 17,
+        "p90": 23,
+        "longest": 27,
+        "idle": {
+          "p50": 17,
+          "p90": 22,
+          "longest": 26,
+          "slow": false
+        }
+      },
+      "push": {
+        "frames": 38,
+        "p50": 16,
+        "p90": 31,
+        "longest": 37,
+        "idle": {
+          "p50": 17,
+          "p90": 26,
+          "longest": 37,
+          "slow": true
+        }
+      },
+      "set logging moment": {
+        "frames": 40,
+        "p50": 17,
+        "p90": 26,
+        "longest": 48,
+        "idle": {
+          "p50": 17,
+          "p90": 32,
+          "longest": 69,
+          "slow": true
+        }
+      },
+      "plate loader": {
+        "frames": 37,
+        "p50": 16,
+        "p90": 22,
+        "longest": 55,
+        "idle": {
+          "p50": 17,
+          "p90": 27,
+          "longest": 54,
+          "slow": true
+        }
+      }
+    }
+  }
+}
