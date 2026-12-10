@@ -3,8 +3,6 @@
 import type { BodyKind } from './bodyArt';
 
 export const BODY_KEY = 'anygym.muscleBody';
-/** Set once the muscle map has asked (PLAN 3.3): it asks one time, never again. */
-export const ASK_KEY = 'anygym.muscleBodyAsked';
 const listeners = new Set<() => void>();
 
 function read(): BodyKind {
@@ -24,8 +22,6 @@ function stored(key: string): string | null {
 }
 
 let current: BodyKind = typeof window === 'undefined' ? 'male' : read();
-/** Which map holds this visit's question, so a screen of several asks once. */
-let askOwner: string | null = null;
 let chosenThisVisit = false;
 
 export const bodyPref = {
@@ -45,18 +41,6 @@ export const bodyPref = {
   picked(): boolean {
     const v = stored(BODY_KEY);
     return chosenThisVisit || v === 'male' || v === 'female';
-  },
-  /** True for the one map that asks: no choice yet, never asked before. Remembers the ask. */
-  claimAsk(id: string): boolean {
-    if (askOwner === id) return true;
-    if (askOwner !== null || bodyPref.picked() || stored(ASK_KEY)) return false;
-    askOwner = id;
-    try {
-      localStorage.setItem(ASK_KEY, '1');
-    } catch {
-      // Private mode: asked for this visit.
-    }
-    return true;
   },
   subscribe(fn: () => void): () => void {
     listeners.add(fn);

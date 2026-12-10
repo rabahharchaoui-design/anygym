@@ -256,8 +256,9 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  /* Two bodies fit any width down to 320; tall phones get a bigger drawing. */
-  width: min(132px, 36%, 17svh);
+  /* Two bodies fit any width down to 320. PLAN M19d: small, so the drawing never takes more room
+     than the words (at most about a quarter of the screen's height). */
+  width: min(96px, 27%, 11svh);
 }
 
 /* The exercise sheet (SPEC 4.4 order, PLAN 2.2e round 2): smaller bodies, so How to still starts
@@ -374,17 +375,6 @@
   .head {
     transition: none;
   }
-}
-
-/* PLAN 3.3: asked once, in place. */
-.bodyAsk {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-  font-weight: 600;
 }
 
 /* PLAN 3.5a: the mini map on a Quick workout concept card (two still bodies side by side). */

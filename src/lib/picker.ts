@@ -146,7 +146,7 @@ function matcher(all: readonly PlanExercise[]) {
 /**
  * What the picker lists. With a search: one list of matches across every body part (a chip picked
  * after typing narrows it). Without: Recent, Popular, then All, each exercise once. A body part
- * narrows every section. Duplicate entries are never listed (PICKER_ALIASES).
+ * narrows every section; All is A to Z. Duplicate entries are never listed (PICKER_ALIASES).
  */
 export function pickerSections(
   all: readonly PlanExercise[],
@@ -166,7 +166,8 @@ export function pickerSections(
   const recent = opts.recent.map((id) => byId.get(pickerId(id))).filter(take);
   const canMake = (e: PlanExercise) => !opts.gym || gymSupports(e.loadType, opts.gym) === true;
   const popular = POPULAR_IDS.map((id) => byId.get(id)).filter((e): e is PlanExercise => !!e && canMake(e)).filter(take);
-  const rest = shown.filter(take);
+  // PLAN M19d: All is strictly A to Z by the name the picker shows.
+  const rest = shown.filter(take).sort((a, b) => pickerName(a).localeCompare(pickerName(b)));
   return [
     { title: 'Recent', items: recent },
     { title: 'Popular', items: popular },

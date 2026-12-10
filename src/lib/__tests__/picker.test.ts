@@ -69,6 +69,13 @@ describe('pickerSections', () => {
     expect(ids.length).toBe(PLAN_EXERCISES.length - Object.keys(PICKER_ALIASES).length);
     for (const dup of Object.keys(PICKER_ALIASES)) expect(ids).not.toContain(dup);
   });
+  it('PLAN M19d: All is strictly A to Z by the shown name, with or without a body part', () => {
+    for (const part of [null, 'Legs'] as const) {
+      const all = pickerSections(PLAN_EXERCISES, { query: '', part, recent: [], gym: full }).find((x) => x.title === 'All')!.items.map(pickerName);
+      expect(all.length).toBeGreaterThan(5);
+      expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
+    }
+  });
   it('Popular: big compounds first (bench, deadlift, rows, pull ups, overhead press), short, never A to Z', () => {
     const s = pickerSections(PLAN_EXERCISES, { query: '', part: null, recent: [], gym: full });
     const popular = s.find((x) => x.title === 'Popular')!.items.map((e) => e.id);

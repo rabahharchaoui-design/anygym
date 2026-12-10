@@ -1141,42 +1141,23 @@ test('P5: the no plan notice keeps one line about the profile', async ({ page })
   await expect(page.getByText(/kept either way/)).toHaveCount(0);
 });
 
-test('P1: unpicked says it is optional; the first muscle map asks once, saved to the same preference @matrix', async ({ page }) => {
+test('P1: unpicked says it is optional; the muscle map never asks (M19d: the body is chosen here or on You) @matrix', async ({ page }) => {
   await drafted(page, 'units', { goal: 'muscle', units: { weight: 'lb', distance: 'mi', measure: 'in' } });
   await expect(page.getByTestId('units-body-hint')).toHaveText('Optional. You can change this in Settings.');
   await checkLayout(page, { primary: cta(page) });
   if (test.info().project.name === 'iPhone SE') expect(await intake(page).getAttribute('data-more')).toBeNull();
-  // Past the funnel, no body picked: the first map with a drawing asks.
+  // Past the funnel, no body picked: the map shows the default body and asks nothing.
   await page.evaluate(() => {
     localStorage.setItem('anygym.intakeDone', '1');
     localStorage.removeItem('anygym.intakeDraft');
+    localStorage.removeItem('anygym.muscleBodyAsked');
   });
   await page.goto('about:blank');
   await quickWith(page, [['bench', 'Dumbbell Bench Press']]);
-  // PLAN M17: the muscle map lives on the exercise info page now, so the first map asks there.
-  await openInfo(page, 'Dumbbell Bench Press');
-  const ask = page.getByTestId('body-ask');
-  await ask.scrollIntoViewIfNeeded();
-  await expect(ask).toBeVisible();
-  await expect(ask.getByRole('radio', { checked: true })).toHaveCount(0);
-  await shot(page, 'muscle-ask');
-  await ask.getByRole('radio', { name: 'Female' }).tap();
-  await expect(ask).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('anygym.muscleBody'))).toBe('female');
-  await page.reload();
   await openInfo(page, 'Dumbbell Bench Press');
   await expect(page.getByTestId('muscle-pair').first()).toBeAttached();
   await expect(page.getByTestId('body-ask')).toHaveCount(0);
-});
-
-test('P1: asked once even if ignored', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('anygym.intakeDone', '1'));
-  await quickWith(page, [['bench', 'Dumbbell Bench Press']]);
-  await openInfo(page, 'Dumbbell Bench Press');
-  await expect(page.getByTestId('body-ask')).toBeAttached();
-  await page.reload();
-  await openInfo(page, 'Dumbbell Bench Press');
-  await expect(page.getByTestId('muscle-pair').first()).toBeAttached();
-  await expect(page.getByTestId('body-ask')).toHaveCount(0);
+  await expect(page.getByText(/Which body should the map show/)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('anygym.muscleBody'))).toBeNull();
 });
+
