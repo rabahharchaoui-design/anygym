@@ -14,21 +14,45 @@ import { dayTitle } from '../plans/planWords';
 import { IMPORTED_LABEL, isImportOrder } from '../../lib/import/importOrder';
 import { sessionTime } from '../../lib/workoutTime';
 import type { LoggedWorkout } from '../../lib/recovery';
-import { QUICK_FALLBACK, quickLabel } from '../../lib/workoutLabel';
+import { isQuickFromPlanDay, QUICK_FALLBACK, quickFromLabel, quickLabel } from '../../lib/workoutLabel';
+
+/** The plan day a workout was started from (also a Quick build of it), or undefined. */
+function sourceDay(session: Session) {
+  const plan = planById(session.planId);
+  const i = plan ? dayIndexOf(plan, session.dayId) : -1;
+  return plan && i >= 0 ? plan.days[i] : undefined;
+}
 
 /**
- * "Day 3 · Back and biceps" for a plan day, the exercise for an imported one, else what was logged
- * (PLAN HT1: "Quick · Back + Shoulders", lib/workoutLabel.ts), "Quick workout" without `logged`.
+ * The title of a workout with a plan day: "Day 3 · Back and biceps", or for a Quick workout built
+ * from that day "Quick · from Day 3 · Back and biceps" (PLAN M19a2). Undefined without a plan day.
+ * The one place a plan day names a workout: History, its detail, the finish screen, Today's resume
+ * card and the workout's own list all read it.
+ */
+export function planDayTitle(session: Session): string | undefined {
+  const day = sourceDay(session);
+  if (!day) return undefined;
+  const title = dayTitle(day.n, day.name);
+  return isQuickFromPlanDay(session) ? quickFromLabel(title) : title;
+}
+
+/**
+ * "Day 3 · Back and biceps" for a plan day ("Quick · from Day 3 · …" when built in Quick), the
+ * exercise for an imported one, else what was logged (PLAN HT1: "Quick · Back + Shoulders",
+ * lib/workoutLabel.ts), "Quick workout" without `logged`.
  */
 export function workoutTitle(session: Session, logged?: Pick<LoggedWorkout, 'sets'>): string {
   if (session.imported) {
     const ids = session.exerciseIds ?? [];
     return ids.length === 1 ? (exerciseNameOf(ids[0]!) ?? 'Imported workout') : 'Imported workout';
   }
-  const plan = planById(session.planId);
-  const i = plan ? dayIndexOf(plan, session.dayId) : -1;
-  const day = plan && i >= 0 ? plan.days[i] : undefined;
-  return day ? dayTitle(day.n, day.name) : logged ? quickLabel(logged) : QUICK_FALLBACK;
+  return planDayTitle(session) ?? (logged ? quickLabel(logged) : QUICK_FALLBACK);
+}
+
+/** The resume bar's short name: "Day 1" for a plan day, else "Workout" (a Quick build of a plan day too, PLAN M19a2). */
+export function workoutShortTitle(session: Session): string {
+  const day = sourceDay(session);
+  return day && !isQuickFromPlanDay(session) ? `Day ${day.n}` : 'Workout';
 }
 
 /** "Fri, Oct 24", with the year when it is not this year. "Imported" for imported workouts (no date, SPEC 9.3). */

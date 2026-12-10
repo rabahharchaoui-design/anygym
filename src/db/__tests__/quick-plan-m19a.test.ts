@@ -1,6 +1,7 @@
 // PLAN M19a bug 1: a workout built in Quick from the plan's day ("Your plan", or "Got N min?" which
 // opens Quick) is saved like any workout but never moves the plan: Next up, the done days and the
-// week stay. A plan day started from Today still does. A Quick workout already in History never
+// plan's week (weekIndex) stay. It still counts toward the weekly goal ring, the streak and the badges
+// like any workout (PLAN M19a2, quick-plan-counts-m19a2.test.ts). A plan day started from Today still does. A Quick workout already in History never
 // counts later either (computed on read, nothing stored is changed).
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

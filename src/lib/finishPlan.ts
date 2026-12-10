@@ -17,10 +17,14 @@ export const movesOn = (share: number): boolean => share >= ADVANCE_SHARE;
 export const QUICK_PLAN_STYLE = 'plan';
 
 /**
- * PLAN M19a: whether a workout counts for its plan (moves Next up, fills the week, ends a fixed day).
- * Only a plan day started as one does: a Quick workout never does, also one built from the plan's day
- * (it carries a quickStyle). Read from the saved workout each time, so a Quick workout already in
- * History never counts later either; nothing stored is changed.
+ * PLAN M19a: whether a workout counts for its plan's progress (moves Next up, marks its day done or
+ * part done on the week strip, ends a fixed day). Only a plan day started as one does: a Quick workout
+ * never does, also one built from the plan's day (it carries a quickStyle). Read from the saved
+ * workout each time, so a Quick workout already in History never counts later either; nothing stored
+ * is changed.
+ * PLAN M19a2 (G's ruling): this is plan progress only. The weekly goal ring, the streak, the badges
+ * and the totals count any finished workout, a Quick one built from a plan day included
+ * (lib/streak countsAsWorkout, read by db/finishEarned.ts); they never call this.
  */
 export const countsForPlan = (s: { planId?: string; dayId?: string; quickStyle?: string }): boolean => !!s.planId && !!s.dayId && s.quickStyle === undefined;
 
