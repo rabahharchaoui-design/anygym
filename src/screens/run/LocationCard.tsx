@@ -19,11 +19,8 @@ type Props = {
 export function LocationCard({ status, words, onAsk, onHelp }: Props) {
   const action = status === 'ask' ? { label: 'Turn on GPS', run: onAsk } : status === 'denied' ? { label: 'Turn on GPS', run: onHelp } : null;
   return (
-    <section className={styles.card} aria-labelledby="run-location-title" data-testid="run-location-off">
-      <h2 id="run-location-title" className={styles.title}>
-        {words.title}
-      </h2>
-      <p className={styles.line}>{status === 'none' ? words.lines[0] : 'Turn it on to see where you are and map your run. You can still start without it.'}</p>
+    <section className={styles.card} aria-label={words.title} data-testid="run-location-off">
+      <p className={styles.line}>{status === 'none' ? words.lines[0] : 'Location is off, so there is no map yet. You can still start.'}</p>
       {action && (
         <Button variant="primary" size="md" block={false} onClick={action.run} data-testid="run-location-on">
           {action.label}

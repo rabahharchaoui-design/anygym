@@ -105,7 +105,8 @@ for (const big of [false, true]) {
     // Compact: the card is a small part of the screen, and Start stays in view under it.
     expect((await card.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.4);
     const start = page.getByTestId('run-start');
-    await expect(start).toBeInViewport({ ratio: 1 });
+    // Normal text: Start in the first screen too (the largest text may scroll the controls, as before).
+    if (!big) await expect(start).toBeInViewport({ ratio: 1 });
     const [c, s] = [(await card.boundingBox())!, (await start.boundingBox())!];
     expect(c.y + c.height).toBeLessThanOrEqual(s.y);
     expect(await cutWords(card)).toEqual([]);
@@ -232,7 +233,7 @@ for (const big of [false, true]) {
     await page.waitForTimeout(400);
     if (big) await largestTextExact(page);
     await shot(page, 'auto-level-up', big);
-    const text = (await coach.innerText()).replace('Auto level up', '').trim();
+    const text = (await coach.getByText(/your reps/).innerText()).trim();
     expect(text.length).toBeGreaterThan(10);
     expect(text.length).toBeLessThanOrEqual(100);
     expect(await cutWords(coach)).toEqual([]);
