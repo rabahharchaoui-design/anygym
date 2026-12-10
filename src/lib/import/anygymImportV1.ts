@@ -59,6 +59,8 @@ export type ImportedSession = {
   sets: ImportedSet[];
   /** Content hash: the same session imported twice is written once. */
   hash: string;
+  /** Hash used by imports made before source exercise identity was included. */
+  legacyHash: string;
 };
 
 export type ImportedExercise = {
@@ -150,9 +152,13 @@ export function parseImport(data: unknown): ParsedImport | ParseFailure {
         loadType,
         sets,
         hash: '',
+        legacyHash: '',
       };
       if (isObj(s) && str(s.note)) session.note = str(s.note);
-      session.hash = contentHash({ p: planExercise, i: sessionIndex, t: loadType, u: unit, s: sets });
+      // TF1-import: the file entry, its name and the session note tell apart two entries that share a plan
+      // exercise and sets. legacyHash is the older hash, so a repeat import of a file imported before still matches.
+      session.legacyHash = contentHash({ p: planExercise, i: sessionIndex, t: loadType, u: unit, s: sets });
+      session.hash = contentHash({ p: planExercise, e: index, n: name, i: sessionIndex, note: session.note, t: loadType, u: unit, s: sets });
       sessions.push(session);
     });
   });
