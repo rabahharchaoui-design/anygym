@@ -193,6 +193,16 @@ export async function deckItems(page: Page): Promise<string[]> {
   return page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { items: { id: string }[] } }).deck.items.map((it) => it.id));
 }
 
+/**
+ * PLAN Q4: Hide ("Never show me this", remembered) is the info sheet's last button (the row under the
+ * deck is Swap, Remove and Keep, the three swipes): opens the top card's info and taps it.
+ */
+export async function hideTop(page: Page) {
+  await card(page).getByTestId('deck-info').tap();
+  await expect(page.getByTestId('fact-sheet')).toBeVisible();
+  await page.getByTestId('deck-never').tap();
+}
+
 /** From an open deck back to the rows. */
 export async function backToRows(page: Page) {
   await page.getByRole('button', { name: 'Back to the workouts' }).tap();

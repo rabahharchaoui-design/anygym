@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { dbAll, dbPut, usePlan, watchErrors } from './workout-helpers';
-import { card, longPress, openTargets, pastIntake, pickTarget, PROFILE, swipe, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
+import { card, longPress, openTargets, pastIntake, pickTarget, PROFILE, swipe, targetRow, targetRows, waitForTargets, type Target, hideTop } from './helpers/quick';
 
 // PLAN 3.5f: swipe to curate everywhere it helps. The one shared deck in its four places (Quick
 // workout, Preview of today's plan day before Start, the intake's love / never screen, Replace),
@@ -74,7 +74,8 @@ test.describe('3.5f the deck in Quick workout', () => {
     // PLAN Q3b/Q3c (moved to the new rule): the deck is prebuilt, so Start is the primary action from the first card.
     await expect(page.getByTestId('quick-start').locator('button')).toHaveAttribute('data-variant', 'primary');
     // Every control is at least 48 pt.
-    for (const id of ['deck-info', 'deck-never', 'deck-swap', 'deck-keep']) {
+    // PLAN Q4 (moved to the new rule): Remove took Hide's place under the deck; Hide is in the info sheet.
+    for (const id of ['deck-info', 'deck-remove', 'deck-swap', 'deck-keep']) {
       const box = (await page.getByTestId(id).boundingBox())!;
       expect(box.width, id).toBeGreaterThanOrEqual(48);
       expect(box.height, id).toBeGreaterThanOrEqual(48);
@@ -172,8 +173,8 @@ test.describe('3.5f the deck in Quick workout', () => {
     await swipe(page, -260);
     await settle(page);
     await expect(name(page)).toHaveText(last);
-    // Hide is a button too (the hold's twin), with Undo.
-    await page.getByTestId('deck-never').tap();
+    // Hide is a button too (the hold's twin; PLAN Q4: in the card's info sheet), with Undo.
+    await hideTop(page);
     await expect(page.getByTestId('deck-hint')).toContainText(`${last} hidden`);
     await page.getByTestId('deck-hint').getByRole('button', { name: 'Undo' }).tap();
     await expect(name(page)).toHaveText(last);
@@ -326,7 +327,7 @@ test.describe('3.5f the deck in Quick workout', () => {
     await page.evaluate(() => (document.documentElement.style.fontSize = '130%'));
     await page.waitForTimeout(200);
     await noSideScroll(page);
-    for (const id of ['deck-swap', 'deck-never', 'deck-keep', 'deck-info']) await expect(page.getByTestId(id)).toBeVisible();
+    for (const id of ['deck-swap', 'deck-remove', 'deck-keep', 'deck-info']) await expect(page.getByTestId(id)).toBeVisible();
     await page.getByTestId('quick-start').scrollIntoViewIfNeeded();
     await expect(page.getByTestId('quick-start')).toBeInViewport();
     await shot(page, 'quick-deck-130');

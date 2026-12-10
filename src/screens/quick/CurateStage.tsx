@@ -15,8 +15,8 @@ import styles from './Quick.module.css';
 
 // "Curate it" (PLAN 3.5a, SPEC 20.3; 3.5f): the deck of the chosen workout, or of today's plan day
 // (Preview), one exercise per card. One line above the card (a hint, a notice with Undo, "Show me 6"
-// or the honest end), Swap, Remove and Keep under it (PLAN Q4, the three swipes; Hide a quiet link
-// below them), and Start pinned at the bottom. PLAN Q3b/Q3c: the
+// or the honest end), Swap, Remove and Keep under it (PLAN Q4, the three swipes; Hide is the hold and
+// the info sheet's last button), and Start pinned at the bottom. PLAN Q3b/Q3c: the
 // deck is prebuilt, so Start is the Monolith primary action from the first card (no swipe needed);
 // keeping and swapping are for people who want to tweak.
 
@@ -141,7 +141,6 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
             onSwap={() => fling('swap')}
             onRemove={() => fling('remove')}
             onKeep={() => fling('keep')}
-            onNever={deck.never}
           />
         </>
       )}
@@ -157,7 +156,15 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
       >
         {label}
       </BottomCTA>
-      <FactSheet fact={fact} onClose={() => setFact(null)} />
+      {/* PLAN Q4: Hide (remembered) is the hold and the info sheet's last button; the row under the deck is the three swipes'. */}
+      <FactSheet
+        fact={fact}
+        onClose={() => setFact(null)}
+        onHide={() => {
+          setFact(null);
+          deck.never();
+        }}
+      />
       <SixSheet open={deck.sixOpen && deck.six.length > 0} onClose={() => deck.setSixOpen(false)} options={deck.six.map((o) => ({ id: o.id, name: o.name, demo: demoFor(o.id) }))} onPick={(id) => deck.pickSix(deck.six.find((o) => o.id === id)!)} />
       <HideAskSheet name={deck.ask?.name ?? null} onAnswer={deck.answerAsk} />
     </div>

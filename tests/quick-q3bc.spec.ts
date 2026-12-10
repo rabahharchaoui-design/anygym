@@ -43,7 +43,7 @@ async function nothingClipped(page: Page, scope: string) {
  * The deck at any text size (the coordinator's Q3b review of the SE at the largest text): Start's words
  * on one line; the front card's photo, name and sets line whole inside the card, the card inside the
  * scroll area; no visible word of a card underneath over the front card's words; the hint right under
- * the bar (at most the section gap); Swap, Hide and Keep at least 44 pt and whole.
+ * the bar (at most the section gap); Swap, Remove and Keep at least 44 pt and whole.
  */
 async function deckHolds(page: Page) {
   const r = await page.evaluate(() => {
@@ -76,7 +76,8 @@ async function deckHolds(page: Page) {
     const hint = box(document.querySelector('[data-testid="deck-hint"]'))!;
     const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-5'));
     if (hint.top - head.bottom > gap + 0.5) out.push(`hint ${hint.top - head.bottom} px under the bar`);
-    const buttons = ['deck-swap', 'deck-never', 'deck-keep'].map((id) => {
+    // PLAN Q4: Swap, Remove and Keep mirror the three swipes (Hide is in the info sheet).
+    const buttons = ['deck-swap', 'deck-remove', 'deck-keep'].map((id) => {
       const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
       const b = el.getBoundingClientRect();
       return { id, w: b.width, h: b.height, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 };

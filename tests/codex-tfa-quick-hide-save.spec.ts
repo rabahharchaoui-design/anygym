@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
+import { card, pastIntake, pickTarget, waitForTargets, hideTop } from './helpers/quick';
 import { dbAll } from './workout-helpers';
 
 test.use({ viewport: { width: 393, height: 852 } });
@@ -27,7 +27,7 @@ test('a failed permanent hide is reported and can be saved on retry @matrix', as
       return w.realProfilePut.apply(this, args);
     };
   });
-  await page.getByTestId('deck-never').tap();
+  await hideTop(page);
   await expect.poll(() => page.evaluate(() => (window as unknown as { hideWriteFailures: number }).hideWriteFailures)).toBeGreaterThan(0);
   const profile = (await dbAll<{ dislikes?: { never?: string[] } }>(page, 'profile'))[0];
   expect(profile?.dislikes?.never ?? []).not.toContain(id);

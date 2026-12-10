@@ -1,6 +1,6 @@
 // PLAN Q4 (SPEC 20.3, 13, 23.1): the Quick deck's three swipes, each with a button that does the same:
 // right Keep, left Swap (the same movement pattern this gym has), up Remove (this workout only, nothing
-// remembered, Undo). Hide ("Never show me this", remembered) stays, as a quiet link. A vertical page
+// remembered, Undo). Hide ("Never show me this", remembered) stays: the hold and the info sheet. A vertical page
 // scroll never removes a card, a diagonal drag picks one direction, a drag under the threshold comes
 // back; a press at the left edge never moves a card, and the edge swipe back goes one step (the target
 // rows, the builder's minutes) keeping what was picked. Reduce Motion: no flight, a fade.
@@ -156,17 +156,29 @@ test.describe('Q4: the three swipes and their buttons', () => {
     expect(errors).toEqual([]);
   });
 
-  test('every button has a clear name and is at least 44 pt; the swipes are extras @matrix', async ({ page }) => {
+  test('every button has a clear name and is at least 44 pt; Hide is in the info sheet, with Undo @matrix', async ({ page }) => {
     only();
     await pastIntake(page);
     await openChest(page);
-    for (const name of ['Swap', 'Remove from this workout', 'Keep', 'Never show me this']) {
+    const sized = async (name: string) => {
       const b = page.getByRole('button', { name, exact: true });
       await expect(b).toBeVisible();
       const box = (await b.boundingBox())!;
       expect(box.height, name).toBeGreaterThanOrEqual(44);
       expect(box.width, name).toBeGreaterThanOrEqual(44);
-    }
+    };
+    for (const name of ['Swap', 'Remove from this workout', 'Keep']) await sized(name);
+    // Hide (remembered, unlike Remove) is the info sheet's last button, with Undo (the hold still hides too).
+    const top = await card(page).getAttribute('data-exercise');
+    const name = (await card(page).getByTestId('deck-name').textContent())!;
+    await card(page).getByTestId('deck-info').tap();
+    await sized('Never show me this');
+    await page.getByRole('button', { name: 'Never show me this', exact: true }).tap();
+    await expect(page.getByTestId('fact-sheet')).toHaveCount(0);
+    await expect(page.getByTestId('deck-hint')).toContainText(`${name} hidden`);
+    await expect.poll(async () => (await dbAll<{ dislikes?: { never?: string[] } }>(page, 'profile'))[0]?.dislikes?.never ?? []).toContain(top);
+    await page.getByTestId('deck-hint').getByRole('button', { name: 'Undo' }).tap();
+    await expect(card(page)).toHaveAttribute('data-exercise', top!);
   });
 
   test('a double tap on a button acts once @matrix', async ({ page }) => {
@@ -321,7 +333,7 @@ test.describe('Q4: Reduce Motion', () => {
 test.describe('Q4: the deck holds', () => {
   for (const large of [false, true]) {
     const size = large ? 'largest text' : 'normal text';
-    test(`the three buttons, Hide and the hint, whole at every size (${size}) @matrix`, async ({ page }) => {
+    test(`the three buttons and the hint, whole at every size (${size}) @matrix`, async ({ page }) => {
       only();
       await pastIntake(page);
       await openChest(page);
@@ -345,7 +357,7 @@ test.describe('Q4: the deck holds', () => {
           at += w.length + 1;
         }
         const width = document.documentElement.clientWidth;
-        const buttons = ['deck-swap', 'deck-remove', 'deck-keep', 'deck-never'].map((id) => {
+        const buttons = ['deck-swap', 'deck-remove', 'deck-keep'].map((id) => {
           const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
           const b = el.getBoundingClientRect();
           return { id, w: b.width, h: b.height, inside: b.left >= -0.5 && b.right <= width + 0.5, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 };
