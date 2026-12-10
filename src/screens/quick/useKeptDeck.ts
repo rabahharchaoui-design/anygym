@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { chipFor, type Concept, type QuickMinutes } from '../../lib/quick';
-import { clearDeck, loadDeck, saveDeck } from './deckMemory';
+import { clearDeck, legacyDeckKey, loadDeck, saveDeck } from './deckMemory';
 import type { Curating } from './useDeck';
 
 // PLAN 3.5f round 2: Quick workout across a reload. The minutes picked go into the URL (in place, no
@@ -49,9 +49,11 @@ export function useKeptDeck({ minutes, setMinutes, chip, preview, opens, openKey
     if (restored.current || !opens || preview) return;
     restored.current = true;
     const saved = loadDeck();
-    const concept = saved && saved.min === chip ? opens.get(saved.key) : undefined;
-    if (saved && concept) {
-      setOpenKey(saved.key);
+    // TF1-quicksettings: a deck kept under its key from before the target rows opens its row now.
+    const key = saved && (opens.has(saved.key) ? saved.key : legacyDeckKey(saved.key));
+    const concept = saved && key && saved.min === chip ? opens.get(key) : undefined;
+    if (saved && key && concept) {
+      setOpenKey(key);
       setStage({ ...saved.deck, concept });
     } else clearDeck();
   }, [opens, preview, chip, setStage, setOpenKey]);

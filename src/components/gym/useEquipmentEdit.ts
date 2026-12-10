@@ -9,6 +9,11 @@ export type EquipmentEdit = {
   onChange: (next: EquipmentId[]) => void;
   /** A complete rack typed under the dumbbells. */
   onRange: (r: DumbbellRange | undefined) => void;
+  /**
+   * TF1-quicksettings (Settings only; the gym check on switch never calls it): the rack fields hold no
+   * complete rack any more (the heaviest cleared): the saved rack goes too, and is not brought back.
+   */
+  clearRange: () => void;
   /** The last save failed. */
   error: boolean;
 };
@@ -18,7 +23,9 @@ export function useEquipmentEdit(gym: Gym | undefined): EquipmentEdit {
   // A range typed here comes back if dumbbells are turned off and on again, but only in the unit it
   // was typed in: after a unit change (here or in another tab) 50 lb never comes back as 50 kg.
   const lastRange = useRef<{ range: DumbbellRange; unit: Unit } | null>(null);
-  if (gym?.dumbbellRange) lastRange.current = { range: gym.dumbbellRange, unit: gym.unit };
+  // The rack just cleared (clearRange) is still on the gym until the save lands: it is not remembered again.
+  const cleared = useRef<DumbbellRange | null>(null);
+  if (gym?.dumbbellRange && gym.dumbbellRange !== cleared.current) lastRange.current = { range: gym.dumbbellRange, unit: gym.unit };
 
   const write = (equipment: readonly EquipmentId[], range?: DumbbellRange | null) => {
     if (!gym) return;
@@ -31,6 +38,12 @@ export function useEquipmentEdit(gym: Gym | undefined): EquipmentEdit {
     onChange: (next) => write(next, gym && next.includes('dumbbells') && !gym.dumbbellRange ? remembered() : undefined),
     onRange: (r) => {
       if (r && gym) write(gym.equipment, r);
+    },
+    clearRange: () => {
+      if (!gym?.dumbbellRange) return;
+      cleared.current = gym.dumbbellRange;
+      lastRange.current = null;
+      write(gym.equipment, null);
     },
     error,
   };

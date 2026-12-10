@@ -1,6 +1,8 @@
 // Quick workout across a reload (PLAN 3.5f round 2): the minutes picked stay in the URL, and an open
 // deck (which idea, the card on top, the swaps so far) is kept for this tab only, so a reload comes
 // back to the same card. Cleared when the workout starts or the person goes back.
+import { QUICK_TARGETS } from '../../lib/quickCards';
+import { targetKey } from './TargetRows';
 import type { Curating } from './useDeck';
 
 const KEY = 'anygym.quickDeck';
@@ -43,4 +45,14 @@ export function clearDeck(): void {
   } catch {
     // Nothing to clear.
   }
+}
+
+/**
+ * TF1-quicksettings: a deck kept before the target rows (PLAN Q3a1) is under its focus idea's key
+ * ("focus:chest"); that idea is the target row of the same name now ("target:chest"). Any other old
+ * idea has no row any more: null, and the deck is cleared as before.
+ */
+export function legacyDeckKey(key: string): string | null {
+  const id = key.startsWith('focus:') ? key.slice('focus:'.length) : null;
+  return id && (QUICK_TARGETS as readonly string[]).includes(id) && id !== 'best' ? targetKey(id) : null;
 }

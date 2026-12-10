@@ -22,9 +22,10 @@ async function openSquat(page: Page) {
 
 /** Every control in the page is above the pinned block, or scrolls fully clear of it. */
 async function nothingStuckUnder(view: Locator) {
+  await expect(view.locator('[data-log-dock]')).toBeVisible();
   const stuck = await view.evaluate(async (main) => {
     const dock = main.querySelector<HTMLElement>('[data-log-dock]');
-    if (!dock) return [];
+    if (!dock) throw new Error('Log set dock is missing');
     const out: string[] = [];
     const controls = Array.from(main.querySelectorAll<HTMLElement>('button, [role="button"], input')).filter((el) => !dock.contains(el) && el.getClientRects().length > 0);
     for (const el of controls) {
