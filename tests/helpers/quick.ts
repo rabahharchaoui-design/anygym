@@ -5,7 +5,7 @@ import { dbAll, dbPut } from '../workout-helpers';
 /** The IndexedDB seams, for specs that import only from tests/helpers (PLAN M19b). */
 export { dbAll, dbPut };
 export { usePlan } from '../workout-helpers';
-import { mouseFlick, stillBox } from './touch';
+import { mouseFlick, stillBox, waitOutCloseGuard } from './touch';
 
 // PLAN 3.5a: shared Quick workout helpers (tests/quick-3.5a.spec.ts and tests/video-3.5a.spec.ts).
 // PLAN Q3a1: the ONE place that knows how a workout is picked on Quick's choose screen (the target
@@ -201,6 +201,11 @@ export async function hideTop(page: Page) {
   await card(page).getByTestId('deck-info').tap();
   await expect(page.getByTestId('fact-sheet')).toBeVisible();
   await page.getByTestId('deck-never').tap();
+  // The sheet closes and the screen behind it scales back (SPEC 23.1 card stack): read it once still.
+  await expect(page.getByTestId('fact-sheet')).toHaveCount(0);
+  await stillBox(page.getByTestId('deck-hint'));
+  // A tap right as a sheet closes is held back by design (the close guard): the next one comes after it, as a person's does.
+  await waitOutCloseGuard(page);
 }
 
 /** From an open deck back to the rows. */

@@ -410,6 +410,8 @@ test.describe('round 2', () => {
   });
 
   test('round 3 B2: swiping left shows each option once (one leg press), then No other option here and it stops', async ({ page }) => {
+    // Up to 30 swaps, then Hide through the card's info sheet (PLAN Q4): more than 30 s on a loaded phone.
+    test.setTimeout(60_000);
     const errors = watchErrors(page);
     await pastIntake(page);
     await openQuick(page, 60);
