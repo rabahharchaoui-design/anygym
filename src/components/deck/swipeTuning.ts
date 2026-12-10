@@ -17,7 +17,11 @@ export const TILT = 12;
 export const SPRING = { type: 'spring' as const, stiffness: 520, damping: 34 };
 export const FLY = { type: 'tween' as const, duration: 0.22, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] };
 
-export type Drag = { src: 'pointer' | 'touch'; id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number; shown: number; lastX: number; lastT: number; v: number };
+/** One finger on the top card. PLAN Q4: `axis` is locked once (gesture.ts lockAxis); `shown` is where the card is drawn along it; v and vy are px per ms. */
+export type Drag = { src: 'pointer' | 'touch'; id: number; x: number; y: number; axis: 'x' | 'up' | 'page' | null; dx: number; dy: number; shown: number; lastX: number; lastY: number; lastT: number; v: number; vy: number };
+
+/** How far a decided card flies: past the screen's edge by its own size and a margin. */
+export const away = (size: number) => size * 1.35 + 80;
 
 /** Round 3 (B3): a left drag with nothing to swap in gives way less and less (at most RESIST px). */
 export const RESIST = 44;
