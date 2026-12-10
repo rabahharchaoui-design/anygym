@@ -3,14 +3,78 @@
 import type { Transition, Variants } from 'motion/react';
 
 /** Durations in ms. UI motion stays between 150 and 300 ms; celebrations up to 900 ms. */
-export const DUR = { press: 80, fast: 160, base: 240, slow: 300, celebrate: 900, /** the app behind a closing sheet coming forward */ sheetBack: 200 } as const;
+export const DUR = {
+  press: 80,
+  /** A quick fade (a reduced motion crossfade's second half, a label swap). */
+  quick: 120,
+  /** Fades (M19e: 160 ms). */
+  fast: 160,
+  /** The tap spring's settle, and the set logging moment's ice check drawing in (M19e: 180 ms). */
+  tap: 180,
+  check: 180,
+  /** the app behind a closing sheet coming forward */
+  sheetBack: 200,
+  /** Pushes and pops (M19e: 220 ms on EASE.push), and an odometer digit rolling (150 to 250 ms). */
+  nav: 220,
+  roll: 220,
+  base: 240,
+  /** A line following a 250 ms clock (the rest countdown line). */
+  follow: 260,
+  /** A card or hero settling into place (shared element morph, a deck card coming back). */
+  settle: 280,
+  slow: 300,
+  /** A badge or icon popping in on the tap spring. */
+  pop: 340,
+  /** A cell nudging once to say why a tap could not act. */
+  nudge: 420,
+  /** A count up from zero (finish stats). */
+  count: 520,
+  /** A ring pulse after a record. */
+  ring: 800,
+  celebrate: 900,
+  /** A slow breathing loop (searching for GPS, sending a report). */
+  breathe: 1200,
+  /** The skeleton's shimmer sweep. */
+  shimmer: 1300,
+  /** A short why over a row, gone after this. */
+  why: 1600,
+  /** The live run's position pulse. */
+  pulse: 2000,
+} as const;
 
 /** Easings as cubic bezier points (strong ease out, iOS drawer). */
 export const EASE = {
   out: [0.23, 1, 0.32, 1],
   drawer: [0.32, 0.72, 0, 1],
   inOut: [0.77, 0, 0.175, 1],
+  /** M19e: pushes, pops and the tab crossfade, flat and quick with no bounce. */
+  push: [0.2, 0, 0, 1],
+  /** A count up landing softly (finish stats). */
+  count: [0.16, 1, 0.3, 1],
+  /** A small overshoot for things that pop in (never navigation). */
+  spring: [0.34, 1.36, 0.64, 1],
+  /** Falling under weight (the finish stamp's drop). */
+  drop: [0.5, 0, 0.9, 0.5],
 } as const;
+
+/** The tap spring and the old page spring, sampled into CSS linear() (tokens.css mirrors them). */
+export const EASE_LINEAR = {
+  navSpring:
+    'linear(0, 0.0476 5%, 0.1528 10%, 0.2782 15%, 0.403 20%, 0.5171 25%, 0.616 30%, 0.6989 35%, 0.7668 40%, 0.8213 45%, 0.8646 50%, 0.8985 55%, 0.9248 60%, 0.9451 65%, 0.9607 70%, 0.9725 75%, 0.9815 80%, 0.9882 85%, 0.9933 90%, 0.9971 95%, 1 100%)',
+  tapSpring: 'linear(0, 0.2 8%, 0.52 18%, 0.8 30%, 0.96 42%, 1.03 54%, 1.04 64%, 1.02 78%, 1 100%)',
+} as const;
+
+/** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
+export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;
+
+/** M19e: a plate slides on, then settles 2 px back (a flat stop, no spring overshoot). */
+export const PLATE = { slideMs: DUR.nav, settlePx: 2, settleMs: DUR.press } as const;
+
+/** M19e: pushes and pops as a tween (220 ms, EASE.push): the Motion fallback of the View Transition. */
+export const PUSH: Transition = { type: 'tween', duration: DUR.nav / 1000, ease: [...EASE.push] };
+
+/** M19e: a fade out (an exit), 160 ms. */
+export const FADE_OUT: Transition = { type: 'tween', duration: DUR.fast / 1000, ease: [...EASE.out] };
 
 /** Default spring: stiffness ~400, damping ~30 (SPEC 10). Plates, pills, rows. */
 export const SPRING: Transition = { type: 'spring', stiffness: 400, damping: 30 };
@@ -73,12 +137,15 @@ export const pageVariants: Variants = {
 /** Reduced motion: no movement (SPEC 13.2), a clean crossfade: out in 80 ms, then in over 120 ms. */
 export const pageVariantsReduced: Variants = {
   enter: { opacity: 0 },
-  center: { opacity: 1, transition: { type: 'tween', duration: 0.12, delay: 0.08, ease: 'easeOut' } },
-  exit: { opacity: 0, transition: { type: 'tween', duration: 0.08, ease: 'easeOut' } },
+  center: { opacity: 1, transition: { type: 'tween', duration: DUR.quick / 1000, delay: DUR.press / 1000, ease: [...EASE.out] } },
+  exit: { opacity: 0, transition: { type: 'tween', duration: DUR.press / 1000, ease: [...EASE.out] } },
 };
 
-/** Reduced motion: a short crossfade instead of movement. */
-export const FADE: Transition = { type: 'tween', duration: 0.15, ease: 'easeOut' };
+/** Reduced motion: a short crossfade instead of movement (160 ms, the fade). */
+export const FADE: Transition = { type: 'tween', duration: DUR.fast / 1000, ease: [...EASE.out] };
+
+/** No animation at all (reduced motion on things that only move). */
+export const INSTANT: Transition = { duration: 0 };
 
 /** Picks the reduced motion variant when asked. */
 export const motionFor = (reduce: boolean | null, full: Transition): Transition => (reduce ? FADE : full);
@@ -133,4 +200,31 @@ export const FINISH = {
 } as const;
 
 /** CSS cubic beziers for WAAPI: the strong ease out, and the badge's overshoot (to 1.08, back to 1). */
-export const EASE_CSS = { out: `cubic-bezier(${EASE.out.join(', ')})`, inOut: `cubic-bezier(${EASE.inOut.join(', ')})` } as const;
+const bezier = (p: readonly number[]) => `cubic-bezier(${p.join(', ')})`;
+export const EASE_CSS = {
+  out: bezier(EASE.out),
+  inOut: bezier(EASE.inOut),
+  drawer: bezier(EASE.drawer),
+  push: bezier(EASE.push),
+  spring: bezier(EASE.spring),
+  drop: bezier(EASE.drop),
+} as const;
+
+/**
+ * M19e: every motion custom property in src/styles/tokens.css, from the numbers above. A unit test
+ * (src/ui/__tests__/motion-m19e.test.ts) pins that tokens.css says exactly this, so CSS and TS are one system.
+ */
+const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+export const MOTION_CSS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.entries(DUR).map(([k, v]) => [`--dur-${kebab(k)}`, `${v}ms`])),
+  '--ease-out': bezier(EASE.out),
+  '--ease-drawer': bezier(EASE.drawer),
+  '--ease-in-out': bezier(EASE.inOut),
+  '--ease-push': bezier(EASE.push),
+  '--ease-count': bezier(EASE.count),
+  '--ease-spring': bezier(EASE.spring),
+  '--ease-nav-spring': EASE_LINEAR.navSpring,
+  '--ease-tap-spring': EASE_LINEAR.tapSpring,
+  '--tab-rise': `${TAB.risePx}px`,
+  '--plate-settle': `${PLATE.settlePx}px`,
+};
