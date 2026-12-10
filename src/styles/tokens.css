@@ -149,6 +149,9 @@
   --press-scale-tab: 0.94;
   --press-dim: 0.8;
   /* Durations (motion.ts DUR; M19e: fades 160, pushes 220, odometer rolls 220, the set check 180). */
+  --dur-stagger-tight: 25ms;
+  --dur-stagger: 40ms;
+  --dur-lag: 60ms;
   --dur-press: 80ms;
   --dur-quick: 120ms;
   --dur-fast: 160ms;
@@ -164,6 +167,7 @@
   --dur-slow: 300ms;
   --dur-pop: 340ms;
   --dur-nudge: 420ms;
+  --dur-hold: 480ms;
   --dur-count: 520ms;
   --dur-ring: 800ms;
   --dur-celebrate: 900ms;

@@ -310,7 +310,7 @@
   font-weight: var(--weight-heavy);
   letter-spacing: var(--track-heading);
   text-align: left;
-  transition: transform 160ms var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .startPill:active {
   transform: scale(var(--press-scale));

@@ -72,12 +72,12 @@
   white-space: pre;
   text-align: center;
   transform: translateY(calc(var(--d, 0) * -10%));
-  transition: transform 260ms var(--ease-out) var(--delay, 0ms);
+  transition: transform var(--dur-roll) var(--ease-out) var(--delay, 0ms);
 }
 
 .odo[data-count] .digit::before {
-  transition-duration: 520ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-duration: var(--dur-count);
+  transition-timing-function: var(--ease-count);
 }
 
 @media (prefers-reduced-motion: reduce) {

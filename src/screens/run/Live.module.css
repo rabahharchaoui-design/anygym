@@ -39,7 +39,7 @@
 
 /* Let go: the strip settles on a page with the app's page spring. Under the finger it has no transition. */
 .strip[data-settle='true'] {
-  transition: transform var(--dur-nav) var(--ease-nav-spring);
+  transition: transform var(--dur-nav) var(--ease-push);
 }
 
 .page {

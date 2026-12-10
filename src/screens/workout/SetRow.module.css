@@ -23,8 +23,8 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   transition:
-    scale 200ms var(--ease-out),
-    opacity 200ms var(--ease-out);
+    scale var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
 
 /* Holding a row for its menu: it gives a little and dims (critic P8). */
@@ -42,7 +42,7 @@
 .swipeLabel {
   display: inline-block;
   white-space: nowrap;
-  transition: opacity 120ms ease-out;
+  transition: opacity var(--dur-quick) var(--ease-out);
 }
 
 .swipeDelete {
@@ -94,7 +94,7 @@
 }
 
 .row[data-fresh]::before {
-  animation: fill 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: fill var(--dur-nav) var(--ease-out) both;
   /* Carried on from the ✓ tap (PLAN 2.2d): the row showed checked while its write ran. */
   animation-delay: calc(var(--since, 0ms) * -1);
 }
@@ -114,7 +114,7 @@
   border-radius: inherit;
   background: none;
   transform-origin: left center;
-  animation: fill 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: fill var(--dur-nav) var(--ease-out) both;
   animation-delay: calc(var(--since, 0ms) * -1);
 }
 
@@ -122,7 +122,7 @@
   border-color: transparent;
   background: none;
   color: var(--text-2);
-  animation: pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: pop var(--dur-settle) var(--ease-spring) both;
   animation-delay: calc(var(--since, 0ms) * -1);
 }
 
@@ -179,11 +179,11 @@
 
 /* A tap on a ✓ that cannot log yet: the cell that needs a pick pulses once (SPEC 23.2). */
 .cellValue[data-nudge='0'] {
-  animation: nudge-a 420ms var(--ease-out);
+  animation: nudge-a var(--dur-nudge) var(--ease-out);
 }
 
 .cellValue[data-nudge='1'] {
-  animation: nudge-b 420ms var(--ease-out);
+  animation: nudge-b var(--dur-nudge) var(--ease-out);
 }
 
 @keyframes nudge-a {
@@ -304,7 +304,7 @@
 }
 
 .row[data-fresh] .checkDone {
-  animation: pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: pop var(--dur-settle) var(--ease-spring) both;
   animation-delay: calc(var(--since, 0ms) * -1);
 }
 
@@ -322,7 +322,7 @@
 @media (prefers-reduced-motion: reduce) {
   .row[data-fresh]::before,
   .row[data-fresh] .checkDone {
-    animation: fade 160ms ease-out both;
+    animation: fade var(--dur-fast) var(--ease-out) both;
     animation-delay: calc(var(--since, 0ms) * -1);
   }
   /* SV1: the pending tick keeps its grey, with no movement at all. */

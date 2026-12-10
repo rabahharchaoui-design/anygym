@@ -24,7 +24,7 @@
   height: 2px;
   background: var(--accent);
   transform-origin: left center;
-  transition: transform 260ms linear;
+  transition: transform var(--dur-follow) linear;
   pointer-events: none;
 }
 

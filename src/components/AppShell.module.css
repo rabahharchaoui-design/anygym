@@ -40,10 +40,10 @@
 
 /* No View Transitions (older Safari): the new screen still arrives with the same motion. */
 :global(html[data-nav-fallback='push']) .page {
-  animation: fb-push var(--dur-nav) var(--ease-nav-spring) both;
+  animation: fb-push var(--dur-nav) var(--ease-push) both;
 }
 :global(html[data-nav-fallback='pop']) .page {
-  animation: fb-pop var(--dur-nav) var(--ease-nav-spring) both;
+  animation: fb-pop var(--dur-nav) var(--ease-push) both;
 }
 :global(html[data-nav-fallback='down']) .page {
   animation: fb-rise var(--dur-base) var(--ease-out) both;
@@ -69,7 +69,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-nav-fallback]) .page {
-    animation: fb-fade 120ms ease-out 80ms both;
+    animation: fb-fade var(--dur-quick) var(--ease-out) var(--dur-press) both;
   }
 }
 @keyframes fb-fade {

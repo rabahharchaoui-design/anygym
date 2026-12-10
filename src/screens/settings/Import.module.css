@@ -33,7 +33,7 @@
   composes: surface from '../../ui/card.module.css';
   margin-bottom: var(--space-3);
   padding: var(--space-4) var(--space-3) var(--space-3);
-  transition: opacity 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: opacity var(--dur-fast) var(--ease-drawer);
 }
 
 .exercise[data-skipped] {
@@ -165,8 +165,8 @@
   text-align: left;
   color: var(--text);
   transition:
-    background-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 180ms cubic-bezier(0.32, 0.72, 0, 1);
+    background-color var(--dur-tap) var(--ease-drawer),
+    border-color var(--dur-tap) var(--ease-drawer);
 }
 
 .set[data-uncertain] {

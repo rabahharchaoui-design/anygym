@@ -4,6 +4,11 @@ import type { Transition, Variants } from 'motion/react';
 
 /** Durations in ms. UI motion stays between 150 and 300 ms; celebrations up to 900 ms. */
 export const DUR = {
+  /** Between items entering one after another (a tight list, a list). */
+  staggerTight: 25,
+  stagger: 40,
+  /** A beat after the tap before a small drawing starts. */
+  lag: 60,
   press: 80,
   /** A quick fade (a reduced motion crossfade's second half, a label swap). */
   quick: 120,
@@ -27,6 +32,8 @@ export const DUR = {
   pop: 340,
   /** A cell nudging once to say why a tap could not act. */
   nudge: 420,
+  /** Holding a card for its menu fills over this long (Quick deck). */
+  hold: 480,
   /** A count up from zero (finish stats). */
   count: 520,
   /** A ring pulse after a record. */
