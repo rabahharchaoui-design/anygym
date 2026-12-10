@@ -7,6 +7,7 @@ import { getActiveSession } from '../db/workouts';
 import { getActiveRun } from '../db/runs';
 import { useLive } from '../hooks/useLive';
 import { EdgeSwipe } from '../ui/EdgeSwipe';
+import { hasBackStep, runBackStep } from '../ui/backStep';
 import { playTabArrival, useNav } from '../ui/nav';
 import { TodayScreen } from '../screens/TodayScreen';
 import { PlansScreen } from '../screens/plans/PlansScreen';
@@ -85,10 +86,11 @@ export function AppShell() {
           <EdgeSwipe
             key={`swipe-${pathname}`}
             layerRef={layerRef}
-            onBack={() => go(parent, { kind: 'none' })}
+            // PLAN Q4: a screen with a step of its own (Quick's deck, the builder) goes back that one step, as its Back button does.
+            onBack={() => runBackStep() || go(parent, { kind: 'none' })}
             under={() => (
               <div className={styles.page} data-scroller>
-                {underFor(parent)}
+                {hasBackStep() ? null : underFor(parent)}
               </div>
             )}
           />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BackButton } from '../../ui/BackButton';
+import { useBackStep } from '../../ui/backStep';
 import { BottomCTA } from '../../ui/BottomCTA';
 import { UndoIcon } from '../../ui/icons';
 import { demoFor } from '../../data/exerciseInfo';
@@ -8,13 +9,14 @@ import { stretchBlockLabel } from '../../lib/plan/focusWords';
 import { detailRows } from '../../lib/quickNotes';
 import { FactSheet, HideAskSheet, SixSheet, type Fact } from '../../components/deck/CurateSheets';
 import curate from '../../components/deck/Curate.module.css';
-import { Deck, DeckButtons, itemLine } from './Deck';
+import { Deck, DeckButtons, itemLine, type Decision } from './Deck';
 import type { useDeck } from './useDeck';
 import styles from './Quick.module.css';
 
 // "Curate it" (PLAN 3.5a, SPEC 20.3; 3.5f): the deck of the chosen workout, or of today's plan day
 // (Preview), one exercise per card. One line above the card (a hint, a notice with Undo, "Show me 6"
-// or the honest end), Swap, Hide and Keep under it, and Start pinned at the bottom. PLAN Q3b/Q3c: the
+// or the honest end), Swap, Remove and Keep under it (PLAN Q4, the three swipes; Hide a quiet link
+// below them), and Start pinned at the bottom. PLAN Q3b/Q3c: the
 // deck is prebuilt, so Start is the Monolith primary action from the first card (no swipe needed);
 // keeping and swapping are for people who want to tweak.
 
@@ -31,11 +33,15 @@ type Props = {
 export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: Props) {
   const { stage, notice, hint } = deck;
   const [fact, setFact] = useState<Fact | null>(null);
+  // PLAN Q4: the edge swipe back goes where Back goes, the target rows (Preview's Back is Today's, as the shell's).
+  useBackStep(preview ? null : onBack);
   if (!stage) return null;
   const done = stage.index >= stage.items.length;
   const total = conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) });
   // 3.5f round 3 (polish): one label for the action everywhere.
   const label = 'Start workout';
+  // Each button flies the card as its swipe would (a tap while one flies is dropped: one card per tap).
+  const fling = (kind: Decision) => deck.setFling((f) => ({ kind, n: (f?.n ?? 0) + 1 }));
   const info = (item: QuickItem) => setFact({ name: item.name, why: item.why, more: item.more ?? '', rows: [itemLine(item), ...detailRows(item, stage.items)] });
   const noticeRow = (
     <div className={styles.notice} data-testid="deck-hint" aria-live="polite">
@@ -63,7 +69,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
           Show me {deck.six.length}
         </button>
       ) : hint ? (
-        'Right keeps it, left swaps it.'
+        'Right keeps it, left swaps it, up removes it.'
       ) : (
         'Hold a card: never show it again.'
       )}
@@ -124,13 +130,17 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
             onFlyStart={deck.flyStart}
             onNever={deck.never}
             onNothingToSwap={deck.nothingToSwap}
+            canRemove={deck.canRemove}
+            onNothingToRemove={deck.nothingToRemove}
             onInfo={info}
           />
           <DeckButtons
             leaving={deck.leaving}
             swapNote={deck.swapNote}
-            onSwap={() => deck.setFling((f) => ({ kind: 'swap', n: (f?.n ?? 0) + 1 }))}
-            onKeep={() => deck.setFling((f) => ({ kind: 'keep', n: (f?.n ?? 0) + 1 }))}
+            removeNote={deck.removeNote}
+            onSwap={() => fling('swap')}
+            onRemove={() => fling('remove')}
+            onKeep={() => fling('keep')}
             onNever={deck.never}
           />
         </>

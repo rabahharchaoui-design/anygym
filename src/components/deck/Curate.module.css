@@ -223,6 +223,68 @@
 
 /* The card underneath shows only its edge at rest: its words come in with a drag or a flight (the
    deck's data-dir), so they never read through or under the front card at any text size. */
-.roomy > :not([data-dir='keep']):not([data-dir='swap']) > [data-under] .face {
+.roomy > :not([data-dir='keep']):not([data-dir='swap']):not([data-dir='remove']) > [data-under] .face {
   visibility: hidden;
+}
+
+/* PLAN Q4: the up swipe (Remove) is the card's while the page does not scroll (SwipeDeck data-up):
+   the browser never pans it; on a page that scrolls the card keeps pan-y and up stays a scroll. */
+.roomy > [data-up] > [data-top] {
+  touch-action: none;
+}
+
+/* PLAN Q4: the up cue (Remove): a glow from the top edge and a chip near the top, as the side cues. */
+.removeEdge {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46%;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--white) 45%, transparent), transparent);
+  opacity: var(--remove, 0);
+  pointer-events: none;
+}
+
+.removeCue {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--black);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--black) 45%, transparent);
+  opacity: var(--remove-chip, 0);
+  transform: translate(-50%, -50%) scale(calc(0.75 + 0.25 * var(--remove-chip, 0)));
+  pointer-events: none;
+}
+
+[data-under] .removeCue {
+  visibility: hidden;
+}
+
+/* PLAN Q4: Hide ("never show me this", remembered) as a quiet link under Swap, Remove and Keep: a full
+   48 pt target drawn as one line of small words, so it never reads as a fourth swipe. */
+.hideLink {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  margin: calc(var(--space-2) * -1) 0 0;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.hideLink[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
 }
