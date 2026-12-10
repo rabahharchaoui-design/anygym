@@ -40,7 +40,7 @@ import { useActiveGym } from '../db/useActiveGym';
 import { getProfile } from '../db/intake';
 import { rememberBudget } from '../db/timeBudget';
 import { AS_PLANNED, fitWords } from '../lib/timeBudget';
-import { canBuild, chipFor } from '../lib/quick';
+import { canBuild, lastChip } from '../lib/quick';
 import { QUICK_DEPS } from '../data/quick';
 import { baseInput, equipmentPath, kitOf } from './quick/quickInput';
 import { useCoach } from './today/useCoach';
@@ -127,7 +127,8 @@ export function TodayScreen() {
   const profile = useLive(() => getProfile(), []);
   const intakeAnswers = profile.data?.intake;
   const dislikes = profile.data?.dislikes;
-  const buildMin = chipFor(intakeAnswers?.minutes);
+  // PLAN Q3b: the chip last used in Quick (else the intake's), the one Quick opens on.
+  const buildMin = lastChip(profile.data?.quickIdeas?.minutes, intakeAnswers?.minutes);
   const buildable = useMemo(() => (gym ? canBuild(baseInput(intakeAnswers, kitOf(gym), dislikes), QUICK_DEPS) : null), [gym, intakeAnswers, dislikes]);
   const [timeOpen, setTimeOpen] = useState(false);
   const [pickTick, setPickTick] = useState(0);
@@ -289,7 +290,7 @@ export function TodayScreen() {
                 <CoachIcon width={20} height={20} strokeWidth={2.2} />
               </span>
               <span className={styles.buildText}>
-                {/* 3.5b round 4 (P15): the intake's own minutes ("Got 45 min?"), the chip Quick opens on. */}
+                {/* 3.5b round 4 (P15), Q3b: the minutes Quick opens on (last used there, else the intake's). */}
                 <span className={`${styles.buildLabel} num`}>Got {buildMin} min? I'll build it</span>
                 <span className={styles.buildSub}>Pick a workout, tweak it, start</span>
               </span>

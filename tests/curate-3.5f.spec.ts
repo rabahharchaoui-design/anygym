@@ -71,8 +71,8 @@ test.describe('3.5f the deck in Quick workout', () => {
     const drawn = await card(page).locator('p:visible').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 2).length);
     expect(drawn).toBe(2);
     await expect(page.getByTestId('deck-count')).toHaveText(/^1 of \d+$/);
-    // One primary action: Keep is lime; Start is glass until the deck is done.
-    await expect(page.getByTestId('quick-start').locator('button')).toHaveAttribute('data-variant', 'secondary');
+    // PLAN Q3b/Q3c (moved to the new rule): the deck is prebuilt, so Start is the primary action from the first card.
+    await expect(page.getByTestId('quick-start').locator('button')).toHaveAttribute('data-variant', 'primary');
     // Every control is at least 48 pt.
     for (const id of ['deck-info', 'deck-never', 'deck-swap', 'deck-keep']) {
       const box = (await page.getByTestId(id).boundingBox())!;
@@ -92,7 +92,7 @@ test.describe('3.5f the deck in Quick workout', () => {
     await expect(sheet).toBeHidden();
     // The info tap decided nothing.
     await expect(page.getByTestId('deck-count')).toHaveText(/^1 of /);
-    // Every card of the deck shows a fact; the last Keep makes Start the lime action.
+    // Every card of the deck shows a fact; after the last Keep Start is still the primary action.
     const total = Number((await page.getByTestId('deck-count').textContent())!.split(' of ')[1]);
     for (let i = 0; i < total; i++) {
       await expectFact(page);

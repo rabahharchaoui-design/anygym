@@ -54,6 +54,11 @@ export function chipFor(minutes: number | undefined): QuickMinutes {
   return best;
 }
 
+/** PLAN Q3b: the chip Quick opens on: the one last used in Quick, else the intake minutes' chip. */
+export function lastChip(saved: number | undefined, intake: number | undefined): QuickMinutes {
+  return chipFor(saved !== undefined && Number.isFinite(saved) ? saved : intake);
+}
+
 // ---------------------------------------------------------------- concepts
 
 export type QuickItem = {

@@ -14,14 +14,14 @@ import { getProfile } from '../../db/intake';
 import { readSchedule } from '../../db/schedule';
 import { getPlanState, weekFor } from '../../db/planState';
 import { useActiveGym } from '../../db/useActiveGym';
-import { alwaysPicks, getDislikes, readLastHelped, readLastTrained, readRecentMuscles, startBuilt } from '../../db/quick';
+import { alwaysPicks, getDislikes, readLastHelped, readLastTrained, readRecentMuscles, recordQuickMinutes, startBuilt } from '../../db/quick';
 import { getActiveSession, startWorkout } from '../../db/workouts';
 import { planById } from '../../data/plans';
 import { QUICK_DEPS } from '../../data/quick';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
 import type { Muscle } from '../../lib/order';
 import type { Plan } from '../../lib/plans';
-import { canBuild, chipFor, planConcept, previewConcept, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
+import { canBuild, chipFor, lastChip, planConcept, previewConcept, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
 import { AS_PLANNED } from '../../lib/timeBudget';
 import { pickFor, trimFor } from '../today/startBudget';
 import { startPreviewedDay } from '../today/startPreview';
@@ -49,6 +49,8 @@ type Loaded = {
   lastTrained: Partial<Record<Muscle, number>>;
   lastHelped: Partial<Record<Muscle, number>>;
   now: number;
+  /** PLAN Q3b: the time chip last used here (profile.quickIdeas.minutes). */
+  saved: number | undefined;
 };
 
 
@@ -83,14 +85,20 @@ export function QuickScreen() {
         const dayIndex = schedule.resolved.dayIndex;
         planPart = { plan, dayIndex, weekIndex: weekFor(state, plan.id), always: await alwaysPicks(plan.id) };
       }
-      if (alive) setLoaded({ answers: profile?.intake, dislikes, recent, plan: planPart, lastTrained, lastHelped, now });
+      if (alive) setLoaded({ answers: profile?.intake, dislikes, recent, plan: planPart, lastTrained, lastHelped, now, saved: profile?.quickIdeas?.minutes });
     })().catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
   }, []);
 
-  const chip: QuickMinutes = minutes ?? chipFor(loaded?.answers?.minutes);
+  const chip: QuickMinutes = minutes ?? lastChip(loaded?.saved, loaded?.answers?.minutes);
+  // PLAN Q3b: a chip tapped is the one Quick (and Today's build card) opens on next time. Only a
+  // preference: a failed write leaves the chip picked now as it is (the URL keeps it for a reload).
+  const pickMinutes = (m: QuickMinutes) => {
+    setMinutes(m);
+    void recordQuickMinutes(m).catch(() => undefined);
+  };
   const kit = useMemo(() => (gym ? kitOf(gym) : null), [gym]);
   const base = useMemo(() => (loaded && kit ? baseInput(loaded.answers, kit, { ...loaded.dislikes, never: [...(loaded.dislikes.never ?? []), ...neverNow] }) : null), [loaded, kit, neverNow]);
   const buildable = useMemo(() => (base ? canBuild(base, QUICK_DEPS) : null), [loaded, kit]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -252,7 +260,7 @@ export function QuickScreen() {
             <h2 id="quick-long" className={styles.sectionTitle}>
               How long?
             </h2>
-            <MinuteChips chip={chip} labelledBy="quick-long" onPick={setMinutes} />
+            <MinuteChips chip={chip} labelledBy="quick-long" onPick={pickMinutes} />
           </section>
           <section className={styles.section} aria-labelledby="quick-pick">
             <h2 id="quick-pick" className={styles.sectionTitle}>
