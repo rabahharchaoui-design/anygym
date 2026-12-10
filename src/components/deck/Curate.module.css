@@ -214,3 +214,15 @@
     min-height: 48px;
   }
 }
+
+/* PLAN Q3b (Quick's curate deck at the largest text, screens/quick/Deck.tsx): the card never shrinks below its photo (160 pt) and
+   its name, sets line and info button; on a screen too short for that the page scrolls instead. */
+.roomy {
+  min-height: calc(160px + 6em);
+}
+
+/* The card underneath shows only its edge at rest: its words come in with a drag or a flight (the
+   deck's data-dir), so they never read through or under the front card at any text size. */
+.roomy > :not([data-dir='keep']):not([data-dir='swap']) > [data-under] .face {
+  visibility: hidden;
+}

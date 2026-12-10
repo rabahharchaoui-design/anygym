@@ -139,6 +139,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
         className={styles.cta}
         onPress={onStart}
         commit
+        fit
         disabled={!stage.items.length}
         {...(!stage.items.length ? { disabledReason: 'Nothing left. Go back and pick another.' } : {})}
         testId="quick-start"

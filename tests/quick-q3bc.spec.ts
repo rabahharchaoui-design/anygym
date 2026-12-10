@@ -6,7 +6,9 @@
 // iPhone 15, iPhone SE, the 320 floor and the 17 Pro Max (440 x 956), normal and largest text.
 import { expect, test, type Locator, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
-import { largestText } from './helpers/largeText';
+// The exact 130%: every size read before any is set (largestText scales inherited sizes again at each
+// level of nesting, which gave the deck's bar and hint line heights of 140 to 180 px, M18c).
+import { largestTextExact as largestText } from './helpers/largeText';
 import { sureDemo } from './helpers/demoOracle';
 import { card, counter, dbAll, dbPut, DUMBBELLS, openTargets, pastIntake, pickTarget, PROFILE, targetRow, usePlan, waitForTargets } from './helpers/quick';
 import { asDoubleTap, doubleTap } from './helpers/touch';
@@ -35,6 +37,59 @@ async function nothingClipped(page: Page, scope: string) {
     return out;
   });
   expect(problems).toEqual([]);
+}
+
+/**
+ * The deck at any text size (the coordinator's Q3b review of the SE at the largest text): Start's words
+ * on one line; the front card's photo, name and sets line whole inside the card, the card inside the
+ * scroll area; no visible word of a card underneath over the front card's words; the hint right under
+ * the bar (at most the section gap); Swap, Hide and Keep at least 44 pt and whole.
+ */
+async function deckHolds(page: Page) {
+  const r = await page.evaluate(() => {
+    const box = (e: Element | null) => (e ? e.getBoundingClientRect() : null);
+    const inside = (a: DOMRect, b: DOMRect) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+    const meets = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const label = document.querySelector('[data-testid="quick-start"] button > span')!;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const lines = new Set(Array.from(range.getClientRects()).filter((q) => q.width > 0).map((q) => Math.round(q.top))).size;
+    const screen = document.querySelector<HTMLElement>('[data-stage="deck"]')!;
+    const front = document.querySelector('[data-testid="deck-card"]')!;
+    const cardBox = box(front)!;
+    const parts = { photo: box(front.firstElementChild), name: box(front.querySelector('[data-testid="deck-name"]')), sets: box(front.querySelector('[data-testid="deck-sets"]')), info: box(front.querySelector('[data-testid="deck-info"]')) };
+    const out: string[] = [];
+    for (const [k, b] of Object.entries(parts)) if (!b || !b.height || !inside(b, cardBox)) out.push(`${k} not whole in the card`);
+    if ((parts.photo?.height ?? 0) < 100) out.push(`photo ${parts.photo?.height} tall`);
+    const scroller = screen.getBoundingClientRect();
+    if (cardBox.left < scroller.left - 0.5 || cardBox.right > scroller.right + 0.5 || cardBox.top - scroller.top + screen.scrollTop < 0 || cardBox.bottom - scroller.top + screen.scrollTop > screen.scrollHeight + 0.5) out.push('card outside the scroll area');
+    const frontWords = Array.from(front.querySelectorAll('h2, p')).map((e) => e.getBoundingClientRect()).filter((q) => q.height > 0);
+    for (const under of Array.from(document.querySelectorAll('[data-under]'))) {
+      if (Number(getComputedStyle(under).opacity) < 0.01) continue;
+      for (const w of Array.from(under.querySelectorAll('h2, p'))) {
+        if (getComputedStyle(w).visibility === 'hidden' || !w.textContent?.trim()) continue;
+        const q = w.getBoundingClientRect();
+        if (q.height > 0 && frontWords.some((f) => meets(f, q))) out.push(`under card words show: ${w.textContent.slice(0, 20)}`);
+      }
+    }
+    const head = box(screen.querySelector('header'))!;
+    const hint = box(document.querySelector('[data-testid="deck-hint"]'))!;
+    const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-5'));
+    if (hint.top - head.bottom > gap + 0.5) out.push(`hint ${hint.top - head.bottom} px under the bar`);
+    const buttons = ['deck-swap', 'deck-never', 'deck-keep'].map((id) => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+      const b = el.getBoundingClientRect();
+      return { id, w: b.width, h: b.height, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 };
+    });
+    return { lines, out, buttons };
+  });
+  expect(r.lines, 'Start on one line').toBe(1);
+  expect(r.out).toEqual([]);
+  for (const b of r.buttons) {
+    expect(b.w, b.id).toBeGreaterThanOrEqual(44);
+    expect(b.h, b.id).toBeGreaterThanOrEqual(44);
+    expect(b.cut, `${b.id} whole`).toBe(false);
+  }
 }
 
 /** At least 44 pt, whole on the screen without scrolling, and the top thing at its centre. */
@@ -133,6 +188,7 @@ for (const large of [false, true]) {
     await expect(startButton(page)).toBeEnabled();
     await onScreen(page, startButton(page));
     await nothingClipped(page, '[data-bottom-cta]');
+    await deckHolds(page);
     await shotIn(page, SHOTS, `start-picked${large ? '-largest' : ''}`);
     expect(errors).toEqual([]);
   });

@@ -50,9 +50,11 @@ export type DeckProps<T extends { id: string }> = {
   swapIn?: T | null;
   /** PLAN Q8: what a swipe means (deckMode.ts). 'curate' (default): keep, swap, hold, as always. 'builder': right adds, left skips, no hold, an edge dead zone. */
   mode?: DeckMode;
+  /** PLAN Q3b: a class for the deck's outer box (Quick's curate deck: its minimum room, Curate.module.css roomy). */
+  wrapClass?: string;
 };
 
-export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate' }: DeckProps<T>) {
+export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass }: DeckProps<T>) {
   // PLAN Q8: the mode decides what left and a hold may do; curate hands the screen's own values back.
   const rules = deckRules<T>(mode, { canSwap: canSwapGiven, ...(swapInGiven !== undefined ? { swapIn: swapInGiven } : {}), hold: !!neverGiven });
   const canSwap = rules.canLeft;
@@ -189,6 +191,8 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     tick();
     onFlyStart?.(kind);
     const el = topRef.current;
+    // The card underneath shows its words while this one leaves (Curate.module.css roomy), as in a drag.
+    if (deckRef.current) deckRef.current.dataset.dir = kind;
     if (reduced || !el) {
       // Reduced motion: no movement, the card fades out (SPEC 23.3).
       const a = el?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.fast, easing: EASE_CSS.out, fill: 'forwards' });
@@ -331,7 +335,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
 
   if (!top) return null;
   return (
-    <div className={styles.deckWrap}>
+    <div className={`${styles.deckWrap} ${wrapClass ?? ''}`}>
       <div ref={deckRef} className={styles.deck} data-testid="deck" data-mode={mode === 'builder' ? mode : undefined} data-tall={light || undefined} data-split={split || undefined}>
         {next && (
           <article key={`${index + 1}:${next.id}`} className={styles.card} data-under="" data-for={split ? 'keep' : undefined} data-testid="deck-under-keep" aria-hidden="true">
