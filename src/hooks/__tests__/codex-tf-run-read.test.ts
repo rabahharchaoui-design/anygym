@@ -33,7 +33,7 @@ async function savedRun() {
 }
 
 // PLAN 4.3; audit MAJOR recovery read failure (both item 2 reports).
-it.fails('does not replace the unfinished run or snapshot when recovery read fails and Start is attempted', async () => {
+it('does not replace the unfinished run or snapshot when recovery read fails and Start is attempted', async () => {
   const saved = await savedRun();
   const app = await freshApp();
   const filter = vi.spyOn(app.db.runs, 'filter').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
@@ -47,7 +47,7 @@ it.fails('does not replace the unfinished run or snapshot when recovery read fai
 });
 
 // PLAN 4.3; audit MAJOR recovery read failure (both item 2 reports).
-it.fails('retries a failed recovery read and restores the original run paused', async () => {
+it('retries a failed recovery read and restores the original run paused', async () => {
   const saved = await savedRun();
   const app = await freshApp();
   const filter = vi.spyOn(app.db.runs, 'filter').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
