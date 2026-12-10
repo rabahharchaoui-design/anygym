@@ -5,6 +5,10 @@ import { tick } from '../../ui/haptics';
 import { HoldButton } from './HoldButton';
 import styles from './LiveControls.module.css';
 
+/** TF1-run: what the hold controls ask when activated without a held finger (HoldConfirm). */
+const END_ASK = { title: 'End run', line: 'The run stops here and is saved.', action: 'End run' };
+const UNLOCK_ASK = { title: 'Unlock', line: 'The controls work again.', action: 'Unlock' };
+
 type Props = {
   /** Paused by hand: the big words resume. */
   paused: boolean;
@@ -31,7 +35,7 @@ export function LiveControls({ paused, locked, onPause, onResume, onLock, onUnlo
   if (locked) {
     return (
       <div className={styles.controls} data-testid="live-controls" data-locked>
-        <HoldButton label="Hold to unlock" caption="Hold to unlock" big onDone={onUnlock} testId="live-unlock">
+        <HoldButton label="Hold to unlock" caption="Hold to unlock" big onDone={onUnlock} testId="live-unlock" ask={UNLOCK_ASK}>
           <LockIcon width={18} height={18} strokeWidth={2.4} aria-hidden="true" />
         </HoldButton>
       </div>
@@ -43,7 +47,7 @@ export function LiveControls({ paused, locked, onPause, onResume, onLock, onUnlo
         {paused ? 'Resume' : 'Pause'}
       </Button>
       <div className={styles.row}>
-        <HoldButton label="Hold to end the run" caption="Hold to end" onDone={onEnd} testId="live-end" />
+        <HoldButton label="Hold to end the run" caption="Hold to end" onDone={onEnd} testId="live-end" ask={END_ASK} />
         <button type="button" className={styles.lock} aria-label="Lock the screen" data-testid="live-lock" onClick={onLock}>
           <LockIcon width={16} height={16} strokeWidth={2.4} aria-hidden="true" />
           Lock

@@ -45,9 +45,11 @@ export type EngineState = {
    * over it.
    */
   readFailed: boolean;
+  /** TF1-run: Discard of the finished run could not delete it: the summary stays, Discard tries again. */
+  discardFailed: boolean;
 };
 
-let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false };
+let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false, discardFailed: false };
 const listeners = new Set<() => void>();
 let watchId: number | null = null;
 /** When the watch last started: a lost signal is asked for again from here (PLAN 4.4b 6). */
@@ -298,13 +300,14 @@ export const runEngine = {
   /** Starts a run now (after the countdown). The row exists from the first moment. */
   start(setup: RunSetup, unit: DistanceUnit): void {
     counting = false;
-    // RUNread: an unread run may be saved; a new one would write over its saved state.
-    if (state.live || state.readFailed) return;
+    // RUNread: an unread run may be saved; a new one would write over its saved state. TF1-run: the
+    // same while restore() is still asking (restoring set, not ready yet): the saved run comes back instead.
+    if (state.live || state.readFailed || (restoring && !state.ready)) return;
     const live = startLive({ id: newId(), now: Date.now(), setup, unit, autoPause: setup.autoPause });
     dirty = false;
     voice = setup.voice;
     runDiagLog.begin(live.id, live.startedAt, true);
-    set({ live, finished: null, saveFailed: false, autosaveFailed: false, ready: true });
+    set({ live, finished: null, saveFailed: false, autosaveFailed: false, discardFailed: false, ready: true });
     say({ type: 'start', first: live.intervals?.plan.blocks[0]?.name ?? null }, voice);
     // PLAN R7 (4): a full phone frees cached pictures once and tries the first save once more.
     void queue(() => saveFreeingRoom(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now()))), freePhotoCache)).catch(() => {
@@ -363,14 +366,22 @@ export const runEngine = {
 
   /** Done on the summary. */
   closeFinished(): void {
-    if (state.finished) set({ finished: null });
+    if (state.finished) set({ finished: null, discardFailed: false });
   },
-  /** Discard on a run with nothing to show: the row is removed. */
+  /**
+   * Discard on a run with nothing to show: the row is removed. TF1-run: the summary closes only once
+   * the row is gone; a failed delete keeps it open with discardFailed, so Discard can be tried again.
+   */
   async discardFinished(): Promise<void> {
     const f = state.finished;
     if (!f) return;
-    set({ finished: null });
+    try {
+      await queue(() => deleteRun(f.run.id));
+    } catch {
+      if (state.finished === f) set({ discardFailed: true });
+      return;
+    }
     runDiagLog.discard(f.run.id);
-    await queue(() => deleteRun(f.run.id)).catch(() => undefined);
+    if (state.finished === f) set({ finished: null, discardFailed: false });
   },
 };

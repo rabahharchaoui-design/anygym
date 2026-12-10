@@ -12,7 +12,14 @@ import { RunStats } from './RunStats';
 import { workoutDate } from '../history/historyWords';
 import styles from './Summary.module.css';
 
-type Props = { finished: FinishedRun; reduceMotion: boolean; onDone: () => void; onDiscard: () => void };
+type Props = {
+  finished: FinishedRun;
+  reduceMotion: boolean;
+  onDone: () => void;
+  onDiscard: () => void;
+  /** TF1-run: the last Discard could not delete the run; it is still saved and Discard tries again. */
+  discardFailed?: boolean;
+};
 // The entrance is plain CSS (Summary.module.css): the page fades in and its content rises from the
 // bottom, where End was held.
 
@@ -22,12 +29,12 @@ type Props = { finished: FinishedRun; reduceMotion: boolean; onDone: () => void;
  * distance shows no numbers: it says so and offers Discard or Keep. PLAN 4.6 adds the saved check,
  * the best split, new records, the ghost result, the share card and the GPX export.
  */
-export function RunSummary({ finished, reduceMotion, onDone, onDiscard }: Props) {
+export function RunSummary({ finished, reduceMotion, onDone, onDiscard, discardFailed = false }: Props) {
   const verdict = runVerdict(finished.run);
 
   return createPortal(
     <section className={styles.summary} data-testid="run-summary" data-verdict={verdict} role="dialog" aria-modal="true" aria-label="Run summary">
-      {verdict === 'ok' ? <Saved finished={finished} reduceMotion={reduceMotion} onDone={onDone} /> : <Plain verdict={verdict} onDone={onDone} onDiscard={onDiscard} />}
+      {verdict === 'ok' ? <Saved finished={finished} reduceMotion={reduceMotion} onDone={onDone} /> : <Plain verdict={verdict} onDone={onDone} onDiscard={onDiscard} discardFailed={discardFailed} />}
     </section>,
     document.body,
   );
@@ -38,7 +45,7 @@ export function RunSummary({ finished, reduceMotion, onDone, onDiscard }: Props)
  * the route as the hero across the top half, the stat row, what it earned, the splits with the best
  * one marked, Export GPX; Share card and Done stay docked at the foot, so Done is always in reach.
  */
-function Saved({ finished, reduceMotion, onDone }: Omit<Props, 'onDiscard'>) {
+function Saved({ finished, reduceMotion, onDone }: Omit<Props, 'onDiscard' | 'discardFailed'>) {
   const { run, unit } = finished;
   const summary = useMemo(() => summaryOf(run, unit), [run, unit]);
   const route = useMemo(() => drawRunRoute(run), [run]);
@@ -77,7 +84,7 @@ function Saved({ finished, reduceMotion, onDone }: Omit<Props, 'onDiscard'>) {
 }
 
 /** No GPS, or next to no distance: no numbers, said plainly, with Discard or Keep. */
-function Plain({ verdict, onDone, onDiscard }: { verdict: Exclude<RunVerdict, 'ok'>; onDone: () => void; onDiscard: () => void }) {
+function Plain({ verdict, onDone, onDiscard, discardFailed }: { verdict: Exclude<RunVerdict, 'ok'>; onDone: () => void; onDiscard: () => void; discardFailed: boolean }) {
   return (
     <>
       <div className={styles.plain}>
@@ -85,6 +92,11 @@ function Plain({ verdict, onDone, onDiscard }: { verdict: Exclude<RunVerdict, 'o
           {VERDICT_WORDS[verdict].title}
         </h2>
         <p className={styles.plainLine}>{VERDICT_WORDS[verdict].line}</p>
+        {discardFailed && (
+          <p className={styles.plainLine} role="alert" data-testid="summary-discard-failed">
+            Could not discard this run. Try again.
+          </p>
+        )}
       </div>
       <div className={styles.actions}>
         <Button size="lg" onClick={onDiscard} data-testid="summary-discard">

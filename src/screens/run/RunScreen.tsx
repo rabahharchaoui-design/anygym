@@ -25,7 +25,7 @@ export function RunScreen() {
   // The voice coach's clips are saved for offline in the background, the first time this tab opens.
   useEffect(() => warmVoicePack(), []);
 
-  if (finished) return <RunSummary finished={finished} reduceMotion={reduceMotion} onDone={runEngine.closeFinished} onDiscard={() => void runEngine.discardFinished()} />;
+  if (finished) return <RunSummary finished={finished} reduceMotion={reduceMotion} onDone={runEngine.closeFinished} onDiscard={() => void runEngine.discardFinished()} discardFailed={engine.discardFailed} />;
   if (live && shown) return <LiveRun live={live} wake={engine.wake} saveFailed={engine.saveFailed} autosaveFailed={engine.autosaveFailed} reduceMotion={reduceMotion} onHide={() => setShown(false)} />;
   if (live) return <HiddenRun live={live} onOpen={open} reduceMotion={reduceMotion} />;
   return <RunStart going={null} onOpen={open} reduceMotion={reduceMotion} readFailed={engine.readFailed} />;
