@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { useReducedMotion } from 'motion/react';
 import { tick } from './haptics';
 import styles from './WheelColumn.module.css';
+import { useReducedMotionLive } from './useReducedMotionLive';
 
 export type WheelItem<T extends number | string> = { value: T; label: string };
 
@@ -27,7 +27,7 @@ export const WHEEL_ROW = 44;
  * A mouse drags it (tests, desktop); arrow keys step it. Only the user's own scroll picks.
  */
 export function WheelColumn<T extends number | string>({ items, value, picked, onChange, label, testId, rows = 5 }: Props<T>) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const ref = useRef<HTMLDivElement>(null);
   const programmatic = useRef(false);
   const last = useRef(-1);

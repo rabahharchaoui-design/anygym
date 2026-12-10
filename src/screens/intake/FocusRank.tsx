@@ -1,4 +1,4 @@
-import { Reorder, useDragControls, useReducedMotion } from 'motion/react';
+import { Reorder, useDragControls } from 'motion/react';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import { focusBudget, focusLabel } from '../../lib/plan/focus';
 import { FOCUS_RANK_INTENT } from '../../lib/plan/focusWords';
@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
 import { FADE, GLIDE } from '../../ui/motion';
 import styles from './Focus.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = { open: boolean; picks: FocusPickId[]; /** Why a pick is not in the list (mobility), or null. */ note?: string | null; onChange: (picks: FocusPickId[]) => void; onClose: () => void };
 
@@ -47,7 +48,7 @@ export function FocusRank({ open, picks, note, onChange, onClose }: Props) {
 
 function RankRow({ id, i, last, none, move }: { id: FocusPickId; i: number; last: boolean; none: boolean; move: (i: number, by: number) => void }) {
   const drag = useDragControls();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const name = focusLabel(id);
   return (
     <Reorder.Item value={id} dragListener={false} dragControls={drag} transition={reduce ? FADE : GLIDE} className={styles.rank} data-top={i < 2 || undefined} data-testid={`rank-${id}`}>

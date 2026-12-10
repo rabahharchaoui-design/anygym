@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useIsPresent, useReducedMotion, type PanInfo } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent, type PanInfo } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import { useSheetLayer } from '../../ui/useSheetLayer';
 import { XIcon } from '../../ui/icons';
@@ -9,6 +9,7 @@ import { FormDemo } from './FormDemo';
 import { frameCount } from '../../lib/demoSequence';
 import { ViewerSteps } from './DemoSteps';
 import styles from './DemoViewer.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   open: boolean;
@@ -31,7 +32,7 @@ const SWIPE_CLOSE = 90;
 const FLICK = 700;
 
 function Frame({ onClose, name, demo, onDetails }: Omit<Props, 'open'>) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const present = useIsPresent();
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);

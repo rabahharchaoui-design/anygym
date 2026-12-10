@@ -65,6 +65,7 @@ const TS_RULES = [
   /\bvisualDuration:|\bstiffness:|\bdamping:/,
   /\beasing:\s*['"](ease|ease-in|ease-out|ease-in-out)['"]/,
   /\bease:\s*(['"](easeOut|easeIn|easeInOut)['"]|\[)/,
+  /\buseReducedMotion\b(?!Live)/, // reduced motion is read live, through src/ui/useReducedMotionLive.ts only
 ];
 
 /** Hard-coded motion in one TS or TSX file. */

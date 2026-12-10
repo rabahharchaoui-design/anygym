@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { HINT_TEXT, hints, type HintId } from '../../lib/hints';
 import { FADE } from '../../ui/motion';
 import styles from './Hint.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   id: HintId;
@@ -25,7 +26,7 @@ const POP = { type: 'spring', visualDuration: 0.22, bounce: 0.2 } as const;
  * dismisses it, so it never blocks the control underneath (it does not take pointer events).
  */
 export function Hint({ id, className, point = 'down', arrow = 'center', compact = false, plain = false }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const active = useSyncExternalStore(hints.subscribe, hints.active, () => null) === id;
 
   useEffect(() => {

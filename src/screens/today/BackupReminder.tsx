@@ -1,12 +1,13 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { FADE, SPRING } from '../../ui/motion';
 import styles from './BackupReminder.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = { show: boolean; reason: string; onBackUp: () => void; onLater: () => void };
 
 /** SPEC 9.1: one gentle card on Today when there is no recent backup, with why in one line. */
 export function BackupReminder({ show, reason, onBackUp, onLater }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   return (
     <AnimatePresence initial={false}>
       {show && (

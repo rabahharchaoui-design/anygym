@@ -1,7 +1,7 @@
 // The one coach card on Today (PLAN 3.8, SPEC 15, competitor gap 3): short, specific, one tap to
 // accept, always says why. Every change shows old → new per lift, and every tap has an Undo.
 import { useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CoachIcon, XIcon } from '../../ui/icons';
 import { FADE, SPRING } from '../../ui/motion';
 import { undoToast, type ToastMessage } from '../../ui/Toast';
@@ -15,6 +15,7 @@ import { ChangeRow, HoldList, ShortChanges } from './CoachList';
 import { learnedOf } from './useCoach';
 import styles from './Coach.module.css';
 import { plural } from '../../lib/words';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   card: Card | null;
@@ -32,7 +33,7 @@ const toastId = () => Date.now() + ++seq;
 const failed = (): ToastMessage => ({ id: toastId(), text: 'Could not save that. Try again.' });
 
 export function CoachCard({ card, data, onToast, onSeeChanges, onStartDay }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const [busy, setBusy] = useState(false);
   // Round 2 (tester T1): a ref, not state, so a second tap in the same frame is a no op while the
   // first runs. The toast follows TOAST_AFTER_MS later: the card leaves and the Undo toast would rise

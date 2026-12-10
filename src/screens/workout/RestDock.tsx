@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import { useNow } from '../../hooks/useNow';
 import { REST_STEP_SEC, isRestDone, remainingSec, restFraction, type Rest } from '../../lib/rest';
@@ -7,6 +7,7 @@ import { formatElapsed } from '../../lib/timer';
 import { playTone } from '../../lib/tone';
 import { buzz } from '../../ui/haptics';
 import styles from './RestDock.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
   rest: Rest;
@@ -21,7 +22,7 @@ const DONE_LINGER_MS = 2500;
 
 /** Rest timer (SPEC 5.1, 21.1; Monolith PLAN M17): a flat row at the bottom, a hairline on top, "Rest" small, the clock large, −15, +15 and Skip as words, the countdown a thin ice blue line that shortens; a soft tone at 0. */
 export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const now = useNow(250);
   const done = isRestDone(rest, now);
   // Tone only when we watched it reach 0, not when reopening the app long after.

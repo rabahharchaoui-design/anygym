@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { useReducedMotion } from 'motion/react';
 import { saveExerciseNote, saveExerciseRest, saveExerciseRestOff } from '../../db/exerciseSettings';
 import { stopAlways } from '../../db/swaps';
 import { moveInOrder } from '../../lib/planWorkout';
@@ -43,6 +42,7 @@ import { useSwap } from './useSwap';
 import { useWorkoutToast } from './useWorkoutToast';
 import { toastOf } from './workoutToast';
 import styles from './Workout.module.css';
+import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 /**
  * The workout (SPEC 20, 21.1): the day list at #/workout/:id and one exercise at
@@ -63,7 +63,7 @@ export function WorkoutScreen() {
   const { sessionId = '', '*': sub = '' } = useParams();
   const exerciseId = sub ? decodeURIComponent(sub.split('/')[0]!) : null;
   const go = useNav();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   useWakeLock(true);
   // PLAN M18b: the finish celebration is its own file; fetch it now so Finish never waits for it.
   useEffect(() => {

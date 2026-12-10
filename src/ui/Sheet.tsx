@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useDragControls, useIsPresent, useReducedMotion, type PanInfo } from 'motion/react';
+import { AnimatePresence, motion, useDragControls, useIsPresent, type PanInfo } from 'motion/react';
 import { FADE, SHEET_SPRING } from './motion';
 import { observeSizeNextFrame } from './observeSize';
 import { focusables } from './sheetStack';
 import { useSheetLayer } from './useSheetLayer';
 import styles from './Sheet.module.css';
+import { useReducedMotionLive } from './useReducedMotionLive';
 
 type Props = {
   open: boolean;
@@ -79,7 +80,7 @@ const SHADOW_CLEARANCE = 64;
 const SETTLE_FALLBACK_MS = 600;
 
 function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, header, clearTop, fill }: Omit<Props, 'open'> & { scroll: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionLive();
   const controls = useDragControls();
   // While it slides away, a closing sheet is no longer a dialog and takes no taps.
   const present = useIsPresent();
