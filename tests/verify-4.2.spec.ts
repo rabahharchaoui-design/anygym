@@ -179,11 +179,15 @@ test.describe('4.2 run start screen', () => {
     await page.getByTestId('distance-custom').tap();
     // PLAN M19d: the unit is set on You only; the sheet names it read only.
     await expect(page.getByTestId('goal-unit')).toHaveText('In miles. Change it on You.');
+    // PLAN M19d: the 5 km preset starts the miles wheel at the same length (3 mi), never "5 mi"; one step on is 3.5 mi.
+    await expect(page.getByTestId('goal-done')).toHaveText('Set 3 mi');
+    await page.getByTestId('distance-wheel-column').focus();
+    await page.keyboard.press('ArrowDown');
     await page.getByTestId('goal-done').tap();
-    await expect(page.getByTestId('run-goal')).toContainText('5 mi');
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
     await page.reload();
     await expect(page.getByTestId('run-type-distance')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('run-goal')).toContainText('5 mi');
+    await expect(page.getByTestId('run-goal')).toContainText('3.5 mi');
     // The other goal was kept too, and the unit is the profile's (Settings shows it).
     await page.getByTestId('run-type-time').tap();
     await expect(page.getByTestId('time-20')).toHaveAttribute('aria-pressed', 'true');

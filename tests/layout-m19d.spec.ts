@@ -148,6 +148,17 @@ for (const big of [false, true]) {
     // Turn on GPS once: the card's button; the chip is a plain status.
     await expect(page.getByRole('button', { name: /Turn on GPS/ })).toHaveCount(1);
     await expect(page.getByTestId('gps-chip')).toHaveText('GPS off');
+    // Plain: not a control and not in the action colour.
+    await expect(page.getByTestId('gps-chip')).toHaveAttribute('role', 'status');
+    const [chipColour, ice] = await page.getByTestId('gps-chip').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--accent)';
+      el.append(probe);
+      const out = [getComputedStyle(el.firstElementChild!).color, getComputedStyle(probe).color];
+      probe.remove();
+      return out;
+    });
+    expect(chipColour).not.toBe(ice);
     expect(await cutWords(card)).toEqual([]);
     await noSideScroll(page);
   });

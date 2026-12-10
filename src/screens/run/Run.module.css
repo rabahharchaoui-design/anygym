@@ -115,6 +115,10 @@
 .gps[data-status='ask'] .gpsFace {
   color: var(--accent);
 }
+/* PLAN M19d: while the location card carries Turn on GPS, the chip is a plain status in grey. */
+.gps[data-quiet] .gpsFace {
+  color: var(--text-2);
+}
 
 @keyframes seek {
   from {
