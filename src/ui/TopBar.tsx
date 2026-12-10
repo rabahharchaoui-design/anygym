@@ -33,6 +33,8 @@ type Props = {
  */
 /** Scroll distance over which the large title hands over to the compact one. */
 export const COLLAPSE_PX = 30;
+/** PLAN M19e: how much the large title shrinks over that distance (to 90%). */
+const TITLE_SHRINK = 0.1;
 
 export function TopBar({ title, leading, trailing, onTitleTap, children, pinned = false, giant = false, above, oneLine = false }: Props) {
   const barRef = useRef<HTMLElement>(null);
@@ -53,7 +55,11 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
       const passed = p >= 1;
       const scrolled = p > 0;
       bar.style.setProperty('--collapse', p.toFixed(3));
-      if (!pinned) big.style.opacity = p > 0 ? (1 - p).toFixed(3) : '';
+      if (!pinned) {
+        big.style.opacity = p > 0 ? (1 - p).toFixed(3) : '';
+        // PLAN M19e: the large title shrinks toward the bar as it hands over (transform only, scroll linked).
+        big.style.transform = p > 0 ? `scale(${(1 - TITLE_SHRINK * p).toFixed(3)})` : '';
+      }
       if (bar.dataset.compact !== String(passed)) bar.dataset.compact = String(passed);
       if (bar.dataset.scrolled !== String(scrolled)) bar.dataset.scrolled = String(scrolled);
     };

@@ -22,6 +22,8 @@
 .face {
   display: inline-flex;
   align-items: baseline;
+  /* A picture of the number: taps go to whatever button holds it. */
+  pointer-events: none;
 }
 
 /* Non digit characters (comma, space, colon, unit) are drawn from data-c, so the face has no text nodes. */
