@@ -14,6 +14,7 @@ import { SET_TYPE_CHIP, SET_TYPE_WORDS, keptCell, lastTimeCell, savedCells, type
 import { RepsStepper } from './RepsStepper';
 import { SwipeRow } from './SwipeRow';
 import { DrawnCheck, PRBadge } from '../../ui/celebrate';
+import { momentStyle } from '../../ui/momentClock';
 import type { SetRecord } from '../../lib/records';
 import styles from './SetRowParts.module.css';
 import row from './SetRow.module.css';
@@ -103,7 +104,7 @@ export const LoggedRow = memo(
           onDelete={() => api.removeLogged(s)}
           onLongPress={() => api.loggedType(s)}
           enabled={removable}
-          face={{ className: row.row, 'data-state': 'logged', 'data-fresh': fresh !== undefined || undefined, style: since(fresh) }}
+          face={{ className: row.row, 'data-state': 'logged', 'data-fresh': fresh !== undefined || undefined, style: fresh === undefined ? undefined : { ...since(fresh), ...momentStyle(`set:${s.id}`) } }}
         >
           <TypeButton t={t} number={number} onPress={() => api.loggedType(s)} />
           <button
@@ -126,8 +127,11 @@ export const LoggedRow = memo(
           {/* After the reps, outside the edit button (critic B3): its own 44 pt tap shows what it beat. */}
           {record && <PRBadge setId={s.id} detail={prDetail(record)} className={row.prBadge} />}
           <span className={row.checkDone} aria-hidden="true">
-            {/* SMALL (PLAN 3.6b): the check draws itself; the "New best" chip before it springs in. */}
-            <DrawnCheck draw={fresh !== undefined} className={row.checkIcon} />
+            {/* PLAN M19e, the set logging moment (visual only): it plays once this row exists, which is
+                when the write has committed (SV1: the pending tick stays grey until then). The row dims,
+                an ice check draws in over 180 ms (a cover slides off it), then gives way to the white tick. */}
+            <DrawnCheck className={row.checkIcon} />
+            {fresh !== undefined && <DrawnCheck className={`${row.checkIcon} ${row.checkIce}`} />}
           </span>
         </SwipeRow>
       </li>

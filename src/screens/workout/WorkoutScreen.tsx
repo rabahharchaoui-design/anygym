@@ -126,6 +126,7 @@ export function WorkoutScreen() {
       w={w}
       sessionId={sessionId}
       exerciseId={exerciseId}
+      justDone={justDone === exerciseId}
       onLogged={onLogged}
       onEditSet={openEdit}
       onAskLoadType={() => setAsking(exerciseId)}
