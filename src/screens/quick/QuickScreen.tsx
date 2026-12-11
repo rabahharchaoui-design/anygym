@@ -33,6 +33,7 @@ import { TargetRows, targetKey } from './TargetRows';
 import { useDeck } from './useDeck';
 import { clearDeck } from './deckMemory';
 import { useKeptDeck } from './useKeptDeck';
+import { playCollapse, playGrow, snapTitle } from './quickMoments';
 import { useReview } from './useReview';
 import { baseInput, equipmentPath, kitOf } from './quickInput';
 import styles from './Quick.module.css';
@@ -148,14 +149,25 @@ export function QuickScreen() {
   // Where the list was scrolled when a row opened its deck: Back puts it there again before the first
   // paint, so the row just used is where the person left it (the shorter deck clamps the scroll).
   const listTop = useRef<number | null>(null);
+  // PLAN Q6: the tapped target's type grows into the deck title (stopped by Start or Back mid grow).
+  const growing = useRef<(() => void) | null>(null);
+  const stopGrow = () => {
+    growing.current?.();
+    growing.current = null;
+  };
+  useEffect(() => stopGrow, []);
   const pick = (key: string, c: Concept) => {
     const from = rowOf(key)?.getBoundingClientRect() ?? null;
+    const title = snapTitle(rowOf(key)?.querySelector<HTMLElement>('[data-testid="concept-title"]') ?? null);
     listTop.current = rowOf(key)?.closest<HTMLElement>('[data-scroller]')?.scrollTop ?? null;
     setOpenKey(key);
     flushSync(() => curate(c));
     playExpand(document.querySelector<HTMLElement>('[data-stage="deck"]'), document.querySelector<HTMLElement>('[data-stage="deck"] [data-top]'), from);
+    stopGrow();
+    growing.current = playGrow(title, document.querySelector<HTMLElement>('[data-stage="deck"] [data-testid="deck-title"]'), reduced);
   };
   const backToIdeas = () => {
+    stopGrow();
     const from = document.querySelector<HTMLElement>('[data-stage="deck"] [data-top]')?.getBoundingClientRect() ?? null;
     // The kept deck goes with the tap (a reload right after Back is the list, never the deck again).
     clearDeck();
@@ -188,6 +200,9 @@ export function QuickScreen() {
   const start = useTapGuard(async () => {
     if (!stage || !gym || !stage.items.length) return;
     setError('');
+    // PLAN Q6: the deck collapses as the workout opens (decoration: nothing waits for it).
+    stopGrow();
+    const undoCollapse = playCollapse(document.querySelector<HTMLElement>('[data-deck-part]'), reduced);
     try {
       // The deck is done with once the workout starts: a reload is the workout now, never the deck.
       clearDeck();
@@ -200,6 +215,7 @@ export function QuickScreen() {
       const session = await startBuilt(gym.id, { id: stage.concept.id, ...(stage.concept.variant ? { variant: stage.concept.variant } : {}), items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) }, chip);
       openFirst(session);
     } catch {
+      undoCollapse();
       setError('Could not start the workout. Try again.');
     }
   });

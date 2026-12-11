@@ -14,6 +14,9 @@ import { Deck, DeckButtons, itemLine, type Decision } from './Deck';
 import type { useDeck } from './useDeck';
 import { ReviewList } from './ReviewList';
 import { useCtaRoom } from './useCtaRoom';
+import { DeckMap } from './DeckMap';
+import { useFadeOnChange } from './quickMoments';
+import { Odometer } from '../../ui/Odometer';
 import type { Review } from './useReview';
 import styles from './Quick.module.css';
 
@@ -46,6 +49,9 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
   useFaceRoom(rootRef, `${stage?.index}:${stage?.items[stage.index]?.id}`);
   const listed = !!review?.on && !preview;
   useCtaRoom(rootRef, listed);
+  // PLAN Q6: the minutes total rolls to its new value (Odometer); under Reduce Motion it fades instead.
+  const minutesRef = useRef<HTMLParagraphElement>(null);
+  useFadeOnChange(minutesRef, review?.minutesLine ?? '', reduced);
   if (!stage) return null;
   const done = stage.index >= stage.items.length;
   const total = conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) });
@@ -89,16 +95,18 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
   return (
     <div ref={rootRef} className={styles.screen} data-stage={done ? 'ready' : 'deck'} data-preview={preview ? '' : undefined} data-review={listed || undefined} data-scroller>
       {/* PLAN Q5: the deck's part fills the screen above Start; the review list is under it. */}
-      <div className={styles.deckPart}>
+      <div className={styles.deckPart} data-deck-part="">
       {/* One compact bar (round 2, B1, P14): the title never takes the card's room. */}
       <header className={styles.deckHead}>
         <BackButton label={preview ? 'Back to Today' : 'Back to the workouts'} onPress={onBack} />
         <div className={styles.deckHeadText}>
-          <h1 className={styles.deckTitle}>{done ? 'Ready to go' : (preview?.title ?? stage.concept.title)}</h1>
+          <h1 className={styles.deckTitle} data-testid="deck-title">{done ? 'Ready to go' : (preview?.title ?? stage.concept.title)}</h1>
           <p className={`${styles.deckMeta} num`} data-testid="curate-meta">
             {metaLine(stage.items, total, !!stage.concept.stretchBlock)}
           </p>
         </div>
+        {/* PLAN Q6: the workout's muscles, filling as the deck opens (never on a plan day's Preview). */}
+        {!done && !preview && <DeckMap items={stage.items} reduced={reduced} />}
         {!done && (
           <p className={`${styles.deckCount} num`} data-testid="deck-count" aria-hidden="true">
             {stage.index + 1} of {stage.items.length}
@@ -161,8 +169,8 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
       {listed && review && <ReviewList review={review} done={done} />}
       {/* PLAN Q5: the lib's minutes, pinned just above Start (useCtaRoom), updated on every change. */}
       {listed && review && (
-        <p className={`${styles.ctaMinutes} num`} data-testid="review-minutes" data-pinned="" aria-live="polite">
-          {review.minutesLine}
+        <p ref={minutesRef} className={`${styles.ctaMinutes} num`} data-testid="review-minutes" data-pinned="" aria-live="polite">
+          <Odometer value={review.minutesLine} />
         </p>
       )}
       <BottomCTA
