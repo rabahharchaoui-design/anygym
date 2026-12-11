@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-badgehints
 Branch: codex-build-TF1-badgehints-1207-1200 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-badgehints-1207-1200
 Changes:  4 files changed, 29 insertions(+), 6 deletions(-)
@@ -18,3 +18,5 @@ The TF1 badge hint fix is implemented but **not ready for handover** because ful
 Added award-boundary coverage in [badges-m18a.test.ts](/Users/rabah/projects/anygym-codex-build/src/lib/badges/__tests__/badges-m18a.test.ts:79) and locked-hint, earned-date, and layout checks in [badges-m18c.spec.ts](/Users/rabah/projects/anygym-codex-build/tests/badges-m18c.spec.ts). The targeted badge tests passed: 24 tests. The build passed.
 
 The full Vitest run had 11 unrelated timeouts and one draft-persistence assertion failure; that assertion passed on its own. A reduced-worker rerun timed out on another unrelated test and was stopped. Two phone-helper reports named the spec but gave no pass counts or failure details, so the phone result remains unverified. The handoff files were cleared. No commit was made.
+## Fix round (Dec 12 02:16)
+Codex made no changes. Left for Claude's review.
