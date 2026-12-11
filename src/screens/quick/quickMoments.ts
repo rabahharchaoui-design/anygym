@@ -3,10 +3,10 @@
 // on an element afterwards, and never a lock: every tap acts while they run. Reduce Motion: each one is
 // a plain DUR.reduced opacity fade, no movement (motion.ts QUICK). The springs live in motion.ts.
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { EASE_CSS, EASE_LINEAR, QUICK } from '../../ui/motion';
-import { growTransform, type TypeBox } from '../../lib/quickMotion';
+import { EASE_CSS } from '../../ui/motion';
+import { QUICK, QUICK_EASE, growTransform, type TypeBox } from '../../lib/quickMotion';
 
-const SPRING = EASE_LINEAR.quickSpring;
+const SPRING = QUICK_EASE;
 const canAnimate = (el: Element | null): el is HTMLElement => !!el && typeof (el as HTMLElement).animate === 'function';
 
 const typeBox = (el: HTMLElement, rect = el.getBoundingClientRect()): TypeBox => {

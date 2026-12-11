@@ -67,27 +67,10 @@ export const EASE = {
 } as const;
 
 /**
- * A damped spring (mass 1) from 0 to 1, sampled into CSS linear() over the time it takes to settle
- * (inside 0.5% of the end), so WAAPI and CSS can run it on the compositor for any duration. Pure.
- */
-export function springLinear(stiffness: number, damping: number, points = 24): string {
-  const w = Math.sqrt(stiffness);
-  const z = damping / (2 * w);
-  const wd = w * Math.sqrt(Math.max(1e-6, 1 - z * z));
-  const at = (t: number) => (z < 1 ? 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t)) : 1 - Math.exp(-w * t) * (1 + w * t));
-  // The settle time: the last moment the curve is more than 0.5% away from the end.
-  let end = 0;
-  for (let t = 0; t < 3; t += 0.001) if (Math.abs(1 - at(t)) > 0.005) end = t;
-  const parts = ['0'];
-  for (let i = 1; i < points; i++) parts.push(`${Number(at((end * i) / points).toFixed(4))} ${Number(((100 * i) / points).toFixed(2))}%`);
-  parts.push('1 100%');
-  return `linear(${parts.join(', ')})`;
-}
-
-/**
  * PLAN Q6: the Quick moments' spring (the doc allows springs only there): a little overshoot, then
- * settled. The title growing into the deck, the map filling, the Keep or Swap stamp, a swapped card
- * flipping in and the deck collapsing on Start all run on it (QUICK below), never navigation.
+ * settled. lib/quickMotion.ts samples it into CSS linear() (QUICK_EASE) inside Quick's own lazy file,
+ * so the first download does not carry the curve. The title growing into the deck, the map filling, the Keep or Swap stamp, a swapped card
+ * flipping in and the deck collapsing on Start all run on it (lib/quickMotion.ts QUICK), never navigation.
  */
 export const QUICK_SPRING = { stiffness: 400, damping: 27 } as const;
 
@@ -96,29 +79,8 @@ export const EASE_LINEAR = {
   navSpring:
     'linear(0, 0.0476 5%, 0.1528 10%, 0.2782 15%, 0.403 20%, 0.5171 25%, 0.616 30%, 0.6989 35%, 0.7668 40%, 0.8213 45%, 0.8646 50%, 0.8985 55%, 0.9248 60%, 0.9451 65%, 0.9607 70%, 0.9725 75%, 0.9815 80%, 0.9882 85%, 0.9933 90%, 0.9971 95%, 1 100%)',
   tapSpring: 'linear(0, 0.2 8%, 0.52 18%, 0.8 30%, 0.96 42%, 1.03 54%, 1.04 64%, 1.02 78%, 1 100%)',
-  /** PLAN Q6: QUICK_SPRING sampled (tokens.css --ease-quick-spring). */
-  quickSpring: springLinear(QUICK_SPRING.stiffness, QUICK_SPRING.damping),
 } as const;
 
-/**
- * PLAN Q6: Quick's five moments, each inside the tap and navigation budgets (at most 280 ms). Reduce
- * Motion: every one is DUR.reduced, opacity only. `stampScale` and `flipTurn` are where a stamp and a
- * flipped card start; `collapseScale` and `collapseRise` where the deck ends as it collapses on Start.
- */
-export const QUICK = {
-  growMs: DUR.settle,
-  fillMs: DUR.base,
-  fillFrom: 0.8,
-  stampMs: DUR.settle,
-  stampScale: 1.2,
-  flipMs: DUR.settle,
-  flipTurn: 75,
-  flipDepth: 900,
-  collapseMs: DUR.nav,
-  collapseScale: 0.92,
-  collapseRise: 24,
-  reducedMs: DUR.reduced,
-} as const;
 
 /** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
 export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;
@@ -301,7 +263,6 @@ export const MOTION_CSS: Readonly<Record<string, string>> = {
   '--ease-spring': bezier(EASE.spring),
   '--ease-nav-spring': EASE_LINEAR.navSpring,
   '--ease-tap-spring': EASE_LINEAR.tapSpring,
-  '--ease-quick-spring': EASE_LINEAR.quickSpring,
   '--tab-rise': `${TAB.risePx}px`,
   '--plate-settle': `${PLATE.settlePx}px`,
 };

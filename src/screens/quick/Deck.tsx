@@ -1,5 +1,6 @@
 import { SwipeDeck, type Decision } from '../../components/deck/SwipeDeck';
 import { DeckButtons as SharedButtons } from '../../components/deck/DeckButtons';
+import { QUICK_MOMENTS } from '../../components/deck/deckMoments';
 import type { QuickItem } from '../../lib/quick';
 import { CheckIcon, SwapIcon, XIcon } from '../../ui/icons';
 import { Card, itemLine } from './DeckCard';
@@ -39,7 +40,7 @@ export function Deck({ onNever, onInfo, ...rest }: Props) {
       {...rest}
       onNever={onNever}
       edge
-      moments
+      moments={QUICK_MOMENTS}
       wrapClass={own.roomy}
       label={(top) => `${top.name}. ${itemLine(top)}. ${top.why}`}
       renderCard={(item, at) => <Card item={item} position={at.position} of={at.of} under={at.under} onInfo={() => onInfo(item)} />}

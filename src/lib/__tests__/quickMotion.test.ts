@@ -1,7 +1,7 @@
 // PLAN Q6: the grow's target math, the stamp decision and the Quick spring sampler.
 import { describe, expect, it } from 'vitest';
-import { growTransform, stampFor } from '../quickMotion';
-import { EASE_LINEAR, QUICK, QUICK_SPRING, springLinear } from '../../ui/motion';
+import { QUICK, QUICK_EASE, growTransform, springLinear, stampFor } from '../quickMotion';
+import { QUICK_SPRING } from '../../ui/motion';
 
 describe('growTransform (the target type growing into the deck title)', () => {
   it('scales by the font ratio and lands the glyph tops on the title', () => {
@@ -47,7 +47,7 @@ describe('the Quick spring (motion.ts)', () => {
     expect(Math.max(...stops(springLinear(400, 40)))).toBeLessThanOrEqual(1);
   });
   it('is the sampled QUICK_SPRING, and every moment stays inside 280 ms; Reduce Motion is one 150 ms fade', () => {
-    expect(EASE_LINEAR.quickSpring).toBe(springLinear(QUICK_SPRING.stiffness, QUICK_SPRING.damping));
+    expect(QUICK_EASE).toBe(springLinear(QUICK_SPRING.stiffness, QUICK_SPRING.damping));
     for (const ms of [QUICK.growMs, QUICK.fillMs, QUICK.stampMs, QUICK.flipMs, QUICK.collapseMs]) expect(ms).toBeLessThanOrEqual(280);
     expect(QUICK.reducedMs).toBe(150);
   });

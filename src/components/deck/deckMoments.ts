@@ -1,8 +1,10 @@
 // PLAN Q6, Quick's curate deck only (SwipeDeck `moments`): the Keep or Swap stamp a decided card
 // leaves, and a swapped card flipping in. Transform and opacity only, on WAAPI; nothing waits for
-// them (the next card takes a swipe at once). Reduce Motion: a DUR.reduced opacity fade, no movement.
-import { EASE_CSS, EASE_LINEAR, QUICK } from '../../ui/motion';
-import { stampFor, type DeckDecision } from '../../lib/quickMotion';
+// them (the next card takes a swipe at once). Imported only by Quick's Deck (lazy), which hands
+// QUICK_MOMENTS to the shared SwipeDeck: the intake deck's download never carries it. Reduce Motion: a DUR.reduced opacity fade, no movement.
+import { EASE_CSS } from '../../ui/motion';
+import { QUICK, QUICK_EASE, stampFor, type DeckDecision } from '../../lib/quickMotion';
+import styles from './DeckMoments.module.css';
 
 /** The stamp over the deck says what happened (stampFor): "Keep", "Swap", or nothing at all. */
 export function playStamp(el: HTMLElement | null, decision: DeckDecision, canSwap: boolean, reduce: boolean): void {
@@ -17,7 +19,7 @@ export function playStamp(el: HTMLElement | null, decision: DeckDecision, canSwa
   }
   const turn = decision === 'keep' ? -8 : 8;
   // The press lands on the spring; the ink shows for most of it, then lifts (plain timing).
-  el.animate([{ transform: `rotate(${turn}deg) scale(${QUICK.stampScale})` }, { transform: `rotate(${turn}deg) scale(1)` }], { duration: QUICK.stampMs, easing: EASE_LINEAR.quickSpring });
+  el.animate([{ transform: `rotate(${turn}deg) scale(${QUICK.stampScale})` }, { transform: `rotate(${turn}deg) scale(1)` }], { duration: QUICK.stampMs, easing: QUICK_EASE });
   el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: QUICK.stampMs });
 }
 
@@ -31,6 +33,10 @@ export function playFlipIn(el: HTMLElement, reduce: boolean): void {
         { opacity: 0, transform: `perspective(${QUICK.flipDepth}px) rotateY(${QUICK.flipTurn}deg)` },
         { opacity: 1, transform: `perspective(${QUICK.flipDepth}px) rotateY(0deg)` },
       ],
-      { duration: QUICK.flipMs, easing: EASE_LINEAR.quickSpring },
+      { duration: QUICK.flipMs, easing: QUICK_EASE },
     );
 }
+
+/** What SwipeDeck's `moments` takes: the stamp's look and the two moments. */
+export type DeckMoments = { stampClass: string; stamp: typeof playStamp; flipIn: typeof playFlipIn };
+export const QUICK_MOMENTS: DeckMoments = { stampClass: styles.stamp ?? '', stamp: playStamp, flipIn: playFlipIn };

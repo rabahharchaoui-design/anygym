@@ -190,9 +190,6 @@
   /* PLAN 2.2e: the tap spring (stiffness 520, damping 32) sampled for CSS: a small overshoot,
      settled in about 180 ms. Toggles, choice rings, the PR badge. */
   --ease-tap-spring: linear(0, 0.2 8%, 0.52 18%, 0.8 30%, 0.96 42%, 1.03 54%, 1.04 64%, 1.02 78%, 1 100%);
-  /* PLAN Q6: the Quick moments' spring (motion.ts QUICK_SPRING, stiffness 400, damping 27, sampled
-     by springLinear): about 5% overshoot, then settled. Never on navigation. */
-  --ease-quick-spring: linear(0, 0.0358 4.17%, 0.1251 8.33%, 0.2447 12.5%, 0.3768 16.67%, 0.5086 20.83%, 0.6313 25%, 0.7396 29.17%, 0.8307 33.33%, 0.904 37.5%, 0.9603 41.67%, 1.0013 45.83%, 1.0291 50%, 1.046 54.17%, 1.0544 58.33%, 1.0564 62.5%, 1.054 66.67%, 1.0488 70.83%, 1.0419 75%, 1.0344 79.17%, 1.027 83.33%, 1.0201 87.5%, 1.0141 91.67%, 1.0091 95.83%, 1 100%);
   /* M19e: the tab crossfade's rise and a plate's settle (motion.ts TAB, PLATE). */
   --tab-rise: 12px;
   --plate-settle: 2px;
