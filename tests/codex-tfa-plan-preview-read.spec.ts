@@ -7,7 +7,6 @@ test.use({ viewport: { width: 393, height: 852 } });
 // SPEC 13: errors say what happened and what to do, and screens must not get stuck.
 // audit-audit-theme-empty-and-error-states-20261130.md, MAJOR finding 1.
 test('a failed plan preview read offers Back and Retry, then opens the same preview @matrix', async ({ page }) => {
-  test.fail();
   await usePlan(page);
   await dbPut(page, { profile: [PROFILE] });
   await page.reload();

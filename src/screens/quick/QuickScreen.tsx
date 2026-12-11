@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
+import { LoadError } from '../../components/LoadError';
 import { TopBar } from '../../ui/TopBar';
 import { BackButton } from '../../ui/BackButton';
 import { Button } from '../../ui/Button';
@@ -72,7 +73,9 @@ export function QuickScreen() {
   // PLAN Q8: "Pick exercises myself" opens the swipe builder (nothing is saved until Start).
   const [building, setBuilding] = useState(false);
 
-  // One read when the screen opens: the list never reshuffles while the person is choosing.
+  // One read when the screen opens: the list never reshuffles while the person is choosing. Try again
+  // (a failed read on the way to a Preview) reads once more.
+  const [reads, setReads] = useState(0);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -91,7 +94,11 @@ export function QuickScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reads]);
+  const readAgain = () => {
+    setFailed(false);
+    setReads((n) => n + 1);
+  };
 
   const chip: QuickMinutes = minutes ?? lastChip(loaded?.saved, loaded?.answers?.minutes);
   // PLAN Q3b: a chip tapped is the one Quick (and Today's build card) opens on next time. Only a
@@ -237,6 +244,14 @@ export function QuickScreen() {
   if (building && !stage)
     return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={(concept, at) => void pickMyself(concept && { concept, at })} onStart={(c, at) => void startOwn(c, at)} />;
   if (stage) return <CurateStage deck={deck} reduced={reduced} error={error} onBack={preview ? () => go('/', { kind: 'pop' }) : backToIdeas} onStart={() => void start()} {...(preview ? { preview: { title: stage.concept.title } } : { review })} />;
+  // Preview (PLAN 3.5f) whose read failed: what happened, Back and Try again, never a blank screen.
+  if (preview && !previewDone && failed)
+    return (
+      <div className={styles.screen} data-stage="choose">
+        <TopBar title="Quick workout" leading={<BackButton onPress={() => go('/', { kind: 'pop' })} label="Back to Today" />} />
+        <LoadError text="Could not read your plan" onRetry={readAgain} />
+      </div>
+    );
   // Preview (PLAN 3.5f): while the plan day is read, never the choose screen for a moment.
   if (preview && !previewDone) return <div className={styles.screen} data-stage="deck" data-testid="preview-loading" />;
 
