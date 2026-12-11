@@ -169,9 +169,16 @@ test('plate machine: honest "+ start" until answered, then Plates only and a typ
   await expectJson(page, 'plate-machine', { kind: 'plate_machine', unit: 'lb', total: 250, barWeight: 110, perSide: [45, 25], collars: 0 });
   await expect(s.getByRole('button', { name: 'Start 110 lb · Change' })).toBeVisible();
 
-  // Saved to the gym: survives a reload.
+  // TF1 run D (7be46f22): the preview saves into its own copy of the gym, made fresh from the user's gym
+  // each time it opens, so after a reload the honest "+ start" question is back (the user's gym was
+  // never written; codex-tfa-load-preview.spec.ts checks the gym itself).
   await page.reload();
-  await expect(section(page, 'plate-machine').getByRole('button', { name: 'Start 110 lb · Change' })).toBeVisible();
+  const again = section(page, 'plate-machine');
+  await again.getByRole('button', { name: 'Add 45 lb plate to each side' }).tap();
+  await expect(again.getByTestId('start-question')).toBeVisible();
+  await expect(again.getByTestId('plate-note')).toHaveText('+ start');
+  await expect(again.getByRole('button', { name: 'Start 110 lb · Change' })).toHaveCount(0);
+  await expectJson(page, 'plate-machine', null);
   expect(errors).toEqual([]);
 });
 

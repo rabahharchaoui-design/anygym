@@ -6,7 +6,8 @@ import type { Run, RunPoint } from '../types';
 
 // SPEC 12.11: the active run is saved every few seconds and remains available across tabs.
 // audit-audit-theme-speed-and-memory-20261130b.md finding 1: the lookup must not read finished routes.
-it.fails('finds the active run across repeated saves without loading finished routes', async () => {
+// Fixed in fix-bugs-1211b (db/runs.ts getActiveRun reads the newest run first).
+it('finds the active run across repeated saves without loading finished routes', async () => {
   const db = new AnyGymDB('codex-tfa-active-run-scan');
   await db.open();
   try {

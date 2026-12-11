@@ -5,6 +5,7 @@ import { ResumeBar } from '../ui/ResumeBar';
 import { workoutShortTitle } from '../screens/history/historyWords';
 import { getActiveSession } from '../db/workouts';
 import { getActiveRun } from '../db/runs';
+import { activityMoment } from '../lib/idleWatch';
 import { useLive } from '../hooks/useLive';
 import { EdgeSwipe } from '../ui/EdgeSwipe';
 import { hasBackStep, runBackStep } from '../ui/backStep';
@@ -68,6 +69,11 @@ export function AppShell() {
   // PLAN 4.3: a run goes on whatever tab shows; the Run tab has its own way back to it.
   const run = useLive(() => getActiveRun().then((r) => !!r), []);
   const running = !!run.data && !pushed && pathname !== '/run' && !resuming;
+  // R10 (3): a new version that took over waits for these moments (lib/idleWatch.ts); the router moves
+  // with pushState, so no 'hashchange' tells it that Finish or the run's end happened.
+  const hasWorkout = !!active.data;
+  const hasRun = !!run.data;
+  useEffect(() => activityMoment(), [pathname, hasWorkout, hasRun]);
   useEffect(() => {
     if (!run.ready || runChecked) return;
     runChecked = true;

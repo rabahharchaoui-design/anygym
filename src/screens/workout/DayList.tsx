@@ -14,7 +14,8 @@ import type { ToastMessage } from '../../ui/Toast';
 import { EffortChip } from './EffortChip';
 import { effortOf } from '../../db/coach';
 import { useLive } from '../../hooks/useLive';
-import { UpNextCard, useUpNext } from './UpNext';
+import { UpNextCard, useUpNextState } from './UpNext';
+import { LoadError } from '../../components/LoadError';
 import styles from './DayList.module.css';
 
 type Props = {
@@ -81,7 +82,8 @@ function nameHero(row: HTMLElement) {
  */
 export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = false, onChangeSwap, onRestoreSwap, onToast, onAddOne, sessionId = '', onTime, timeLine }: Props) {
   const mainRef = useRef<HTMLElement>(null);
-  const ideas = useUpNext(w, sessionId);
+  const upNext = useUpNextState(w, sessionId);
+  const ideas = upNext.ideas;
   /** A row's photo is being decoded before its screen opens: a second tap does nothing. */
   const opening = useRef(false);
   // The Start pill belongs to the live list, never the copy drawn under an edge swipe.
@@ -306,6 +308,7 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
           </button>
         </div>
       )}
+      {w.isQuick && !still && upNext.failed && onAddOne && <LoadError text="Could not load what to do next" onRetry={upNext.retry} />}
       {w.isQuick && !still && ideas && onAddOne && <UpNextCard w={w} ideas={ideas} onAdd={onAddOne} />}
       {w.isQuick && (
         <div className={styles.addRow}>

@@ -21,7 +21,7 @@ afterEach(async () => {
 
 it('a failed read blocks Start and the countdown GPS until a read succeeds, then a run starts', async () => {
   const app = await freshApp();
-  vi.spyOn(app.db.runs, 'filter').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
+  vi.spyOn(app.db.runs, 'orderBy').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
   await app.engine.restore();
   expect(app.engine.get()).toMatchObject({ ready: true, readFailed: true, live: null });
 

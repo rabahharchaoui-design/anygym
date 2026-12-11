@@ -270,6 +270,8 @@ test('V4 Always use this persists across workouts, Stop restores, the plan data 
   await expect(exerciseView(page, 'Smith_Machine_Squat')).toBeVisible();
   await expect.poll(async () => (await dbAll<Settings>(page, 'exerciseSettings')).find((x) => x.alwaysUse)?.alwaysUse).toEqual({ 'five-day-split': 'Smith_Machine_Squat' });
   await page.getByRole('button', { name: 'Back to the list' }).tap();
+  // Back is a step back in history (useExerciseNav goList): a reload before it lands is aborted (Chromium).
+  await expect(page).toHaveURL(/#\/workout\/[^/]+$/);
   const s = await session(page);
   await dbPut(page, { sets: [barSet('a1', s.id, 'Smith_Machine_Squat', 0, 5, [45])] });
   // dbPut writes behind Dexie's back: reload so the screen counts the sets Finish asks about (PLAN M19a).
@@ -423,6 +425,8 @@ test('V7 backup then restore keeps swaps and alwaysUse; an old backup without th
   await sheet.getByText('Always use this').tap();
   await sheet.getByTestId('swap-choice-front-squat').tap();
   await page.getByRole('button', { name: 'Back to the list' }).tap();
+  // Back is a step back in history (useExerciseNav goList): a reload before it lands is aborted (Chromium).
+  await expect(page).toHaveURL(/#\/workout\/[^/]+$/);
   const s = await session(page);
   await dbPut(page, { sets: [barSet('b1', s.id, 'front-squat', 0, 5, [45]), barSet('b2', s.id, 'front-squat', 1, 5, [45])] });
   // dbPut writes behind Dexie's back: reload so the screen counts the sets Finish asks about (PLAN M19a).

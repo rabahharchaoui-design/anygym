@@ -40,6 +40,18 @@ async function failReads(page: Page, setup: number, recovery: boolean) {
       runsDown(this);
       return openCursor.apply(this, args);
     };
+    // fix-bugs-1211b: getActiveRun reads the newest start first, through the startedAt index.
+    const index = IDBIndex.prototype;
+    const indexCursor = index.openCursor;
+    index.openCursor = function (...args: Parameters<IDBIndex['openCursor']>) {
+      runsDown(this.objectStore);
+      return indexCursor.apply(this, args);
+    };
+    const indexAll = index.getAll;
+    index.getAll = function (...args: Parameters<IDBIndex['getAll']>) {
+      runsDown(this.objectStore);
+      return indexAll.apply(this, args);
+    };
   }, [setup, recovery] as const);
 }
 

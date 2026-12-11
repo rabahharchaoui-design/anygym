@@ -618,13 +618,16 @@ test('B3: 4 days then 3 weekdays: the weekdays screen says so and waits for the 
   // The funnel saves each answer in the next task after the screen shows it; leaving before that save
   // lands drops the fourth day (a reload or a kill within a few ms is not what this checks). Wait for the saved draft.
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('anygym.intakeDraft') ?? '{}').answers?.weekdays?.length)).toBe(4);
+  // Jump to the reveal while no intake screen is open: an open one reads the draft and writes its own step
+  // back on the next task (IntakeScreen's save), which raced this edit on slower phones.
   await page.goto('./#/settings');
-  await page.goto('./#/welcome');
+  await expect(intake(page)).toHaveCount(0);
   await page.evaluate(() => {
     const d = JSON.parse(localStorage.getItem('anygym.intakeDraft')!);
     d.step = 'reveal';
     localStorage.setItem('anygym.intakeDraft', JSON.stringify(d));
   });
+  await page.goto('./#/welcome');
   await page.reload();
   await atStep(page, 'reveal');
   // PLAN 3.5: no curated 4 day plan, so Your plan is built with the 4 days asked for; the 4 weekdays lay out Day 1 to 4.

@@ -21,15 +21,24 @@ import styles from './UpNext.module.css';
 /** An idea with the rest it brings (SPEC 22 rule 6, by the user's goal). */
 export type UpNextIdea = Idea & { restSec: number };
 
+/** Up next and whether its reads failed (then no ideas: a failed read is not an empty preference list or history). */
+export type UpNextState = { ideas: UpNextIdea[] | null; failed: boolean; retry: () => void };
+
 export function useUpNext(w: Workout, sessionId: string): UpNextIdea[] | null {
+  return useUpNextState(w, sessionId).ideas;
+}
+
+export function useUpNextState(w: Workout, sessionId: string): UpNextState {
   const show = w.ready && w.isQuick && w.nextId === null && w.sets.length > 0;
   const profile = useLive(() => (show ? getProfile() : Promise.resolve(undefined)), [show]);
   const recent = useTraining(show, sessionId);
   const doneKey = show ? [...new Map(w.sets.map((s, i) => [s.exerciseId, i])).entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id).join('|') : '';
   const inWorkout = (w.session?.exerciseIds ?? []).join('|');
   const gym = w.gym;
-  return useMemo(() => {
-    if (!show || !gym || !profile.ready || !recent.ready) return null;
+  // Open bug (codex-tfa-up-next-read-errors): ready with an error is a failed read, never empty data.
+  const failed = show && (!!profile.error || !!recent.error);
+  const ideas = useMemo(() => {
+    if (!show || !gym || failed || !profile.ready || !recent.ready) return null;
     const intake = profile.data?.intake;
     const done = doneKey.split('|').filter(Boolean).map((id) => profileFor(id, w.nameOf(id)));
     const taken = new Set(inWorkout.split('|').map(SWAP_DATA.sameAs));
@@ -44,7 +53,12 @@ export function useUpNext(w: Workout, sessionId: string): UpNextIdea[] | null {
       sameAs: SWAP_DATA.sameAs,
     }).map((idea) => ({ ...idea, restSec: restFor(idea.profile, goal), profile: { ...idea.profile, name: w.nameOf(idea.profile.id) } }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, gym, profile.ready, profile.data, recent.ready, recent.data, doneKey, inWorkout]);
+  }, [show, gym, failed, profile.ready, profile.data, recent.ready, recent.data, doneKey, inWorkout]);
+  const retry = () => {
+    if (profile.error) profile.retry();
+    if (recent.error) recent.retry();
+  };
+  return { ideas, failed, retry };
 }
 
 type Props = { w: Workout; ideas: UpNextIdea[]; onAdd: (exerciseId: string, restSec: number) => void };

@@ -371,10 +371,13 @@ test('transitions: the list row name and the exercise name share one name, sheet
 test('reduced motion: crossfades instead of movement @matrix', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const view = await squatWith(page, 1);
-  // The checked row fades in (no fill from the left, no pop).
+  // The checked row: no fill from the left (M19e removed it), no pop; the check fades in and the cover
+  // that slides off it with motion on is not drawn (docs/ux-polish-m19.md M19e: moves become fades).
   const face = loggedRows(view).first().locator('[data-state="logged"]');
-  expect(await face.evaluate((el) => getComputedStyle(el, '::before').animationName)).toMatch(/fade/);
-  expect(await face.locator('[class*="checkDone"]').evaluate((el) => getComputedStyle(el).animationName)).toMatch(/fade/);
+  expect(await face.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('none');
+  const mark = face.locator('[class*="checkDone"]');
+  expect(await mark.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/mark-in/);
+  expect(await mark.evaluate((el) => getComputedStyle(el, '::after').display)).toBe('none');
   // The swipe still follows the finger (direct), but snaps without a slide.
   await swipe(page, loggedRows(view).first(), -110);
   await expect(loggedRows(view).first().getByTestId('swipe-delete')).toBeVisible();
@@ -512,11 +515,18 @@ test('screen changes: open and back settle in under 350 ms (round 3, B1) @matrix
 test('delete: the rows renumber and the header counts again as the collapse starts (round 3, B3) @matrix', async ({ page }) => {
   const view = await squatWith(page, 2);
   await expect(page.getByTestId('live-stats')).toHaveText('2 sets · Total lifted 2,960 lb');
-  // Times, in the page, from the finger lifting to the header saying 1 set (slide 180 ms, then the data).
+  // Times, in the page: the finger lifting, the collapse starting (the row's ghost goes in after the 180 ms
+  // slide) and the header saying 1 set. The rule (f005f458) is the header in the frame the collapse starts;
+  // it was timed from the release, which put the browser's late slide timer (up to 100 ms on a loaded
+  // Chromium, no long task) into a bound about the header.
   await page.evaluate(() => {
-    const w = window as unknown as { __b3: { up: number; header: number; numbers: string } };
-    w.__b3 = { up: 0, header: 0, numbers: '' };
+    const w = window as unknown as { __b3: { up: number; collapse: number; header: number; numbers: string } };
+    w.__b3 = { up: 0, collapse: 0, header: 0, numbers: '' };
     document.addEventListener('pointerup', () => (w.__b3.up = performance.now()), { capture: true, once: true });
+    new MutationObserver((ms) => {
+      if (w.__b3.collapse) return;
+      for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement && n.dataset.ghost !== undefined) w.__b3.collapse = performance.now();
+    }).observe(document.body, { subtree: true, childList: true });
     const stats = document.querySelector('[data-testid="live-stats"]')!;
     const mo = new MutationObserver(() => {
       if (!/^1 set /.test(stats.textContent ?? '') || w.__b3.header) return;
@@ -527,9 +537,11 @@ test('delete: the rows renumber and the header counts again as the collapse star
   });
   await swipe(page, loggedRows(view).nth(0), -Math.round(page.viewportSize()!.width * 0.75));
   await expect.poll(() => page.evaluate(() => (window as unknown as { __b3: { header: number } }).__b3.header)).toBeGreaterThan(0);
-  const r = await page.evaluate(() => (window as unknown as { __b3: { up: number; header: number; numbers: string } }).__b3);
-  console.log(`${test.info().project.name}: header updated ${Math.round(r.header - r.up)} ms after release; rows ${r.numbers}`);
-  expect(r.header - r.up).toBeLessThan(280);
+  const r = await page.evaluate(() => (window as unknown as { __b3: { up: number; collapse: number; header: number; numbers: string } }).__b3);
+  console.log(`${test.info().project.name}: collapse ${Math.round(r.collapse - r.up)} ms after release, header ${Math.round(r.header - r.collapse)} ms after the collapse starts; rows ${r.numbers}`);
+  expect(r.collapse, 'the row collapses').toBeGreaterThan(0);
+  expect(r.collapse - r.up, 'the slide plays first').toBeGreaterThanOrEqual(170);
+  expect(r.header - r.collapse, 'the header counts again as the collapse (220 ms) starts').toBeLessThan(100);
   // Already renumbered in that frame: the logged row left is 1, the row to do is 2 (its row went too).
   expect(r.numbers).toBe('1,2');
   await expect(page.getByTestId('live-stats')).toHaveText('1 set · Total lifted 1,480 lb');

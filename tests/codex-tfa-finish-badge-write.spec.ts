@@ -5,7 +5,8 @@ test.use({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });
 
 // audit-audit-commits-20261130-9.md finding 1; SPEC 17.1–17.2 and 21.1:
 // a failed badge write must not hide the saved workout's sets and totals, and can be retried.
-test.fail('Finish shows saved stats when badge storage is full and awards the badge on a later visit @matrix', async ({ page }) => {
+// Fixed in fix-bugs-1211b (db/finishEarned.ts: a failed badge write no longer fails the Finish screen read).
+test('Finish shows saved stats when badge storage is full and awards the badge on a later visit @matrix', async ({ page }) => {
   await page.goto('./');
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
   const gym = (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!;

@@ -234,3 +234,32 @@ for (const big of [false, true]) {
     }
   });
 }
+
+// fix-bugs-1211b (Grok feel 1207-1923): a failed Looks right save used to toast under the open sheet,
+// so nothing was seen. It is said inside the sheet, the sheet stays, and Try again (Looks right) works.
+test('a failed Looks right save is said in the sheet; the sheet stays; tapping it again saves and switches', async ({ page }) => {
+  const { base } = await seed(page);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    const w = window as unknown as { failConfirm: boolean };
+    w.failConfirm = true;
+    IDBObjectStore.prototype.put = function (value: { equipmentCheckedAt?: number }, key?: IDBValidKey) {
+      if (this.name === 'gyms' && w.failConfirm && value?.equipmentCheckedAt !== undefined) throw new DOMException('injected confirm failure', 'UnknownError');
+      return key === undefined ? put.call(this, value) : put.call(this, value, key);
+    };
+  });
+  await pick(page, HOTEL);
+  await expect(check(page)).toBeVisible();
+  await expect(page.getByTestId('gym-check-error')).toHaveText('');
+  await page.getByTestId('gym-check-ok').tap();
+  await expect(page.getByTestId('gym-check-error')).toHaveText('Could not save that. Try again.');
+  await expect(check(page), 'the sheet stays open on the check').toBeVisible();
+  expect(await activeId(page), 'nothing switched').toBe(base.id);
+  expect((await gymOf(page, HOTEL)).equipmentCheckedAt).toBeUndefined();
+
+  await page.evaluate(() => { (window as unknown as { failConfirm: boolean }).failConfirm = false; });
+  await page.getByTestId('gym-check-ok').tap();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect.poll(() => activeId(page)).toBe(HOTEL);
+  expect((await gymOf(page, HOTEL)).equipmentCheckedAt).toEqual(expect.any(Number));
+});
