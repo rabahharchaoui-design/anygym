@@ -17,6 +17,8 @@ import { END_LINE, SHOW_SIX_AFTER, dropItem, dropSlot, quickAvoids, safePairs, s
 import { withNotes } from '../../lib/quickNotes';
 import type { GeneratorInput } from '../../lib/generator';
 import type { GymKit } from '../../lib/picker';
+import type { EquipmentId } from '../../db/types';
+import { gearKit } from '../../lib/quickReview';
 import { requiresOf } from '../../lib/swap';
 import { hangsBodyweight } from '../../lib/quickStyles';
 import type { Decision } from './Deck';
@@ -36,6 +38,10 @@ export type Curating = {
   workout: string;
   /** PLAN 3.5f: the moves (as the workout would start them) hidden with nothing to put in their place, or (Q4) removed. */
   removed: string[];
+  /** PLAN Q5: gear turned off for this workout only (never written to the gym). */
+  gearOff?: EquipmentId[];
+  /** PLAN Q5: the abs finisher's moves while it is on. */
+  finisher?: string[];
 };
 
 /** One line above the card (round 2, B2): never over the buttons, never swallowing a tap. `retry`: a save failed, Try again. `stays`: kept when the deck is done (Q4, Remove's Undo). */
@@ -47,8 +53,11 @@ export const LAST_STAYS = 'Last one stays';
 /** The app's words when a save failed (as Settings, Today and the plan screens say it). */
 export const SAVE_FAILED = 'Could not save that. Try again.';
 
-export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNow: string[], setNeverNow: Dispatch<SetStateAction<string[]>>, setError: (e: string) => void) {
+export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neverNow: string[], setNeverNow: Dispatch<SetStateAction<string[]>>, setError: (e: string) => void) {
   const [stage, setStage] = useState<Curating | null>(null);
+  // PLAN Q5: a swap only puts in what the gear picked for this workout allows.
+  const off = stage?.gearOff;
+  const kit = useMemo(() => (gymKit && off?.length ? gearKit(gymKit, off) : gymKit), [gymKit, off]);
   // The stage as drawn now, for a save that fails after the person moved on (TF1 open bug, Dec 10).
   const stageRef = useRef(stage);
   stageRef.current = stage;
@@ -74,6 +83,13 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
     return swapPool(item, c.items, [...(c.tried[item.slot] ?? []), item.id], { data: SWAP_DATA, gym: kit, ok: okFor, profile: QUICK_DEPS.profile, nameOf: QUICK_DEPS.name, ...(base?.soft ? { soft: base.soft } : {}) });
   };
   const pool = useMemo(() => (stage ? poolFor(stage) : []), [stage, kit, okFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** PLAN Q5: the best same movement swap for `item` at `gym` (the gear filter's), or null. */
+  const swapAt = (c: Curating, at: number, gym: GymKit): Curating | null => {
+    const item = c.items[at];
+    if (!item) return null;
+    const to = swapPool(item, c.items, [...(c.tried[item.slot] ?? []), item.id], { data: SWAP_DATA, gym, ok: okFor, profile: QUICK_DEPS.profile, nameOf: QUICK_DEPS.name, ...(base?.soft ? { soft: base.soft } : {}) })[0];
+    return to ? replaceTop({ ...c, index: at }, to) : null;
+  };
   const canSwap = pool.length > 0;
   const top = stage?.items[stage.index];
   const [sixOpen, setSixOpen] = useState(false);
@@ -189,12 +205,13 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
   const nothingToRemove = () => setNote({ on: 'remove', text: LAST_STAYS });
 
   /** PLAN Q4: the card leaves this workout only (never the never list, never ranked lower), with Undo. */
-  const remove = (c: Curating) => {
-    const item = c.items[c.index];
+  const remove = (c: Curating, at = c.index) => {
+    const item = c.items[at];
     if (!item || c.items.length < 2) return;
     seenHint();
     // The rest keeps its structure (PLAN 3.5g), and a previewed plan day starts without it (`removed`).
-    setStage({ ...c, changed: true, removed: [...c.removed, item.origin], items: withNotes(dropItem(c.items, c.index), QUICK_DEPS), ...(c.plan ? { plan: dropSlot(c.plan, item.slot) } : {}) });
+    // PLAN Q5: a row above the top card (from the review list) moves the top card up one place.
+    setStage({ ...c, changed: true, index: at < c.index ? c.index - 1 : c.index, removed: [...c.removed, item.origin], items: withNotes(dropItem(c.items, at), QUICK_DEPS), ...(c.plan ? { plan: dropSlot(c.plan, item.slot) } : {}) });
     const id = Date.now();
     setNotice({
       id,
@@ -272,5 +289,12 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
     setStage({ concept: c, items: c.items.map((it) => ({ ...it })), ...(c.plan ? { plan: c.plan } : {}), index: 0, tried: {}, changed: false, lefts: {}, workout: `deck-${Date.now()}`, removed: [] });
   };
 
-  return { stage, setStage, notice, swapNote, removeNote, canRemove, nothingToRemove, leaving, fling, setFling, hint, canSwap, incoming, decide, flyStart, never, nothingToSwap, curate, six, sixOffered, sixOpen, setSixOpen, pickSix, atEnd, endLine: END_LINE, ask, answerAsk };
+  /** PLAN Q5: the review list's Remove: any row, the same rule and Undo as the deck's. */
+  const removeAt = (at: number) => {
+    if (!stage) return;
+    if (stage.items.length < 2) return nothingToRemove();
+    remove(stage, at);
+  };
+
+  return { stage, setStage, notice, setNotice, removeAt, swapAt, okFor, swapNote, removeNote, canRemove, nothingToRemove, leaving, fling, setFling, hint, canSwap, incoming, decide, flyStart, never, nothingToSwap, curate, six, sixOffered, sixOpen, setSixOpen, pickSix, atEnd, endLine: END_LINE, ask, answerAsk };
 }

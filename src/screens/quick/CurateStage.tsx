@@ -12,6 +12,9 @@ import { FactSheet, HideAskSheet, SixSheet, type Fact } from '../../components/d
 import curate from '../../components/deck/Curate.module.css';
 import { Deck, DeckButtons, itemLine, type Decision } from './Deck';
 import type { useDeck } from './useDeck';
+import { ReviewList } from './ReviewList';
+import { useCtaRoom } from './useCtaRoom';
+import type { Review } from './useReview';
 import styles from './Quick.module.css';
 
 // "Curate it" (PLAN 3.5a, SPEC 20.3; 3.5f): the deck of the chosen workout, or of today's plan day
@@ -29,9 +32,11 @@ type Props = {
   onStart: () => void;
   /** Today's plan day, looked through before Start: its own title and Start words. */
   preview?: { title: string };
+  /** PLAN Q5: the review list under the deck (never for a plan day: `review.on` is false). */
+  review?: Review;
 };
 
-export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: Props) {
+export function CurateStage({ deck, reduced, error, onBack, onStart, preview, review }: Props) {
   const { stage, notice, hint } = deck;
   const [fact, setFact] = useState<Fact | null>(null);
   // PLAN Q4: the edge swipe back goes where Back goes, the target rows (Preview's Back is Today's, as the shell's).
@@ -39,6 +44,8 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
   // Q4 follow-up: the deck's minimum room holds the top card's name and sets line whole.
   const rootRef = useRef<HTMLDivElement>(null);
   useFaceRoom(rootRef, `${stage?.index}:${stage?.items[stage.index]?.id}`);
+  const listed = !!review?.on && !preview;
+  useCtaRoom(rootRef, listed);
   if (!stage) return null;
   const done = stage.index >= stage.items.length;
   const total = conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) });
@@ -80,7 +87,9 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
     </div>
   );
   return (
-    <div ref={rootRef} className={styles.screen} data-stage={done ? 'ready' : 'deck'} data-preview={preview ? '' : undefined} data-scroller>
+    <div ref={rootRef} className={styles.screen} data-stage={done ? 'ready' : 'deck'} data-preview={preview ? '' : undefined} data-review={listed || undefined} data-scroller>
+      {/* PLAN Q5: the deck's part fills the screen above Start; the review list is under it. */}
+      <div className={styles.deckPart}>
       {/* One compact bar (round 2, B1, P14): the title never takes the card's room. */}
       <header className={styles.deckHead}>
         <BackButton label={preview ? 'Back to Today' : 'Back to the workouts'} onPress={onBack} />
@@ -97,7 +106,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
         )}
       </header>
       {done && notice ? noticeRow : null}
-      {done ? (
+      {done && listed ? null : done ? (
         <ol aria-label="Ready to go" className={styles.ready} data-testid="ready-list" data-reduced={reduced || undefined}>
           {/* Round 3 (M8): Start opens with the plan's warm up; the list says so first. */}
           {stage.concept.warmUp && (
@@ -147,6 +156,14 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
             onKeep={() => fling('keep')}
           />
         </>
+      )}
+      </div>
+      {listed && review && <ReviewList review={review} done={done} />}
+      {/* PLAN Q5: the lib's minutes, pinned just above Start (useCtaRoom), updated on every change. */}
+      {listed && review && (
+        <p className={`${styles.ctaMinutes} num`} data-testid="review-minutes" data-pinned="" aria-live="polite">
+          {review.minutesLine}
+        </p>
       )}
       <BottomCTA
         className={styles.cta}
