@@ -171,6 +171,17 @@ for (const big of [false, true]) {
         if (this.name === 'runs') throw new DOMException('injected recovery read failure', 'UnknownError');
         return original.apply(this, args);
       };
+      // fix-bugs-1211b: the open run is looked for by its start first (the startedAt index), so that read fails too.
+      const byIndex = IDBIndex.prototype.openCursor;
+      IDBIndex.prototype.openCursor = function (this: IDBIndex, ...args: Parameters<IDBIndex['openCursor']>) {
+        if (this.objectStore.name === 'runs') throw new DOMException('injected recovery read failure', 'UnknownError');
+        return byIndex.apply(this, args);
+      };
+      const allByIndex = IDBIndex.prototype.getAll;
+      IDBIndex.prototype.getAll = function (this: IDBIndex, ...args: Parameters<IDBIndex['getAll']>) {
+        if (this.objectStore.name === 'runs') throw new DOMException('injected recovery read failure', 'UnknownError');
+        return allByIndex.apply(this, args);
+      };
     });
     await page.goto('./#/run');
     const error = page.getByTestId('load-error');

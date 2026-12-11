@@ -9,6 +9,8 @@ type Props = {
   /** The gym as saved right now (live): the check shows exactly what its record holds. */
   gym: Gym;
   busy: boolean;
+  /** Looks right could not be saved: said here, in the sheet, with the button still there for Try again. */
+  saveFailed?: boolean;
   onLooksRight: () => void;
   onNotNow: () => void;
 };
@@ -18,7 +20,7 @@ type Props = {
  * gym whose equipment was never confirmed. Everything it has, in the intake's picker; every tap
  * saves. Looks right confirms and switches; Not now switches and asks again next time.
  */
-export function GymCheck({ gym, busy, onLooksRight, onNotNow }: Props) {
+export function GymCheck({ gym, busy, saveFailed = false, onLooksRight, onNotNow }: Props) {
   const edit = useEquipmentEdit(gym);
   const dumbbells = gym.equipment.includes('dumbbells');
   // No guessed rack: with dumbbells on, it is typed (or dumbbells turned off) before Looks right.
@@ -39,8 +41,8 @@ export function GymCheck({ gym, busy, onLooksRight, onNotNow }: Props) {
           choices={EQUIPMENT_IDS}
         />
       </div>
-      <p className={styles.checkError} role="status">
-        {edit.error ? 'Could not save that. Try again.' : ''}
+      <p className={styles.checkError} role="status" data-testid="gym-check-error">
+        {edit.error || saveFailed ? 'Could not save that. Try again.' : ''}
       </p>
       <SheetFooter>
         <div className={styles.footer}>

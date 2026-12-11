@@ -2,7 +2,7 @@
 // dot and the GPS chip, stopped when the screen leaves or the app goes to the background. This is
 // not run tracking (4.3 feeds lib/gps); nothing here is stored.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GEO_START, type GeoState } from '../lib/run';
+import { freshForWatch, GEO_START, type GeoState } from '../lib/run';
 
 const ASKED_KEY = 'anygym.run.geoAsked';
 const OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 };
@@ -45,11 +45,15 @@ export function useGeo(auto = true): Geo {
   const start = useCallback(() => {
     if (!supported || watchId.current !== null) return;
     wanted.current = true;
-    setState((s) => ({ ...s, watching: true, problem: null }));
+    // A new watch starts with no fix ("Finding you"): the one from before the app left is not here and now.
+    const since = Date.now();
+    setState((s) => ({ ...s, watching: true, problem: null, fix: null }));
     watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
         const { latitude, longitude, accuracy } = pos.coords;
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+        // The first answer after a return can replay the old position: wait for one taken since.
+        if (!freshForWatch(pos.timestamp, since)) return;
         rememberAsked();
         // The phone's clock at arrival, so "fresh" never depends on the GPS chip's own clock.
         setState((s) => ({ ...s, permission: 'granted', problem: null, fix: { lat: latitude, lng: longitude, accuracy: Number.isFinite(accuracy) ? accuracy : Infinity, t: Date.now() } }));

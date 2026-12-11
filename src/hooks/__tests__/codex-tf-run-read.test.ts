@@ -36,9 +36,9 @@ async function savedRun() {
 it('does not replace the unfinished run or snapshot when recovery read fails and Start is attempted', async () => {
   const saved = await savedRun();
   const app = await freshApp();
-  const filter = vi.spyOn(app.db.runs, 'filter').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
+  const read = vi.spyOn(app.db.runs, 'orderBy').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
   await app.engine.restore();
-  expect(filter).toHaveBeenCalledOnce();
+  expect(read).toHaveBeenCalledOnce();
   app.engine.start(DEFAULT_RUN_SETUP, 'km');
   await settle();
   const { readLiveRun } = await import('../../db/runs');
@@ -50,9 +50,9 @@ it('does not replace the unfinished run or snapshot when recovery read fails and
 it('retries a failed recovery read and restores the original run paused', async () => {
   const saved = await savedRun();
   const app = await freshApp();
-  const filter = vi.spyOn(app.db.runs, 'filter').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
+  const read = vi.spyOn(app.db.runs, 'orderBy').mockImplementationOnce(() => { throw new Error('injected recovery read failure'); });
   await app.engine.restore();
-  expect(filter).toHaveBeenCalledOnce();
+  expect(read).toHaveBeenCalledOnce();
   await app.engine.restore();
   expect(app.engine.get().live?.id, 'Retry must recover the saved run').toBe(saved.row.id);
   expect(readLive(app.engine.get().live!).status).toBe('paused');
