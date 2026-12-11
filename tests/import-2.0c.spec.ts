@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
+import { waitOutCloseGuard } from './helpers/touch';
 import { dbAll, shotOn, watchErrors } from './workout-helpers';
 
 // PLAN 2.0c group 2 (acceptance B): an imported 53 lb kettlebell set whose weight is cleared or
@@ -63,6 +64,9 @@ test('acceptance B: a cleared or 501 weight keeps Save disabled; a valid replace
   await expect(row).toContainText('Checked');
   const confirm = page.getByTestId('import-confirm');
   await expect(confirm).toHaveText('Import 2 sets');
+  // Import sits under where the sheet's Save was: a tap there right after the sheet closed is the second
+  // half of a double tap and is swallowed by design (ui/sheetStack CLOSE_GUARD_MS); a person taps later.
+  await waitOutCloseGuard(page);
   await confirm.tap();
   await expect(page).toHaveURL(/#\/settings$/);
   const sets = (await dbAll<WorkoutSet>(page, 'sets')).sort((a, b) => a.order - b.order);

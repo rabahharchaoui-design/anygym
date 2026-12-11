@@ -69,8 +69,11 @@ test.describe('3.6b celebrations', () => {
     const first = loggedRows(view).first();
     await expect(first.getByTestId('pr-badge')).toBeVisible();
     await expect(first.getByTestId('pr-badge')).toHaveText('New best');
-    // The drawn check is the shared one (src/ui/celebrate): a picture, not a control.
-    await expect(first.locator('svg[class*="check"]')).toHaveAttribute('aria-hidden', 'true');
+    // The drawn check is the shared one (src/ui/celebrate): a picture, not a control. M19e (0400147e): while the
+    // set logging moment plays, an ice copy sits over it; the white tick that stays is the last one.
+    const checks = first.locator('svg[class*="check"]');
+    await expect(checks.last()).toHaveAttribute('aria-hidden', 'true');
+    expect(await checks.evaluateAll((els) => els.every((el) => el.getAttribute('aria-hidden') === 'true'))).toBe(true);
     // Nothing full screen while the workout is going on.
     await expect(big(page)).toHaveCount(0);
     await shot(page, 'small-row');
