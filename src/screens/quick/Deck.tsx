@@ -39,6 +39,7 @@ export function Deck({ onNever, onInfo, ...rest }: Props) {
       {...rest}
       onNever={onNever}
       edge
+      moments
       wrapClass={own.roomy}
       label={(top) => `${top.name}. ${itemLine(top)}. ${top.why}`}
       renderCard={(item, at) => <Card item={item} position={at.position} of={at.of} under={at.under} onInfo={() => onInfo(item)} />}
