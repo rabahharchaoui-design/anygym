@@ -600,10 +600,21 @@ test.describe('layout', () => {
     await page.waitForTimeout(200);
     expect(await clipped()).toEqual([]);
     // Keep and Swap stay above Start, all in view; the sets and why lines are not cut by the card.
+    // Since Q4 and Q5 the deck page may scroll at 130% on the smallest phones (the photo shrinks first,
+    // then the page scrolls; the pinned bar holds the lib's minutes over Start): Keep and Swap are
+    // reached by scrolling the page, never covered for good by the pinned bar.
     const vh = page.viewportSize()!.height;
-    const keep = (await page.getByTestId('deck-keep').boundingBox())!;
-    const startBox = (await page.getByTestId('quick-start').boundingBox())!;
+    let startBox = (await page.getByTestId('quick-start').boundingBox())!;
+    let keep = (await page.getByTestId('deck-keep').boundingBox())!;
+    if (keep.y + keep.height > startBox.y + 1) {
+      const by = keep.y + keep.height - startBox.y + 8;
+      await page.locator('[data-stage="deck"]').evaluate((s, dy) => (s.scrollTop += dy), by);
+      await page.waitForTimeout(150);
+      keep = (await page.getByTestId('deck-keep').boundingBox())!;
+      startBox = (await page.getByTestId('quick-start').boundingBox())!;
+    }
     expect(keep.y + keep.height).toBeLessThanOrEqual(startBox.y + 1);
+    expect(keep.y).toBeGreaterThanOrEqual((await page.locator('[data-stage="deck"] header').boundingBox())!.y);
     expect(startBox.y + startBox.height).toBeLessThanOrEqual(vh + 1);
     const cardBox = (await card(page).boundingBox())!;
     for (const id of ['deck-sets', 'deck-name']) {
