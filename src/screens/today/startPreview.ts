@@ -16,14 +16,18 @@ export type PreviewChanges = {
   removed: readonly string[];
 };
 
-/** A workout already in progress is returned untouched (nothing of the preview is applied to it). */
-export async function startPreviewedDay(gymId: string, part: Pick<PlanPart, 'planId' | 'dayIndex'>, changes: PreviewChanges): Promise<Session> {
+/**
+ * A workout already in progress is returned untouched (nothing of the preview is applied to it).
+ * `notShortened` (PLAN SV5, C): the time picked could not be applied; the workout starts in full.
+ */
+export async function startPreviewedDay(gymId: string, part: Pick<PlanPart, 'planId' | 'dayIndex'>, changes: PreviewChanges, notShortened?: () => void): Promise<Session> {
   return db.transaction('rw', db.tables, async () => {
     const before = await getActiveSession();
     if (before) return before;
     const session = await startPlanDay(gymId, part.planId, part.dayIndex);
     await applyLighterWeek(session).catch(() => 0);
-    await applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0).catch(() => undefined);
+    // Inside this transaction, so never behind saveFreeingRoom (its retry awaits the picture cache).
+    await applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0).catch(() => notShortened?.());
     const now = () => db.sessions.get(session.id);
     for (const it of changes.items) {
       if (it.id === it.origin) continue;

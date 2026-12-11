@@ -23,7 +23,7 @@ import type { Muscle } from '../../lib/order';
 import type { Plan } from '../../lib/plans';
 import { canBuild, chipFor, lastChip, planConcept, previewConcept, type Concept, type Dislikes, type QuickInput, type QuickMinutes } from '../../lib/quick';
 import { AS_PLANNED } from '../../lib/timeBudget';
-import { pickFor, trimFor } from '../today/startBudget';
+import { NOT_SHORTENED, pickFor, trimFor } from '../today/startBudget';
 import { startPreviewedDay } from '../today/startPreview';
 import { CurateStage } from './CurateStage';
 import { MinuteChips } from './MinuteChips';
@@ -186,8 +186,9 @@ export function QuickScreen() {
       clearDeck();
       if (preview && stage.plan) {
         // The plan day starts exactly as Today's Start starts it; only the deck's swaps and hidden moves are applied.
-        const s = await startPreviewedDay(gym.id, stage.plan, { items: stage.items, removed: stage.removed });
-        return go(`/workout/${s.id}`, { kind: 'push', replace: true });
+        let shortened = true;
+        const s = await startPreviewedDay(gym.id, stage.plan, { items: stage.items, removed: stage.removed }, () => (shortened = false));
+        return go(`/workout/${s.id}`, { kind: 'push', replace: true, ...(shortened ? {} : { state: { notice: NOT_SHORTENED } }) });
       }
       const session = await startBuilt(gym.id, { id: stage.concept.id, ...(stage.concept.variant ? { variant: stage.concept.variant } : {}), items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) }, chip);
       openFirst(session);

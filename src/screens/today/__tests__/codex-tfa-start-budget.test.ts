@@ -9,8 +9,8 @@ vi.mock('../../../db/timeBudget', () => ({ setWorkoutTrim: vi.fn() }));
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks(); });
 
-// SPEC 2 and 7.4; audit-audit-screen-today-20261129.md finding 1.
-it.fails('keeps the selected time available when applying the trim cannot commit', async () => {
+// SPEC 2 and 7.4; audit-audit-screen-today-20261129.md finding 1 (fixed in PLAN SV5 C).
+it('keeps the selected time available when applying the trim cannot commit', async () => {
   const data = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => data.get(key) ?? null,
