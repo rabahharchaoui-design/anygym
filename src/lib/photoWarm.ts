@@ -4,6 +4,8 @@
 // few at a time, each batch in idle time, stops when the phone goes offline or the plan changes,
 // never refetches a kept photo, never throws (a photo that fails is tried again next launch).
 
+import { forgetFrames } from './photoCache';
+
 /** The runtime cache of exercise photos. vite.config.ts names the same cache (a test checks it). */
 export const PHOTO_CACHE = 'exercise-photos';
 
@@ -25,6 +27,9 @@ export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, BADGE_ART_CACHE, 
 export async function freePhotoCache(): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
   const gone = await Promise.all(PICTURE_CACHES.map((name) => caches.delete(name).catch(() => false)));
+  // Open bug Dec 8 (Grok pwa 1208-0119): an offline answer remembered before the clear points at a
+  // deleted file: forget them all, so the next view asks the cache again.
+  forgetFrames();
   return gone.some(Boolean);
 }
 

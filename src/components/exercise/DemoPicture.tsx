@@ -1,6 +1,6 @@
 import { assetUrl } from '../../data/exerciseInfo';
 import type { DemoImages } from '../../lib/exerciseInfo';
-import { photoLoadFailed, type Photos } from '../../hooks/usePhotos';
+import { photoCacheLost, photoLoadFailed, type Photos } from '../../hooks/usePhotos';
 
 /**
  * One picture: WebP with a JPG fallback online; offline only the URL the cache holds, so nothing
@@ -26,7 +26,8 @@ export function Picture({ demo, i, photos, className, alt, lazy = true, fill = f
   if (!url) return i === 0 ? <span className={className} data-frame={frame} data-hero-fill={fill || undefined} aria-hidden="true" /> : null;
   return (
     <picture className={className} data-frame={frame} data-hero-fill={fill || undefined} aria-hidden={alt ? undefined : true}>
-      <img src={url} alt={alt} decoding={decoding} width={640} height={427} draggable={false} />
+      {/* Open bug Dec 8: the kept copy is gone (cache cleared): hide it at once and ask the cache again. */}
+      <img src={url} alt={alt} decoding={decoding} width={640} height={427} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; photoCacheLost(); }} />
     </picture>
   );
 }

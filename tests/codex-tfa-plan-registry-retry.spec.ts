@@ -5,8 +5,8 @@ test.use({ intake: 'fresh', viewport: { width: 393, height: 852 } });
 
 // SPEC 7.3 and 13.1: a generated plan remains available, and a load error says what
 // happened and what to do. audit-audit-screen-plans-20261207.md, MAJOR finding 1.
+// Open bug Dec 10: fixed (PlansScreen shows the registry's LoadError, never "Pick one" for a failed read).
 test('the Plan tab can retry loading the active generated plan @matrix', async ({ page }) => {
-  test.fail();
   await page.goto('./');
   await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
   await page.evaluate(() => localStorage.setItem('anygym.intakeDraft', JSON.stringify({

@@ -7,6 +7,8 @@ import { getPlanState } from '../../db/planState';
 import { getProfile } from '../../db/intake';
 import { useLive } from '../../hooks/useLive';
 import { useSchedule } from '../../hooks/useSchedule';
+import { registryWords, usePlanRegistry } from '../../hooks/usePlanRegistry';
+import { LoadError } from '../../components/LoadError';
 import { PlanCard } from './PlanCard';
 import { PlanWeek } from './PlanWeek';
 import { nextWord, planLine, planWeekRows } from './weekRows';
@@ -28,6 +30,10 @@ export function PlansScreen() {
   const go = useNav();
   const mine = isGeneratedId(activeId) ? basePlanOf(activeId) : undefined;
   const plan = planById(activeId);
+  // Open bug (Dec 10, SPEC 13.1): a plan in use that the saved-plan registry could not read is a failed
+  // read, never "no plan": say so with Try again (re-renders when the registry fills), and never "Pick one".
+  const registry = usePlanRegistry();
+  const unread = !!activeId && !plan && registry.state !== 'ready';
   const sched = schedule.data;
   const flexible = sched?.style !== 'fixed';
   // The week shows once the schedule is read, so a tick or the next mark never appears and moves.
@@ -37,9 +43,10 @@ export function PlansScreen() {
     <>
       <TopBar title="Plan" giant>
         <p className={styles.lead} data-testid="plan-line">
-          {plan && state.data ? `You're on: ${planLine(plan, state.data.weekIndex, sched?.style === 'fixed' ? profile.data?.intake?.weekdays : undefined)}` : state.ready ? "Pick one. Each day's workout is ready for you." : ' '}
+          {plan && state.data ? `You're on: ${planLine(plan, state.data.weekIndex, sched?.style === 'fixed' ? profile.data?.intake?.weekdays : undefined)}` : state.ready && !unread ? "Pick one. Each day's workout is ready for you." : ' '}
         </p>
       </TopBar>
+      {registry.state === 'failed' && <LoadError text={registryWords(registry.missing)} onRetry={registry.retry} />}
       {plan && rows && <PlanWeek rows={rows} next={nextWord(flexible, !!sched?.restDay)} to={viewer} label={plan.weeks ? `Week ${(state.data?.weekIndex ?? 0) + 1}` : flexible ? 'This rotation' : 'This week'} />}
       {mine && (
         <section className={styles.section}>
