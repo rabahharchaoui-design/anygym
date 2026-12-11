@@ -191,14 +191,20 @@ test.describe('Q5: the review list under the deck', () => {
     expect(await page.getByTestId('add-option').evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')))).not.toContain(pick);
   });
 
-  test('the abs finisher: unavailable says why (the workout already has one of the two sure core moves) @matrix', async ({ page }) => {
+  test('the abs finisher is not shown when the lib cannot build one (today every target already has the crunch) @matrix', async ({ page }) => {
     only();
     await pastIntake(page);
-    await openChest(page);
-    const sw = page.getByTestId('review-finisher').getByRole('switch');
-    await sw.scrollIntoViewIfNeeded();
-    await expect(sw).toBeDisabled();
-    await expect(page.getByTestId('review-finisher')).toContainText('Not enough core moves we can show you here for an abs finisher.');
+    for (const t of ['chest', 'push'] as const) {
+      await page.goto('./#/quick?min=45');
+      await page.evaluate(() => sessionStorage.clear());
+      await page.reload();
+      await waitForTargets(page);
+      await pickTarget(page, t);
+      await expect(page.locator('[data-testid="review-row"][data-exercise="crunch"]')).toHaveCount(1);
+      await expect(page.getByTestId('review-add')).toBeAttached();
+      await expect(page.getByTestId('review-finisher')).toHaveCount(0);
+      await expect(page.getByText('Not enough core moves')).toHaveCount(0);
+    }
   });
 
   test('the abs finisher: on adds the lib moves and minutes, off takes them out @matrix', async ({ page }) => {
@@ -211,6 +217,8 @@ test.describe('Q5: the review list under the deck', () => {
     await crunch.getByTestId('review-remove').scrollIntoViewIfNeeded();
     await crunch.getByTestId('review-remove').click();
     await expect(crunch).toHaveCount(0);
+    // Now the lib can build it: the row appears.
+    await expect(page.getByTestId('review-finisher')).toBeVisible();
     const before = await rowIds(page);
     const mins = await minutes(page);
     const sw = page.getByTestId('review-finisher').getByRole('switch');
@@ -226,6 +234,16 @@ test.describe('Q5: the review list under the deck', () => {
     await page.getByTestId('review-finisher').locator('label').click();
     await expect.poll(() => rowIds(page)).toEqual(before);
     expect(await minutes(page)).toBe(mins);
+    // On, then one of its moves removed from the list: it turns off, its other move leaves, one line says so.
+    await page.getByTestId('review-finisher').locator('label').click();
+    await expect.poll(async () => (await rowIds(page)).length).toBe(before.length + 2);
+    const sit = page.locator('[data-testid="review-row"][data-exercise="Sit-Up"]');
+    await sit.getByTestId('review-remove').scrollIntoViewIfNeeded();
+    await sit.getByTestId('review-remove').click();
+    await expect.poll(() => rowIds(page)).toEqual(before);
+    expect(await minutes(page)).toBe(mins);
+    await expect(page.getByTestId('deck-hint')).toContainText('Abs finisher off: it no longer fits this workout.');
+    await expect(page.getByTestId('review-finisher').getByRole('switch')).not.toBeChecked();
   });
 
   test('gear for this workout: a piece turned off changes the list and the minutes, never the gym @matrix', async ({ page }) => {

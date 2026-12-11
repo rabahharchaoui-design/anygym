@@ -102,6 +102,12 @@ export function absFinisher(pool: readonly BuilderCard[], items: readonly QuickI
   return { ok: true, items: moves, adds: builtMinutes([...items, ...moves]) - builtMinutes(items) };
 }
 
+/** The one line when the finisher turns itself off (one of its moves left the list or no longer fits the gear). */
+export const FINISHER_OFF = 'Abs finisher off: it no longer fits this workout.';
+
+/** Whether a finisher that is on still holds every one of its moves (else it turns off and its other moves leave). */
+export const finisherIntact = (items: readonly QuickItem[], ids: readonly string[]): boolean => ids.every((id) => items.some((it) => it.id === id));
+
 /** The finisher's moves (by id) leave the list; the rest keeps its order and structure. */
 export function withoutIds(items: readonly QuickItem[], ids: readonly string[]): QuickItem[] {
   const gone = new Set(ids);

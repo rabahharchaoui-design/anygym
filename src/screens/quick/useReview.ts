@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QUICK_DEPS } from '../../data/quick';
 import { SWAP_DATA } from '../../data/patterns';
 import type { EquipmentId } from '../../db/types';
@@ -6,7 +6,7 @@ import type { GymKit } from '../../lib/picker';
 import { conceptMinutes, metaLine, type QuickInput } from '../../lib/quick';
 import { builderPool, type BuilderCard } from '../../lib/quickBuilder';
 import { withNotes } from '../../lib/quickNotes';
-import { absFinisher, addItem, addable, applyGear, canMove, gearChoices, gearKit, keepTop, leftOutLine, moveBy, withoutIds } from '../../lib/quickReview';
+import { FINISHER_OFF, absFinisher, finisherIntact, addItem, addable, applyGear, canMove, gearChoices, gearKit, keepTop, leftOutLine, moveBy, withoutIds } from '../../lib/quickReview';
 import type { Curating, useDeck } from './useDeck';
 
 // PLAN Q5 (SPEC 20.3): what the review list under the deck can do, every number from the lib
@@ -29,6 +29,14 @@ export function useReview(deck: ReturnType<typeof useDeck>, input: QuickInput | 
   const finisherIds = stage?.finisher ?? [];
   const finisherOn = finisherIds.length > 0;
   const finisher = useMemo(() => absFinisher(pool, withoutIds(items, finisherIds), sameAs), [pool, items, finisherIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  // On, and the list changed so it no longer holds (one of its moves removed, or swapped by the gear
+  // filter): it turns off, its other moves leave, and the line above the card says so once.
+  useEffect(() => {
+    if (!stage?.finisher?.length || finisherIntact(stage.items, stage.finisher)) return;
+    const gone = stage.finisher;
+    setStage((c) => (c ? { ...c, items: withNotes(withoutIds(c.items, gone), QUICK_DEPS), finisher: [], index: Math.min(c.index, withoutIds(c.items, gone).length) } : c));
+    deck.setNotice((n) => (n ? { ...n, text: `${n.text}. ${FINISHER_OFF}` } : { id: Date.now(), text: FINISHER_OFF, stays: true }));
+  }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
   const offer = useMemo(() => addable(pool, items, sameAs), [pool, items]);
   const gear = useMemo(() => (gym ? gearChoices(items, SWAP_DATA, gym, off) : []), [gym, items, off]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -58,7 +66,7 @@ export function useReview(deck: ReturnType<typeof useDeck>, input: QuickInput | 
     // Never an empty workout: the gear stays on and the line says why.
     if (!r.items.length) return setGearLine('Nothing here fits without it, so it stays on.');
     setGearLine(leftOutLine(r.out));
-    setStage({ ...stage, changed: true, gearOff: nextOff, items: withNotes(r.items, QUICK_DEPS), index: stage.index >= stage.items.length ? r.items.length : r.index, finisher: stage.finisher?.filter((fid) => r.items.some((it) => it.id === fid)) });
+    setStage({ ...stage, changed: true, gearOff: nextOff, items: withNotes(r.items, QUICK_DEPS), index: stage.index >= stage.items.length ? r.items.length : r.index, finisher: stage.finisher?.filter((fid) => r.items.some((it) => it.id === fid)) ?? [] });
   };
 
   const minutes = stage ? conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) }) : 0;
@@ -73,7 +81,8 @@ export function useReview(deck: ReturnType<typeof useDeck>, input: QuickInput | 
     removeNote: deck.removeNote,
     offer,
     add,
-    finisher: { on: finisherOn, ok: finisherOn || finisher.ok, words: finisher.ok ? null : finisher.words, adds: finisher.ok ? finisher.adds : null, set: setFinisher },
+    /** Shown only while on or while the lib can build one for this list and gear right now. */
+    finisher: { on: finisherOn, shown: finisherOn || finisher.ok, adds: finisher.ok ? finisher.adds : null, set: setFinisher },
     gear: { choices: gear, off, line: gearLine, set: setGear, clearLine: () => setGearLine(null) },
   };
 }

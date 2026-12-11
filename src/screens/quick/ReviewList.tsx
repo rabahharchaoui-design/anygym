@@ -54,17 +54,17 @@ export function ReviewList({ review, done }: Props) {
       <Button variant="link" className={styles.link} onClick={() => setAdding(true)} data-testid="review-add" disabled={!review.offer.length}>
         {review.offer.length ? 'Add an exercise' : 'Nothing else fits here to add'}
       </Button>
-      <div className={styles.toggles}>
-        <div data-testid="review-finisher">
+      {/* Only when the lib can really build it here, now (never a greyed switch nobody can use). */}
+      {review.finisher.shown && (
+        <div className={styles.toggles} data-testid="review-finisher">
           <Switch
             label="Abs finisher"
             checked={review.finisher.on}
-            disabled={!review.finisher.ok}
-            hint={review.finisher.words ?? (review.finisher.on ? 'On: two core moves at the end' : `Two core moves at the end, about ${review.finisher.adds} min more`)}
+            hint={review.finisher.on ? 'On: two core moves at the end' : `Two core moves at the end, about ${review.finisher.adds} min more`}
             onChange={review.finisher.set}
           />
         </div>
-      </div>
+      )}
       <Button variant="link" className={styles.link} onClick={() => setGearOpen(true)} data-testid="review-gear" disabled={!review.gear.choices.length}>
         {review.gear.off.length ? `Gear for this workout · ${review.gear.off.length} off` : 'Gear for this workout'}
       </Button>

@@ -10,7 +10,7 @@ import { conceptMinutes, swapPool, type QuickInput, type QuickItem } from '../qu
 import { swapItem, sureGear } from '../quickDeck';
 import { builderPool } from '../quickBuilder';
 import { buildTarget } from '../quickTargets';
-import { FINISHER_SETS, NO_FINISHER, absFinisher, addItem, addable, applyGear, blockOf, canMove, gearChoices, gearKit, keepTop, leftOutLine, moveBy, withoutIds } from '../quickReview';
+import { FINISHER_OFF, FINISHER_SETS, finisherIntact, NO_FINISHER, absFinisher, addItem, addable, applyGear, blockOf, canMove, gearChoices, gearKit, keepTop, leftOutLine, moveBy, withoutIds } from '../quickReview';
 
 const kitOf = (place: 'full' | 'hotel' | 'home'): GymKit => ({ equipment: presetEquipment(place), dumbbellRange: equipmentPreset(GYM_TYPE_OF[place], 'lb').dumbbellRange });
 const input = (gym: GymKit): QuickInput => ({ base: { goals: ['muscle'], gym, experience: '1_2y' }, minutes: 45, recent: [] });
@@ -115,6 +115,22 @@ describe('Q5 abs finisher: only from sure core moves', () => {
     const core = pool.filter((c) => c.item.pattern === 'core');
     expect(core.length).toBeGreaterThanOrEqual(2);
     expect(absFinisher(pool, [core[0]!.item], sameAs)).toEqual(core.length > 2 ? expect.objectContaining({ ok: true }) : { ok: false, words: NO_FINISHER });
+  });
+  it('on, and one of its moves leaves the list: not intact any more (it turns off, the line says so)', () => {
+    const list = [item('a'), item('crunch'), item('Sit-Up')];
+    expect(finisherIntact(list, ['crunch', 'Sit-Up'])).toBe(true);
+    expect(finisherIntact(list.filter((it) => it.id !== 'Sit-Up'), ['crunch', 'Sit-Up'])).toBe(false);
+    expect(finisherIntact(list, [])).toBe(true);
+    expect(FINISHER_OFF).toBe('Abs finisher off: it no longer fits this workout.');
+  });
+  it('today every target already holds a crunch: no finisher can be built for it (the switch is not shown)', () => {
+    const gym = kitOf('full');
+    const pool = builderPool(input(gym), QUICK_DEPS).cards;
+    for (const t of ['chest', 'back', 'push', 'pull', 'legs'] as const) {
+      const b = buildTarget({ id: t, builds: t }, input(gym), QUICK_DEPS);
+      if (!b.ok || !b.concept.items.some((it) => it.pattern === 'core')) continue;
+      expect(absFinisher(pool, b.concept.items, sameAs).ok, t).toBe(pool.filter((c) => c.item.pattern === 'core').length > 2);
+    }
   });
   it('no sure core moves: the plain reason, nothing built', () => {
     const pool = builderPool(input(kitOf('full')), QUICK_DEPS).cards.filter((c) => c.item.pattern !== 'core');
