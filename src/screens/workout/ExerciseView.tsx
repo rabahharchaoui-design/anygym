@@ -25,8 +25,8 @@ type Props = {
   w: Workout;
   sessionId: string;
   exerciseId: string;
-  /** After a set landed (with its stored kind): rest and what comes next (the screen decides). */
-  onLogged: (exerciseId: string, kind: SetKind) => void;
+  /** After a set landed (with its stored kind and its ✓'s tap time): rest and what comes next (the screen decides). */
+  onLogged: (exerciseId: string, kind: SetKind, tappedAt?: number) => void;
   onEditSet: (set: WorkoutSet) => void;
   onAskLoadType: () => void;
   onMenu: () => void;

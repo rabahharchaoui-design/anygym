@@ -15,7 +15,7 @@ import type { ExerciseRows } from './useExerciseRows';
 
 type Deps = {
   rx: ExerciseRows;
-  onLogged: (exerciseId: string, kind: SetKind) => void;
+  onLogged: (exerciseId: string, kind: SetKind, tappedAt?: number) => void;
   onNotice: (text: string, retry?: () => void) => void;
 };
 
@@ -62,7 +62,7 @@ export function useLogRow({ rx, onLogged, onNotice }: Deps) {
     // The row already shows checked (its submitted draft is stored): the IndexedDB write and the
     // record lookup it triggers start once the check's frame has painted (critic B1, round 3).
     if (!now) await idleAfterPaint();
-    const ok = await submitRow(sessionId, exerciseId, draft, { onLanded: () => onLogged(exerciseId, storedType(draft.type ?? 'normal').kind) });
+    const ok = await submitRow(sessionId, exerciseId, draft, { onLanded: () => onLogged(exerciseId, storedType(draft.type ?? 'normal').kind, draft.sent?.at) });
     if (!ok && !logQueue.closed(sessionId)) onNotice('Could not save that set', () => void retry(draft.id));
     refresh();
     return ok;
