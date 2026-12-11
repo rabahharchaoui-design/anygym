@@ -16,8 +16,8 @@ afterEach(async () => { await db.delete(); });
 const load = (total: number) => ({ kind: 'single' as const, unit: 'lb' as const, total });
 
 // SPEC 0 and 13.3: a submitted set must not be lost on Finish.
-// Expected failure: audit-audit-commits-20261206-4.md finding 1.
-it.fails('refuses Finish when another tab submitted different values under a saved set ID', async () => {
+// Audit audit-audit-commits-20261206-4.md finding 1 (fixed in PLAN SV5 A1).
+it('refuses Finish when another tab submitted different values under a saved set ID', async () => {
   const session = await startWorkout('g', db, 1000);
   await logSet({ id: 'shared', sessionId: session.id, exerciseId: 'lift', reps: 10, load: load(53), rev: 1 }, db);
   const submitted: Draft = { id: 'shared', load: load(73), reps: 10, type: 'normal', rev: 1, submitted: 1 };

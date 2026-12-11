@@ -11,7 +11,10 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import { dropSessionIntents, hasUndoIntent } from './undoIntents';
 import { phone, readFallback, type KV } from './mutationFallback';
 import { saveFreeingRoom } from '../lib/storageFull';
-import { DRAFTS_KEY } from '../lib/drafts';
+import { DRAFTS_KEY, type Draft } from '../lib/drafts';
+import { reconcileRows } from '../lib/reconcileRows';
+import { retrySubmission } from '../lib/sent';
+import { committedMap, receiptOf } from './rowReceipts';
 import { withSessionLock } from './sessionLock';
 import type { JournalEntry, Session } from './types';
 import { seedCounter } from './workoutDelete';
@@ -67,12 +70,14 @@ async function hasHeldChange(sessionId: string, db: AnyGymDB, ls: KV | null): Pr
 
 /**
  * A row checked in any app context (PLAN SV1, saving audit 1126 #1) whose Log set write neither
- * committed (its set or receipt) nor was given up ("Finish without it": its cancellation): read
- * from the durable drafts mirror inside Finish's transaction, so a submission whose journal write
- * failed in another tab still refuses Finish. Unsubmitted pending rows never count.
+ * committed nor was given up ("Finish without it": its cancellation): read from the durable drafts
+ * mirror inside Finish's transaction, so a submission whose journal write failed in another tab
+ * still refuses Finish. Unsubmitted pending rows never count. PLAN SV5 (A1): committed means the
+ * evidence under its id (receiptOf) used up what it submitted, by SV2's one rule (reconcileRows),
+ * never the id alone: other values saved under that id leave it unsaved.
  */
 async function hasUnresolvedSubmission(sessionId: string, db: AnyGymDB): Promise<boolean> {
-  let rows: Record<string, { id?: unknown; submitted?: unknown }> = {};
+  let rows: Record<string, Draft> = {};
   try {
     const store = JSON.parse((await db.kv.get(DRAFTS_KEY))?.value ?? '{}') as Record<string, typeof rows> | null;
     rows = store?.[sessionId] ?? {};
@@ -81,7 +86,12 @@ async function hasUnresolvedSubmission(sessionId: string, db: AnyGymDB): Promise
   }
   for (const d of Object.values(rows)) {
     if (!d || typeof d.id !== 'string' || typeof d.submitted !== 'number') continue;
-    if ((await db.sets.get(d.id)) || (await db.submissions.get(d.id))) continue;
+    const ev = await receiptOf(d.id, db);
+    if (ev) {
+      // What the ✓ submitted (sent.ts, at its submitted revision), never edits made since.
+      const evidence = committedMap(new Map([[d.id, ev.rev]]), new Map(ev.fp !== undefined ? [[d.id, ev.fp]] : []), new Map(ev.ancestors ? [[d.id, ev.ancestors]] : []));
+      if (reconcileRows([retrySubmission(d, d.id).payload], evidence)?.length === 0) continue;
+    }
     if (await db.kv.get(`${LOG_CANCEL_PREFIX}${sessionId}:${d.id}`)) continue;
     return true;
   }
