@@ -340,7 +340,7 @@
    so the deck stays the first thing and the list is reached by scrolling. */
 .screen[data-stage='deck'][data-review] .deckPart {
   flex: none;
-  min-height: calc(100% - var(--cta-h, 0px));
+  min-height: calc(100% - var(--pinned-h, 0px));
 }
 
 .screen[data-stage='ready'][data-review] .deckPart {
@@ -351,12 +351,17 @@
 .screen[data-review] .cta {
   position: sticky;
   bottom: 0;
-  margin-top: auto;
   background: var(--bg-screen);
 }
 
 .ctaMinutes {
-  margin: 0 0 var(--space-2);
+  flex: none;
+  position: sticky;
+  bottom: var(--cta-h, 0px);
+  z-index: 2;
+  margin: auto calc(-1 * var(--page-pad-r, 24px)) 0 calc(-1 * var(--page-pad-l, 24px));
+  padding: var(--space-2) var(--page-pad-r, 24px) 0 var(--page-pad-l, 24px);
+  background: var(--bg-screen);
   color: var(--text-2);
   font-size: var(--text-sm);
   text-align: center;

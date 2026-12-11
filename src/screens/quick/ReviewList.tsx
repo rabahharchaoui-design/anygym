@@ -39,15 +39,11 @@ export function ReviewList({ review, done }: Props) {
   };
   const movingAt = moving ? keys.indexOf(moving) : -1;
   return (
-    <section className={styles.review} data-after-deck="" data-testid={done ? 'ready-list' : 'review-list'} aria-labelledby="review-title">
+    <section className={styles.review} data-after-deck="" data-testid={done ? 'ready-list' : 'review-list'} {...(done ? { 'aria-label': 'Ready to go' } : { 'aria-labelledby': 'review-title' })}>
+      {/* Every card decided: the screen's title says "Ready to go" and the list is the screen. */}
       {!done && (
         <h2 id="review-title" className={styles.title}>
           Your list
-        </h2>
-      )}
-      {done && (
-        <h2 id="review-title" className={styles.srOnly}>
-          Ready to go
         </h2>
       )}
       <Reorder.Group as="ol" axis="y" values={keys} onReorder={onReorder} className={styles.rows}>

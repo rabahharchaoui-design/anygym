@@ -10,10 +10,16 @@ export function useCtaRoom(root: RefObject<HTMLElement | null>, on: boolean) {
   useLayoutEffect(() => {
     const el = root.current;
     const cta = on ? el?.querySelector<HTMLElement>(':scope > [data-bottom-cta]') : null;
+    const pinned = el?.querySelector<HTMLElement>(':scope > [data-pinned]') ?? null;
     if (!el || !cta) return;
+    const set = (name: string, px: number) => {
+      const v = `${Math.ceil(px)}px`;
+      if (el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v);
+    };
+    // --cta-h: Start's own height (the minutes line sits on it); --pinned-h: both, the room they keep.
     const look = () => {
-      const v = `${Math.ceil(cta.offsetHeight)}px`;
-      if (el.style.getPropertyValue('--cta-h') !== v) el.style.setProperty('--cta-h', v);
+      set('--cta-h', cta.offsetHeight);
+      set('--pinned-h', cta.offsetHeight + (pinned?.offsetHeight ?? 0));
     };
     look();
     // Written on the next frame: a write inside the observer's own callback would be a resize loop.
@@ -23,6 +29,7 @@ export function useCtaRoom(root: RefObject<HTMLElement | null>, on: boolean) {
       frame = requestAnimationFrame(look);
     });
     ro.observe(cta);
+    if (pinned) ro.observe(pinned);
     return () => {
       ro.disconnect();
       cancelAnimationFrame(frame);

@@ -159,6 +159,12 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
       )}
       </div>
       {listed && review && <ReviewList review={review} done={done} />}
+      {/* PLAN Q5: the lib's minutes, pinned just above Start (useCtaRoom), updated on every change. */}
+      {listed && review && (
+        <p className={`${styles.ctaMinutes} num`} data-testid="review-minutes" data-pinned="" aria-live="polite">
+          {review.minutesLine}
+        </p>
+      )}
       <BottomCTA
         className={styles.cta}
         onPress={onStart}
@@ -167,16 +173,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
         disabled={!stage.items.length}
         {...(!stage.items.length ? { disabledReason: 'Nothing left. Go back and pick another.' } : {})}
         testId="quick-start"
-        above={
-          <>
-            {listed && (
-              <p className={`${styles.ctaMinutes} num`} data-testid="review-minutes" aria-live="polite">
-                {review!.minutesLine}
-              </p>
-            )}
-            {error ? <p className={styles.error} role="status">{error}</p> : null}
-          </>
-        }
+        above={error ? <p className={styles.error} role="status">{error}</p> : null}
       >
         {label}
       </BottomCTA>

@@ -45,7 +45,8 @@ async function scrollThrough(page: Page) {
     await page.waitForTimeout(60);
     await startOnScreen(page);
   }
-  const cta = (await page.getByTestId('quick-start').boundingBox())!;
+  // The pinned minutes line sits on Start: nothing of the list is under either at the end.
+  const cta = (await page.getByTestId('review-minutes').boundingBox())!;
   for (const id of ['review-gear', 'review-add']) {
     const b = (await page.getByTestId(id).boundingBox())!;
     expect(b.y + b.height, `${id} clear of Start at the end`).toBeLessThanOrEqual(cta.y + 0.5);
