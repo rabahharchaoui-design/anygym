@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
 # Codex backup build of PLAN item TF1-quickreads
 Branch: codex-build-TF1-quickreads-1206-1925 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-quickreads-1206-1925
 Changes:  4 files changed, 101 insertions(+), 11 deletions(-)
