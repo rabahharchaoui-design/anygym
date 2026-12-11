@@ -6,7 +6,7 @@
 import type { EquipmentId } from '../db/types';
 import type { GymKit } from './picker';
 import type { QuickItem } from './quick';
-import type { BuilderCard } from './quickBuilder';
+import { builtMinutes, type BuilderCard } from './quickBuilder';
 import { dropItem, regroup, sureGear } from './quickDeck';
 import { gearOf } from './quickShow';
 import type { SwapData } from './swap';
@@ -87,20 +87,19 @@ export const FINISHER_REST = 45;
 
 export const NO_FINISHER = 'Not enough core moves we can show you here for an abs finisher.';
 
-export type Finisher = { ok: true; items: QuickItem[] } | { ok: false; words: string };
+/** `adds`: the minutes it adds to this list (the one estimate, after minus before). */
+export type Finisher = { ok: true; items: QuickItem[]; adds: number } | { ok: false; words: string };
 
 /** The finisher from the pool's core moves not already in the workout, or the plain reason there is none. */
 export function absFinisher(pool: readonly BuilderCard[], items: readonly QuickItem[], sameAs: (id: string) => string): Finisher {
   const core = addable(pool, items, sameAs).filter((c) => c.item.pattern === 'core').slice(0, FINISHER_MOVES);
   if (core.length < FINISHER_MOVES) return { ok: false, words: NO_FINISHER };
-  return {
-    ok: true,
-    items: core.map((c) => {
-      const { group: _g, ...item } = c.item;
-      void _g;
-      return { ...item, sets: Math.min(item.sets, FINISHER_SETS), restSec: FINISHER_REST };
-    }),
-  };
+  const moves = core.map((c) => {
+    const { group: _g, ...item } = c.item;
+    void _g;
+    return { ...item, sets: Math.min(item.sets, FINISHER_SETS), restSec: FINISHER_REST };
+  });
+  return { ok: true, items: moves, adds: builtMinutes([...items, ...moves]) - builtMinutes(items) };
 }
 
 /** The finisher's moves (by id) leave the list; the rest keeps its order and structure. */

@@ -107,6 +107,7 @@ describe('Q5 abs finisher: only from sure core moves', () => {
     }
     const on = [...items, ...f.items];
     expect(minutesOf(on)).toBeGreaterThan(minutesOf(items));
+    expect(f.adds).toBe(minutesOf(on) - minutesOf(items));
     expect(ids(withoutIds(on, ids(f.items)))).toEqual(ids(items));
   });
   it('a workout that already has one of the two sure core moves: the plain reason (never a single padded move)', () => {
