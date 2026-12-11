@@ -21,6 +21,7 @@ import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
 import { IntakeScreen } from './screens/intake/IntakeScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
+import { useBackTrail } from './ui/backTrail';
 
 const DEV_TOOLS = devToolsEnabled();
 // Lazy, so the catalog JSON it reads stays out of the main bundle.
@@ -37,6 +38,8 @@ const RunSummaryDevScreen = PREVIEW ? lazy(() => import('./screens/dev/RunSummar
 const MusclesDevScreen = lazy(() => import('./screens/dev/MusclesDevScreen').then((m) => ({ default: m.MusclesDevScreen })));
 
 export function App() {
+  // Open bug (Dec 11): Back to a parent goes back one history step when that parent is the entry below.
+  useBackTrail();
   // PLAN 3.6k: the current plan's photos are saved for offline in the background.
   useWarmPlanPhotos();
   // The Run tab's chunk, the other lazy tabs (PLAN PB1) and Quick (PB2), once the first screen has settled. A failed fetch is tried again by the tab itself.

@@ -2,6 +2,7 @@ import { expect, test, type Page } from './fixtures';
 import { meterMinutes, openBuilder, pickMinutes } from './helpers/builder';
 import { pastIntake } from './helpers/quick';
 import { mouseFlick } from './helpers/touch';
+import { TODAY } from './helpers/back';
 
 async function edgeBack(page: Page) {
   await expect(page.getByTestId('edge-swipe')).toBeVisible();
@@ -11,8 +12,8 @@ async function edgeBack(page: Page) {
 
 for (const method of ['button', 'edge swipe'] as const) {
   // SPEC 23.1: both Back controls reverse a push. audit-audit-theme-navigation-and-back-20261210.md finding 1.
+  // Open bug Dec 11: fixed (ui/backTrail.ts): Back is one history step when the parent is the entry below.
   test(`${method} removes the Gyms entry from browser history${method === 'button' ? ' @matrix' : ''}`, async ({ page }) => {
-    test.fail();
     await pastIntake(page);
     await page.getByTestId('tab-you').tap();
     await page.getByTestId('settings-gyms').tap();
@@ -21,7 +22,10 @@ for (const method of ['button', 'edge swipe'] as const) {
     else await edgeBack(page);
     await expect(page.getByRole('heading', { name: 'You', exact: true, level: 1 })).toBeVisible();
     await page.goBack();
-    await expect(page).toHaveURL(/#\/$/);
+    // The first entry is ./ (pastIntake opens it with no hash): Today's route either way; SPEC 23.1 names
+    // the screen, not the URL form, so the old /#\/$/ check could never pass for a correct Back.
+    await expect(page).toHaveURL(TODAY);
+    await expect(page.getByTestId('tab-today')).toHaveAttribute('aria-current', 'page');
   });
 }
 
