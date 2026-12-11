@@ -1,0 +1,175 @@
+/* PLAN Q5: the review list under the deck, Monolith: hairline rows, giant-free plain type, no pills,
+   no round buttons. Colours, sizes and radii from tokens. */
+
+.review {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) 0 var(--space-4);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: var(--divider);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 56px;
+  border-bottom: var(--divider);
+  background: var(--bg-screen);
+}
+
+/* The drag handle: the only part of a row that drags (the row itself scrolls the page). */
+.handle {
+  flex: none;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  align-self: stretch;
+  margin-left: calc(-1 * var(--space-3));
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  cursor: grab;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--space-2);
+}
+
+.name {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sets {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+}
+
+.remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  align-self: stretch;
+  margin-right: calc(-1 * var(--space-3));
+  border: 0;
+  background: none;
+  color: var(--text-2);
+}
+
+.remove:disabled {
+  opacity: 0.35;
+}
+
+.link {
+  align-self: flex-start;
+  min-height: 48px;
+  margin-top: var(--space-2);
+}
+
+.toggles {
+  margin-top: var(--space-2);
+  border-top: var(--divider);
+  border-bottom: var(--divider);
+}
+
+.line {
+  margin: var(--space-1) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+/* ---------------------------------------------------------------- sheets */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.sheetTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.sheetSub {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+.moveRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.moveRow > * {
+  flex: 1 1 9em;
+}
+
+.picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--divider);
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: var(--divider);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}

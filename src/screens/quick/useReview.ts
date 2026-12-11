@@ -6,7 +6,7 @@ import type { GymKit } from '../../lib/picker';
 import { conceptMinutes, metaLine, type QuickInput } from '../../lib/quick';
 import { builderPool, type BuilderCard } from '../../lib/quickBuilder';
 import { withNotes } from '../../lib/quickNotes';
-import { absFinisher, addItem, addable, applyGear, gearChoices, gearKit, keepTop, leftOutLine, moveBy, withoutIds } from '../../lib/quickReview';
+import { absFinisher, addItem, addable, applyGear, canMove, gearChoices, gearKit, keepTop, leftOutLine, moveBy, withoutIds } from '../../lib/quickReview';
 import type { Curating, useDeck } from './useDeck';
 
 // PLAN Q5 (SPEC 20.3): what the review list under the deck can do, every number from the lib
@@ -67,6 +67,8 @@ export function useReview(deck: ReturnType<typeof useDeck>, input: QuickInput | 
     items,
     minutesLine: stage ? metaLine(stage.items, minutes) : '',
     move,
+    canMove: (i: number, by: -1 | 1) => i >= 0 && canMove(items, i, by),
+    canRemove: items.length > 1,
     remove: deck.removeAt,
     removeNote: deck.removeNote,
     offer,
