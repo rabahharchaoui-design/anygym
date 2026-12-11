@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-numbers
 Branch: codex-build-TF1-numbers-1206-2122 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-numbers-1206-2122
 Changes:  4 files changed, 66 insertions(+), 5 deletions(-)
@@ -19,3 +19,5 @@ Both fixes are implemented and their regression tests pass. **Full-suite validat
 - **Current pace:** [tf1-numbers.test.ts](/Users/rabah/projects/anygym-codex-build/src/lib/__tests__/tf1-numbers.test.ts:18); [pace.ts:44](/Users/rabah/projects/anygym-codex-build/src/lib/gps/pace.ts:44) excludes stale readings and falls back when fewer than two remain. Regression and replay checks pass.
 
 The broader record and GPS run passed 182 tests, with 92 existing expected failures and one skip. The requested phone checks returned no failures, and `npm run build` passed. No commit was made.
+## Fix round (Dec 11 08:36)
+Codex made no changes. Left for Claude's review.
