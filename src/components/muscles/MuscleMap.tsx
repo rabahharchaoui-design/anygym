@@ -6,6 +6,7 @@ import { Segmented } from '../../ui/Segmented';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { MuscleExercisesLink, MuscleExercisesSheet } from './MuscleExercises';
 import { MusclePicker, selectableRegions } from './MusclePicker';
+import { regionAtTap } from './tapRegion';
 import styles from './MuscleMap.module.css';
 import { cap } from '../../lib/words';
 
@@ -264,9 +265,9 @@ export function MusclePair({ data, exercises = false, compact = false }: { data:
   const picked = tappable && pick.key === key ? pick.region : null;
   const primaryText = data.text.split(' · ')[0] ?? '';
   const secondaryText = data.text.slice(primaryText.length);
+  // The small pair has pieces a finger cannot hit for sure: the nearest muscle within reach counts.
   const onTap = (e: MouseEvent<HTMLDivElement>) => {
-    const el = (e.target as Element).closest('svg [data-region]');
-    const region = (el?.getAttribute('data-region') ?? null) as Region | null;
+    const region = regionAtTap(e.currentTarget, e.target as Element, e.clientX, e.clientY);
     setPick({ key, region: region && region !== picked ? region : null });
   };
   // Every drawn muscle, lit or not, is reachable without the drawing (SPEC 13.3, PLAN 2.0j).
