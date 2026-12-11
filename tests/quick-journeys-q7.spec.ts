@@ -178,6 +178,8 @@ async function longJourney(page: Page, motion: boolean) {
   await page.getByTestId('finish-ask').getByRole('button', { name: 'Finish anyway', exact: true }).tap();
   await expect(page).toHaveURL(/\/done$/);
   await expect(page.locator('[data-seq="kicker"]')).toHaveText('Quick workout');
+  // The finish sequence (2.5 s, none with reduced motion) has played: the shot shows the screen whole.
+  await expect.poll(() => page.locator('[data-seq="hero"]').evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
   await shotIn(page, SHOTS, `12-finish${t}`, false);
 
   // The plan did not move: the same next day and week, nothing marked done.
