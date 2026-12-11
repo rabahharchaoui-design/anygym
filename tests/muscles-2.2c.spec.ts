@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
-import { insideMuscle } from './helpers/muscleTap';
 import { dbAll, navIdle, usePlan, watchErrors } from './workout-helpers';
 import { exercisesForRegion, type NamedCatalogMuscles } from '../src/lib/muscleExercises';
 import type { MuscleOverrides } from '../src/lib/muscles';
@@ -209,9 +208,9 @@ test.describe('reduced motion', () => {
   test('the list and the sheet open and close without errors', async ({ page }) => {
     const errors = watchErrors(page);
     const { card } = await openSquat(page);
-    // On the smaller M19d map (857beb4e) the first hamstring piece is a sliver: tap a point on it.
-    const hamstring = card.locator('svg[data-view="back"] [data-region="hamstring"]').first();
-    await hamstring.tap({ position: await insideMuscle(hamstring) });
+    // The smaller M19d map (857beb4e) draws the hamstrings as 2 to 4 px strips that a tap cannot be sure to
+    // hit; this test is about reduced motion, so it picks the muscle the other way the card offers.
+    await card.getByRole('combobox', { name: 'Pick a muscle to see its exercises' }).selectOption('hamstring');
     await expect(card.getByTestId('muscle-pick')).toHaveText('Hamstrings · secondary');
     const n = expected('hamstring').length;
     await card.getByRole('button', { name: `${n} exercises for Hamstrings` }).tap();
