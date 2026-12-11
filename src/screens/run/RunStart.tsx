@@ -68,6 +68,9 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false, chec
   // The room the title and the controls take, so the map centres the dot in what is left.
   const topRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // The map's open room between them: when it grows or shrinks (the location card goes once GPS is on,
+  // PLAN M19d) the controls move without changing size, so the room itself is watched too.
+  const stageRef = useRef<HTMLDivElement>(null);
   const [inset, setInset] = useState({ top: 0, bottom: 0 });
   useLayoutEffect(() => {
     const measure = () => {
@@ -77,7 +80,7 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false, chec
     };
     measure();
     // Measured on the next frame, never inside the observer's callback (ui/observeSize: no loop warning).
-    const stops = [topRef.current, panelRef.current].filter((el): el is HTMLDivElement => !!el).map((el) => observeSizeNextFrame(el, measure));
+    const stops = [topRef.current, stageRef.current, panelRef.current].filter((el): el is HTMLDivElement => !!el).map((el) => observeSizeNextFrame(el, measure));
     return () => stops.forEach((stop) => stop());
   }, []);
 
@@ -151,7 +154,7 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false, chec
           )}
         </div>
       </div>
-      <div className={styles.stage} data-off={locationOff || undefined}>
+      <div className={styles.stage} ref={stageRef} data-off={locationOff || undefined}>
         {/* Location off: no map is drawn, so the card stands where its credit was. */}
         {locationOff ? <LocationCard status={status} words={words} onTurnOn={() => setGpsOpen(true)} /> : <MapCredit />}
         {here && moved && (

@@ -7,7 +7,6 @@ test.use({ viewport: { width: 393, height: 852 } });
 
 // audit-audit-commits-20261205-1.md finding 1; SPEC 20.3: Add puts the move in the workout and search stays available.
 test('search preserves the builder exercise and selected duration when another exercise is added @matrix', async ({ page }) => {
-  test.fail();
   await pastIntake(page);
   await openBuilder(page, 30);
   await pickMinutes(page, 45);

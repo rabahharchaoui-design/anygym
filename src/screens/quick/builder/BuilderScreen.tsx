@@ -9,8 +9,11 @@ import { DurationStep } from './DurationStep';
 
 // PLAN Q8: "Pick exercises myself" on Quick (SPEC 20.3 addendum): the minutes first, then the swipe
 // builder's deck. Back from the deck goes to the minutes (what was added stays); Back from the minutes
-// returns to the choose screen with nothing saved. Start hands the kept moves to the screen, which
+// returns to the choose screen with nothing saved. "Search the list" keeps what was added (open bug
+// Dec 11): the screen starts it with the minutes, then the search adds to it. Start hands the kept moves to the screen, which
 // starts them the way a curated Quick workout starts.
+
+type BuiltConcept = { id: 'focus'; variant: 'custom'; items: QuickItem[] };
 
 type Props = {
   input: QuickInput | null;
@@ -18,8 +21,9 @@ type Props = {
   reduced: boolean;
   error: string;
   onBack: () => void;
-  onSearch: () => void;
-  onStart: (concept: { id: 'focus'; variant: 'custom'; items: QuickItem[] }, minutes: QuickMinutes) => void;
+  /** "Search the list": what was added so far (null: nothing yet) and the minutes, kept in the workout the search adds to. */
+  onSearch: (concept: BuiltConcept | null, minutes: QuickMinutes) => void;
+  onStart: (concept: BuiltConcept, minutes: QuickMinutes) => void;
 };
 
 export function BuilderScreen({ input, chip, reduced, error, onBack, onSearch, onStart }: Props) {
@@ -39,5 +43,5 @@ export function BuilderScreen({ input, chip, reduced, error, onBack, onSearch, o
         }}
       />
     );
-  return <BuilderDeck b={b} budget={minutes} reduced={reduced} error={error} onBack={() => setStep('time')} onSearch={onSearch} onStart={() => b.view && onStart(builtConcept(b.view), minutes)} />;
+  return <BuilderDeck b={b} budget={minutes} reduced={reduced} error={error} onBack={() => setStep('time')} onSearch={() => onSearch(b.view?.kept.length ? builtConcept(b.view) : null, minutes)} onStart={() => b.view && onStart(builtConcept(b.view), minutes)} />;
 }
