@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from './icons';
 import { useNav } from './nav';
+import { backTo } from './backTrail';
 import styles from './BackButton.module.css';
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
 /**
  * The back mark (SPEC 23.1; Monolith, PLAN M15): a plain chevron in a 48 pt hit area, no boxed square;
  * `plain` adds the word "Back". With `to` it is a
- * link that pops back to that screen; with `onPress` the screen decides what back means.
+ * link that goes back to that screen (one history step when it is the entry below, backTrail.ts); with `onPress` the screen decides what back means.
  */
 /** The word a plain back shows (PLAN M19b, iOS style): the screen it returns to, named like its tab. */
 export function backWord(label: string): string {
@@ -37,7 +38,7 @@ export function BackButton({ label, to, onPress, plain }: Props) {
         data-plain={plain || undefined}
         onClick={(e) => {
           e.preventDefault();
-          go(to, { kind: 'pop' });
+          backTo(go, to);
         }}
       >
         {face}
