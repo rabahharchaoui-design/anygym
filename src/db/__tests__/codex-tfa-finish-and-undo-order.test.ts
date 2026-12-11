@@ -28,8 +28,8 @@ it('refuses Finish when another tab submitted different values under a saved set
 });
 
 // SPEC 5.1 and 13.3: Undo restores the set and the workout retains the order performed.
-// Expected failure: audit-audit-commits-20261206-4.md finding 2.
-it.fails('keeps unique tap order when a failed set is retried before Undo of an earlier deletion', async () => {
+// Audit audit-audit-commits-20261206-4.md finding 2 (fixed in PLAN SV5 A2).
+it('keeps unique tap order when a failed set is retried before Undo of an earlier deletion', async () => {
   const session = await startWorkout('g', db, 1000);
   const input = (id: string, tappedAt: number) => ({ id, sessionId: session.id, exerciseId: 'lift', reps: 10, load: load(53), tappedAt });
   await logSet(input('A', 1), db);
