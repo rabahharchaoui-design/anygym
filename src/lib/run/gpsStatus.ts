@@ -3,6 +3,7 @@
 // Pure: the permission, the last fix and the clock come in.
 import type { DistanceUnit } from '../intake/answers';
 import { GAP_SEC, MAX_ACCURACY_M, METERS_PER_MILE } from '../gps';
+import { FIX_LAG_MS } from './live';
 
 export type GeoPermission = 'unknown' | 'prompt' | 'granted' | 'denied';
 export type GeoFix = { lat: number; lng: number; accuracy: number; t: number };
@@ -115,4 +116,15 @@ export function platformOf(userAgent: string): Platform {
   if (/iPhone|iPad|iPod/.test(userAgent)) return 'ios';
   if (/Android/.test(userAgent)) return 'android';
   return 'other';
+}
+
+/**
+ * Open bug (Grok run 1210-0801, fix-bugs-1211b): back on Run after time away, the phone's first answer
+ * can replay the position from before, which would say "GPS ready" and put "You are here" where you
+ * left. A position taken before this watch began (by its own timestamp, with the small lag a fix may
+ * carry, FIX_LAG_MS) is not a fix for now. A position with no usable timestamp is taken as now.
+ */
+export function freshForWatch(timestamp: number | null | undefined, watchStartedAt: number): boolean {
+  if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) return true;
+  return timestamp >= watchStartedAt - FIX_LAG_MS;
 }
