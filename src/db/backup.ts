@@ -238,8 +238,9 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
 
 // ---- profile: last backup and the reminder snooze ----
 
+/** Open bug Dec 10 (R10): on a full phone the picture caches are freed and the write tried once more, like the other saves. */
 async function updateProfile(db: AnyGymDB, change: Partial<Profile>, now: number): Promise<void> {
-  await db.transaction('rw', db.profile, db.gyms, async () => {
+  await saveFreeingRoom(() => db.transaction('rw', db.profile, db.gyms, async () => {
     const had = await db.profile.toCollection().first();
     if (had) {
       await db.profile.update(had.id, change);
@@ -247,7 +248,7 @@ async function updateProfile(db: AnyGymDB, change: Partial<Profile>, now: number
     }
     const gym = (await db.gyms.toArray()).find((g) => g.isActive);
     await db.profile.add({ id: 'me', defaultUnit: gym?.unit ?? 'lb', createdAt: now, ...change });
-  });
+  }));
 }
 
 /** A backup went out: when, and which finished workouts it holds (ids only). */

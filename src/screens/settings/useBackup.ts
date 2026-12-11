@@ -26,12 +26,16 @@ export function useBackup(notify: (t: ToastMessage) => void): () => Promise<void
       notifyRef.current(toast('Your backup is ready', { label: 'Share', onPress: () => void deliver(file, ids) }));
       return;
     }
+    const done = outcome === 'shared' ? 'Backup ready' : 'Backup saved';
     try {
       await recordBackup(ids);
     } catch {
-      // The file is out; only the reminder date could not be saved.
+      // Open bug Dec 10: the file is out but its date could not be saved (even after freeing room), so the
+      // reminder will still ask: say so, never a plain "Backup ready" that the reminder then contradicts.
+      notifyRef.current(toast(`${done}, but the phone could not note it, so the reminder may still show.`));
+      return;
     }
-    notifyRef.current(toast(outcome === 'shared' ? 'Backup ready' : 'Backup saved'));
+    notifyRef.current(toast(done));
   }, []);
 
   return useCallback(async () => {
