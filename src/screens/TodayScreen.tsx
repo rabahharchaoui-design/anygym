@@ -35,7 +35,8 @@ import { useBackup } from './settings/useBackup';
 import { snoozeBackupReminder } from '../db/backup';
 import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backup';
 import { TimeBudgetSheet } from './workout/TimeBudgetSheet';
-import { applyNextStart, localDay, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
+import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
+import { saveFreeingRoom } from '../lib/storageFull';
 import { useActiveGymRead } from '../db/useActiveGym';
 import { getProfile } from '../db/intake';
 import { rememberBudget } from '../db/timeBudget';
@@ -177,9 +178,11 @@ export function TodayScreen() {
       // A lighter week (PLAN 3.8): one set fewer on its exercises, this workout only.
       await applyLighterWeek(session).catch(() => 0);
       // The time picked on Today for this day trims the workout now (never anything not picked).
-      await applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0).catch(() => undefined);
+      // PLAN SV5 (C): a full phone frees cached pictures and tries once more; a failure still opens the
+      // workout (in full) and says so there.
+      const shortened = await saveFreeingRoom(async () => applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0)).then(() => true, () => false);
       // The day card expands into the workout and Start becomes its header (SPEC 13.2).
-      go(`/workout/${session.id}`, { kind: 'expand', state: { expand: true } });
+      go(`/workout/${session.id}`, { kind: 'expand', state: { expand: true, ...(shortened ? {} : { notice: NOT_SHORTENED }) } });
     } catch {
       setError(true);
     }

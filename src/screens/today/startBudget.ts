@@ -15,6 +15,9 @@ export const NEXT_START_KEY = 'anygym-time-next-start';
 
 export type NextStart = { gymId: string; planId: string; dayIndex: number; minutes: number; date: string };
 
+/** PLAN SV5 (C): what the workout says when Start could not apply the time picked (it opens in full). */
+export const NOT_SHORTENED = 'Could not shorten this workout.';
+
 export const localDay = (now = new Date()) => dayKey(now);
 
 export function readNextStart(): NextStart | null {
@@ -47,7 +50,8 @@ export const trimFor = (day: PlanDay, minutes: number, weekIndex: number): TrimR
 
 /**
  * Start made `session`: the pick for its gym, plan and day (if any) trims it now, then is used up.
- * A workout that already has a trim or sets is left alone.
+ * A workout that already has a trim or sets is left alone. PLAN SV5 (C): the pick is used up only
+ * once the trim is saved; a failed save rejects and keeps it (the caller says so, never silently).
  */
 export async function applyNextStart(session: Session, hasSets: boolean): Promise<void> {
   const plan = planById(session.planId);
@@ -56,8 +60,9 @@ export async function applyNextStart(session: Session, hasSets: boolean): Promis
   if (!plan || !day) return;
   const pick = pickFor(session.gymId, plan.id, dayIndex);
   if (!pick) return;
+  if (!(session.trim || hasSets || pick.minutes >= AS_PLANNED)) {
+    const r = trimFor(day, pick.minutes, session.weekIndex ?? 0);
+    if (r.trim) await setWorkoutTrim(session.id, pick.minutes, r.trim);
+  }
   writeNextStart(null);
-  if (session.trim || hasSets || pick.minutes >= AS_PLANNED) return;
-  const r = trimFor(day, pick.minutes, session.weekIndex ?? 0);
-  if (r.trim) await setWorkoutTrim(session.id, pick.minutes, r.trim);
 }

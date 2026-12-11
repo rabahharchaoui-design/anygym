@@ -54,16 +54,20 @@ export function validSet(input: Pick<NewSet, 'reps' | 'seconds' | 'load'>): bool
  * retried): just before the first of those, so the workout, History and "last time" read in the
  * order the sets were done. null: it goes last, as usual. Orders may become fractional; saved sets
  * are never renumbered. Runs inside logSet's transaction.
+ * PLAN SV5 (A2): a deleted set Undo can still put back (its tombstone) keeps its order taken, so
+ * the retry never lands on it and the restored set never shares its order.
  */
 async function tapPlace(input: NewSet, db: AnyGymDB): Promise<number | null> {
   const at = input.tappedAt;
   if (at === undefined) return null;
+  const held = new Map((await db.tombstones.where('sessionId').equals(input.sessionId).toArray()).map((t) => [t.id, t.set.order]));
   const later = await db.submissions.where('sessionId').equals(input.sessionId).filter((s) => s.at !== undefined && s.at > at).primaryKeys();
-  const orders = (await db.sets.bulkGet(later as string[])).flatMap((s) => (s ? [s.order] : []));
+  const orders = (await db.sets.bulkGet(later as string[])).flatMap((s, i) => (s ? [s.order] : held.has(later[i] as string) ? [held.get(later[i] as string)!] : []));
   if (!orders.length) return null;
   const first = Math.min(...orders);
   const before = await db.sets.where('[sessionId+order]').between([input.sessionId, -Infinity], [input.sessionId, first], true, false).last();
-  return before ? (before.order + first) / 2 : first - 1;
+  const below = [...(before ? [before.order] : []), ...[...held.values()].filter((o) => o < first)];
+  return below.length ? (Math.max(...below) + first) / 2 : first - 1;
 }
 
 export async function logSet(input: NewSet, db: AnyGymDB = defaultDb): Promise<WorkoutSet> {
