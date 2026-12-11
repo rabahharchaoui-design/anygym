@@ -40,6 +40,8 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
   // PLAN G1: the gym being checked before the switch, and the Looks right save in flight.
   const [checkId, setCheckId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A failed Looks right save is said inside the sheet (the page toast sits under it); the sheet stays for Try again.
+  const [saveFailed, setSaveFailed] = useState(false);
   const gyms = useLive(() => db.gyms.toArray(), []);
   const sw = useGymSwitch(onToast, () => active?.name);
   const { cancel } = sw;
@@ -47,6 +49,7 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
     if (!open) return;
     setView('list');
     setCheckId(null);
+    setSaveFailed(false);
     cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -67,7 +70,10 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
 
   const pick = async (gym: Gym) => {
     if (gym.id === active?.id) return onClose();
-    if (await asks(gym)) return setCheckId(gym.id);
+    if (await asks(gym)) {
+      setSaveFailed(false);
+      return setCheckId(gym.id);
+    }
     await switchTo(gym);
   };
 
@@ -76,11 +82,12 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
   const finishCheck = async (confirm: boolean) => {
     if (!checking || saving) return;
     setSaving(true);
+    setSaveFailed(false);
     try {
       if (confirm) await confirmGymEquipment(checking.id);
     } catch {
       setSaving(false);
-      onToast({ id: Date.now(), text: 'Could not save that. Try again.' });
+      setSaveFailed(true);
       return;
     }
     try {
@@ -118,7 +125,7 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
       {confirming ? (
         <SwitchPreview pending={sw.pending!} fromName={active?.name} busy={sw.busy} onConfirm={() => void sw.confirm().then((ok) => ok && onClose())} onStay={onClose} />
       ) : checking ? (
-        <GymCheck key={checking.id} gym={checking} busy={saving || sw.busy} onLooksRight={() => void finishCheck(true)} onNotNow={() => void finishCheck(false)} />
+        <GymCheck key={checking.id} gym={checking} busy={saving || sw.busy} saveFailed={saveFailed} onLooksRight={() => void finishCheck(true)} onNotNow={() => void finishCheck(false)} />
       ) : view === 'new' ? (
         <NewGymForm unit={active?.unit ?? 'lb'} busy={adding || sw.busy} submitLabel="Add and switch" onSubmit={(g) => void add(g)} />
       ) : (
