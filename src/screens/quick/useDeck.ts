@@ -211,7 +211,7 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     seenHint();
     // The rest keeps its structure (PLAN 3.5g), and a previewed plan day starts without it (`removed`).
     // PLAN Q5: a row above the top card (from the review list) moves the top card up one place.
-    setStage({ ...c, changed: true, index: at < c.index ? c.index - 1 : c.index, removed: [...c.removed, item.origin], finisher: c.finisher?.filter((id) => id !== item.id), items: withNotes(dropItem(c.items, at), QUICK_DEPS), ...(c.plan ? { plan: dropSlot(c.plan, item.slot) } : {}) });
+    setStage({ ...c, changed: true, index: at < c.index ? c.index - 1 : c.index, removed: [...c.removed, item.origin], items: withNotes(dropItem(c.items, at), QUICK_DEPS), ...(c.plan ? { plan: dropSlot(c.plan, item.slot) } : {}) });
     const id = Date.now();
     setNotice({
       id,

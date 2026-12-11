@@ -29,6 +29,7 @@ export function useReview(deck: ReturnType<typeof useDeck>, input: QuickInput | 
   const finisherIds = stage?.finisher ?? [];
   const finisherOn = finisherIds.length > 0;
   const finisher = useMemo(() => absFinisher(pool, withoutIds(items, finisherIds), sameAs), [pool, items, finisherIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The finisher's ids are left as they were by Remove and the gear filter, so this sees what left.
   // On, and the list changed so it no longer holds (one of its moves removed, or swapped by the gear
   // filter): it turns off, its other moves leave, and the line above the card says so once.
   useEffect(() => {
@@ -66,7 +67,7 @@ export function useReview(deck: ReturnType<typeof useDeck>, input: QuickInput | 
     // Never an empty workout: the gear stays on and the line says why.
     if (!r.items.length) return setGearLine('Nothing here fits without it, so it stays on.');
     setGearLine(leftOutLine(r.out));
-    setStage({ ...stage, changed: true, gearOff: nextOff, items: withNotes(r.items, QUICK_DEPS), index: stage.index >= stage.items.length ? r.items.length : r.index, finisher: stage.finisher?.filter((fid) => r.items.some((it) => it.id === fid)) ?? [] });
+    setStage({ ...stage, changed: true, gearOff: nextOff, items: withNotes(r.items, QUICK_DEPS), index: stage.index >= stage.items.length ? r.items.length : r.index });
   };
 
   const minutes = stage ? conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) }) : 0;
