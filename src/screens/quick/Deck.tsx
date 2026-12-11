@@ -1,13 +1,15 @@
 import { SwipeDeck, type Decision } from '../../components/deck/SwipeDeck';
 import { DeckButtons as SharedButtons } from '../../components/deck/DeckButtons';
 import type { QuickItem } from '../../lib/quick';
-import { CheckIcon, NeverIcon, SwapIcon } from '../../ui/icons';
+import { CheckIcon, SwapIcon, XIcon } from '../../ui/icons';
 import { Card, itemLine } from './DeckCard';
 import own from '../../components/deck/Curate.module.css';
 
 // Quick workout's curate deck (PLAN 3.5a, SPEC 20.3) on the shared swipe deck (components/deck):
 // right keeps, left swaps, a hold hides ("Never show"). PLAN 3.5f: the card face keeps to the name,
-// sets x reps and one why line; the rest is behind its info button, and Hide is a button under the deck.
+// sets x reps and one why line; the rest is behind its info button. PLAN Q4: up removes (this workout
+// only); the buttons mirror the swipes, Swap, Remove and Keep; Hide (never show it again, remembered)
+// is the hold and the info sheet's last button; a press at the screen's left edge never moves a card.
 
 export { LONG_PRESS_MS, type Decision } from '../../components/deck/SwipeDeck';
 export { itemLine };
@@ -26,6 +28,9 @@ type Props = {
   fling: { kind: Decision; n: number } | null;
   /** Round 3 (B3): the card a left puts in (null: nothing to swap), shown under a left drag. */
   swapIn: QuickItem | null;
+  /** PLAN Q4: up removes the card from this workout (false on its last move: the card resists). */
+  canRemove: boolean;
+  onNothingToRemove: () => void;
 };
 
 export function Deck({ onNever, onInfo, ...rest }: Props) {
@@ -33,6 +38,7 @@ export function Deck({ onNever, onInfo, ...rest }: Props) {
     <SwipeDeck
       {...rest}
       onNever={onNever}
+      edge
       wrapClass={own.roomy}
       label={(top) => `${top.name}. ${itemLine(top)}. ${top.why}`}
       renderCard={(item, at) => <Card item={item} position={at.position} of={at.of} under={at.under} onInfo={() => onInfo(item)} />}
@@ -40,8 +46,10 @@ export function Deck({ onNever, onInfo, ...rest }: Props) {
   );
 }
 
-/** Under the deck, mirroring the swipe: Swap (glass, left), Hide (the hold, as a button), Keep (accent, right). */
-export function DeckButtons({ onSwap, onKeep, onNever, swapNote, leaving }: { onSwap: () => void; onKeep: () => void; onNever: () => void; swapNote?: string | null; leaving?: boolean }) {
+type ButtonsProps = { onSwap: () => void; onRemove: () => void; onKeep: () => void; swapNote?: string | null; removeNote?: string | null; leaving?: boolean };
+
+/** Under the deck, mirroring the swipes: Swap (glass, left), Remove (up), Keep (accent, right). */
+export function DeckButtons({ onSwap, onRemove, onKeep, swapNote, removeNote, leaving }: ButtonsProps) {
   return (
     <SharedButtons
       leaving={leaving}
@@ -58,7 +66,20 @@ export function DeckButtons({ onSwap, onKeep, onNever, swapNote, leaving }: { on
           </span>
         ),
       }}
-      middle={{ kind: 'other', testId: 'deck-never', onClick: onNever, ariaLabel: 'Never show me this', icon: <NeverIcon width={20} height={20} strokeWidth={2} aria-hidden="true" />, label: <span>Hide</span> }}
+      middle={{
+        kind: 'other',
+        testId: 'deck-remove',
+        onClick: onRemove,
+        note: !!removeNote,
+        ariaLabel: removeNote ?? 'Remove from this workout',
+        icon: <XIcon width={20} height={20} strokeWidth={2.4} aria-hidden="true" />,
+        // The workout's last move: the button itself says it stays for a moment (as Swap does).
+        label: (
+          <span aria-live="polite" data-testid="remove-label">
+            {removeNote ?? 'Remove'}
+          </span>
+        ),
+      }}
       right={{ kind: 'keep', testId: 'deck-keep', onClick: onKeep, icon: <CheckIcon width={20} height={20} strokeWidth={2.8} aria-hidden="true" />, label: <span>Keep</span> }}
     />
   );

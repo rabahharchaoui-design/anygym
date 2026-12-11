@@ -7,7 +7,7 @@ import { dbAll, dbPut, shotOn, usePlan, watchErrors } from './workout-helpers';
 // Today's "Got 30 min? I'll build it" card. Only exercises with a sure demo and gear in the active gym.
 // Progress note (resumable): lib/quick.ts, db/quick.ts, screens/quick/*, Today card and tests done.
 
-import { backToRows, card, counter, DUMBBELLS, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRow, swipe, TARGETS, targetIds, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
+import { backToRows, card, counter, DUMBBELLS, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRow, swipe, TARGETS, targetIds, targetRow, targetRows, waitForTargets, type Target, hideTop } from './helpers/quick';
 
 const eyebrow = (page: Page) => card(page).locator('p').first();
 
@@ -182,7 +182,8 @@ test.describe('Quick workout builds it for you', () => {
     await openQuick(page, 45);
     // PLAN Q3a1: the Chest row (the Strength focus card before it), whose second move has same movement swaps.
     await pickTarget(page, 'chest');
-    await expect(page.getByTestId('deck-hint')).toHaveText('Right keeps it, left swaps it.');
+    // PLAN Q4 (moved to the new rule): the hint names all three swipes.
+    await expect(page.getByTestId('deck-hint')).toHaveText('Right keeps it, left swaps it, up removes it.');
     await shotOn(page, '3.5a', 'deck');
     const first = await card(page).getAttribute('data-exercise');
     // Below the threshold it springs back: nothing changes.
@@ -218,8 +219,8 @@ test.describe('Quick workout builds it for you', () => {
     await page.getByRole('button', { name: 'Undo' }).tap();
     await expect(card(page)).toHaveAttribute('data-exercise', third);
     await expect.poll(nevers).not.toContain(third);
-    // The never button on the card does the same, for anyone who cannot long press.
-    await page.getByTestId('deck-never').tap();
+    // The never button does the same, for anyone who cannot long press (PLAN Q4: in the card's info sheet).
+    await hideTop(page);
     await expect.poll(nevers).toContain(third);
     // Learned for later: a new visit never offers it.
     await page.getByRole('button', { name: 'Back to the workouts' }).tap();
@@ -362,7 +363,7 @@ test.describe('round 2', () => {
     await expect(page.getByTestId('swap-label')).toHaveText('Swap', { timeout: 4000 });
     // Never: it leaves, the line above the card says the new time, Undo is right there.
     const before = Number((await page.getByTestId('curate-meta').textContent())!.match(/~(\d+) min/)![1]);
-    await page.getByTestId('deck-never').tap();
+    await hideTop(page);
     const notice = page.getByTestId('deck-hint');
     // 3.5f round 3 (M10): the line is only "<Name> hidden" beside Undo; the new time is in the header meta.
     await expect(notice).toContainText(new RegExp(`^${NAME_NOW.replace(/[()]/g, '\\$&')} hidden`));
@@ -409,6 +410,8 @@ test.describe('round 2', () => {
   });
 
   test('round 3 B2: swiping left shows each option once (one leg press), then No other option here and it stops', async ({ page }) => {
+    // Up to 30 swaps, then Hide through the card's info sheet (PLAN Q4): more than 30 s on a loaded phone.
+    test.setTimeout(60_000);
     const errors = watchErrors(page);
     await pastIntake(page);
     await openQuick(page, 60);
@@ -441,7 +444,7 @@ test.describe('round 2', () => {
     // Never on the last option: the rejected ones never come back, the slot leaves with the gap said.
     const last = (await page.getByTestId('deck-name').textContent())!;
     await page.getByTestId('swap-label').waitFor();
-    await page.getByTestId('deck-never').tap();
+    await hideTop(page);
     await expect(page.getByTestId('deck-hint')).toContainText(`${last} hidden`); // PLAN 3.8a; 3.5f round 3 (M10): the time is in the header
     await expect(page.getByTestId('deck-name')).not.toHaveText(last);
     for (const n of names) await expect(page.getByTestId('deck-name')).not.toHaveText(n);
@@ -545,7 +548,8 @@ test.describe('layout', () => {
     await expect(card(page)).toBeVisible();
     await fits(page);
     const vh = page.viewportSize()!.height;
-    for (const id of ['deck-card', 'deck-keep', 'deck-swap', 'quick-start', 'deck-never']) {
+    // PLAN Q4 (moved to the new rule): Remove took Hide's place under the deck; Hide is in the info sheet.
+    for (const id of ['deck-card', 'deck-keep', 'deck-swap', 'quick-start', 'deck-remove']) {
       const b = (await page.getByTestId(id).boundingBox())!;
       expect(b.y + b.height, id).toBeLessThanOrEqual(vh + 1);
       expect(b.height, id).toBeGreaterThanOrEqual(48);

@@ -5,7 +5,7 @@ import { dbAll, dbPut } from '../workout-helpers';
 /** The IndexedDB seams, for specs that import only from tests/helpers (PLAN M19b). */
 export { dbAll, dbPut };
 export { usePlan } from '../workout-helpers';
-import { mouseFlick, stillBox } from './touch';
+import { mouseFlick, stillBox, waitOutCloseGuard } from './touch';
 
 // PLAN 3.5a: shared Quick workout helpers (tests/quick-3.5a.spec.ts and tests/video-3.5a.spec.ts).
 // PLAN Q3a1: the ONE place that knows how a workout is picked on Quick's choose screen (the target
@@ -191,6 +191,44 @@ export const gearMissing = (ids: readonly string[], equipment: readonly string[]
 export async function deckItems(page: Page): Promise<string[]> {
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('anygym.quickDeck'))).not.toBeNull();
   return page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { items: { id: string }[] } }).deck.items.map((it) => it.id));
+}
+
+/**
+ * PLAN Q4: Hide ("Never show me this", remembered) is the info sheet's last button (the row under the
+ * deck is Swap, Remove and Keep, the three swipes): opens the top card's info and taps it.
+ */
+export async function hideTop(page: Page) {
+  await card(page).getByTestId('deck-info').tap();
+  await expect(page.getByTestId('fact-sheet')).toBeVisible();
+  await page.getByTestId('deck-never').tap();
+  // The sheet closes and the screen behind it scales back (SPEC 23.1 card stack): read it once still.
+  await expect(page.getByTestId('fact-sheet')).toHaveCount(0);
+  await stillBox(page.getByTestId('deck-hint'));
+  // A tap right as a sheet closes is held back by design (the close guard): the next one comes after it, as a person's does.
+  await waitOutCloseGuard(page);
+}
+
+/** Q4 follow-up: the catalog exercise with the longest name (read from data/catalog.json, never written out here). */
+export function longestCatalogExercise(): { id: string; name: string } {
+  const all = (JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exercises: { id: string; name: string }[] }).exercises;
+  return all.reduce((a, b) => (b.name.length > a.name.length ? b : a));
+}
+
+/**
+ * Q4 follow-up: an open deck with `ex` as its top card (the deck the app keeps for a reload is edited,
+ * then the page reloaded: the same deck opens again, that move on top with the slot's sets and reps).
+ */
+export async function putOnTop(page: Page, ex: { id: string; name: string }) {
+  await deckItems(page);
+  await page.evaluate((e) => {
+    const saved = JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { index: number; items: { id: string; name: string }[] } };
+    const it = saved.deck.items[saved.deck.index]!;
+    it.id = e.id;
+    it.name = e.name;
+    sessionStorage.setItem('anygym.quickDeck', JSON.stringify(saved));
+  }, ex);
+  await page.reload();
+  await expect(page.getByTestId('deck-name')).toHaveText(ex.name);
 }
 
 /** From an open deck back to the rows. */

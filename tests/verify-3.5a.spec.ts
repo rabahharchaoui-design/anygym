@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, seedFinished, usePlan, watchErrors, bar185 } from './workout-helpers';
 import { sureDemo } from './helpers/demoOracle';
-import { card, DUMBBELLS, hideEveryMove, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRows, swipe, targetIds, waitForTargets } from './helpers/quick';
+import { card, DUMBBELLS, hideEveryMove, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRows, swipe, targetIds, waitForTargets, hideTop } from './helpers/quick';
 
 // PLAN 3.5a verifier (independent of the builder's tests): reads data/*.json itself.
 const patterns = JSON.parse(readFileSync('data/patterns.json', 'utf8')) as {
@@ -259,7 +259,7 @@ test.describe('3.5a verify', () => {
     await expect.poll(async () => (await soft()).never).toEqual(['pre-never']);
     expect((await soft()).soft?.['pre-soft']).toBe(2);
     // The eye button
-    await page.getByTestId('deck-never').tap();
+    await hideTop(page);
     await expect.poll(async () => (await soft()).never).toContain(victim);
     // keep through to the end
     const total = Number((await page.getByTestId('curate-meta').textContent())!.match(/^(\d+)/)![1]);
@@ -466,7 +466,8 @@ test.describe('3.5a verify', () => {
     await pickTarget(page);
     await measure('keep', '[data-testid="deck-keep"]');
     await measure('swap', '[data-testid="deck-swap"]');
-    await measure('never', '[data-testid="deck-never"]');
+    // PLAN Q4 (moved to the new rule): Remove took Hide's place under the deck; Hide is in the info sheet.
+    await measure('remove', '[data-testid="deck-remove"]');
     await measure('start', '[data-testid="quick-start"]');
     await shot(page, 'deck');
     console.log('target sizes', JSON.stringify(sizes));
@@ -552,7 +553,7 @@ test.describe('3.5a verify round 2', () => {
     await shot(page, 'deck-r130');
     const vh = page.viewportSize()!.height;
     const bx: Record<string, { x: number; y: number; width: number; height: number }> = {};
-    for (const id of ['deck-keep', 'deck-swap', 'quick-start', 'deck-card', 'deck-name', 'deck-sets', 'deck-never']) {
+    for (const id of ['deck-keep', 'deck-swap', 'quick-start', 'deck-card', 'deck-name', 'deck-sets', 'deck-remove']) {
       bx[id] = (await page.getByTestId(id).boundingBox())!;
       console.log('r130', id, JSON.stringify(bx[id]), 'vh', vh);
       expect.soft(bx[id]!.y, `${id} top`).toBeGreaterThanOrEqual(0);
@@ -561,7 +562,7 @@ test.describe('3.5a verify round 2', () => {
     expect.soft(bx['deck-keep']!.y + bx['deck-keep']!.height <= bx['quick-start']!.y + 1, 'Keep clear of Start').toBe(true);
     expect.soft(bx['deck-sets']!.y + bx['deck-sets']!.height <= bx['deck-card']!.y + bx['deck-card']!.height + 1, 'sets inside card').toBe(true);
     expect.soft(bx['deck-card']!.y + bx['deck-card']!.height <= bx['deck-keep']!.y + 1, 'card above buttons').toBe(true);
-    expect.soft(bx['deck-never']!.height, 'never 48').toBeGreaterThanOrEqual(48);
+    expect.soft(bx['deck-remove']!.height, 'remove 48').toBeGreaterThanOrEqual(48);
     const clipped = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('h1,h2,p,span,button')).filter((el) => !el.closest('[aria-hidden="true"],[data-under]')).filter((el) => { const s = getComputedStyle(el); return (/(hidden|clip)/.test(s.overflowX) || s.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1; }).map((e) => (e.textContent ?? '').slice(0, 30)));
     expect.soft(clipped).toEqual([]);
     // Taps still reach Keep and Swap.

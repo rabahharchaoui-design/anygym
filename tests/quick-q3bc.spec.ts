@@ -10,7 +10,7 @@ import { shotIn } from './helpers/auditShot';
 // level of nesting, which gave the deck's bar and hint line heights of 140 to 180 px, M18c).
 import { largestTextExact as largestText } from './helpers/largeText';
 import { sureDemo } from './helpers/demoOracle';
-import { card, counter, dbAll, dbPut, DUMBBELLS, openTargets, pastIntake, pickTarget, PROFILE, targetRow, usePlan, waitForTargets } from './helpers/quick';
+import { card, counter, dbAll, dbPut, DUMBBELLS, longestCatalogExercise, openTargets, pastIntake, pickTarget, PROFILE, putOnTop, targetRow, usePlan, waitForTargets } from './helpers/quick';
 import { asDoubleTap, doubleTap } from './helpers/touch';
 import { bar185, checkCurrent, seedFinished, watchErrors } from './workout-helpers';
 
@@ -43,7 +43,7 @@ async function nothingClipped(page: Page, scope: string) {
  * The deck at any text size (the coordinator's Q3b review of the SE at the largest text): Start's words
  * on one line; the front card's photo, name and sets line whole inside the card, the card inside the
  * scroll area; no visible word of a card underneath over the front card's words; the hint right under
- * the bar (at most the section gap); Swap, Hide and Keep at least 44 pt and whole.
+ * the bar (at most the section gap); Swap, Remove and Keep at least 44 pt and whole.
  */
 async function deckHolds(page: Page) {
   const r = await page.evaluate(() => {
@@ -60,6 +60,14 @@ async function deckHolds(page: Page) {
     const parts = { photo: box(front.firstElementChild), name: box(front.querySelector('[data-testid="deck-name"]')), sets: box(front.querySelector('[data-testid="deck-sets"]')), info: box(front.querySelector('[data-testid="deck-info"]')) };
     const out: string[] = [];
     for (const [k, b] of Object.entries(parts)) if (!b || !b.height || !inside(b, cardBox)) out.push(`${k} not whole in the card`);
+    // Q4 follow-up: the sets line is drawn (not wrapped out of view) and shows whole under the name.
+    const setsEl = front.querySelector<HTMLElement>('[data-testid="deck-sets"]');
+    const nameBox = parts.name;
+    if (setsEl && parts.sets && nameBox && parts.sets.top < nameBox.bottom - 0.5) out.push('sets line not under the name');
+    if (setsEl && parts.sets) {
+      const hit = document.elementFromPoint(parts.sets.left + 4, parts.sets.top + parts.sets.height / 2);
+      if (!hit || !front.contains(hit)) out.push('sets line not on screen');
+    }
     if ((parts.photo?.height ?? 0) < 100) out.push(`photo ${parts.photo?.height} tall`);
     const scroller = screen.getBoundingClientRect();
     if (cardBox.left < scroller.left - 0.5 || cardBox.right > scroller.right + 0.5 || cardBox.top - scroller.top + screen.scrollTop < 0 || cardBox.bottom - scroller.top + screen.scrollTop > screen.scrollHeight + 0.5) out.push('card outside the scroll area');
@@ -76,7 +84,8 @@ async function deckHolds(page: Page) {
     const hint = box(document.querySelector('[data-testid="deck-hint"]'))!;
     const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-5'));
     if (hint.top - head.bottom > gap + 0.5) out.push(`hint ${hint.top - head.bottom} px under the bar`);
-    const buttons = ['deck-swap', 'deck-never', 'deck-keep'].map((id) => {
+    // PLAN Q4: Swap, Remove and Keep mirror the three swipes (Hide is in the info sheet).
+    const buttons = ['deck-swap', 'deck-remove', 'deck-keep'].map((id) => {
       const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
       const b = el.getBoundingClientRect();
       return { id, w: b.width, h: b.height, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 };
@@ -190,6 +199,14 @@ for (const large of [false, true]) {
     await nothingClipped(page, '[data-bottom-cta]');
     await deckHolds(page);
     await shotIn(page, SHOTS, `start-picked${large ? '-largest' : ''}`);
+    // Q4 follow-up: the longest name in the catalog on top: its name, info button and sets line whole.
+    const longest = longestCatalogExercise();
+    await putOnTop(page, longest);
+    if (large) await largestText(page);
+    await page.waitForTimeout(400);
+    await page.getByTestId('deck-sets').scrollIntoViewIfNeeded();
+    await deckHolds(page);
+    await shotIn(page, 'reports/monolith/q4', `deck-longest${large ? '-largest' : ''}`);
     expect(errors).toEqual([]);
   });
 }

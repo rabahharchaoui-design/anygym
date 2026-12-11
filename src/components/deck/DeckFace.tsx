@@ -5,6 +5,7 @@ import { useDemoPhotos } from '../../hooks/usePhotos';
 import { DemoFrames } from '../exercise/FormDemo';
 import styles from './Deck.module.css';
 import own from './DeckPhoto.module.css';
+import curate from './Curate.module.css';
 
 // The parts every deck card face shares (PLAN 3.5a, split from the Quick deck in 3.5h, shared in
 // 3.5e): the moving demo photo and the keep and swap cues the drag fades in. The words are the face's own.
@@ -35,10 +36,18 @@ export function DeckPhoto({ demo, none = 'Photo when you are back online', whole
   );
 }
 
-/** The glow and chip on each side; the drag sets --keep and --swap on the card (SwipeDeck). */
-export function DeckCues({ keep, swap }: { keep: ReactNode; swap: ReactNode }) {
+/** The glow and chip on each side; the drag sets --keep and --swap on the card (SwipeDeck). PLAN Q4: `remove`, the up cue (a deck that takes an up). */
+export function DeckCues({ keep, swap, remove }: { keep: ReactNode; swap: ReactNode; remove?: ReactNode }) {
   return (
     <>
+      {remove && (
+        <>
+          <span className={curate.removeEdge} aria-hidden="true" />
+          <span className={curate.removeCue} aria-hidden="true">
+            {remove}
+          </span>
+        </>
+      )}
       <span className={styles.edge} data-side="keep" aria-hidden="true" />
       <span className={styles.edge} data-side="swap" aria-hidden="true" />
       {/* Round 3 (P4): the chip sits toward the screen's centre, so it stays in view as the card leaves. */}

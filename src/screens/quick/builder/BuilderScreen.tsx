@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackStep } from '../../../ui/backStep';
 import { QUICK_DEPS } from '../../../data/quick';
 import { useQuickBuilder } from '../../../hooks/useQuickBuilder';
 import type { QuickInput, QuickItem, QuickMinutes } from '../../../lib/quick';
@@ -25,6 +26,8 @@ export function BuilderScreen({ input, chip, reduced, error, onBack, onSearch, o
   const [minutes, setMinutes] = useState<QuickMinutes>(chip);
   const [step, setStep] = useState<'time' | 'deck'>('time');
   const b = useQuickBuilder(input, QUICK_DEPS, minutes);
+  // PLAN Q4 (open bug, Dec 11): the edge swipe back goes one step, as Back does: the deck to the minutes (what was added stays), the minutes to the choose screen.
+  useBackStep(step === 'deck' ? () => setStep('time') : onBack);
   if (step === 'time')
     return (
       <DurationStep

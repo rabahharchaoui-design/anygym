@@ -7,7 +7,7 @@
 
 export type DeckMode = 'curate' | 'builder';
 
-/** Points from the screen's left edge where the builder deck takes no swipe (the back gesture's strip is 20). */
+/** Points from the screen's left edge where the builder deck (and, PLAN Q4, Quick's curate deck) takes no swipe (the back gesture's strip is 20). */
 export const EDGE_DEAD_ZONE = 24;
 
 export type DeckRules<T> = {
@@ -21,8 +21,8 @@ export type DeckRules<T> = {
   deadZone: number;
 };
 
-/** The rules of a deck in `mode`; curate hands back exactly what the screen passed. */
-export function deckRules<T>(mode: DeckMode, given: { canSwap: boolean; swapIn?: T | null; hold: boolean }): DeckRules<T> {
+/** The rules of a deck in `mode`; curate hands back exactly what the screen passed (PLAN Q4: `edge` opts its dead zone in). */
+export function deckRules<T>(mode: DeckMode, given: { canSwap: boolean; swapIn?: T | null; hold: boolean; edge?: boolean }): DeckRules<T> {
   if (mode === 'builder') return { canLeft: true, swapIn: undefined, hold: false, deadZone: EDGE_DEAD_ZONE };
-  return { canLeft: given.canSwap, swapIn: given.swapIn, hold: given.hold, deadZone: 0 };
+  return { canLeft: given.canSwap, swapIn: given.swapIn, hold: given.hold, deadZone: given.edge ? EDGE_DEAD_ZONE : 0 };
 }

@@ -6,6 +6,8 @@
 // pattern first, then close ones); from the third left on a slot the line offers "Show me 6"; at the true end the
 // line says so; the third workout a move is swiped away in asks once "Hide it for good?". Every
 // card's why line is a curated fact, worked out again after each change (lib/quickNotes.ts).
+// PLAN Q4: Remove (up, or the Remove button): the card leaves this workout only, nothing is remembered,
+// with Undo; the last move of a workout stays (the Remove button says so).
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { recordLeft, recordNever, undoNever } from '../../db/quick';
 import { SWAP_DATA, countsEachSide } from '../../data/patterns';
@@ -32,12 +34,15 @@ export type Curating = {
   lefts: Record<string, number>;
   /** PLAN 3.5f: this deck visit, as one workout for "3 lefts across workouts". */
   workout: string;
-  /** PLAN 3.5f: the moves (as the workout would start them) hidden with nothing to put in their place. */
+  /** PLAN 3.5f: the moves (as the workout would start them) hidden with nothing to put in their place, or (Q4) removed. */
   removed: string[];
 };
 
-/** One line above the card (round 2, B2): never over the buttons, never swallowing a tap. `retry`: a save failed, Try again. */
-export type Notice = { id: number; text: string; undo?: () => void; retry?: () => void };
+/** One line above the card (round 2, B2): never over the buttons, never swallowing a tap. `retry`: a save failed, Try again. `stays`: kept when the deck is done (Q4, Remove's Undo). */
+export type Notice = { id: number; text: string; undo?: () => void; retry?: () => void; stays?: boolean };
+
+/** PLAN Q4: what the Remove button says for a moment when the move on top is the workout's last. */
+export const LAST_STAYS = 'Last one stays';
 
 /** The app's words when a save failed (as Settings, Today and the plan screens say it). */
 export const SAVE_FAILED = 'Could not save that. Try again.';
@@ -48,7 +53,10 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
   const stageRef = useRef(stage);
   stageRef.current = stage;
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [swapNote, setSwapNote] = useState<string | null>(null);
+  // A button's own words for a moment: Swap with nothing to swap in, Remove on the workout's last move.
+  const [note, setNote] = useState<{ on: 'swap' | 'remove'; text: string } | null>(null);
+  const swapNote = note?.on === 'swap' ? note.text : null;
+  const removeNote = note?.on === 'remove' ? note.text : null;
   const [leaving, setLeaving] = useState(false);
   const [fling, setFling] = useState<{ kind: Decision; n: number } | null>(null);
   const [hint, setHint] = useState(() => !hints.seen('deckSwipe'));
@@ -103,6 +111,7 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
     const c = stage;
     if (!c) return;
     if (d === 'keep') return setStage({ ...c, index: c.index + 1 });
+    if (d === 'remove') return remove(c);
     const to = pool[0];
     const item = c.items[c.index];
     if (!to || !item) return;
@@ -154,26 +163,49 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
     });
   };
 
-  // The last card kept: the buttons fade out while Ready to go comes in (round 2, P8).
+  // The last card kept (or removed): the buttons fade out while Ready to go comes in (round 2, P8).
   const flyStart = (d: Decision) => {
-    if (d === 'keep' && stage && stage.index === stage.items.length - 1) setLeaving(true);
+    if (d !== 'swap' && stage && stage.index === stage.items.length - 1) setLeaving(true);
   };
   useEffect(() => {
     if (stage && stage.index < stage.items.length) setLeaving(false);
-    // Round 3 (P3): the deck is done: its notice (and its Undo) goes with it.
-    if (stage && stage.index >= stage.items.length) setNotice(null);
+    // Round 3 (P3): the deck is done: its notice (and its Undo) goes with it. PLAN Q4: a Remove's Undo stays.
+    if (stage && stage.index >= stage.items.length) setNotice((n) => (n?.stays ? n : null));
   }, [stage]);
 
   const nothingToSwap = () => {
-    setSwapNote('No other option here');
+    setNote({ on: 'swap', text: 'No other option here' });
     // PLAN 3.5f: the honest end, in the line above the card, for as long as this card is on top.
     if (top) setEnded(top.slot);
   };
   useEffect(() => {
-    if (!swapNote) return;
-    const t = window.setTimeout(() => setSwapNote(null), 1800);
+    if (!note) return;
+    const t = window.setTimeout(() => setNote(null), 1800);
     return () => window.clearTimeout(t);
-  }, [swapNote]);
+  }, [note]);
+
+  /** PLAN Q4: a workout keeps at least one move: Remove is for every card but the last one left. */
+  const canRemove = !!stage && stage.items.length > 1;
+  const nothingToRemove = () => setNote({ on: 'remove', text: LAST_STAYS });
+
+  /** PLAN Q4: the card leaves this workout only (never the never list, never ranked lower), with Undo. */
+  const remove = (c: Curating) => {
+    const item = c.items[c.index];
+    if (!item || c.items.length < 2) return;
+    seenHint();
+    // The rest keeps its structure (PLAN 3.5g), and a previewed plan day starts without it (`removed`).
+    setStage({ ...c, changed: true, removed: [...c.removed, item.origin], items: withNotes(dropItem(c.items, c.index), QUICK_DEPS), ...(c.plan ? { plan: dropSlot(c.plan, item.slot) } : {}) });
+    const id = Date.now();
+    setNotice({
+      id,
+      stays: true,
+      text: `${item.name} removed`,
+      undo: () => {
+        setNotice((n) => (n?.id === id ? null : n));
+        setStage(c);
+      },
+    });
+  };
 
   const never = () => {
     if (!stage) return;
@@ -240,5 +272,5 @@ export function useDeck(base: GeneratorInput | null, kit: GymKit | null, neverNo
     setStage({ concept: c, items: c.items.map((it) => ({ ...it })), ...(c.plan ? { plan: c.plan } : {}), index: 0, tried: {}, changed: false, lefts: {}, workout: `deck-${Date.now()}`, removed: [] });
   };
 
-  return { stage, setStage, notice, swapNote, leaving, fling, setFling, hint, canSwap, incoming, decide, flyStart, never, nothingToSwap, curate, six, sixOffered, sixOpen, setSixOpen, pickSix, atEnd, endLine: END_LINE, ask, answerAsk };
+  return { stage, setStage, notice, swapNote, removeNote, canRemove, nothingToRemove, leaving, fling, setFling, hint, canSwap, incoming, decide, flyStart, never, nothingToSwap, curate, six, sixOffered, sixOpen, setSixOpen, pickSix, atEnd, endLine: END_LINE, ask, answerAsk };
 }

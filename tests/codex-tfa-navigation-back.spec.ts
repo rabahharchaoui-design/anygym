@@ -27,8 +27,8 @@ for (const method of ['button', 'edge swipe'] as const) {
 
 // SPEC 20.3 and 23.1: Back from the builder deck returns to duration, retaining the selection.
 // audit-audit-theme-navigation-and-back-20261210.md finding 2.
+// PLAN Q4: fixed (ui/backStep.ts): the edge swipe back runs the builder's own Back step.
 test('edge Back from the Quick builder keeps the selected exercise @matrix', async ({ page }) => {
-  test.fail();
   await pastIntake(page);
   await openBuilder(page, 30);
   await pickMinutes(page, 30);
