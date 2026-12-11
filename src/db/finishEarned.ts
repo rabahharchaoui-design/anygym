@@ -76,7 +76,9 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
   const prs = counted ? prRows(groups) : [];
   const upTo = ctx.facts.filter((f) => f.startedAt <= session.startedAt);
   const facts: BadgeFacts = { workout: fact, workouts: ctx.facts, runs: ctx.runs, prs: prs.length, goal: ctx.goal };
-  if (counted && session.endedAt !== undefined) await awardBadges(earnedBy(facts), sessionId, session.endedAt, db);
+  // A badge write that fails (a full phone) never hides the saved workout: its sets and totals show,
+  // and the next read (a reload, a later visit) awards the badges then (open bug: finish badge write).
+  if (counted && session.endedAt !== undefined) await awardBadges(earnedBy(facts), sessionId, session.endedAt, db).catch(() => undefined);
   const mine = ctx.comparable.find((c) => c.id === sessionId)!;
   return {
     time: sessionTime(session),
