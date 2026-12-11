@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-toastdock
 Branch: codex-build-TF1-toastdock-1207-0448 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-toastdock-1207-0448
 Changes:  1 file changed, 25 insertions(+)
@@ -18,3 +18,5 @@ TF1: [toast regression test](/Users/rabah/projects/anygym-codex-build/tests/code
 The normal phone regression passed, and `npm run build` passed. The first expected-failure run did not identify where the test failed, so it did not establish a geometry failure.
 
 The full Vitest run **did not pass**: 5,780 tests passed and seven unrelated plan-generation tests timed out. A reduced-worker rerun also timed out; it and an isolated retry were stopped before completion. The full unit suite remains unverified.
+## Fix round (Dec 11 15:52)
+Codex made no changes. Left for Claude's review.
