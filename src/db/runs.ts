@@ -9,7 +9,12 @@ import type { Run } from './types';
 export const RUN_LIVE_KEY = 'anygym-run-live';
 
 /** The run in progress, or undefined. If several were ever left open, the newest. */
+// Open bug (fix-bugs-1211b): every run autosave re-ran this through the app shell's live read and
+// loaded every finished route. A run in progress is the newest start (a run starts only when none is
+// going), so that one row is read first; only when it is finished are the rest looked through.
 export async function getActiveRun(db: AnyGymDB = defaultDb): Promise<Run | undefined> {
+  const newest = await db.runs.orderBy('startedAt').last();
+  if (!newest || newest.endedAt === undefined) return newest;
   const open = await db.runs.filter((r) => r.endedAt === undefined).toArray();
   return open.sort((a, b) => b.startedAt - a.startedAt)[0];
 }
