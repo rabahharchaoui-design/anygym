@@ -9,16 +9,18 @@ type Deps = {
   exerciseId: string | null;
   notice: (text: string) => void;
   openExercise: (id: string, instant?: boolean) => void;
+  /** Opened to add (Quick builder's "Search the list" after some moves were added): the picker opens as it would on an empty one. */
+  askAdd?: boolean;
 };
 
 /** Adding exercises mid workout: the picker, Up next's one tap add, and the quick workout's auto open picker. */
-export function useAddExercise({ w, sessionId, exerciseId, notice, openExercise }: Deps) {
+export function useAddExercise({ w, sessionId, exerciseId, notice, openExercise, askAdd = false }: Deps) {
   const [picking, setPicking] = useState(false);
 
   // An empty quick workout opens straight into the picker (SPEC 20.3), in the same frame as the
   // list, so there is never a moment where "+ Add exercise" shows and then goes inert.
   const autoPicked = useRef(false);
-  const autoOpen = w.ready && !autoPicked.current && !exerciseId && w.isQuick && w.entries.length === 0;
+  const autoOpen = w.ready && !autoPicked.current && !exerciseId && w.isQuick && (w.entries.length === 0 || askAdd);
   const closePicker = () => {
     autoPicked.current = true;
     setPicking(false);

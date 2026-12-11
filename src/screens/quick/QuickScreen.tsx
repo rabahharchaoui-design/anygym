@@ -213,10 +213,17 @@ export function QuickScreen() {
     }
   });
 
-  const pickMyself = useTapGuard(async () => {
+  // The search picker on a workout. From the swipe builder with moves added (open bug, Dec 11): they
+  // start first, with the chosen minutes, the same way Start starts them; the picker opens on top.
+  const pickMyself = useTapGuard(async (own?: { concept: Parameters<typeof startBuilt>[1]; at: QuickMinutes } | null) => {
     setError('');
     try {
-      const session = (await getActiveSession()) ?? (await startWorkout((await startDb()).id));
+      const active = await getActiveSession();
+      if (own && gym && own.concept.items.length) {
+        const session = active ?? (await startBuilt(gym.id, own.concept, own.at));
+        return go(`/workout/${session.id}`, { kind: 'push', replace: true, state: { addOpen: true } });
+      }
+      const session = active ?? (await startWorkout((await startDb()).id));
       go(`/workout/${session.id}`, { kind: 'push', replace: true });
     } catch {
       setError('Could not start the workout. Try again.');
@@ -228,7 +235,7 @@ export function QuickScreen() {
   // ------------------------------------------------------------ screens
 
   if (building && !stage)
-    return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={() => void pickMyself()} onStart={(c, at) => void startOwn(c, at)} />;
+    return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={(concept, at) => void pickMyself(concept && { concept, at })} onStart={(c, at) => void startOwn(c, at)} />;
   if (stage) return <CurateStage deck={deck} reduced={reduced} error={error} onBack={preview ? () => go('/', { kind: 'pop' }) : backToIdeas} onStart={() => void start()} {...(preview ? { preview: { title: stage.concept.title } } : { review })} />;
   // Preview (PLAN 3.5f): while the plan day is read, never the choose screen for a moment.
   if (preview && !previewDone) return <div className={styles.screen} data-stage="deck" data-testid="preview-loading" />;
