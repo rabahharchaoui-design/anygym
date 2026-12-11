@@ -5,7 +5,8 @@ import { useRef, useState } from 'react';
 import { useNav } from '../../ui/nav';
 import type { ToastMessage } from '../../ui/Toast';
 import { parseImportText } from '../../lib/import/anygymImportV1';
-import { parseBackup, workoutCount, type Backup } from '../../lib/backup';
+import { parseBackup, type Backup } from '../../lib/backup';
+import { restoredWords } from '../../lib/restoreWords';
 import type { RestoreResult } from '../../db/backup';
 import { importDraft } from './importDraft';
 import { RestoreSheet, type RestoreMode } from './RestoreSheet';
@@ -81,8 +82,9 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
   };
 
   const restored = (result: RestoreResult, mode: RestoreMode) => {
+    // Open bug Dec 11: Merge also says how many of the file's workouts were already here, left as they are.
+    const text = restoredWords(mode, result.workouts, restoring?.tables.sessions.length ?? result.workouts);
     setRestoring(null);
-    const text = mode === 'merge' && result.workouts === 0 ? 'Nothing new. Every workout is already here.' : `Restored ${workoutCount(result.workouts)}`;
     toast((id) => ({ id, text }));
   };
 
