@@ -5,7 +5,6 @@ test.use({ viewport: { width: 393, height: 852 } });
 
 // SPEC 2 and 7.4; audit-audit-screen-today-20261129.md finding 1.
 test('a failed time trim tells the user instead of silently opening the full workout @matrix', async ({ page }) => {
-  test.fail();
   await usePlan(page);
   await page.getByTestId('day-card-time').tap();
   const sheet = page.getByRole('dialog', { name: 'How much time today?' });

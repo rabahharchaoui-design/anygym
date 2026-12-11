@@ -30,6 +30,7 @@ import { WorkoutHeader } from './WorkoutHeader';
 import { WorkoutStage } from './WorkoutStage';
 import { useAddExercise } from './useAddExercise';
 import { useAfterSet } from './useAfterSet';
+import { useStartNotice } from './useStartNotice';
 import { useExerciseMenu } from './useExerciseMenu';
 import { useExerciseNav } from './useExerciseNav';
 import { useFinish } from './useFinish';
@@ -90,6 +91,8 @@ export function WorkoutScreen() {
 
   // PLAN 3.6: "How much time today?" from the day list's estimate (SPEC 7.4).
   const time = useTimeBudget(w, sessionId, { onNotice: (text) => notice(text), onUndoable: undoable });
+  // PLAN SV5 (C): Start could not apply the time picked: said once; Try again is this sheet.
+  useStartNotice(notice, time.open);
 
   const order = w.entries.map((e) => e.exerciseId);
   const { lastViewed, expanding, justDone, setJustDone, openExercise, switchExercise, goList, viewRef, fallback, dir } = useExerciseNav(go, sessionId, exerciseId);
