@@ -29,6 +29,16 @@ export function photoLoadFailed(demo: DemoImages): void {
   for (const f of failures) f();
 }
 
+/**
+ * Open bug Dec 8: a kept photo did not load (the free-room step cleared the cache after it was looked
+ * up): forget the remembered answers and ask the cache again, so the view falls back to what is really
+ * kept (else the honest no photo state), never a broken picture.
+ */
+export function photoCacheLost(): void {
+  forgetFrames();
+  for (const f of failures) f();
+}
+
 function now(frames: readonly Frame[] | null, key: string): Photos {
   if (!frames || frames.length === 0) return { kind: 'none' };
   if ((typeof navigator === 'undefined' || navigator.onLine) && !unreachable.has(key)) return { kind: 'net' };
@@ -58,7 +68,7 @@ export function usePhotos(frames: readonly Frame[] | null): Photos {
       unreachable.clear();
       setSt({ key, p: now(frames, key) });
     };
-    const onFailed = () => kind === 'net' && unreachable.has(key) && setSt({ key, p: now(frames, key) });
+    const onFailed = () => (kind === 'net' ? unreachable.has(key) : kind === 'cache' && !knownFrames(key)) && setSt({ key, p: now(frames, key) });
     window.addEventListener('online', onOnline);
     failures.add(onFailed);
     return () => {
