@@ -266,8 +266,9 @@ test.describe('Q5: the review list under the deck', () => {
   test('largest text: the list, Start on screen while scrolling, the handle and Remove whole', async ({ page }) => {
     only();
     await pastIntake(page);
-    await largestText(page);
     await openChest(page);
+    await largestText(page);
+    await page.waitForTimeout(400);
     await scrollThrough(page);
     await shotIn(page, SHOTS, 'review-largest-text');
     const b = (await rows(page).first().getByTestId('review-remove').boundingBox())!;
