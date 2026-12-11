@@ -3,7 +3,7 @@
 // added from the builder's own pool (its gates and prescription, never a duplicate), the abs finisher
 // (only when this gym has sure core moves for it, else the plain reason) and the gear filter for this
 // workout only (a subset of the gym's gear; what no longer fits is swapped, or left out and named).
-import type { EquipmentId } from './intake/options';
+import type { EquipmentId } from '../db/types';
 import type { GymKit } from './picker';
 import type { QuickItem } from './quick';
 import type { BuilderCard } from './quickBuilder';
