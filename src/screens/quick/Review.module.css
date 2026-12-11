@@ -108,28 +108,7 @@
   line-height: 1.35;
 }
 
-/* ---------------------------------------------------------------- sheets */
-
-.sheet {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-bottom: var(--space-4);
-}
-
-.sheetTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.sheetSub {
-  margin: 0;
-  color: var(--text-2);
-  line-height: 1.35;
-}
+/* ---------------------------------------------------------------- sheets (the deck's own sheet type: Curate.module.css) */
 
 .moveRow {
   display: flex;

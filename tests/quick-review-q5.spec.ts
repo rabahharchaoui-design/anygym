@@ -126,6 +126,21 @@ test.describe('Q5: the review list under the deck', () => {
     const first = rows(page).first();
     const h = (await first.boundingBox())!.height;
     await page.locator('[data-scroller][data-review]').evaluate((s) => (s.scrollTop = s.scrollHeight));
+    // Mid drag (the row follows the finger), for the screenshot; then released where it is.
+    const handle = rows(page).last().getByTestId('review-handle');
+    const hb = (await handle.boundingBox())!;
+    const at = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, dy: -h * 0.8 };
+    await handle.evaluate(async (el, p) => {
+      const fire = (type: string, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, button: 0 }));
+      fire('pointerdown', p.y);
+      for (let i = 1; i <= 8; i++) {
+        await new Promise((r) => setTimeout(r, 24));
+        fire('pointermove', p.y + (p.dy * i) / 8);
+      }
+    }, at);
+    await shotIn(page, SHOTS, 'mid-drag');
+    await handle.evaluate((el, p) => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y + p.dy })), at);
+    await page.waitForTimeout(400);
     await touchDragVertical(page, rows(page).last().getByTestId('review-handle'), -h * 1.6);
     await shotIn(page, SHOTS, 'after-drag');
     await expect.poll(() => rowIds(page)).not.toEqual(before);
