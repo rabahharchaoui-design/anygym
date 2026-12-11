@@ -363,3 +363,32 @@
   color: var(--red-text);
   font-size: var(--text-sm);
 }
+
+/* PLAN G1c: into the check, the 220 ms push and the 160 ms fade (motion.ts DUR.nav, DUR.fast, as
+   tokens). Reduce Motion (read live) keeps the fade only. The frame clips the sideways slide, so the
+   sheet never scrolls sideways while it runs. */
+.pushFrame {
+  overflow-x: clip;
+}
+
+.push {
+  animation:
+    gymPushIn var(--dur-nav) var(--ease-push) both,
+    gymFadeIn var(--dur-fast) var(--ease-out) both;
+}
+
+.push[data-reduce='true'] {
+  animation: gymFadeIn var(--dur-fast) var(--ease-out) both;
+}
+
+@keyframes gymPushIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes gymFadeIn {
+  from {
+    opacity: 0;
+  }
+}
