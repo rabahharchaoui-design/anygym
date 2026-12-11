@@ -113,11 +113,10 @@ export function withoutIds(items: readonly QuickItem[], ids: readonly string[]):
 /** The gym's gear minus what was turned off for this workout (never more than the gym has). */
 export const gearKit = (kit: GymKit, off: readonly EquipmentId[]): GymKit => ({ ...kit, equipment: kit.equipment.filter((e) => !off.includes(e)) });
 
-/** The gear the filter offers: what the list uses at this gym, then what was turned off, each once, only the gym's own. */
+/** The gear the filter offers: what the list uses at this gym and what was turned off, in the gym's own order (a switch never moves). */
 export function gearChoices(items: readonly QuickItem[], data: SwapData, kit: GymKit, off: readonly EquipmentId[]): EquipmentId[] {
-  const out = gearOf(items.map((it) => it.id), data, kit).filter((e) => kit.equipment.includes(e));
-  for (const e of off) if (kit.equipment.includes(e) && !out.includes(e)) out.push(e);
-  return out;
+  const used = new Set<EquipmentId>([...gearOf(items.map((it) => it.id), data, gearKit(kit, off)), ...off]);
+  return kit.equipment.filter((e) => used.has(e));
 }
 
 export type GearResult = { items: QuickItem[]; index: number; out: string[] };

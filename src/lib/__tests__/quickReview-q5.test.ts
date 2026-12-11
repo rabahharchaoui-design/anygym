@@ -136,6 +136,10 @@ describe('Q5 gear filter: this workout only, kept moves stay when they fit', () 
     for (const e of offer) expect(gym.equipment).toContain(e);
     expect(gearKit(gym, [offer[0]!]).equipment).not.toContain(offer[0]);
     expect(gearKit(gym, []).equipment).toEqual(gym.equipment);
+    // A switch never moves: what was turned off keeps its place, in the gym's own order.
+    const after = gearChoices(items, QUICK_DEPS.data, gym, [offer[0]!]);
+    expect(after).toContain(offer[0]);
+    expect(after).toEqual(gym.equipment.filter((e) => after.includes(e)));
   });
   it('turning gear off: what is left all fits; undecided moves are swapped when they can be; kept ones that fit stay', () => {
     const offer = gearChoices(items, QUICK_DEPS.data, gym, []);
