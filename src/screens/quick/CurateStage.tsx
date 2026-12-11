@@ -105,12 +105,14 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
             {metaLine(stage.items, total, !!stage.concept.stretchBlock)}
           </p>
         </div>
-        {/* PLAN Q6: the workout's muscles, filling as the deck opens (never on a plan day's Preview). */}
-        {!done && !preview && <DeckMap items={stage.items} reduced={reduced} />}
+        {/* PLAN Q6: the workout's muscles over "2 of 6", filling as the deck opens (never on a plan day's Preview). */}
         {!done && (
-          <p className={`${styles.deckCount} num`} data-testid="deck-count" aria-hidden="true">
-            {stage.index + 1} of {stage.items.length}
-          </p>
+          <div className={styles.deckSide}>
+            {!preview && <DeckMap items={stage.items} reduced={reduced} />}
+            <p className={`${styles.deckCount} num`} data-testid="deck-count" aria-hidden="true">
+              {stage.index + 1} of {stage.items.length}
+            </p>
+          </div>
         )}
       </header>
       {done && notice ? noticeRow : null}
