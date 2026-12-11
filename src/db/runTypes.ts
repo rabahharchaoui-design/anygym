@@ -30,6 +30,12 @@ export type Run = {
    * a GPS gap, which the clock on the screen had already shown). An average pace leaves them out.
    */
   heldSec?: number;
+  /**
+   * TF1 DECISION Dec 11, additive: where the moving clock stood for an auto pause, as pairs of point
+   * timestamps like `gaps` ([the point before, the point after]). No best effort or ghost time spans
+   * one. Absent on rows from before it (the app cannot tell where they paused, lib/run/pausedOld.ts).
+   */
+  autoPauses?: Array<[number, number]>;
   city?: string;
   country?: string;
   ghostOfRunId?: string;

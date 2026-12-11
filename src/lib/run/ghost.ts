@@ -5,6 +5,7 @@ import type { Run } from '../../db/types';
 import type { DistanceUnit } from '../intake/answers';
 import { formatElapsed } from '../timer';
 import { openMeters, timeFromStartSec } from './efforts';
+import { effortsWithheld, pausesOf } from './pausedOld';
 import { distanceWithUnit } from './format';
 import { MIN_RUN_M } from './summary';
 
@@ -22,12 +23,14 @@ export function ghostResult(run: Run, runs: readonly Run[]): GhostResult | null 
   if (!run.ghostOfRunId || run.ghostOfRunId === run.id) return null;
   const ghost = runs.find((r) => r.id === run.ghostOfRunId && r.endedAt !== undefined);
   if (!ghost) return null;
-  const aM = openMeters(run.points, run.gaps, run.shifts);
-  const bM = openMeters(ghost.points, ghost.gaps, ghost.shifts);
+  // TF1 DECISION Dec 11: an old row that auto paused somewhere unknown races no ghost and is none.
+  if (effortsWithheld(run) || effortsWithheld(ghost)) return null;
+  const aM = openMeters(run.points, run.gaps, run.shifts, pausesOf(run));
+  const bM = openMeters(ghost.points, ghost.gaps, ghost.shifts, pausesOf(ghost));
   const atM = Math.min(aM, bM);
   if (atM < MIN_RUN_M) return null;
-  const mine = timeFromStartSec(run.points, run.gaps, atM, run.shifts);
-  const theirs = timeFromStartSec(ghost.points, ghost.gaps, atM, ghost.shifts);
+  const mine = timeFromStartSec(run.points, run.gaps, atM, run.shifts, pausesOf(run));
+  const theirs = timeFromStartSec(ghost.points, ghost.gaps, atM, ghost.shifts, pausesOf(ghost));
   if (mine === null || theirs === null) return null;
   const close = (x: number, y: number) => y > 0 && x >= y * 0.98 && x <= y * 1.02;
   const full = close(aM, bM) && close(aM, run.distanceM) && close(bM, ghost.distanceM);

@@ -47,7 +47,7 @@ type Props = {
  * "Run in progress" and the way back.
  */
 export function RunStart({ going, onOpen, reduceMotion, readFailed = false, checking = false }: Props) {
-  const { state, change } = useRunSetup();
+  const { state, change, failed: setupFailed, retry: retrySetup } = useRunSetup();
   const setup = state?.setup ?? DEFAULT_RUN_SETUP;
   const unit = state?.unit ?? 'km';
   // While a run goes on the engine listens to the phone; this screen does not start a second watch.
@@ -203,10 +203,13 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false, chec
                 <MusicLinks />
               </span>
             </div>
+            {/* One error at a time, the unfinished run's first; Start waits for both reads (TF1). */}
             {readFailed ? (
               <LoadError text="Could not check for a run you did not finish. Try again before you start a new one." onRetry={() => void runEngine.restore()} />
+            ) : setupFailed ? (
+              <LoadError text="Could not load your run settings. Try again before you start." onRetry={retrySetup} />
             ) : (
-              <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start} disabled={checking} aria-busy={checking}>
+              <Button size="lg" className={styles.start} data-testid="run-start" data-commit onClick={start} disabled={checking || !state} aria-busy={checking || !state}>
                 Start
               </Button>
             )}
