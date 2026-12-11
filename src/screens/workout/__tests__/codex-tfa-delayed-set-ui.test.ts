@@ -33,19 +33,20 @@ function delayedCallbacks() {
 }
 
 // Audit audit-audit-screen-workout-20261129, MAJOR #1: A's late save must not replace B's timer.
-it.fails('keeps the later checked exercise rest when an earlier save completes last', () => {
+// PLAN SV5 (B): useLogRow passes each landing its ✓'s tap time (A tapped at 1, B at 2).
+it('keeps the later checked exercise rest when an earlier save completes last', () => {
   const { onA, onB, setRest } = delayedCallbacks();
-  onB('b', 'work');
+  onB('b', 'work', 2);
   expect(setRest).toHaveBeenLastCalledWith(expect.objectContaining({ totalSec: 60 }));
-  onA('a', 'work');
+  onA('a', 'work', 1);
   expect(setRest).toHaveBeenLastCalledWith(expect.objectContaining({ totalSec: 60 }));
 });
 
 // Audit audit-audit-screen-workout-20261129, MAJOR #1: A's completion must not appear over B.
-it.fails('does not show an earlier exercise completion over the current exercise', () => {
+it('does not show an earlier exercise completion over the current exercise', () => {
   const { onA, onB, showChip } = delayedCallbacks();
-  onB('b', 'work');
+  onB('b', 'work', 2);
   expect(showChip).not.toHaveBeenCalled();
-  onA('a', 'work');
+  onA('a', 'work', 1);
   expect(showChip).not.toHaveBeenCalled();
 });

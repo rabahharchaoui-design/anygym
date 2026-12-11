@@ -28,9 +28,26 @@ type Deps = {
   switchExercise: (id: string) => void;
 };
 
+/**
+ * PLAN SV5 (B): per workout, the tap (sent.ts tapStamp) of the newest landed set that acted here.
+ * Writes land in any order (one queue per row, PLAN SV1); like rowLog's landedIds it outlives the
+ * view, since a write lands even after its view closed.
+ */
+const newestTap = new Map<string, number>();
+
+/** True when a set tapped before the newest one that already acted lands now: it changes nothing on screen. */
+function stale(sessionId: string, tappedAt: number | undefined): boolean {
+  if (tappedAt === undefined) return false; // no tap order known (a mark from before SV1): acts as always
+  if (tappedAt < (newestTap.get(sessionId) ?? -Infinity)) return true;
+  newestTap.set(sessionId, tappedAt);
+  return false;
+}
+
 /** What happens after a set is logged (the rest, the chip, the move on), and the swipe to the next exercise. */
 export function useAfterSet({ w, sessionId, exerciseId, order, setRest, setJustDone, showChip, chipTimer, setChip, goList, switchExercise }: Deps) {
-  const onLogged = (id: string, kind: SetKind) => {
+  const onLogged = (id: string, kind: SetKind, tappedAt?: number) => {
+    // A late save of an earlier set never replaces the rest timer or the chip of a later one (display only).
+    if (stale(sessionId, tappedAt)) return;
     const entries = w.entries;
     // A warm up on a normal lift uses up no planned set (PLAN 1.7j).
     const counts = countsToward(entries.find((x) => x.exerciseId === id), kind);
