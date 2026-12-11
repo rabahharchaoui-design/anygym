@@ -39,7 +39,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 // audit-audit-theme-empty-and-error-states-20261201.md finding 1; SPEC 0, 3, 7.2:
 // a gym whose current identity cannot be read must not drive equipment choices.
-it.fails('withdraws the last gym after its live read fails', async () => {
+// Fixed in fix-bugs-1211b (useActiveGym.ts: the error handler withdraws the gym).
+it('withdraws the last gym after its live read fails', async () => {
   render();
   const cleanup = h.effect!();
   await flush();
@@ -51,7 +52,8 @@ it.fails('withdraws the last gym after its live read fails', async () => {
 
 // audit-audit-theme-empty-and-error-states-20261201.md finding 1; SPEC 3 and 7.2:
 // foreground recovery must obtain the newly active gym and its equipment.
-it.fails('restarts a failed live read on foreground and obtains the switched gym', async () => {
+// Fixed in fix-bugs-1211b (the failed live read clears its subscription, so the foreground retry runs).
+it('restarts a failed live read on foreground and obtains the switched gym', async () => {
   render();
   const cleanup = h.effect!();
   await flush();

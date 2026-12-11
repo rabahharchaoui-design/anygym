@@ -36,7 +36,7 @@ import { snoozeBackupReminder } from '../db/backup';
 import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backup';
 import { TimeBudgetSheet } from './workout/TimeBudgetSheet';
 import { applyNextStart, localDay, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
-import { useActiveGym } from '../db/useActiveGym';
+import { useActiveGymRead } from '../db/useActiveGym';
 import { getProfile } from '../db/intake';
 import { rememberBudget } from '../db/timeBudget';
 import { AS_PLANNED, fitWords } from '../lib/timeBudget';
@@ -123,7 +123,9 @@ export function TodayScreen() {
   });
 
   // PLAN 3.6 (SPEC 7.4): "How much time today?" before Start, from the day card's estimate.
-  const gym = useActiveGym();
+  // Open bug TF1-reads: a gym that could not be read is said, with Try again, never an old gym's equipment.
+  const gymRead = useActiveGymRead();
+  const gym = gymRead.gym;
   const profile = useLive(() => getProfile(), []);
   const intakeAnswers = profile.data?.intake;
   const dislikes = profile.data?.dislikes;
@@ -230,6 +232,7 @@ export function TodayScreen() {
         {(live.error || schedule.error) && dbOpen ? (
           <LoadError text={failed ? "We couldn't read your saved workouts. Try again, or start a quick workout." : 'Could not load workouts'} onRetry={() => { live.retry(); schedule.retry(); }} />
         ) : null}
+        {gymRead.failed ? <LoadError text="Could not read your gym" onRetry={gymRead.retry} /> : null}
         {registry.state === 'failed' ? <LoadError text={registryWords(registry.missing)} onRetry={registry.retry} /> : null}
         {failed ? null : !data.ready ? (
           <Skeleton height={248} />
