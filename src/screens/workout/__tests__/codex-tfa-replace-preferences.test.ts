@@ -9,7 +9,8 @@ vi.mock('../../../ui/Sheet', () => ({ Sheet: ({ children }: { children: ReactNod
 
 // SPEC 0.1 and 20.3: never offer a hidden exercise; do not guess while its preferences are unknown.
 // audit-audit-theme-empty-and-error-states-20261205.md, MAJOR finding 1.
-it.fails('does not offer a replacement before saved preferences are read', () => {
+// Fixed in fix-bugs-1211b (SwapSheet.tsx: no choices until the preferences are read; a failed read says so with Try again).
+it('does not offer a replacement before saved preferences are read', () => {
   const html = renderToStaticMarkup(createElement(SwapSheet, {
     open: true,
     onClose: vi.fn(),

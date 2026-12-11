@@ -15,6 +15,8 @@ import { getDislikes, recordLeft, recordNever, undoNever } from '../../db/quick'
 import { swapNote } from '../../lib/coachFacts';
 import { END_LINE, SHOW_SIX, SHOW_SIX_AFTER, rankSoft, type Dislikes } from '../../lib/quick';
 import { Thumb } from './Thumb';
+import { LoadError } from '../../components/LoadError';
+import { Skeleton } from '../../ui/Skeleton';
 import type { SwapChoice, SwapChoices } from './useWorkout';
 import styles from './SwapSheet.module.css';
 
@@ -48,7 +50,11 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
   const [list, setList] = useState(false);
   const [ended, setEnded] = useState(false);
   const [fling, setFling] = useState<{ kind: Decision; n: number } | null>(null);
-  const [dislikes, setDislikes] = useState<Dislikes>({});
+  // Open bug (codex-tfa-replace-preferences): null until the saved "Never show" choices are read, so
+  // no choice (a hidden one among them) shows or can be tapped before; a failed read says so, Try again.
+  const [dislikes, setDislikes] = useState<Dislikes | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
+  const [readTick, setReadTick] = useState(0);
   const [hidden, setHidden] = useState<SwapChoice | null>(null);
   const [gone, setGone] = useState<string[]>([]);
   const [fact, setFact] = useState<Fact | null>(null);
@@ -62,20 +68,26 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
     setEnded(false);
     setHidden(null);
     setGone([]);
+    setDislikes(null);
+    setReadFailed(false);
     let alive = true;
     // What was learned on the decks: never shown moves are left out, swiped away ones rank lower.
-    getDislikes().then((d) => alive && setDislikes(d), () => undefined);
+    getDislikes().then(
+      (d) => alive && setDislikes(d),
+      () => alive && setReadFailed(true),
+    );
     return () => {
       alive = false;
     };
-  }, [open]);
+  }, [open, readTick]);
   const { restore, noPattern } = options;
   const choices = useMemo(() => {
+    if (!dislikes) return [];
     const out = new Set([...(dislikes.never ?? []), ...gone]);
     const kept = options.choices.filter((c) => !out.has(c.id));
     return rankSoft(kept.map((c) => c.id), dislikes.soft).map((id) => kept.find((c) => c.id === id)!);
   }, [options.choices, dislikes, gone]);
-  const none = choices.length === 0 && !restore;
+  const none = !!dislikes && choices.length === 0 && !restore;
   // One option is a row to tap, not a deck to swipe.
   const asList = list || choices.length <= 1;
   const top = choices[index];
@@ -111,7 +123,11 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
       {open && (
         <div className={styles.body} data-testid="swap-sheet" data-mode={asList ? 'list' : 'deck'}>
           <h2 className={styles.title}>Replace {name}</h2>
-          {none ? (
+          {readFailed ? (
+            <LoadError text="Could not load your choices" onRetry={() => setReadTick((n) => n + 1)} />
+          ) : !dislikes ? (
+            <Skeleton height={248} />
+          ) : none ? (
             <div className={styles.empty} data-testid="swap-empty">
               <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : 'Nothing else fits this gym'}</p>
               <p className={styles.emptySub}>Keep it, or skip it. The rest of your workout is not affected.</p>
