@@ -1,11 +1,15 @@
 import { eatNextClick } from './eatNextClick';
-import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { animate } from 'motion/react';
 import { tick } from '../../ui/haptics';
 import { DUR, EASE_CSS } from '../../ui/motion';
 import styles from './Deck.module.css';
-import { DECIDE_SHARE, FLICK, FLY, HOLD_SHOW_MS, LIGHT_FLICK, LIGHT_TRAVEL, LONG_PRESS_MS, SLOP, SPRING, TILT, resist, type Drag } from './swipeTuning';
+import { FLY, HOLD_SHOW_MS, LONG_PRESS_MS, SPRING, away, resist, type Drag } from './swipeTuning';
 import { deckRules, type DeckMode } from './deckMode';
+import { lockAxis, released, startsInEdge } from './gesture';
+import { clearCues, paint } from './deckPaint';
+import { deckInput } from './deckInput';
+import { useFitsScreen } from './useFitsScreen';
 
 export { LONG_PRESS_MS } from './swipeTuning';
 export type { DeckMode } from './deckMode';
@@ -16,9 +20,11 @@ export type { DeckMode } from './deckMode';
 // the card moves toward, with a chip (the card face draws both, DeckCues). The drag writes the card's
 // transform directly, one write per frame, transform and opacity only (60 fps on WebKit); the spring
 // back keeps the finger's velocity. With onNever, a hold of the card scales it to 0.97 and fills a
-// ring, then onNever. Reduced motion: no tilt or fly, a fade. Right is 'keep', left is 'swap'.
+// ring, then onNever. Reduced motion: no tilt or fly, a fade. Right is 'keep', left is 'swap'. PLAN Q4,
+// opt in (canRemove given, Quick's curate deck): up is 'remove', while the page around the deck does not
+// scroll (there a vertical drag stays the page's); what a finger means is gesture.ts.
 
-export type Decision = 'keep' | 'swap';
+export type Decision = 'keep' | 'swap' | 'remove';
 
 export type DeckProps<T extends { id: string }> = {
   items: readonly T[];
@@ -52,11 +58,16 @@ export type DeckProps<T extends { id: string }> = {
   mode?: DeckMode;
   /** PLAN Q3b: a class for the deck's outer box (Quick's curate deck: its minimum room, Curate.module.css roomy). */
   wrapClass?: string;
+  /** PLAN Q4: an up swipe removes the card (left out: no up gesture). False: the card resists and onNothingToRemove says why. */
+  canRemove?: boolean;
+  onNothingToRemove?: () => void;
+  /** PLAN Q4: a press starting at the screen's left edge is never a swipe (deckMode EDGE_DEAD_ZONE). */
+  edge?: boolean;
 };
 
-export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass }: DeckProps<T>) {
+export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass, canRemove, onNothingToRemove, edge }: DeckProps<T>) {
   // PLAN Q8: the mode decides what left and a hold may do; curate hands the screen's own values back.
-  const rules = deckRules<T>(mode, { canSwap: canSwapGiven, ...(swapInGiven !== undefined ? { swapIn: swapInGiven } : {}), hold: !!neverGiven });
+  const rules = deckRules<T>(mode, { canSwap: canSwapGiven, ...(swapInGiven !== undefined ? { swapIn: swapInGiven } : {}), hold: !!neverGiven, ...(edge ? { edge } : {}) });
   const canSwap = rules.canLeft;
   const swapIn = rules.swapIn;
   const onNever = rules.hold ? neverGiven : undefined;
@@ -69,7 +80,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const swallow = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   const frame = useRef(0);
-  const pending = useRef<number | null>(null);
+  const pending = useRef<{ x: number; y: number } | null>(null);
   const top = items[index];
   const next = items[index + 1];
   /** What shows under a left drag: the move a left puts in, the next card, or nothing to swap. */
@@ -78,38 +89,27 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const unders = () => Array.from(deckRef.current?.querySelectorAll<HTMLElement>('[data-under]') ?? []);
 
   const width = () => topRef.current?.offsetWidth || 320;
+  const height = () => topRef.current?.offsetHeight || 400;
 
-  /** One write per frame: the card's position and tilt, its cues, and the card under it. */
-  const write = (x: number) => {
-    const el = topRef.current;
-    if (!el) return;
-    const w = width();
-    const p = Math.max(-1, Math.min(1, x / (w * DECIDE_SHARE)));
-    el.style.transition = 'none';
-    el.style.transform = reduced ? `translate3d(${x}px,0,0)` : `translate3d(${x}px,0,0) rotate(${(x / w) * TILT}deg)`;
-    el.style.setProperty('--keep', String(Math.max(0, p)));
-    el.style.setProperty('--swap', String(Math.max(0, -p)));
-    // The chip is fully there by about 40 px, the glow keeps growing to the threshold.
-    el.style.setProperty('--keep-chip', String(Math.min(1, Math.max(0, x) / 40)));
-    el.style.setProperty('--swap-chip', String(Math.min(1, Math.max(0, -x) / 40)));
-    if (Math.abs(x) > 2) el.dataset.dragging = '';
-    else delete el.dataset.dragging;
-    const deck = deckRef.current;
-    if (deck) {
-      const dir = x < -2 ? 'swap' : x > 2 ? 'keep' : '';
-      if (deck.dataset.dir !== dir) deck.dataset.dir = dir;
-    }
-    if (!reduced) for (const under of unders()) under.style.transform = `translate3d(0,${10 - 10 * Math.min(1, Math.abs(p))}px,0) scale(${0.94 + 0.06 * Math.min(1, Math.abs(p))})`;
+  /** One write per frame: the card's position (x sideways or y up) and tilt, its cues, and the card under it. */
+  const write = (x: number, y = 0) => {
+    if (topRef.current) paint(topRef.current, deckRef.current, unders(), x, y, reduced);
   };
-  const schedule = (x: number) => {
-    pending.current = x;
+  const writeUp = (y: number) => write(0, y);
+  const schedule = (x: number, y = 0) => {
+    pending.current = { x, y };
     if (frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
-      if (pending.current !== null) write(pending.current);
+      if (pending.current !== null) write(pending.current.x, pending.current.y);
       pending.current = null;
     });
   };
+
+  // PLAN Q4: an up swipe is the deck's only while the page around it does not scroll (a scroll stays a scroll).
+  const upGiven = canRemove !== undefined;
+  const fits = useFitsScreen(deckRef, upGiven, !!top);
+  const upOn = upGiven && fits;
 
   const clearHold = () => {
     window.clearTimeout(press.current);
@@ -129,10 +129,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     if (el) {
       el.style.transition = '';
       el.style.transform = '';
-      el.style.removeProperty('--keep');
-      el.style.removeProperty('--swap');
-      el.style.removeProperty('--keep-chip');
-      el.style.removeProperty('--swap-chip');
+      clearCues(el);
       el.style.opacity = '';
       delete el.dataset.holding;
       delete el.dataset.dragging;
@@ -165,24 +162,24 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     [],
   );
 
-  const springBack = (from: number, v: number) => {
+  /** Below the threshold the card springs back, keeping the finger's speed (`up`: along y). */
+  const springBack = (from: number, v: number, up = false) => {
     stop.current?.();
     if (reduced) return write(0);
-    const a = animate(from, 0, { ...SPRING, velocity: v * 1000, onUpdate: write });
+    const a = animate(from, 0, { ...SPRING, velocity: v * 1000, onUpdate: up ? writeUp : write });
     stop.current = () => a.stop();
   };
 
-  /** Nothing else fits: a small shake, no movement with reduced motion (the Swap button says why). */
-  const shake = () => {
-    onNothingToSwap();
+  /** Nothing else fits (or, up, the last move must stay): a small shake, none with reduced motion (the button says why). */
+  const shake = (up = false) => {
+    if (up) onNothingToRemove?.();
+    else onNothingToSwap();
     const el = topRef.current;
     if (!el || reduced) return;
     stop.current?.();
     write(0);
-    el.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(-12px,0,0)' }, { transform: 'translate3d(9px,0,0)' }, { transform: 'translate3d(-5px,0,0)' }, { transform: 'translate3d(0,0,0)' }], {
-      duration: DUR.slow,
-      easing: EASE_CSS.out,
-    });
+    const at = (n: number) => ({ transform: up ? `translate3d(0,${n}px,0)` : `translate3d(${n}px,0,0)` });
+    el.animate([at(0), at(-12), at(9), at(-5), at(0)], { duration: DUR.slow, easing: EASE_CSS.out });
   };
 
   const fly = (kind: Decision, from: number) => {
@@ -200,8 +197,9 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
       else onDecide(kind);
       return;
     }
-    const to = (kind === 'keep' ? 1 : -1) * (width() * 1.35 + 80);
-    const a = animate(from, to, { ...FLY, onUpdate: write, onComplete: () => onDecide(kind) });
+    const up = kind === 'remove';
+    const to = up ? -away(height()) : (kind === 'keep' ? 1 : -1) * away(width());
+    const a = animate(from, to, { ...FLY, onUpdate: up ? writeUp : write, onComplete: () => onDecide(kind) });
     stop.current = () => a.stop();
   };
 
@@ -210,25 +208,28 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const flung = useRef(fling?.n ?? 0);
   const canSwapRef = useRef(canSwap);
   canSwapRef.current = canSwap;
+  const canRemoveRef = useRef(canRemove);
+  canRemoveRef.current = canRemove;
   useEffect(() => {
     if (!fling || fling.n === flung.current) return;
     flung.current = fling.n;
     if (busy.current || drag.current || !topRef.current) return;
     if (fling.kind === 'swap' && !canSwapRef.current) return shake();
+    if (fling.kind === 'remove' && canRemoveRef.current === false) return shake(true);
     fly(fling.kind, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fling]);
 
-  // One gesture, two ways in (PLAN 3.5v): pointer events (mouse, pen) and touch events (a finger; its touchstart takes over from its pointerdown).
+  // One gesture, two ways in (PLAN 3.5v, deckInput.ts): pointer events (mouse, pen) and touch events (a finger).
   const begin = (src: Drag['src'], id: number, x: number, y: number, target: Element) => {
     if (busy.current || drag.current) return;
-    // PLAN Q8: the builder takes no swipe that starts at the screen's left edge (the back gesture's).
-    if (x < rules.deadZone) return;
+    // PLAN Q8 and Q4: no swipe starts at the screen's left edge (the back gesture's) on a deck with a dead zone.
+    if (startsInEdge(x, rules.deadZone)) return;
     // A new press: whatever the last drag or hold swallowed is over.
     swallow.current = false;
     if (target.closest('button')) return;
     stop.current?.();
-    drag.current = { src, id, x, y, axis: null, dx: 0, shown: 0, lastX: x, lastT: performance.now(), v: 0 };
+    drag.current = { src, id, x, y, axis: null, dx: 0, dy: 0, shown: 0, lastX: x, lastY: y, lastT: performance.now(), v: 0, vy: 0 };
     clearHold();
     if (!onNever) return;
     // The hold shows itself: the card presses in and a ring fills (round 2, P9).
@@ -257,10 +258,12 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     const dx = x - d.x;
     const dy = y - d.y;
     if (!d.axis) {
-      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+      // PLAN Q4: locked once, so a diagonal drag picks one direction (gesture.ts).
+      const axis = lockAxis(dx, dy, upOn);
+      if (!axis) return;
       clearHold();
-      d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      if (d.axis === 'y') {
+      d.axis = axis;
+      if (axis === 'page') {
         drag.current = null;
         return;
       }
@@ -271,9 +274,17 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     const now = performance.now();
     const dt = Math.max(1, now - d.lastT);
     d.v = 0.7 * ((x - d.lastX) / dt) + 0.3 * d.v;
+    d.vy = 0.7 * ((y - d.lastY) / dt) + 0.3 * d.vy;
     d.lastX = x;
+    d.lastY = y;
     d.lastT = now;
     d.dx = dx;
+    d.dy = dy;
+    if (d.axis === 'up') {
+      // Only up: a finger coming back down past the start leaves the card where it began.
+      d.shown = canRemove === false ? resist(Math.min(0, dy)) : Math.min(0, dy);
+      return schedule(0, d.shown);
+    }
     d.shown = dx < 0 && !canSwap ? resist(dx) : dx;
     schedule(d.shown);
   };
@@ -281,62 +292,31 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const finish = (d: Drag, cancelled: boolean) => {
     clearHold();
     drag.current = null;
-    if (d.axis !== 'x') return;
+    if (d.axis !== 'x' && d.axis !== 'up') return;
     cancelAnimationFrame(frame.current);
     frame.current = 0;
     pending.current = null;
-    write(d.shown);
-    const flick = Math.abs(d.v) > (light ? LIGHT_FLICK : FLICK) && Math.sign(d.v) === Math.sign(d.dx) && Math.abs(d.dx) > (light ? LIGHT_TRAVEL : 24);
-    const past = Math.abs(d.dx) > width() * DECIDE_SHARE || flick;
-    if (cancelled || !past) return springBack(d.shown, d.v);
-    const kind: Decision = d.dx > 0 ? 'keep' : 'swap';
-    if (kind === 'swap' && !canSwap) {
+    const up = d.axis === 'up';
+    write(up ? 0 : d.shown, up ? d.shown : 0);
+    const action = released({ axis: d.axis, dx: d.dx, dy: d.dy, vx: d.v, vy: d.vy, width: width(), height: height(), ...(light ? { light } : {}) });
+    if (cancelled || action === 'none') return springBack(d.shown, up ? d.vy : d.v, up);
+    if (action === 'left' && !canSwap) {
       springBack(d.shown, 0);
       return onNothingToSwap();
     }
-    fly(kind, d.dx);
+    if (action === 'up' && canRemove === false) {
+      springBack(d.shown, 0, true);
+      return onNothingToRemove?.();
+    }
+    fly(action === 'right' ? 'keep' : action === 'left' ? 'swap' : 'remove', up ? d.dy : d.dx);
   };
 
-  const pointerDrag = (e: ReactPointerEvent<HTMLElement>) => (drag.current?.src === 'pointer' && drag.current.id === e.pointerId ? drag.current : null);
-  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    begin('pointer', e.pointerId, e.clientX, e.clientY, e.target as Element);
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
-    const d = pointerDrag(e);
-    if (d) move(d, e.clientX, e.clientY, () => e.currentTarget.setPointerCapture?.(e.pointerId));
-  };
-  const end = (e: ReactPointerEvent<HTMLElement>, cancelled: boolean) => {
-    const d = pointerDrag(e);
-    if (d) finish(d, cancelled);
-  };
-
-  const touchOf = (e: ReactTouchEvent<HTMLElement>) => {
-    const d = drag.current;
-    return (d?.src === 'touch' && Array.from(e.changedTouches).find((t) => t.identifier === d.id)) || null;
-  };
-  const onTouchStart = (e: ReactTouchEvent<HTMLElement>) => {
-    const t = e.changedTouches[0];
-    if (!t) return;
-    const d = drag.current;
-    // The same finger's pointerdown already began this gesture: the touch stream carries it on.
-    if (d?.src === 'pointer' && !d.axis) {
-      d.src = 'touch';
-      d.id = t.identifier;
-    } else begin('touch', t.identifier, t.clientX, t.clientY, e.target as Element);
-  };
-  const onTouchMove = (e: ReactTouchEvent<HTMLElement>) => {
-    const t = touchOf(e);
-    if (t && drag.current) move(drag.current, t.clientX, t.clientY);
-  };
-  const touchEnd = (e: ReactTouchEvent<HTMLElement>, cancelled: boolean) => {
-    if (touchOf(e) && drag.current) finish(drag.current, cancelled);
-  };
+  const input = deckInput(drag, { begin, move, finish });
 
   if (!top) return null;
   return (
     <div className={`${styles.deckWrap} ${wrapClass ?? ''}`}>
-      <div ref={deckRef} className={styles.deck} data-testid="deck" data-mode={mode === 'builder' ? mode : undefined} data-tall={light || undefined} data-split={split || undefined}>
+      <div ref={deckRef} className={styles.deck} data-testid="deck" data-mode={mode === 'builder' ? mode : undefined} data-tall={light || undefined} data-split={split || undefined} data-up={upOn || undefined}>
         {next && (
           <article key={`${index + 1}:${next.id}`} className={styles.card} data-under="" data-for={split ? 'keep' : undefined} data-testid="deck-under-keep" aria-hidden="true">
             {renderCard(next, { position: index + 2, of: items.length, under: true })}
@@ -363,14 +343,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
           aria-roledescription="card"
           aria-label={label(top)}
           style={{ ['--hold-ms' as string]: `${LONG_PRESS_MS - HOLD_SHOW_MS}ms` }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={(e) => end(e, false)}
-          onPointerCancel={(e) => end(e, true)}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={(e) => touchEnd(e, false)}
-          onTouchCancel={(e) => touchEnd(e, true)}
+          {...input}
           onContextMenu={(e) => e.preventDefault()}
           onClickCapture={(e) => {
             if (swallow.current) {

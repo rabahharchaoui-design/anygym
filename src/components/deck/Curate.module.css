@@ -166,6 +166,22 @@
   padding: 6px 10px;
 }
 
+/* Q4 follow-up: an icon is drawn whole or not at all. When the row is too narrow for icon and word in
+   all three (about 18.5 of its own letters wide: large text on the SE and the 15), the icons step aside. */
+.three {
+  container: deckrow / inline-size;
+}
+
+.three button svg {
+  flex: none;
+}
+
+@container deckrow (max-width: 18.5em) {
+  .three button svg {
+    display: none;
+  }
+}
+
 /* Read out, never drawn (a card's place in its deck). Hidden by its clip alone, never by an overflow
    cut: nothing on the card reads as clipped text at 130% (round 2, tester). */
 .srOnly {
@@ -219,10 +235,51 @@
    its name, sets line and info button; on a screen too short for that the page scrolls instead. */
 .roomy {
   min-height: calc(160px + 6em);
+  /* Q4 follow-up: and never less than the photo's floor plus the top card's name, info button and sets
+     line whole (--face-head, screens/quick/useFaceRoom.ts), so the longest name at the largest text keeps its sets line. */
+  min-height: max(calc(160px + 6em), calc(160px + var(--face-head, 0px)));
 }
 
 /* The card underneath shows only its edge at rest: its words come in with a drag or a flight (the
    deck's data-dir), so they never read through or under the front card at any text size. */
-.roomy > :not([data-dir='keep']):not([data-dir='swap']) > [data-under] .face {
+.roomy > :not([data-dir='keep']):not([data-dir='swap']):not([data-dir='remove']) > [data-under] .face {
   visibility: hidden;
 }
+
+/* PLAN Q4: the up swipe (Remove) is the card's while the page does not scroll (SwipeDeck data-up):
+   the browser never pans it; on a page that scrolls the card keeps pan-y and up stays a scroll. */
+.roomy > [data-up] > [data-top] {
+  touch-action: none;
+}
+
+/* PLAN Q4: the up cue (Remove): a glow from the top edge and a chip near the top, as the side cues. */
+.removeEdge {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46%;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--white) 45%, transparent), transparent);
+  opacity: var(--remove, 0);
+  pointer-events: none;
+}
+
+.removeCue {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--black);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--black) 45%, transparent);
+  opacity: var(--remove-chip, 0);
+  transform: translate(-50%, -50%) scale(calc(0.75 + 0.25 * var(--remove-chip, 0)));
+  pointer-events: none;
+}
+
+[data-under] .removeCue {
+  visibility: hidden;
+}
+

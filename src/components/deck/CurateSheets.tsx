@@ -1,17 +1,19 @@
 import type { DemoImages } from '../../lib/exerciseInfo';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/Button';
+import { NeverIcon } from '../../ui/icons';
 import { DemoStill } from './ExerciseFace';
 import styles from './Curate.module.css';
 
 // The sheets around a curate deck (PLAN 3.5f): the two more sentences behind a card's info button,
 // "Show me 6" (up to six options for the slot at once, never padded), and the once only
-// "Hide it for good?".
+// "Hide it for good?". PLAN Q4: Quick's Hide ("Never show me this", remembered) sits at the foot of the
+// info sheet, so the row under the deck is the three swipes' buttons (Swap, Remove, Keep).
 
 export type Fact = { name: string; why: string; more: string; rows?: string[] };
 
-/** Behind the info button: the fact's two sentences, then the card's other details, one per line. */
-export function FactSheet({ fact, onClose }: { fact: Fact | null; onClose: () => void }) {
+/** Behind the info button: the fact's two sentences, then the card's other details, one per line; with `onHide`, Hide last. */
+export function FactSheet({ fact, onClose, onHide }: { fact: Fact | null; onClose: () => void; onHide?: () => void }) {
   return (
     <Sheet open={!!fact} onClose={onClose} label={fact ? `More about ${fact.name}` : 'More'}>
       {fact && (
@@ -29,6 +31,12 @@ export function FactSheet({ fact, onClose }: { fact: Fact | null; onClose: () =>
                 </li>
               ))}
             </ul>
+          )}
+          {onHide && (
+            <Button variant="quiet" onClick={onHide} data-testid="deck-never">
+              <NeverIcon width={18} height={18} strokeWidth={2} aria-hidden="true" />
+              Never show me this
+            </Button>
           )}
         </div>
       )}

@@ -5,8 +5,12 @@
 import { expect, type Locator, type Page } from '../fixtures';
 import { CLOSE_GUARD_MS } from '../../src/ui/sheetStack';
 
-type Path = { x: number; y: number; dx: number; steps: number; stepMs: number; holdMs: number };
+/** PLAN Q4: `dy` moves the finger up (negative) or down too; left out, it stays 1 px below its start, as before. `onTarget`: the touch goes to the target even if something covers that point (the deck's own edge dead zone, under the shell's edge strip). */
+type Path = { x: number; y: number; dx: number; dy?: number; steps: number; stepMs: number; holdMs: number; onTarget?: boolean };
 const MARK = 'data-touch-target';
+
+/** Where the finger is at move `i` of the path. */
+const yAt = (p: Path, i: number) => (p.dy === undefined ? p.y + 1 : p.y + (p.dy * i) / Math.max(1, p.steps));
 
 // Chromium (the Android phones) takes real input through CDP: the browser itself makes the touch
 // stream, the pointer events, touch-action and pointercancel, as Android Chrome does.
@@ -20,8 +24,8 @@ async function cdpGesture(page: Page, p: Path) {
       // each touch waits for the page to answer the one before): all of it is sent at once, so the page
       // sees it as one quick stroke, as a real finger's is.
       const all = [send('touchStart', p.x, p.y)];
-      for (let i = 1; i <= p.steps; i++) all.push(send('touchMove', p.x + (p.dx * i) / p.steps, p.y + 1));
-      all.push(send('touchEnd', p.x + p.dx, p.y + 1));
+      for (let i = 1; i <= p.steps; i++) all.push(send('touchMove', p.x + (p.dx * i) / p.steps, yAt(p, i)));
+      all.push(send('touchEnd', p.x + p.dx, yAt(p, p.steps)));
       await Promise.all(all);
       return;
     }
@@ -29,9 +33,9 @@ async function cdpGesture(page: Page, p: Path) {
     if (p.holdMs) await page.waitForTimeout(p.holdMs);
     for (let i = 1; i <= p.steps; i++) {
       await page.waitForTimeout(p.stepMs);
-      await send('touchMove', p.x + (p.dx * i) / p.steps, p.y + 1);
+      await send('touchMove', p.x + (p.dx * i) / p.steps, yAt(p, i));
     }
-    await send('touchEnd', p.x + p.dx, p.y + 1);
+    await send('touchEnd', p.x + p.dx, yAt(p, p.steps));
   } finally {
     await cdp.detach();
   }
@@ -41,20 +45,21 @@ async function gesture(page: Page, target: Locator, path: Path) {
   await target.evaluate((el, mark) => el.setAttribute(mark, ''), MARK);
   if (page.context().browser()?.browserType().name() === 'chromium') {
     // The finger lands on whatever is really there: something covering the card fails the test.
-    const hit = await page.evaluate(([x, y, mark]) => {
+    const hit = await page.evaluate(([x, y, mark, any]) => {
       const el = document.elementFromPoint(x as number, y as number);
       const mine = document.querySelector(`[${mark}]`);
       mine?.removeAttribute(mark as string);
-      return !!el && !!mine?.contains(el) ? '' : `${el?.tagName} ${el?.className}`;
-    }, [path.x, path.y, MARK] as const);
+      return any || (!!el && !!mine?.contains(el)) ? '' : `${el?.tagName} ${el?.className}`;
+    }, [path.x, path.y, MARK, !!path.onTarget] as const);
     if (hit) throw new Error(`the finger is not on the card: ${hit}`);
     return cdpGesture(page, path);
   }
   await page.evaluate(async ([p, mark]) => {
     // The finger lands on whatever is really there: something covering the card fails the test.
-    const el = document.elementFromPoint(p.x, p.y);
+    const hitEl = document.elementFromPoint(p.x, p.y);
     const mine = document.querySelector(`[${mark}]`);
     mine?.removeAttribute(mark);
+    const el = p.onTarget && mine ? (mine.contains(hitEl) ? hitEl! : mine) : hitEl;
     if (!el || !mine?.contains(el)) throw new Error(`the finger is not on the card: ${el?.tagName} ${el?.className}`);
     // WebKit builds a Touch only through document.createTouch (its Touch constructor is closed).
     type Legacy = { createTouch(view: Window, target: EventTarget, id: number, pageX: number, pageY: number, screenX: number, screenY: number): Touch; createTouchList(...touches: Touch[]): TouchList };
@@ -67,11 +72,12 @@ async function gesture(page: Page, target: Locator, path: Path) {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     fire('touchstart', touch(p.x, p.y), true);
     if (p.holdMs) await wait(p.holdMs);
+    const yAt = (i: number) => (p.dy === undefined ? p.y + 1 : p.y + (p.dy * i) / Math.max(1, p.steps));
     for (let i = 1; i <= p.steps; i++) {
       await wait(p.stepMs);
-      fire('touchmove', touch(p.x + (p.dx * i) / p.steps, p.y + 1), true);
+      fire('touchmove', touch(p.x + (p.dx * i) / p.steps, yAt(i)), true);
     }
-    fire('touchend', touch(p.x + p.dx, p.y + 1), false);
+    fire('touchend', touch(p.x + p.dx, yAt(p.steps)), false);
   }, [path, MARK] as const);
 }
 
@@ -114,6 +120,26 @@ export async function touchFlick(page: Page, target: Locator, dx: number) {
 /** A slow drag of `dx` px (about 25 px a step every 30 ms): distance decides, not speed. */
 export async function touchDrag(page: Page, target: Locator, dx: number) {
   await gesture(page, target, { ...(await middle(target)), dx, steps: Math.max(4, Math.round(Math.abs(dx) / 8)), stepMs: 30, holdMs: 0 });
+}
+
+/** PLAN Q4: a finger's quick stroke on the card by dx and dy px (up is negative), in a few quick touchmoves. */
+export async function touchStroke(page: Page, target: Locator, dx: number, dy: number) {
+  await gesture(page, target, { ...(await middle(target)), dx, dy, steps: 4, stepMs: 12, holdMs: 0 });
+}
+
+/** PLAN Q4: a slow drag by dx and dy px (about 8 px a step every 30 ms): distance decides, not speed. */
+export async function touchDragBy(page: Page, target: Locator, dx: number, dy: number) {
+  await gesture(page, target, { ...(await middle(target)), dx, dy, steps: Math.max(4, Math.round(Math.max(Math.abs(dx), Math.abs(dy)) / 8)), stepMs: 30, holdMs: 0 });
+}
+
+/**
+ * PLAN Q4: a finger that lands on the card at screen x `x` (its middle height) and strokes by dx: the
+ * touches go to the card itself even where the shell's edge strip covers that point, so the deck's own
+ * edge dead zone is what is tested.
+ */
+export async function touchStrokeFrom(page: Page, target: Locator, x: number, dx: number) {
+  const { y } = await middle(target);
+  await gesture(page, target, { x, y, dx, steps: 4, stepMs: 12, holdMs: 0, onTarget: true });
 }
 
 /** A finger held still on the card. */

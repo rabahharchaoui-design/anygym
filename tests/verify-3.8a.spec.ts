@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { watchErrors } from './workout-helpers';
-import { card, DUMBBELLS, longPress, pastIntake, pickTarget } from './helpers/quick';
+import { card, DUMBBELLS, longPress, pastIntake, pickTarget, hideTop } from './helpers/quick';
 
 const dir = 'reports/shots/3.8a-verify';
 const eyebrow = (page: Page) => card(page).locator('p').first();
@@ -67,7 +67,7 @@ for (const scale of [100, 130]) {
       }
       await expect(page.getByTestId("swap-label")).toHaveText("Swap", { timeout: 4000 });
       const before = Number((await page.getByTestId('curate-meta').textContent())!.match(/~(\d+) min/)![1]);
-      await page.getByTestId('deck-never').tap();
+      await hideTop(page);
       const hint = page.getByTestId('deck-hint');
       // 3.5f round 3 (M10): "<Name> hidden" only; the new time is in the header meta.
       await expect(hint).toContainText(`${now} hidden`);

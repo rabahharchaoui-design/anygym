@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, usePlan, watchErrors } from './workout-helpers';
-import { backToRows, openTargets, pastIntake, pickTarget, readRows, targetRow, waitForTargets, type Target } from './helpers/quick';
+import { backToRows, openTargets, pastIntake, pickTarget, readRows, targetRow, waitForTargets, type Target, hideTop } from './helpers/quick';
 
 // Tester checks for PLAN 3.5g (independent of tests/gate-3.5g.spec.ts). Shots: reports/shots/3.5g-verify/.
 const SHOT = 'reports/shots/3.5g-verify';
@@ -64,7 +64,7 @@ test('(6) Never show inside a circuit keeps one circuit; hip thrust has a swap',
   // Never show the first and the third move.
   for (const k of [0, 1]) {
     names.push(await page.getByTestId('deck-name').innerText());
-    await page.getByTestId('deck-never').tap();
+    await hideTop(page);
     await page.waitForTimeout(500);
     console.log(`after never ${k}: META ${await meta()} NOW ${await page.getByTestId('deck-name').innerText()}`);
   }
