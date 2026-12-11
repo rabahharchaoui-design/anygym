@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BackButton } from '../../ui/BackButton';
 import { useBackStep } from '../../ui/backStep';
+import { useFaceRoom } from './useFaceRoom';
 import { BottomCTA } from '../../ui/BottomCTA';
 import { UndoIcon } from '../../ui/icons';
 import { demoFor } from '../../data/exerciseInfo';
@@ -35,6 +36,9 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
   const [fact, setFact] = useState<Fact | null>(null);
   // PLAN Q4: the edge swipe back goes where Back goes, the target rows (Preview's Back is Today's, as the shell's).
   useBackStep(preview ? null : onBack);
+  // Q4 follow-up: the deck's minimum room holds the top card's name and sets line whole.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFaceRoom(rootRef, `${stage?.index}:${stage?.items[stage.index]?.id}`);
   if (!stage) return null;
   const done = stage.index >= stage.items.length;
   const total = conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) });
@@ -76,7 +80,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview }: 
     </div>
   );
   return (
-    <div className={styles.screen} data-stage={done ? 'ready' : 'deck'} data-preview={preview ? '' : undefined} data-scroller>
+    <div ref={rootRef} className={styles.screen} data-stage={done ? 'ready' : 'deck'} data-preview={preview ? '' : undefined} data-scroller>
       {/* One compact bar (round 2, B1, P14): the title never takes the card's room. */}
       <header className={styles.deckHead}>
         <BackButton label={preview ? 'Back to Today' : 'Back to the workouts'} onPress={onBack} />

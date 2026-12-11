@@ -360,7 +360,10 @@ test.describe('Q4: the deck holds', () => {
         const buttons = ['deck-swap', 'deck-remove', 'deck-keep'].map((id) => {
           const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
           const b = el.getBoundingClientRect();
-          return { id, w: b.width, h: b.height, inside: b.left >= -0.5 && b.right <= width + 0.5, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 };
+          // An icon is whole or not drawn (never squeezed to a dot).
+          const icon = el.querySelector('svg')?.getBoundingClientRect();
+          const squeezed = !!icon && icon.width > 0 && icon.width < 16;
+          return { id, w: b.width, h: b.height, inside: b.left >= -0.5 && b.right <= width + 0.5, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 || squeezed };
         });
         return { lines, words, buttons, sideways: document.documentElement.scrollWidth > width + 1 };
       });

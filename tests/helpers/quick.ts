@@ -208,6 +208,29 @@ export async function hideTop(page: Page) {
   await waitOutCloseGuard(page);
 }
 
+/** Q4 follow-up: the catalog exercise with the longest name (read from data/catalog.json, never written out here). */
+export function longestCatalogExercise(): { id: string; name: string } {
+  const all = (JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exercises: { id: string; name: string }[] }).exercises;
+  return all.reduce((a, b) => (b.name.length > a.name.length ? b : a));
+}
+
+/**
+ * Q4 follow-up: an open deck with `ex` as its top card (the deck the app keeps for a reload is edited,
+ * then the page reloaded: the same deck opens again, that move on top with the slot's sets and reps).
+ */
+export async function putOnTop(page: Page, ex: { id: string; name: string }) {
+  await deckItems(page);
+  await page.evaluate((e) => {
+    const saved = JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { index: number; items: { id: string; name: string }[] } };
+    const it = saved.deck.items[saved.deck.index]!;
+    it.id = e.id;
+    it.name = e.name;
+    sessionStorage.setItem('anygym.quickDeck', JSON.stringify(saved));
+  }, ex);
+  await page.reload();
+  await expect(page.getByTestId('deck-name')).toHaveText(ex.name);
+}
+
 /** From an open deck back to the rows. */
 export async function backToRows(page: Page) {
   await page.getByRole('button', { name: 'Back to the workouts' }).tap();

@@ -166,6 +166,22 @@
   padding: 6px 10px;
 }
 
+/* Q4 follow-up: an icon is drawn whole or not at all. When the row is too narrow for icon and word in
+   all three (about 18.5 of its own letters wide: large text on the SE and the 15), the icons step aside. */
+.three {
+  container: deckrow / inline-size;
+}
+
+.three button svg {
+  flex: none;
+}
+
+@container deckrow (max-width: 18.5em) {
+  .three button svg {
+    display: none;
+  }
+}
+
 /* Read out, never drawn (a card's place in its deck). Hidden by its clip alone, never by an overflow
    cut: nothing on the card reads as clipped text at 130% (round 2, tester). */
 .srOnly {
@@ -219,6 +235,9 @@
    its name, sets line and info button; on a screen too short for that the page scrolls instead. */
 .roomy {
   min-height: calc(160px + 6em);
+  /* Q4 follow-up: and never less than the photo's floor plus the top card's name, info button and sets
+     line whole (--face-head, screens/quick/useFaceRoom.ts), so the longest name at the largest text keeps its sets line. */
+  min-height: max(calc(160px + 6em), calc(160px + var(--face-head, 0px)));
 }
 
 /* The card underneath shows only its edge at rest: its words come in with a drag or a flight (the
