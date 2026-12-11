@@ -75,6 +75,8 @@ export async function readSchedule(now = Date.now(), db: AnyGymDB = defaultDb) {
       weekdaysLeft: weekdaysLeft(now),
       /** Not one of the person's days (fixed or weekly), or a fixed day already done today: Today says so, Start stays. */
       restDay: state && resolved && !fixedDays ? restDayOf(style, weekdays, now, doneToday) : null,
+      /** PLAN G1c: the plan's "always use" picks, read with the rest, so Today's Next up swaps show with the card (no shift). */
+      always: plan ? await alwaysPicks(plan.id, db) : {},
     };
   });
 }
