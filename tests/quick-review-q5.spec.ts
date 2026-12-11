@@ -175,7 +175,7 @@ test.describe('Q5: the review list under the deck', () => {
     expect(await page.getByTestId('add-option').evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')))).not.toContain(pick);
   });
 
-  test('the abs finisher: unavailable says why (Chest already has one of the two sure core moves) @matrix', async ({ page }) => {
+  test('the abs finisher: unavailable says why (the workout already has one of the two sure core moves) @matrix', async ({ page }) => {
     only();
     await pastIntake(page);
     await openChest(page);
@@ -188,10 +188,13 @@ test.describe('Q5: the review list under the deck', () => {
   test('the abs finisher: on adds the lib moves and minutes, off takes them out @matrix', async ({ page }) => {
     only();
     await pastIntake(page);
-    await page.goto('./#/quick?min=45');
-    await waitForTargets(page);
-    await pickTarget(page, 'back');
-    await stillBox(card(page));
+    await openChest(page);
+    // Today every target ends with a crunch, one of the two core moves with a sure demo: with it taken
+    // out, both are free and the lib can build the finisher (the unit tests name the rule).
+    const crunch = page.locator('[data-testid="review-row"][data-exercise="crunch"]');
+    await crunch.getByTestId('review-remove').scrollIntoViewIfNeeded();
+    await crunch.getByTestId('review-remove').click();
+    await expect(crunch).toHaveCount(0);
     const before = await rowIds(page);
     const mins = await minutes(page);
     const sw = page.getByTestId('review-finisher').getByRole('switch');
