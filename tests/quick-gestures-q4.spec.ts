@@ -231,7 +231,8 @@ test.describe('Q4: what is not a swipe', () => {
     await openChest(page);
     await largestText(page);
     await page.waitForTimeout(400);
-    const scrolls = await page.locator('[data-stage="deck"]').evaluate((s) => s.scrollHeight > s.clientHeight + 1);
+    // PLAN Q5: the review list under the deck (reached by scrolling) is not the deck's part of the page.
+    const scrolls = await page.locator('[data-stage="deck"]').evaluate((s) => s.scrollHeight - (s.querySelector<HTMLElement>(':scope > [data-after-deck]')?.offsetHeight ?? 0) > s.clientHeight + 1);
     test.skip(!scrolls, 'the deck fits this screen at the largest text');
     await expect(page.getByTestId('deck')).not.toHaveAttribute('data-up', /.*/);
     const start = await read(page);
