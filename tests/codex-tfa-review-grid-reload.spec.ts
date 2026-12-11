@@ -6,7 +6,7 @@ test.use({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' });
 // audit-audit-screen-review-20261207.md finding 2. SPEC 0 and 9.4 require
 // honest review decisions; a Wrong mark must survive a reload before its save commits.
 test('a grid Wrong mark survives reload during an uncommitted approval @matrix', async ({ page, context }) => {
-  test.fail(true, 'audit-audit-screen-review-20261207.md finding 2');
+  // Open bug Dec 10: fixed (useCandidateReview clears the marks only after the approval commits).
   await page.route('**/assets/candidate-precheck-*.js', (route) => route.fulfill({ contentType: 'text/javascript', body: 'export default {checkCarefully: [], notes: {}};' }));
   await page.goto('./#/review/new');
   const grid = page.getByTestId('review-grid').last();

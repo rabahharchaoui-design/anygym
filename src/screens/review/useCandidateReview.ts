@@ -34,7 +34,10 @@ export function useCandidateReview() {
   const [last, setLast] = useState<Last | null>(null);
   const [message, setMessage] = useState('');
 
+  // The newest place, for a write that settles after more taps (approveScreen clears only its own marks).
+  const placeRef = useRef(place);
   const setPlace = (next: typeof place) => {
+    placeRef.current = next;
     setPlaceState(next);
     writeReviewPlace(next);
   };
@@ -132,17 +135,21 @@ export function useCandidateReview() {
     if (!grid.ids.length) return;
     const screen = screenRows(grid.ids, marks, Date.now());
     const had = marks;
-    setRows((r) => [...r.filter((x) => !grid.ids.includes(x.id)), ...screen]);
-    setPlace({ ...place, marks: {} });
+    const ids = grid.ids;
+    setRows((r) => [...r.filter((x) => !ids.includes(x.id)), ...screen]);
     setLast(null);
     run(async () => {
       try {
         const { previous, rows: next } = await saveCandidateScreen(screen, db);
         setRows(next);
+        // Open bug Dec 10: the saved place loses this screen's Wrong and Fix marks only once the
+        // approval has committed, so a reload while it is pending still shows them.
+        const cur = placeRef.current;
+        setPlace({ ...cur, marks: Object.fromEntries(Object.entries(cur.marks).filter(([id]) => !ids.includes(id))) });
         setLast({ words: `Saved ${screen.length}`, ids: screen.map((r) => r.id), previous, marks: had });
         setMessage('');
       } catch {
-        setPlace({ ...place, marks: had });
+        // The marks were never cleared; the screen comes back with them and says the save failed.
         await reread(screen);
       }
     });
