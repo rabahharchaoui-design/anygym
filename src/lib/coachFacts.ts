@@ -16,6 +16,11 @@ export type CoachFact = {
   role: FactRole;
   /** Only for these movement patterns (none: any). */
   patterns?: Pattern[];
+  /**
+   * Open bug Dec 10 (no bad data): a fact about a pairing ("one of each") only where the workout has
+   * it: this move and the earlier big lift it follows are one of each of these two patterns.
+   */
+  pairs?: [Pattern, Pattern];
   /** The card face: one short plain line. */
   line: string;
   /** Behind the info button: two sentences. */
@@ -62,6 +67,7 @@ export function validateFacts(file: FactFile, patterns: readonly string[]): stri
       if (/["“”]/.test(text)) out.push(`${at}: no quotes`);
     }
     for (const w of wordsIn(f.more)) if (!wordsIn(f.line).includes(w)) out.push(`${at}: more uses {${w}} the line does not`);
+    if (f.pairs && (f.pairs.length !== 2 || f.pairs[0] === f.pairs[1] || f.pairs.some((p) => !f.patterns?.includes(p)))) out.push(`${at}: pairs is two different patterns of its own`);
   }
   // Every role has a fact for any pattern that needs only the words that role always has, so every card always gets one.
   for (const role of FACT_ROLES) {
@@ -72,11 +78,13 @@ export function validateFacts(file: FactFile, patterns: readonly string[]): stri
 }
 
 /**
- * The fact for a role: the first one written for this pattern whose words the card has, else the
- * first for any pattern. Always one (validateFacts: every role has a plain fact).
+ * The fact for a role: the first one written for this pattern whose words the card has (and, for a
+ * fact about a pairing, whose pairing `earlier` makes true), else the first for any pattern. Always one
+ * (validateFacts: every role has a plain fact).
  */
-export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords): CoachFact {
-  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]);
+export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null): CoachFact {
+  const paired = (f: CoachFact) => !f.pairs || (!!pattern && !!earlier && pattern !== earlier && f.pairs.includes(pattern) && f.pairs.includes(earlier));
+  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f);
   const fact = facts.find((f) => can(f) && !!pattern && !!f.patterns?.includes(pattern)) ?? facts.find((f) => can(f) && !f.patterns) ?? facts.find((f) => f.role === 'other' && wordsIn(f.line).length === 0);
   if (!fact) throw new Error(`No coach fact for ${role}`);
   return fact;
@@ -112,7 +120,7 @@ export type NoteItem = {
 const firstWord = (p: Profile): string | undefined => (p.targets[0] ? muscleWord(p.targets[0]) : undefined);
 
 /** Where item `i` sits in its workout, and the words its fact may use. */
-export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole; words: FactWords } {
+export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole; words: FactWords; earlier?: Pattern | null } {
   const it = items[i]!;
   const p = it.profile;
   const muscle = firstWord(p);
@@ -130,7 +138,11 @@ export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole;
   }
   if (it.timed) return { role: 'hold', words };
   const before = items.slice(0, i).map((x) => x.profile);
-  if (isCompound(p)) return { role: before.some((q) => isCompound(q) && q.targets.some((m) => p.targets.includes(m))) ? 'angle' : 'compound', words };
+  if (isCompound(p)) {
+    // The earlier big lift this one is a second angle to (its pattern decides a pairing fact).
+    const first = before.find((q) => isCompound(q) && q.targets.some((m) => p.targets.includes(m)));
+    return first ? { role: 'angle', words, earlier: first.pattern } : { role: 'compound', words };
+  }
   if (p.tier >= 3) return { role: 'late', words };
   const anchor = before.find((q) => isCompound(q) && p.targets.some((m) => q.targets.includes(m) || q.helpers.includes(m)));
   if (anchor) {
@@ -143,8 +155,8 @@ export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole;
 /** The note of every move of a workout, in order: each one a fact from the file. */
 export function notesFor(facts: readonly CoachFact[], items: readonly NoteItem[]): Note[] {
   return items.map((it, i) => {
-    const { role, words } = roleAt(items, i);
-    return noteOf(pickFact(facts, role, it.profile.pattern, words), words);
+    const { role, words, earlier } = roleAt(items, i);
+    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null), words);
   });
 }
 
