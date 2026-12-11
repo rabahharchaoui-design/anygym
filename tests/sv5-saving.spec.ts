@@ -44,23 +44,10 @@ async function failNextSetWrite(page: Page) {
   });
 }
 
-test('(A1) two pages: a row submitted in one page with other values than the set saved under its id refuses Finish; nothing is lost or doubled', async ({ page, context }) => {
-  const errors = watchErrors(page);
-  const view = await squat(page);
-  // Page A logs row 1 (185 lb).
-  await checkCurrent(view).tap();
-  await expect(loggedRows(view)).toHaveCount(1);
-  const [saved] = await ownSets(page);
-  const sessionId = sessionIdOf(page);
-  // Page B, on the same workout, holds a submitted 135 lb for that same row id, only in the drafts'
-  // durable mirror (its journal write and its localStorage copy never happened: a tab cut short).
-  const other = await context.newPage();
-  await other.goto(page.url());
-  const otherView = exerciseView(other, SQUAT);
-  await expect(loggedRows(otherView)).toHaveCount(1);
-  await navIdle(other);
-  await other.evaluate(
-    ({ sessionId, id, load, reps }) =>
+/** Only the drafts' IndexedDB copy of `page` holds this submitted row (a tab cut short: no journal, no localStorage copy). */
+async function mirrorOnly(page: Page, sessionId: string, draft: Record<string, unknown>) {
+  await page.evaluate(
+    ({ sessionId, draft }) =>
       new Promise<void>((resolve, reject) => {
         const req = indexedDB.open('anygym');
         req.onerror = () => reject(req.error);
@@ -70,52 +57,72 @@ test('(A1) two pages: a row submitted in one page with other values than the set
           const got = kv.get('anygym-drafts');
           got.onsuccess = () => {
             const store = JSON.parse((got.result as { value?: string } | undefined)?.value ?? '{}') as Record<string, Record<string, unknown>>;
-            const lighter = { ...load, total: 135, perSide: [45] };
-            store[sessionId] = { ...(store[sessionId] ?? {}), ['barbell-back-squat@0']: { id, load: lighter, reps, type: 'normal', rev: 1, submitted: 1, sent: { load: lighter, reps, type: 'normal', at: Date.now() } } };
-            kv.put({ key: 'anygym-drafts', value: JSON.stringify(store), at: Date.now() + 60_000 });
+            store[sessionId] = { ...(store[sessionId] ?? {}), ['barbell-back-squat@0']: draft };
+            kv.put({ key: 'anygym-drafts', value: JSON.stringify(store), at: Date.now() });
           };
           tx.oncomplete = () => (req.result.close(), resolve());
           tx.onerror = () => reject(tx.error);
         };
       }),
-    { sessionId, id: saved!.id, load: saved!.load as Record<string, unknown>, reps: saved!.reps! },
+    { sessionId, draft },
   );
-  // Finish in B: refused with the unsaved set sheet; the workout stays open, nothing changed.
+}
+
+const lighter = { ...bar185, total: 135, perSide: [45] };
+const submitted135 = (id: string) => ({ id, load: lighter, reps: 10, type: 'normal', rev: 1, submitted: 1, sent: { load: lighter, reps: 10, type: 'normal', at: Date.now() } });
+/** A second page has no fixture handler for "Finish anyway?": it is answered here. */
+const finishAnyway = async (p: Page) => p.getByRole('dialog', { name: 'Finish anyway?' }).getByRole('button', { name: 'Finish anyway' }).tap();
+
+test('(A1) two pages: a 135 lb submission held only in the drafts copy, under the id of a saved 185 lb set: Finish ends without a reload, 185 saved once, 135 kept', async ({ page, context }) => {
+  const errors = watchErrors(page);
+  const view = await squat(page);
+  // Page A logs row 1 (185 lb).
+  await checkCurrent(view).tap();
+  await expect(loggedRows(view)).toHaveCount(1);
+  const [saved] = await ownSets(page);
+  const sessionId = sessionIdOf(page);
+  // Page B, on the same workout, holds a submitted 135 lb for that same row id.
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(loggedRows(exerciseView(other, SQUAT))).toHaveCount(1);
+  await navIdle(other);
+  await mirrorOnly(other, sessionId, submitted135(saved!.id));
+  // Finish in B, through its own sheets only: never stuck, never "0 sets did not save".
   await other.getByRole('button', { name: 'Finish', exact: true }).tap();
-  // Sets are left, so Finish asks first (PLAN M19a).
-  const ask = other.getByRole('dialog', { name: 'Finish anyway?' });
-  await ask.getByRole('button', { name: 'Finish anyway' }).tap();
-  const unsaved = other.getByTestId('unsaved-sheet');
-  await expect(unsaved).toHaveCount(1);
-  await expect(unsaved).toBeVisible();
-  await expect(other).not.toHaveURL(/\/done$/);
-  const open = async () => (await dbAll<{ id: string; endedAt?: number }>(other, 'sessions')).filter((s) => s.id === sessionId).map((s) => s.endedAt);
-  expect(await open()).toEqual([undefined]);
-  // Try again: the submitted row is not this page's to retry, so Finish still refuses; nothing ends.
-  await unsaved.getByRole('button', { name: 'Try again' }).tap();
-  // The sheet closes and opens again (the closing copy may still be leaving).
-  await expect(unsaved.last()).toBeVisible();
-  await expect(unsaved).toHaveCount(1);
-  await expect(other).not.toHaveURL(/\/done$/);
-  expect(await open()).toEqual([undefined]);
-  // B opens again: its submitted 135 comes back from the durable copy as the next row (SV2: other
-  // input than the saved set is kept, never lost), the lifter logs it, and Finish saves both.
-  await other.reload();
-  await expect(loggedRows(otherView)).toHaveCount(1);
-  await expect(otherView.getByTestId('weight-cell').first()).toHaveText('135');
-  await checkCurrent(otherView).tap();
-  await expect(loggedRows(otherView)).toHaveCount(2);
-  await other.getByRole('button', { name: 'Finish', exact: true }).tap();
-  await ask.getByRole('button', { name: 'Finish anyway' }).tap();
+  await finishAnyway(other);
   await expect(other).toHaveURL(/\/done$/);
+  await expect(other.getByTestId('unsaved-sheet')).toHaveCount(0);
   await other.reload();
   const sets = await ownSets(other);
-  expect(sets.map((s) => s.load?.total)).toEqual([185, 135]);
-  expect(new Set(sets.map((s) => s.id)).size).toBe(2);
-  expect(sets[0]!.id).toBe(saved!.id);
+  expect(sets.map((s) => [s.id, s.load?.total])).toEqual([[saved!.id, 185]]);
+  // The 135 lb input is not lost: it is kept with the finished workout's pending rows (Undo on Today brings it back).
+  const kept = (await dbAll<{ key: string; value: string }>(other, 'kv')).find((r) => r.key === `anygym-finish-pending:${sessionId}`);
+  expect(JSON.parse(kept!.value).drafts).toContain('"total":135');
   await other.close();
   expect(errors).toEqual([]);
 });
+
+for (const choice of ['Finish without it', 'Try again'] as const) {
+  test(`(A1) a submission held only in the drafts copy, nothing saved under its id: "1 set did not save", ${choice} ends without a reload`, async ({ page }) => {
+    const errors = watchErrors(page);
+    const view = await squat(page);
+    await checkCurrent(view).tap();
+    await expect(loggedRows(view)).toHaveCount(1);
+    const sessionId = sessionIdOf(page);
+    await mirrorOnly(page, sessionId, submitted135('sv5-lost'));
+    // ("Finish anyway?" is answered by the fixture's handler on this page.)
+    await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+    const sheet = page.getByRole('dialog', { name: 'Set not saved' });
+    await expect(sheet.getByRole('heading')).toHaveText('1 set did not save');
+    await sheet.getByRole('button', { name: choice }).tap();
+    await expect(page).toHaveURL(/\/done$/);
+    await page.reload();
+    const sets = await ownSets(page);
+    expect(sets.map((s) => s.load?.total)).toEqual(choice === 'Try again' ? [185, 135] : [185]);
+    expect(new Set(sets.map((s) => s.id)).size).toBe(sets.length);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('(A2) delete a set, log another, Undo: every order unique and the list stable after a reload', async ({ page }) => {
   const errors = watchErrors(page);
