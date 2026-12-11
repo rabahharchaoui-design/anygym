@@ -10,6 +10,9 @@ import { bar185, dbAll, seedFinished, usePlan } from './workout-helpers';
 const DURATION = Number(process.env.MONKEY_MS ?? 90_000);
 
 test.describe.configure({ retries: 0 });
+// The finish question (PLAN M19a) is one more sheet to the monkey, closed by Escape or back like any other:
+// the fixture's auto answer (Finish anyway) raced the monkey's own closing and its tap found the sheet gone.
+test.use({ finishAsk: 'ask' });
 test.beforeEach(() => test.setTimeout(DURATION + 90_000));
 
 /** A started plan day with some history, so every screen has real content to poke at. */
