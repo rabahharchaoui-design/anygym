@@ -227,6 +227,45 @@ test.describe('reduced motion', () => {
   });
 });
 
+// M19d follow up (open-bugs Dec 11): on the smaller map the hamstrings are 2 to 4 px strips. A tap at
+// them, and a tap beside them within a finger's width (lib/muscleTap.ts), picks Hamstrings.
+test('workout: a tap at the thin hamstrings on the drawing picks Hamstrings (iPhone SE, iPhone 15)', async ({ page }) => {
+  const name = test.info().project.name;
+  test.skip(name !== 'iPhone SE' && name !== 'iPhone 15', 'iPhone SE and iPhone 15');
+  const errors = watchErrors(page);
+  const { card } = await openSquat(page);
+  const pick = card.getByTestId('muscle-pick');
+  const piece = card.locator('svg[data-view="back"] [data-region="hamstring"]').first();
+  const b = (await piece.boundingBox())!;
+  // The strip really is thin (the reason for the rule).
+  expect(Math.min(b.width, b.height)).toBeLessThan(12);
+  // At the strip: its box's centre.
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(pick).toHaveText('Hamstrings · secondary');
+  // Tapped again where it is: the pick clears.
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(pick).toHaveText('Tap a muscle to see its exercises');
+  // Beside the strip, on no muscle at all, a few points off: still the hamstrings, the nearest muscle.
+  const beside = await page.evaluate(({ x, y, w, h }) => {
+    for (const dx of [-(w / 2 + 5), w / 2 + 5, -(w / 2 + 9), w / 2 + 9]) {
+      const px = x + w / 2 + dx;
+      const py = y + h / 2;
+      const el = document.elementFromPoint(px, py);
+      if (el && !el.closest('[data-region]')) return { x: px, y: py };
+    }
+    return null;
+  }, { x: b.x, y: b.y, w: b.width, h: b.height });
+  expect(beside, 'a spot beside the strip with no muscle under it').not.toBeNull();
+  await page.touchscreen.tap(beside!.x, beside!.y);
+  await expect(pick).toHaveText('Hamstrings · secondary');
+  // Far from every muscle (the card's top left corner): nothing picked.
+  const cb = (await card.getByTestId('muscle-pair').locator('[role="img"]').boundingBox())!;
+  await page.touchscreen.tap(cb.x + 2, cb.y + 2);
+  await expect(pick).toHaveText('Tap a muscle to see its exercises');
+  await shot(page, 'hamstring-tap');
+  expect(errors).toEqual([]);
+});
+
 // Gate s2 (Codex 2.2c review, SPEC 13.3): the drawing is tap only, so VoiceOver and keyboards pick a
 // lit muscle from a labelled native picker wired to the same pick, then reach its exercises link.
 test('workout: the lit muscles are also a labelled picker for VoiceOver and keyboards @matrix', async ({ page }) => {

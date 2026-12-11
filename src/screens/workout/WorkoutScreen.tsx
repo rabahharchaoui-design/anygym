@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { saveExerciseNote, saveExerciseRest, saveExerciseRestOff } from '../../db/exerciseSettings';
 import { stopAlways } from '../../db/swaps';
 import { moveInOrder } from '../../lib/planWorkout';
@@ -98,7 +98,9 @@ export function WorkoutScreen() {
   const { lastViewed, expanding, justDone, setJustDone, openExercise, switchExercise, goList, viewRef, fallback, dir } = useExerciseNav(go, sessionId, exerciseId);
   const { chip, setChip, chipTimer, showChip, holdChip, releaseChip } = useNiceChip(exerciseId, routeRef);
   const { onLogged, swipeNext } = useAfterSet({ w, sessionId, exerciseId, order, setRest, setJustDone, showChip, chipTimer, setChip, goList, switchExercise });
-  const { picking, setPicking, autoOpen, closePicker, justAdded, add, addSuggestion } = useAddExercise({ w, sessionId, exerciseId, notice, openExercise });
+  // Quick's swipe builder sent its picks here to search for more: the picker opens over them.
+  const askAdd = (useLocation().state as { addOpen?: boolean } | null)?.addOpen === true;
+  const { picking, setPicking, autoOpen, closePicker, justAdded, add, addSuggestion } = useAddExercise({ w, sessionId, exerciseId, notice, openExercise, askAdd });
   const { setAsking, askingNow, closeAsk, answer } = useLoadTypeAsk(w, exerciseId, order, notice);
   const { editing, setEditing, onSave, openEdit, unhide, onDelete } = useSetEdits({ w, sessionId, finishing, deletes, setHidden, setToast, notice });
   const { swapFor, setSwapFor, doSwap, moving } = useSwap({ w, sessionId, exerciseId, routeRef, finishing, justAdded, switchExercise, setToast, notice });

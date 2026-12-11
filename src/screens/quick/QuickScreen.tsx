@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
+import { LoadError } from '../../components/LoadError';
 import { TopBar } from '../../ui/TopBar';
 import { BackButton } from '../../ui/BackButton';
 import { Button } from '../../ui/Button';
@@ -72,7 +73,9 @@ export function QuickScreen() {
   // PLAN Q8: "Pick exercises myself" opens the swipe builder (nothing is saved until Start).
   const [building, setBuilding] = useState(false);
 
-  // One read when the screen opens: the list never reshuffles while the person is choosing.
+  // One read when the screen opens: the list never reshuffles while the person is choosing. Try again
+  // (a failed read on the way to a Preview) reads once more.
+  const [reads, setReads] = useState(0);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -91,7 +94,11 @@ export function QuickScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reads]);
+  const readAgain = () => {
+    setFailed(false);
+    setReads((n) => n + 1);
+  };
 
   const chip: QuickMinutes = minutes ?? lastChip(loaded?.saved, loaded?.answers?.minutes);
   // PLAN Q3b: a chip tapped is the one Quick (and Today's build card) opens on next time. Only a
@@ -214,10 +221,17 @@ export function QuickScreen() {
     }
   });
 
-  const pickMyself = useTapGuard(async () => {
+  // The search picker on a workout. From the swipe builder with moves added (open bug, Dec 11): they
+  // start first, with the chosen minutes, the same way Start starts them; the picker opens on top.
+  const pickMyself = useTapGuard(async (own?: { concept: Parameters<typeof startBuilt>[1]; at: QuickMinutes } | null) => {
     setError('');
     try {
-      const session = (await getActiveSession()) ?? (await startWorkout((await startDb()).id));
+      const active = await getActiveSession();
+      if (own && gym && own.concept.items.length) {
+        const session = active ?? (await startBuilt(gym.id, own.concept, own.at));
+        return go(`/workout/${session.id}`, { kind: 'push', replace: true, state: { addOpen: true } });
+      }
+      const session = active ?? (await startWorkout((await startDb()).id));
       go(`/workout/${session.id}`, { kind: 'push', replace: true });
     } catch {
       setError('Could not start the workout. Try again.');
@@ -229,8 +243,16 @@ export function QuickScreen() {
   // ------------------------------------------------------------ screens
 
   if (building && !stage)
-    return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={() => void pickMyself()} onStart={(c, at) => void startOwn(c, at)} />;
+    return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={(concept, at) => void pickMyself(concept && { concept, at })} onStart={(c, at) => void startOwn(c, at)} />;
   if (stage) return <CurateStage deck={deck} reduced={reduced} error={error} onBack={preview ? () => go('/', { kind: 'pop' }) : backToIdeas} onStart={() => void start()} {...(preview ? { preview: { title: stage.concept.title } } : { review })} />;
+  // Preview (PLAN 3.5f) whose read failed: what happened, Back and Try again, never a blank screen.
+  if (preview && !previewDone && failed)
+    return (
+      <div className={styles.screen} data-stage="choose">
+        <TopBar title="Quick workout" leading={<BackButton onPress={() => go('/', { kind: 'pop' })} label="Back to Today" />} />
+        <LoadError text="Could not read your plan" onRetry={readAgain} />
+      </div>
+    );
   // Preview (PLAN 3.5f): while the plan day is read, never the choose screen for a moment.
   if (preview && !previewDone) return <div className={styles.screen} data-stage="deck" data-testid="preview-loading" />;
 

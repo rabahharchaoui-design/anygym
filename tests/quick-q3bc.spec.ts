@@ -9,8 +9,7 @@ import { shotIn } from './helpers/auditShot';
 // The exact 130%: every size read before any is set (largestText scales inherited sizes again at each
 // level of nesting, which gave the deck's bar and hint line heights of 140 to 180 px, M18c).
 import { largestTextExact as largestText } from './helpers/largeText';
-import { sureDemo } from './helpers/demoOracle';
-import { card, counter, dbAll, dbPut, DUMBBELLS, longestCatalogExercise, openTargets, pastIntake, pickTarget, PROFILE, putOnTop, targetRow, usePlan, waitForTargets } from './helpers/quick';
+import { card, counter, dbAll, dbPut, DUMBBELLS, longestCatalogExercise, pastIntake, pickTarget, PROFILE, putOnTop, startButton, targetRow, threeTaps, usePlan, waitForTargets } from './helpers/quick';
 import { asDoubleTap, doubleTap } from './helpers/touch';
 import { bar185, checkCurrent, seedFinished, watchErrors } from './workout-helpers';
 
@@ -19,7 +18,6 @@ const ON = ['iPhone 15', 'iPhone SE', '320 floor', 'iPhone 17 Pro Max'];
 const only = () => test.skip(!ON.includes(test.info().project.name), 'iPhone 15, iPhone SE, the 320 floor and the 17 Pro Max');
 
 const pressed = (page: Page) => page.locator('[data-stage="choose"] [data-testid^="min-"][aria-pressed="true"]');
-const startButton = (page: Page) => page.getByTestId('quick-start').getByRole('button');
 
 /** Nothing on screen is cut by its own box, and the page never scrolls sideways. */
 async function nothingClipped(page: Page, scope: string) {
@@ -211,46 +209,12 @@ for (const large of [false, true]) {
   });
 }
 
-/**
- * Today → Quick → a target → Start, counting every tap; lands on the first set with no swipe and no
- * card decided, one workout open, each of its moves with a sure demo (Quick builds with nothing else).
- */
-async function threeTaps(page: Page) {
-  const taps = counter();
-  await taps.tap(page.getByTestId('build-card'));
-  await waitForTargets(page);
-  // The deck is prebuilt: a tap shows it with no loading state in between (watched from before the tap).
-  await page.evaluate(() => {
-    const w = window as unknown as { __loading?: boolean };
-    w.__loading = false;
-    new MutationObserver(() => {
-      if (document.querySelector('[data-testid="targets-loading"], [data-testid="preview-loading"], [aria-busy="true"]')) w.__loading = true;
-    }).observe(document.body, { subtree: true, childList: true, attributes: true });
-  });
-  const row = openTargets(page).first();
-  const target = await row.getAttribute('data-target');
-  await taps.tap(row);
-  await expect(card(page)).toBeVisible({ timeout: 1000 });
-  expect(await page.evaluate(() => (window as unknown as { __loading?: boolean }).__loading)).toBe(false);
-  await expect(page.getByTestId('deck-count')).toHaveText(/^1 of \d+$/);
-  await shotIn(page, SHOTS, `deck-${target}`);
-  await taps.tap(startButton(page));
-  await expect(checkCurrent(page)).toBeVisible();
-  await expect(page).toHaveURL(/#\/workout\/[^/]+\/[^/]+$/);
-  expect(taps.count).toBe(3);
-  const open = (await dbAll<{ endedAt?: number; exerciseIds: string[] }>(page, 'sessions')).filter((s) => s.endedAt === undefined);
-  expect(open).toHaveLength(1);
-  expect(open[0]!.exerciseIds.length).toBeGreaterThan(0);
-  expect(open[0]!.exerciseIds.filter((id) => !sureDemo(id))).toEqual([]);
-  return target;
-}
-
 test.describe('Q3c: three taps', () => {
   test('without history: Today, Quick, a target, Start is the first set, no swipe @matrix', async ({ page }) => {
     only();
     const errors = watchErrors(page);
     await pastIntake(page);
-    await threeTaps(page);
+    await threeTaps(page, SHOTS);
     await shotIn(page, SHOTS, 'first-set');
     expect(errors).toEqual([]);
   });
@@ -261,7 +225,7 @@ test.describe('Q3c: three taps', () => {
     await pastIntake(page);
     await seedFinished(page, { 'barbell-back-squat': [1, 2, 3].map(() => ({ reps: 8, load: bar185 })) }, 1);
     await page.reload();
-    await threeTaps(page);
+    await threeTaps(page, SHOTS);
     expect(errors).toEqual([]);
   });
 

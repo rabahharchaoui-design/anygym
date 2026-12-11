@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '../fixtures';
-import { dbAll, dbPut } from '../workout-helpers';
+import { checkCurrent, dbAll, dbPut } from '../workout-helpers';
+import { shotIn } from './auditShot';
+import { sureDemo } from './demoOracle';
+import { quickMinutes, type DayRow } from '../../src/lib/quickStyles/estimate';
 
 /** The IndexedDB seams, for specs that import only from tests/helpers (PLAN M19b). */
 export { dbAll, dbPut };
@@ -245,3 +248,47 @@ export async function firstGrouped(page: Page): Promise<string> {
   expect(first, JSON.stringify(items)).toBeDefined();
   return first!.id;
 }
+
+/** Start workout's button under the deck (PLAN Q3b: the Monolith primary action, pinned). */
+export const startButton = (page: Page) => page.getByTestId('quick-start').getByRole('button');
+
+/**
+ * PLAN Q3c, Q7: Today → Quick → a target → Start, counting every tap; lands on the first set with no
+ * swipe and no card decided, one workout open, each of its moves with a sure demo (Quick builds with
+ * nothing else). The deck is prebuilt: the tap on a row shows it with no loading state in between.
+ * `shots`: a folder for the deck's screenshot (none in the golden run). Returns the target tapped.
+ */
+export async function threeTaps(page: Page, shots?: string): Promise<string> {
+  const taps = counter();
+  await taps.tap(page.getByTestId('build-card'));
+  await waitForTargets(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __loading?: boolean };
+    w.__loading = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="targets-loading"], [data-testid="preview-loading"], [aria-busy="true"]')) w.__loading = true;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  const row = openTargets(page).first();
+  const target = (await row.getAttribute('data-target'))!;
+  await taps.tap(row);
+  await expect(card(page)).toBeVisible({ timeout: 1000 });
+  expect(await page.evaluate(() => (window as unknown as { __loading?: boolean }).__loading)).toBe(false);
+  await expect(page.getByTestId('deck-count')).toHaveText(/^1 of \d+$/);
+  if (shots) await shotIn(page, shots, `deck-${target}`);
+  await taps.tap(startButton(page));
+  await expect(checkCurrent(page)).toBeVisible();
+  await expect(page).toHaveURL(/#\/workout\/[^/]+\/[^/]+$/);
+  expect(taps.count).toBe(3);
+  const open = (await dbAll<{ endedAt?: number; exerciseIds: string[] }>(page, 'sessions')).filter((s) => s.endedAt === undefined);
+  expect(open).toHaveLength(1);
+  expect(open[0]!.exerciseIds.length).toBeGreaterThan(0);
+  expect(open[0]!.exerciseIds.filter((id) => !sureDemo(id))).toEqual([]);
+  return target;
+}
+
+/** PLAN Q7: one item of the open deck's list as the app keeps it (its lib prescription). */
+export type ListItem = DayRow & { slot?: string };
+
+/** PLAN Q7: the lib's minutes for a list (the one estimator the review line and the workout header use). */
+export const quickListMinutes = (items: readonly ListItem[]): number => quickMinutes(items);
