@@ -23,14 +23,15 @@ export async function appActivity(): Promise<Activity> {
   }
 }
 
-/** R10 (3): the moments worth reading the activity again: every 15 s, coming back to the app, a screen or activity change (Finish, the run's end). */
-const watchIdle: IdleWatch = idleWatch(window, document);
 
 export function registerAppUpdates(): void {
   if (!('serviceWorker' in navigator)) return;
   // The plugin would reload unconditionally once the new version controls the page: the activity is
   // checked again right there, so a workout started meanwhile is never reloaded. R10 (3): the page
   // then reloads once, as soon as nothing is active (after Finish or the run), never under one.
+  // R10 (3): the moments worth reading the activity again: every 15 s, coming back to the app, a
+  // screen or activity change (Finish, the run's end), Back or Forward (lib/idleWatch.ts).
+  const watchIdle: IdleWatch = idleWatch(window, document);
   const onTakeover = takeoverReloader(appActivity, () => window.location.reload(), watchIdle);
   const updateSW = registerSW({
     immediate: true,
