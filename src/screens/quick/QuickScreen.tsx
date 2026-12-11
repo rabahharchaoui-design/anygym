@@ -32,6 +32,7 @@ import { TargetRows, targetKey } from './TargetRows';
 import { useDeck } from './useDeck';
 import { clearDeck } from './deckMemory';
 import { useKeptDeck } from './useKeptDeck';
+import { useReview } from './useReview';
 import { baseInput, equipmentPath, kitOf } from './quickInput';
 import styles from './Quick.module.css';
 
@@ -129,6 +130,8 @@ export function QuickScreen() {
   // ------------------------------------------------------------ the deck
   const deck = useDeck(base, kit, neverNow, setNeverNow, setError);
   const { stage, setStage, curate } = deck;
+  // PLAN Q5: the review list under a target's deck (reorder, add, the abs finisher, the gear today).
+  const review = useReview(deck, input, kit);
 
   // PLAN 3.5w: a picked row grows into the deck's top card while the deck fades in (nav.ts
   // playExpand), and Back folds the top card into that row again. Both run on the live screen (no
@@ -226,7 +229,7 @@ export function QuickScreen() {
 
   if (building && !stage)
     return <BuilderScreen input={input} chip={chip} reduced={reduced} error={error} onBack={() => (setError(''), setBuilding(false))} onSearch={() => void pickMyself()} onStart={(c, at) => void startOwn(c, at)} />;
-  if (stage) return <CurateStage deck={deck} reduced={reduced} error={error} onBack={preview ? () => go('/', { kind: 'pop' }) : backToIdeas} onStart={() => void start()} {...(preview ? { preview: { title: stage.concept.title } } : {})} />;
+  if (stage) return <CurateStage deck={deck} reduced={reduced} error={error} onBack={preview ? () => go('/', { kind: 'pop' }) : backToIdeas} onStart={() => void start()} {...(preview ? { preview: { title: stage.concept.title } } : { review })} />;
   // Preview (PLAN 3.5f): while the plan day is read, never the choose screen for a moment.
   if (preview && !previewDone) return <div className={styles.screen} data-stage="deck" data-testid="preview-loading" />;
 

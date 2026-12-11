@@ -325,3 +325,44 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------------------------------------------------------------- PLAN Q5: review list */
+
+/* The deck's part of the page: as the screen was before (title, card, buttons fill it). */
+.deckPart {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* With the review list under it, the deck's part takes the screen less Start (--cta-h, useCtaRoom),
+   so the deck stays the first thing and the list is reached by scrolling. */
+.screen[data-stage='deck'][data-review] .deckPart {
+  flex: none;
+  min-height: calc(100% - var(--pinned-h, 0px));
+}
+
+.screen[data-stage='ready'][data-review] .deckPart {
+  flex: none;
+}
+
+/* Start stays pinned at the foot over the list (BottomCTA's own sticky), on the screen's own fill. */
+.screen[data-review] .cta {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-screen);
+}
+
+.ctaMinutes {
+  flex: none;
+  position: sticky;
+  bottom: var(--cta-h, 0px);
+  z-index: 2;
+  margin: auto calc(-1 * var(--page-pad-r, 24px)) 0 calc(-1 * var(--page-pad-l, 24px));
+  padding: var(--space-2) var(--page-pad-r, 24px) 0 var(--page-pad-l, 24px);
+  background: var(--bg-screen);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
