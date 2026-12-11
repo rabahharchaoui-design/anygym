@@ -371,10 +371,13 @@ test('transitions: the list row name and the exercise name share one name, sheet
 test('reduced motion: crossfades instead of movement @matrix', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const view = await squatWith(page, 1);
-  // The checked row fades in (no fill from the left, no pop).
+  // The checked row: no fill from the left (M19e removed it), no pop; the check fades in and the cover
+  // that slides off it with motion on is not drawn (docs/ux-polish-m19.md M19e: moves become fades).
   const face = loggedRows(view).first().locator('[data-state="logged"]');
-  expect(await face.evaluate((el) => getComputedStyle(el, '::before').animationName)).toMatch(/fade/);
-  expect(await face.locator('[class*="checkDone"]').evaluate((el) => getComputedStyle(el).animationName)).toMatch(/fade/);
+  expect(await face.evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('none');
+  const mark = face.locator('[class*="checkDone"]');
+  expect(await mark.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/mark-in/);
+  expect(await mark.evaluate((el) => getComputedStyle(el, '::after').display)).toBe('none');
   // The swipe still follows the finger (direct), but snaps without a slide.
   await swipe(page, loggedRows(view).first(), -110);
   await expect(loggedRows(view).first().getByTestId('swipe-delete')).toBeVisible();
