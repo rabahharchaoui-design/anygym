@@ -5,6 +5,7 @@ import { getActiveRun } from './db/runs';
 import { getActiveSession } from './db/workouts';
 import { liveRunInMemory } from './lib/liveRunProbe';
 import { applyWhenIdle, takeoverReloader, type Activity, type IdleWatch } from './lib/pwaUpdate';
+import { idleWatch } from './lib/idleWatch';
 
 export async function appActivity(): Promise<Activity> {
   try {
@@ -22,18 +23,8 @@ export async function appActivity(): Promise<Activity> {
   }
 }
 
-/** R10 (3): the moments worth reading the activity again: every 15 s, coming back to the app, a screen change (Finish, the run's end). */
-const WATCH_MS = 15_000;
-const watchIdle: IdleWatch = (tick) => {
-  const timer = window.setInterval(tick, WATCH_MS);
-  document.addEventListener('visibilitychange', tick);
-  window.addEventListener('hashchange', tick);
-  return () => {
-    window.clearInterval(timer);
-    document.removeEventListener('visibilitychange', tick);
-    window.removeEventListener('hashchange', tick);
-  };
-};
+/** R10 (3): the moments worth reading the activity again: every 15 s, coming back to the app, a screen or activity change (Finish, the run's end). */
+const watchIdle: IdleWatch = idleWatch(window, document);
 
 export function registerAppUpdates(): void {
   if (!('serviceWorker' in navigator)) return;
