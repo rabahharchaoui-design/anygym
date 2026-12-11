@@ -23,7 +23,7 @@ function route(id: string, stop: boolean) {
 }
 
 // audit-audit-theme-numbers-units-and-rounding-20261129.md finding 1.
-it.fails('does not include stopped time in the fastest 5 km record', () => {
+it('does not include stopped time in the fastest 5 km record', () => {
   const run = route('paused', true);
   expect(run.distanceM).toBeGreaterThan(5000);
   expect(run.elapsedSec - run.movingSec).toBeGreaterThan(120);
@@ -33,7 +33,7 @@ it.fails('does not include stopped time in the fastest 5 km record', () => {
 });
 
 // audit-audit-theme-numbers-units-and-rounding-20261129.md finding 1.
-it.fails('does not count stopped time against a runner racing an equally paced ghost', () => {
+it('does not count stopped time against a runner racing an equally paced ghost', () => {
   const ghost = route('ghost', false);
   const run = { ...route('paused', true), ghostOfRunId: ghost.id };
   const result = ghostResult(run, [ghost, run]);

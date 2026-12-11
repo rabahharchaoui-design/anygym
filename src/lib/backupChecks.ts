@@ -165,7 +165,7 @@ export const RECORD_CHECKS: Record<TableName, Check> = {
   sets: isSet,
   runs: shape({
     req: { id: str, startedAt: num, type: str, movingSec: num, elapsedSec: num, distanceM: num, points: listOf(tuple(num, num, num, num)), gaps: listOf(tuple(num, num)), splits: listOf(num) },
-    opt: { endedAt: num, goal: str, city: str, country: str, ghostOfRunId: str, intervalPreset: str },
+    opt: { endedAt: num, goal: str, city: str, country: str, ghostOfRunId: str, intervalPreset: str, autoPauses: listOf(tuple(num, num)) },
   }),
   exerciseSettings: shape({ req: { exerciseId: str, gymId: str }, opt: { loadType: oneOf(...LOAD_KINDS), barId: oneOf(...BAR_IDS), restSec: num, restOff: bool, note: str, alwaysUse: recordOf(str) } }),
   planState: shape({

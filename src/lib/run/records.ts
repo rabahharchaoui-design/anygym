@@ -7,6 +7,7 @@ import { METERS_PER_MILE } from '../gps';
 import { formatElapsed } from '../timer';
 import type { Moment } from '../../ui/celebrate/types';
 import { bestEffortSec } from './efforts';
+import { effortsWithheld, pausesOf } from './pausedOld';
 import { distanceWithUnit, formatDistance } from './format';
 import { runVerdict } from './summary';
 
@@ -53,7 +54,9 @@ export function happenedBefore(a: Run, b: Run): boolean {
 
 function valueOf(run: Run, def: Def): number | null {
   if (def.distance) return run.distanceM > 0 ? run.distanceM : null;
-  return bestEffortSec(run.points, run.gaps, def.meters, run.shifts);
+  // TF1 DECISION Dec 11: an old row that auto paused somewhere unknown times no effort.
+  if (effortsWithheld(run)) return null;
+  return bestEffortSec(run.points, run.gaps, def.meters, run.shifts, pausesOf(run));
 }
 
 /** Lower is better for a time; higher is better for the longest run. */

@@ -2,7 +2,7 @@
 // a tap on Pause or Resume, the auto pause switch). Pure: lib/gps does every number; this file only
 // keeps the track, its breaks and what the run was started as. No clock: time comes in with the points.
 import type { DistanceUnit } from '../intake/answers';
-import { addPoint, countShown, pauseTrack, pendingMs, readTracker, resumeRun, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
+import { addPoint, clockStopped, countShown, pauseTrack, pendingMs, readTracker, resumeRun, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
 import { distanceLabel, goalMeters, goalSeconds, timeLabel, type RunSetup, type RunType } from './goal';
 import { planFor, startIntervals, tickIntervals, type IntervalChoice, type IntervalState } from './intervals';
 
@@ -32,6 +32,13 @@ export type LiveRun = {
   /** The run came back after the app was closed: it waits, paused, until Resume. */
   closed: boolean;
   gps: GpsTrouble;
+  /**
+   * TF1 DECISION Dec 11: where the clock stood for an auto pause (db Run.autoPauses). A new run has a
+   * list (empty when it never auto paused); absent: a run restored from a row written before it.
+   */
+  autoPauses?: Array<[number, number]>;
+  /** The clock stood (auto pause) since the last recorded point: the next step spans that pause. */
+  stood?: boolean;
 };
 
 export type LiveAction =
@@ -69,8 +76,25 @@ export function startLive({ id, now, setup, unit, autoPause }: StartInput): Live
     here: null,
     closed: false,
     gps: null,
+    autoPauses: [],
   };
 }
+
+/**
+ * The run after a recorded point: when the clock stood since the point before it (an auto pause,
+ * however it ended: moving again, Resume tapped, auto pause switched off), the step between the two
+ * is saved as an auto pause. A step across a gap or a pause by hand already breaks every effort.
+ */
+function notePause(run: LiveRun, before: TrackerState, after: TrackerState, prevT: number | undefined, pointT: number, brk: TrackBreak | null): Pick<LiveRun, 'autoPauses' | 'stood'> {
+  const stood = run.stood || clockStopped(before);
+  const spans = stood && prevT !== undefined && (!brk || brk.kind === 'shift');
+  const autoPauses = spans && run.autoPauses ? [...run.autoPauses, [prevT, pointT] as [number, number]] : run.autoPauses;
+  // A point can itself stop the clock (standing from that point on).
+  return { autoPauses, stood: clockStopped(after) };
+}
+
+/** The clock stands now: remember it until the next recorded point (an unchanged run stays the same object). */
+const markStood = (run: LiveRun): LiveRun => (!run.stood && clockStopped(run.tracker) ? { ...run, stood: true } : run);
 
 /** Moving time as the clock on the screen shows it at `now` (the same as liveClock liveMovingMs). */
 const shownMs = (tracker: TrackerState, now: number): number => tracker.movingMs + pendingMs(tracker, now);
@@ -90,10 +114,11 @@ export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
         // estimate, as the line is (PLAN 4.4f 4); paused by hand, or a fix being checked, it is the fix.
         const g = added.lastGood;
         const p = g && g.t === action.point.t ? g : (action.point as GpsPoint);
-        return { ...run, tracker, here: { lat: p.lat, lng: p.lng, t: p.t, accuracy: p.accuracy }, gps };
+        return markStood({ ...run, tracker, here: { lat: p.lat, lng: p.lng, t: p.t, accuracy: p.accuracy }, gps });
       }
       const points = event.withheld ? [...run.points, event.withheld, event.point] : [...run.points, event.point];
-      return { ...run, tracker, here: event.point, points, breaks: event.brk ? [...run.breaks, event.brk] : run.breaks, gps };
+      const prevT = points[points.length - 2]?.t;
+      return { ...run, tracker, here: event.point, points, breaks: event.brk ? [...run.breaks, event.brk] : run.breaks, gps, ...notePause(run, run.tracker, tracker, prevT, event.point.t, event.brk) };
     }
     case 'pause': {
       if (run.tracker.manual) return run;
@@ -103,10 +128,10 @@ export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
     }
     case 'resume': {
       const tracker = resumeRun(run.tracker);
-      return tracker === run.tracker && !run.closed ? run : { ...run, tracker, closed: false };
+      return tracker === run.tracker && !run.closed ? run : { ...markStood(run), tracker, closed: false };
     }
     case 'auto-pause':
-      return run.tracker.autoPause === action.on ? run : { ...run, tracker: { ...run.tracker, autoPause: action.on } };
+      return run.tracker.autoPause === action.on ? run : { ...markStood(run), tracker: { ...run.tracker, autoPause: action.on } };
     case 'tick': {
       if (!run.intervals) return run;
       const intervals = tickIntervals(run.intervals, action.now, !run.tracker.manual);

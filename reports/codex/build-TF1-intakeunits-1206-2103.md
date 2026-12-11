@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-intakeunits
 Branch: codex-build-TF1-intakeunits-1206-2103 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-intakeunits-1206-2103
 Changes:  7 files changed, 78 insertions(+), 23 deletions(-)
@@ -20,3 +20,5 @@ The unit-toggle fixes are implemented, but **this build is not ready for handoff
 The focused intake and load run passed **98 tests**, and `npm run build` passed. Three full-suite attempts encountered timeouts in unrelated plan-generation tests and were stopped; none completed. Three phone-helper requests returned a failure heading without errors or pass counts. The request and result files were removed as instructed.
 
 Changes also include the load export, picker bounds, and the existing ruler test’s updated upper bound. No commit was made.
+## Fix round (Dec 11 08:27)
+Codex made no changes. Left for Claude's review.
