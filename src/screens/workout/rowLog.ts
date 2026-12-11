@@ -30,7 +30,8 @@ import { newId } from '../../db/ids';
 import { AlreadyLoggedError, LogConflictError, logSet } from '../../db/workouts';
 import { saveFreeingRoom } from '../../lib/storageFull';
 import { payloadFp } from '../../lib/submission';
-import { draftsDurableMerge, isDraft, saveDraft, sessionDrafts, writeDrafts, type Draft } from '../../lib/drafts';
+import { DRAFTS_KEY, draftsDurableMerge, isDraft, saveDraft, sessionDrafts, writeDrafts, type Draft } from '../../lib/drafts';
+import { parseStore } from '../../lib/draftStore';
 import type { JournalEntry } from '../../db/types';
 import { retrySubmission, sentOf } from '../../lib/sent';
 import { legacyRowKey, reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
@@ -257,9 +258,30 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
 
 export type FailedRow = { exerciseId: string; key: string; draft: Draft };
 
+/**
+ * PLAN SV5 (review): this workout's submitted rows held only in the drafts' IndexedDB copy (another
+ * tab's, or one whose localStorage write failed) come into this tab's drafts the way failed journal
+ * entries do (adoptJournal, at their slot, nothing overwritten). Finish's own check reads that copy;
+ * from here the reconcile below judges them, so each ends saved, kept as the next row, or listed as
+ * failed with Try again and "Finish without it": never a refusal this tab cannot show or resolve.
+ */
+async function adoptMirrorRows(sessionId: string, deps: Deps): Promise<void> {
+  const { db } = parts(deps);
+  const rows = parseStore((await db.kv.get(DRAFTS_KEY))?.value)[sessionId] ?? {};
+  const entries: JournalEntry[] = [];
+  for (const [key, d] of Object.entries(rows)) {
+    const at = key.lastIndexOf('@');
+    if (at <= 0 || !isDraft(d) || d.submitted === undefined) continue;
+    entries.push({ id: d.id, sessionId, exerciseId: key.slice(0, at), key, rev: d.submitted, draft: d as Record<string, unknown>, at: 0 });
+  }
+  // No committed ids here: a row whose id holds a saved set comes in too, and the reconcile decides.
+  if (entries.length) adoptJournal(sessionId, entries, committedMap(new Map(), new Map()), deps);
+}
+
 /** Rows whose Log set write did not land and is not running (after reconciling with the database). */
 export async function failedRows(sessionId: string, deps: Deps = {}): Promise<FailedRow[]> {
   const { queue } = parts(deps);
+  await adoptMirrorRows(sessionId, deps);
   await reconcileSession(sessionId, deps);
   const { db, makeId } = parts(deps);
   // A failed Log the user gave up (here or in another tab, before a restart or Finish then Undo) is
