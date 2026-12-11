@@ -60,6 +60,16 @@ const expectDotCentred = async (page: Page) => {
   await expect.poll(async () => Math.abs((await dotOffCentre(page)).dy), { message: 'dot in the middle of the visible map, top to bottom' }).toBeLessThanOrEqual(8);
 };
 
+/** With a map drawn (location on), it is the hero: at least a quarter of the screen, more on taller
+ * phones, with open map between the chips and the controls. */
+const expectMapRoom = async (page: Page) => {
+  const vh = page.viewportSize()!.height;
+  const t = (await page.getByTestId('run-types').getByRole('button').first().boundingBox())!;
+  const chip = (await page.getByTestId('gps-chip').boundingBox())!;
+  expect(t.y / vh, 'the map takes at least a quarter of the screen, more on taller phones').toBeGreaterThanOrEqual(vh < 600 ? 0.25 : 0.36);
+  expect(t.y - (chip.y + chip.height), 'open map between the chips and the controls').toBeGreaterThanOrEqual(vh < 600 ? 64 : 110);
+};
+
 const runRows = (page: Page) =>
   page.evaluate(
     () =>
@@ -115,9 +125,16 @@ test.describe('4.2 run start screen', () => {
     expect(mapBox.width).toBe(page.viewportSize()!.width);
     const share = t!.y / vh;
     console.log(`MAP SHARE ${test.info().project.name}: ${Math.round(share * 100)}% (${Math.round(t!.y)} of ${vh} px)`);
-    expect(share, 'the map takes at least a quarter of the screen, more on taller phones').toBeGreaterThanOrEqual(vh < 600 ? 0.25 : 0.36);
     const chip = await page.getByTestId('gps-chip').boundingBox();
-    expect(t!.y - (chip!.y + chip!.height), 'open map between the chips and the controls').toBeGreaterThanOrEqual(vh < 600 ? 64 : 110);
+    const card = page.getByTestId('run-location-off');
+    if (await card.count()) {
+      // PLAN M19d round 2 (7c4f756a): location off draws no map, so its room closes: the location card
+      // follows the chips and the controls move up right under it.
+      const c = (await card.boundingBox())!;
+      expect(c.y, 'the location card is under the chips').toBeGreaterThanOrEqual(chip!.y + chip!.height - 1);
+      expect(t!.y - (c.y + c.height), 'the controls follow the card').toBeGreaterThanOrEqual(0);
+      expect(t!.y - (c.y + c.height), 'no empty map room between the card and the controls').toBeLessThanOrEqual(32);
+    } else await expectMapRoom(page);
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="run-float"]')!; return f.scrollHeight - f.clientHeight; }), 'the start screen does not scroll').toBeLessThanOrEqual(0);
 
     await checkLayout(page, { primary: start });
@@ -255,6 +272,7 @@ test.describe('4.2 run start screen', () => {
     await expect(chip).toContainText('GPS ready');
     await expect(page.getByTestId('run-dot')).toBeVisible();
     await expectDotCentred(page);
+    await expectMapRoom(page);
     await shot(page, 'gps-ready');
     await expectCountdownThenStop(page);
 
