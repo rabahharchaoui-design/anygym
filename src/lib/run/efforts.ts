@@ -23,7 +23,8 @@ type Pairs = ReadonlyArray<readonly [number, number]>;
 /** The run's breaks as the steps read them: real ones (gap or pause) and moves of the estimate. */
 type Breaks = { gaps: Map<number, number>; shifts: Map<number, number> };
 const pairsAt = (pairs: Pairs): Map<number, number> => new Map(pairs.map(([from, to]) => [from, to]));
-const breaksOf = (gaps: Pairs, shifts: Pairs): Breaks => ({ gaps: pairsAt(dashedGaps(gaps, shifts)), shifts: pairsAt(shifts) });
+/** TF1 DECISION Dec 11: an auto pause (Run.autoPauses) breaks a stretch like a gap: its time is no effort's. */
+const breaksOf = (gaps: Pairs, shifts: Pairs, paused: Pairs): Breaks => ({ gaps: pairsAt([...dashedGaps(gaps, shifts), ...paused]), shifts: pairsAt(shifts) });
 
 /** A step the clock can stand behind, or null when a gap, a clock error or an impossible speed breaks the stretch. */
 function stepOf(a: GpsPoint, b: GpsPoint, breaks: Breaks): { dist: number; sec: number } | null {
@@ -41,9 +42,9 @@ function push(seg: TimedSample[], step: { dist: number; sec: number }): TimedSam
 }
 
 /** Every continuous stretch, in order. A break starts a new one; a stretch of one sample is not returned. */
-export function timedSegments(points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = []): TimedSample[][] {
+export function timedSegments(points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = [], paused: Pairs = []): TimedSample[][] {
   const pts = ordered(points);
-  const gapsAt = breaksOf(gaps, shifts);
+  const gapsAt = breaksOf(gaps, shifts, paused);
   const out: TimedSample[][] = [];
   let cur: TimedSample[] = pts.length ? [{ m: 0, sec: 0 }] : [];
   for (let i = 1; i < pts.length; i++) {
@@ -58,10 +59,10 @@ export function timedSegments(points: readonly RunPoint[], gaps: Pairs, shifts: 
 }
 
 /** The stretch from the first point until the first break. Empty when the run has no point. */
-export function stretchFromStart(points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = []): TimedSample[] {
+export function stretchFromStart(points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = [], paused: Pairs = []): TimedSample[] {
   const pts = ordered(points);
   if (!pts.length) return [];
-  const gapsAt = breaksOf(gaps, shifts);
+  const gapsAt = breaksOf(gaps, shifts, paused);
   let cur: TimedSample[] = [{ m: 0, sec: 0 }];
   for (let i = 1; i < pts.length; i++) {
     const step = stepOf(pts[i - 1]!, pts[i]!, gapsAt);
@@ -72,8 +73,8 @@ export function stretchFromStart(points: readonly RunPoint[], gaps: Pairs, shift
 }
 
 /** How far the run goes from the start before the first break, in meters. */
-export const openMeters = (points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = []): number => {
-  const seg = stretchFromStart(points, gaps, shifts);
+export const openMeters = (points: readonly RunPoint[], gaps: Pairs, shifts: Pairs = [], paused: Pairs = []): number => {
+  const seg = stretchFromStart(points, gaps, shifts, paused);
   return seg.length ? seg[seg.length - 1]!.m : 0;
 };
 
@@ -96,10 +97,10 @@ function coverSec(seg: readonly TimedSample[], from: number, distanceM: number):
 }
 
 /** Fastest seconds to cover `distanceM` inside any one stretch. Null when no stretch reaches it. */
-export function bestEffortSec(points: readonly RunPoint[], gaps: Pairs, distanceM: number, shifts: Pairs = []): number | null {
+export function bestEffortSec(points: readonly RunPoint[], gaps: Pairs, distanceM: number, shifts: Pairs = [], paused: Pairs = []): number | null {
   if (!(distanceM > 0)) return null;
   let best: number | null = null;
-  for (const seg of timedSegments(points, gaps, shifts)) {
+  for (const seg of timedSegments(points, gaps, shifts, paused)) {
     let j = 1;
     for (let i = 0; i < seg.length; i++) {
       const need = seg[i]!.m + distanceM;
@@ -127,5 +128,5 @@ export function bestEffortSec(points: readonly RunPoint[], gaps: Pairs, distance
 }
 
 /** Seconds from the start of the run to cover `distanceM`, stopping at the first break. */
-export const timeFromStartSec = (points: readonly RunPoint[], gaps: Pairs, distanceM: number, shifts: Pairs = []): number | null =>
-  coverSec(stretchFromStart(points, gaps, shifts), 0, distanceM);
+export const timeFromStartSec = (points: readonly RunPoint[], gaps: Pairs, distanceM: number, shifts: Pairs = [], paused: Pairs = []): number | null =>
+  coverSec(stretchFromStart(points, gaps, shifts, paused), 0, distanceM);

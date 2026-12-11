@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { UnitChangedError, setEquipmentWeight, setMachineHorns } from '../../db/equipment';
+import { useGymWritesDb } from './gymWrites';
 import type { EquipmentWeight, Gym, Unit } from '../../db/types';
 import { entryFor, type PromptKind } from '../../lib/equipmentPrompt';
 import { formatWeight } from '../../lib/load';
@@ -47,7 +48,8 @@ export function useSaveOnce(onSaved: (gym: Gym) => void) {
 /** Saves one first use answer for this gym (typed in this unit: refused when the gym switched units meanwhile, PLAN 2.0c). */
 function useSaveAnswer(gymId: string, machineId: string, unit: Unit, onSaved: (gym: Gym) => void) {
   const { run, message } = useSaveOnce(onSaved);
-  const save = (entry: EquipmentWeight) => run(() => setEquipmentWeight(gymId, machineId, entry, undefined, unit));
+  const writes = useGymWritesDb();
+  const save = (entry: EquipmentWeight) => run(() => setEquipmentWeight(gymId, machineId, entry, writes, unit));
   return { save, message };
 }
 
@@ -150,8 +152,9 @@ type SidesProps = {
  */
 export function SidesQuestion({ gymId, machineId, onSaved, dense = false }: SidesProps) {
   const { run, message } = useSaveOnce(() => undefined);
+  const writes = useGymWritesDb();
   const pick = (horns: 1 | 2) => run(async () => {
-    const gym = await setMachineHorns(gymId, machineId, horns);
+    const gym = await setMachineHorns(gymId, machineId, horns, writes);
     onSaved(gym, horns);
     return gym;
   });

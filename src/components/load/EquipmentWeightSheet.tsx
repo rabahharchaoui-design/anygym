@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import { InfoButton } from '../info/InfoButton';
 import { SIDES, useSaveOnce } from './BarQuestion';
+import { useGymWritesDb } from './gymWrites';
 import { NumPad } from './NumPad';
 import { TypedReadout } from './TypedReadout';
 import styles from './EquipmentWeightSheet.module.css';
@@ -34,6 +35,7 @@ export function EquipmentWeightSheet({ open, onClose, gymId, unit, machineId, ki
   const [other, setOther] = useState(false);
   const [error, setError] = useState<false | 'save' | 'unit'>(false);
   const saving = useRef(false);
+  const writes = useGymWritesDb();
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +61,7 @@ export function EquipmentWeightSheet({ open, onClose, gymId, unit, machineId, ki
     saving.current = true;
     setError(false);
     try {
-      const gym = await setEquipmentWeight(gymId, machineId, entry, undefined, unit);
+      const gym = await setEquipmentWeight(gymId, machineId, entry, writes, unit);
       onSaved?.(gym);
       onClose();
     } catch (err) {
@@ -130,9 +132,10 @@ export function EquipmentWeightSheet({ open, onClose, gymId, unit, machineId, ki
 /** "Loads on: One side | Both sides" (PLAN 3.6h2): the current answer pressed, a tap saves the other. */
 function SidesRow({ gymId, machineId, sides }: { gymId: string; machineId: string; sides: NonNullable<Props['sides']> }) {
   const { run, message } = useSaveOnce(() => undefined);
+  const writes = useGymWritesDb();
   const pick = (horns: 1 | 2) =>
     run(async () => {
-      const gym = await setMachineHorns(gymId, machineId, horns);
+      const gym = await setMachineHorns(gymId, machineId, horns, writes);
       sides.onSaved(gym, horns);
       return gym;
     });
