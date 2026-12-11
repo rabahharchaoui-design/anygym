@@ -50,14 +50,18 @@ export function carryPlace(prev: PlanState | undefined, plan: Shape, related: bo
   if (!remaining.length) return { state: fresh(plan.id, prev.startedAt), kept: false };
 
   const weekIndex = plan.progressionMode === 'weekly_table' ? clampWeek(prev.weekIndex, plan.weeks ?? 1) : 0;
+  const partial = Object.fromEntries(Object.entries(prev.partial ?? {}).filter(([d]) => real(Number(d))));
   let pending: number[] | undefined;
   if (prev.pendingDayIndices) {
     const old = prev.pendingDayIndices.filter((d, i, all) => real(d) && !doneDays.includes(d) && all.indexOf(d) === i);
-    pending = [...old, ...remaining.filter((d) => !old.includes(d))];
+    // A part done day the rotation already moved past stays out of this pass (it comes round in the
+    // next one, as it would without the rebuild); a day the old plan did not have joins at the end.
+    const passed = (d: number) => String(d) in partial;
+    const joined = [...old, ...remaining.filter((d) => !old.includes(d) && !passed(d))];
+    pending = joined.length ? joined : [...remaining];
   }
   const after = remaining.find((d) => d >= prev.nextDayIndex) ?? remaining[0]!;
   const nextDayIndex = pending ? pending[0]! : remaining.includes(prev.nextDayIndex) ? prev.nextDayIndex : after;
-  const partial = Object.fromEntries(Object.entries(prev.partial ?? {}).filter(([d]) => real(Number(d))));
 
   const state: PlanState = { id: 'active', planId: plan.id, startedAt: prev.startedAt, weekIndex, nextDayIndex, doneDays };
   if (Object.keys(partial).length) state.partial = partial;

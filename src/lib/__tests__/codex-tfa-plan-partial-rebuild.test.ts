@@ -5,7 +5,8 @@ import { carryPlace } from '../plan/carry';
 
 // SPEC 7 and 14: rebuilding an editable plan keeps the person's place in its rotation.
 // audit-audit-theme-plans-and-schedule-20261130b.md, finding 1.
-it.fails('keeps an advanced partial day out of the current rotation after a same-size rebuild', () => {
+// Fixed in fix-bugs-1211b (lib/plan/carry.ts: a part done day already passed is not re-added to the pass).
+it('keeps an advanced partial day out of the current rotation after a same-size rebuild', () => {
   const plan = { id: 'rebuilt', days: [{}, {}, {}] as never, progressionMode: 'double' as const };
   const initial: PlanState = {
     id: 'active', planId: 'original', startedAt: 1, weekIndex: 0,
