@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-offlinedemo
 Branch: codex-build-TF1-offlinedemo-1211-1901 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-offlinedemo-1211-1901
 Changes:  5 files changed, 93 insertions(+), 12 deletions(-)
@@ -38,3 +38,22 @@ Both offline fixes are complete:
 The full-gym Quick builder list is **164 WebP files, 3,674 KB**. The complete list is warmed because the existing save-data rule skips warming when the device requests reduced data.
 
 The production build and both phone specs passed. The full Vitest rerun passed with two workers: **555 files passed, 1 skipped; 6,234 tests passed, 103 expected failures, 2 skipped**. The initial unrestricted run reported failures in long-running unrelated tests under heavy parallel load and was stopped before the successful rerun. No work remains unfinished.
+## Fix round (Dec 12 08:28),  5 files changed, 46 insertions(+), 12 deletions(-)
+- **Photo retry:** Kept failed URLs pending across plan changes until reconnect or return. The phone retry tests passed on the second run.
+- **Missing and failed photos:** Set the affected tests to prevent background photo saving, so they continue to check the offline note and broken-image fallback.
+- **First offline workout:** Updated the photo-count assertion to allow the Quick-workout photos required by the offline-demo change. The offline photo tests passed in the first run.
+- **Double tap and backup restore reloads:** Both passed on the second phone run; no separate app change was needed for them.
+
+The second phone run passed all 49 cases. Targeted unit tests, typecheck, and lint also passed. `npm run check` could not start because another run held its lock.
+### Full suite after the fix
+Vitest: Test Files  555 passed | 1 skipped (556);Tests  6234 passed | 103 expected fail | 2 skipped (6339);
+Playwright: 7870 tests: 23 failed, 975 skipped, 6872 passed (1.4h) (82 min)
+Rerun of the 23 failed: 18 passed on a second try (flaky), 5 fail again
+Of the 5: 2 fail the same way before this change (4c1dad4c02c5e0100675f2e9cd9a37c999fefed4 at 4c1dad4c), 3 are NEW
+Of the 3 new: 1 also fail at least once in 5 runs before this change (flaky there too), 2 are NEW for real
+RESULT: FAIL (2 new Playwright failures)
+New failures:
+  320 floor|tests/motion-3.5w.spec.ts|cardio: the cards glide to make room (one transform each, inside the spring range) and the kinds fade in @matrix
+  Small Android|tests/polish-2.2d.spec.ts|speed: a ✓ paints within 100 ms, no layout shift, smooth check and sheet @matrix
+Finished Dec 12 08:28, 115 min in all
+Still failing after the one fix round: left for Claude's review, no more Codex rounds.
