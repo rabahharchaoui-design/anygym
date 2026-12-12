@@ -44,8 +44,11 @@
 
     { "id": "late-plain", "role": "late", "line": "A short finish, saved for the end", "more": "Small muscles that help in bigger lifts are trained last, so they never hold those lifts back. A few steady sets are enough." },
 
-    { "id": "pair-any", "role": "pair", "line": "Paired with {partner}: one rests while the other works, so you save time", "more": "These two use different muscles, so doing them back to back costs neither one. Rest once after both, then go again." },
-    { "id": "circuit-any", "role": "circuit", "line": "Part of a round: each move uses different muscles, so you keep moving", "more": "Doing the moves one after another saves time and keeps you warm. Rest at the end of each round, then start again." },
+    { "id": "pair-any", "role": "pair", "muscles": "different", "line": "Paired with {partner}: one rests while the other works, so you save time", "more": "These two use different muscles, so doing them back to back costs neither one. Rest once after both, then go again." },
+    { "id": "pair-same", "role": "pair", "muscles": "same", "line": "Paired with {partner}: both work the same muscle, so the second starts tired", "more": "Both work the same muscle back to back, so the second one starts tired. Take a full rest after both, or do them as straight sets." },
+    { "id": "pair-plain", "role": "pair", "line": "Paired with {partner}: done back to back, then a rest", "more": "Two exercises done one after the other with no rest in between. Rest after both, then repeat the pair." },
+    { "id": "circuit-any", "role": "circuit", "muscles": "different", "line": "Part of a round: each move uses different muscles, so you keep moving", "more": "Doing the moves one after another saves time and keeps you warm. Rest at the end of each round, then start again." },
+    { "id": "circuit-plain", "role": "circuit", "line": "Part of a round: one move after another, then a rest", "more": "Doing the moves one after another saves time and keeps you warm. Rest at the end of each round, then start again." },
     { "id": "hold-any", "role": "hold", "line": "A hold for your {muscle}: count the seconds, not the reps", "more": "Holding still trains a muscle to stay tight, which is the job it has in most lifts. End the hold when your position starts to slip." },
     { "id": "hold-plain", "role": "hold", "line": "A hold: count the seconds, not the reps", "more": "Holding still trains a muscle to stay tight, which is the job it has in most lifts. End the hold when your position starts to slip." },
 

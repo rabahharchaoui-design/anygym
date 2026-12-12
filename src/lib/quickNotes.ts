@@ -6,13 +6,15 @@ import { notesFor, type CoachFact, type NoteItem } from './coachFacts';
 import type { Profile } from './order';
 import type { QuickItem } from './quick';
 
-export type NoteDeps = { profileOf: (id: string, name?: string) => Profile; facts: readonly CoachFact[] };
+/** primaryOf: the catalog's sure main muscles of a move (a pair's note says they differ only when they do). */
+export type NoteDeps = { profileOf: (id: string, name?: string) => Profile; facts: readonly CoachFact[]; primaryOf?: (id: string) => readonly string[] };
 
 export function withNotes<T extends QuickItem>(items: readonly T[], deps: NoteDeps): T[] {
   const read: NoteItem[] = items.map((it) => ({
     profile: deps.profileOf(it.id, it.name),
     ...(it.group !== undefined ? { group: it.group } : {}),
     ...(it.seconds !== undefined && it.reps === undefined ? { timed: true } : {}),
+    ...(deps.primaryOf ? { primaries: deps.primaryOf(it.id) } : {}),
     ...(it.from ? { swappedFor: { from: it.from, ...(it.close ? { close: true } : {}) } } : it.standsIn ? { standsIn: it.standsIn } : {}),
   }));
   const notes = notesFor(deps.facts, read);
