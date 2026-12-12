@@ -93,7 +93,7 @@ const frames: Record<string, { p50: number; p90: number; longest: number; n: num
 function keepFrames(name: string, rec: Rec) {
   const g = [...rec.gaps].sort((a, b) => a - b);
   frames[`${name} ${test.info().project.name}`] = { p50: g[Math.floor(g.length / 2)] ?? 0, p90: g[Math.floor(g.length * 0.9)] ?? 0, longest: g[g.length - 1] ?? 0, n: g.length };
-  if (idle && !idle.slow) expect(g[g.length - 1] ?? 0, `${name}: a frame over 100 ms (${idleNote(idle)})`).toBeLessThan(100);
+  if (idle && !idle.slow) expect(g[g.length - 1] ?? 0, `${name}: a frame over 100 ms (${idleNote(idle)}; gaps in order ${rec.gaps.map((x) => Math.round(x)).join(" ")})`).toBeLessThan(100);
 }
 test.afterAll(() => {
   if (!Object.keys(frames).length) return;
