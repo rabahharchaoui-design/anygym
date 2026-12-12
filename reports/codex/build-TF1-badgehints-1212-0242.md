@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-badgehints
 Branch: codex-build-TF1-badgehints-1212-0242 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-badgehints-1212-0242
 Changes:  5 files changed, 67 insertions(+), 6 deletions(-)
@@ -20,3 +20,5 @@ TF1 badge hints: [hints-tf1.test.ts](/Users/rabah/projects/anygym-codex-build/sr
 The full Vitest rerun passed with two workers: 562 files passed, one skipped. The build passed, and the phone helper reported no failures for either badge spec. The first full Vitest run had ten unrelated timeouts under concurrent load; the reduced-worker rerun passed.
 
 The change is uncommitted, as requested.
+## Fix round (Dec 12 08:39)
+Codex made no changes. Left for Claude's review.
