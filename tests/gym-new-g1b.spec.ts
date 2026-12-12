@@ -73,7 +73,7 @@ test('after an intake that skipped equipment, Today asks once: the row opens the
   await page.waitForTimeout(400);
   await expect(row(page), 'hidden for the rest of the day').toHaveCount(0);
   // The next day (the stored Not now is from yesterday): it asks again.
-  await page.evaluate(([k, id]) => localStorage.setItem(k, JSON.stringify({ gymId: id, day: '2000-01-01' })), [LATER_KEY, gym.id]);
+  await page.evaluate(([k, id]) => localStorage.setItem(k!, JSON.stringify({ gymId: id, day: '2000-01-01' })), [LATER_KEY, gym.id] as const);
   await page.reload();
   await expect(row(page)).toBeVisible();
 });
