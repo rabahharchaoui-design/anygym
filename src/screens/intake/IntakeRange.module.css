@@ -64,6 +64,25 @@
   font-size: var(--text-sm);
 }
 
+/* PLAN G1b: "No dumbbells", right under the heaviest, a 44 pt underlined text button. */
+.rangeNone {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--space-1);
+}
+
+/* The line left after "No dumbbells": what was picked, and Undo. */
+.rangeNoneDone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  padding: var(--space-1) 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
 /* PLAN 3.5j: the unit the heaviest is typed in, and the rack's heaviest in both units. */
 .rangeUnitRow {
   display: flex;

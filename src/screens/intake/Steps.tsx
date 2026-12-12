@@ -15,7 +15,7 @@ import { EquipmentArt } from './EquipmentArt';
 import { CARDIO, CARDIO_FAVORITES, EQUIPMENT_INFO, EQUIPMENT_LABEL, GOALS, type GoalId, type Option } from '../../lib/intake/options';
 import { tapGoal, type UnitsAnswer } from '../../lib/intake/funnel';
 import { iconFor } from './icons';
-import { DumbbellRangeFields } from './DumbbellRangeFields';
+import { DumbbellRangeFields, NoDumbbellsLine } from './DumbbellRangeFields';
 import styles from './Intake.module.css';
 import unitStyles from './IntakeUnits.module.css';
 import equipStyles from './IntakeEquipment.module.css';
@@ -213,6 +213,12 @@ export function EquipmentStep({
 }) {
   const on = new Set(value);
   const all = choices.every((id) => on.has(id));
+  // PLAN G1b: "No dumbbells" picked here turns their tile off (one state, two ways), with Undo while they stay off.
+  const [noneHere, setNoneHere] = useState(false);
+  const pickNone = () => {
+    setNoneHere(true);
+    onChange(value.filter((id) => id !== 'dumbbells'));
+  };
   // PLAN 3.5w: the slide in carries only the first rows; the rest (below the fold) is added once the
   // screen has landed, so drawing some thirty tiles never costs the transition its frames.
   const [whole, setWhole] = useState(false);
@@ -275,10 +281,21 @@ export function EquipmentStep({
                     ? [
                         <li key="dumbbell-range" className={rangeStyles.rangeCell}>
                           {/* Typed numbers belong to their unit: a unit change starts the fields again from the saved rack. */}
-                          <DumbbellRangeFields key={unit} range={range} unit={unit} onRange={onRange} />
+                          <DumbbellRangeFields key={unit} range={range} unit={unit} onRange={onRange} onNone={pickNone} />
                         </li>,
                       ]
-                    : []),
+                    : id === 'dumbbells' && noneHere && !on.has('dumbbells')
+                      ? [
+                          <li key="dumbbell-none" className={rangeStyles.rangeCell}>
+                            <NoDumbbellsLine
+                              onUndo={() => {
+                                setNoneHere(false);
+                                onChange(toggleItem(value, 'dumbbells'));
+                              }}
+                            />
+                          </li>,
+                        ]
+                      : []),
                 ])}
               </ul>
             </section>

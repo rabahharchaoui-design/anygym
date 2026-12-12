@@ -8,8 +8,8 @@ import { cleanGymName, presetById, type GymPresetId } from '../lib/gymPresets';
 import { validDumbbellRange } from '../lib/load';
 
 /**
- * PLAN 3.5j: `equipment` and `dumbbellRange`, what the user tapped in + New gym (missing: the
- * preset's). Without dumbbells there is no range.
+ * PLAN 3.5j: `equipment` and `dumbbellRange`, what the user tapped in + New gym (equipment missing:
+ * the preset's). PLAN G1b: the rack is never the preset's; missing, or without dumbbells: no rack.
  */
 export type NewGym = { preset: GymPresetId; name: string; city?: string; unit: Unit; equipment?: readonly EquipmentId[]; dumbbellRange?: DumbbellRange | null };
 
@@ -26,10 +26,11 @@ export async function addGym(input: NewGym, db: AnyGymDB = defaultDb, now = Date
     gym.equipment = EQUIPMENT_IDS.filter((id) => on.has(id));
     if (!on.has('dumbbells')) gym.dumbbellRange = null;
   }
-  if (input.dumbbellRange !== undefined && gym.equipment.includes('dumbbells')) {
-    if (input.dumbbellRange && !validDumbbellRange(input.dumbbellRange)) throw new Error('Invalid dumbbell range');
-    gym.dumbbellRange = input.dumbbellRange ? { ...input.dumbbellRange } : null;
-  }
+  // PLAN G1b: the rack is only ever the one typed in the form (never the kind's typical rack): the
+  // gym is confirmed at once, so a guessed rack would be saved as fact. Not typed: no rack.
+  const rack = gym.equipment.includes('dumbbells') ? (input.dumbbellRange ?? null) : null;
+  if (rack && !validDumbbellRange(rack)) throw new Error('Invalid dumbbell range');
+  gym.dumbbellRange = rack ? { ...rack } : null;
   await db.transaction('rw', db.gyms, () => db.gyms.add(gym));
   return gym;
 }
