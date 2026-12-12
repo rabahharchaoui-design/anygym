@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lockAxis, readGesture, released, startsInEdge, type Gesture } from '../gesture';
+import { lockAxis, readGesture, released, startsInEdge, type Gesture, pageFits } from '../gesture';
 import { DECIDE_SHARE, FLICK, SLOP } from '../swipeTuning';
 import { EDGE_DEAD_ZONE } from '../deckMode';
 
@@ -96,5 +96,16 @@ describe('startsInEdge', () => {
     expect(startsInEdge(0, EDGE_DEAD_ZONE)).toBe(true);
     expect(startsInEdge(EDGE_DEAD_ZONE, EDGE_DEAD_ZONE)).toBe(false);
     expect(startsInEdge(0, 0)).toBe(false);
+  });
+});
+
+describe('pageFits (Dec 12: a page that scrolls must scroll; up removes only on a page that shows whole)', () => {
+  it('a page no taller than its box fits (a 1 px rounding allowed)', () => {
+    expect(pageFits(800, 800)).toBe(true);
+    expect(pageFits(801, 800)).toBe(true);
+  });
+  it('a page taller than its box (the review list under a target deck counted) does not: up is the page', () => {
+    expect(pageFits(1400, 800)).toBe(false);
+    expect(pageFits(802, 800)).toBe(false);
   });
 });

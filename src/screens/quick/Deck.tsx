@@ -23,6 +23,8 @@ type Props = {
   reduced: boolean;
   onDecide: (d: Decision) => void;
   onFlyStart?: (d: Decision) => void;
+  /** Dec 12: whether an up swipe removes right now (only where the page does not scroll). */
+  onUpChange?: (on: boolean) => void;
   onNever: () => void;
   onNothingToSwap: () => void;
   onInfo: (item: QuickItem) => void;

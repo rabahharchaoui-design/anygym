@@ -42,6 +42,7 @@ type Props = {
 export function CurateStage({ deck, reduced, error, onBack, onStart, preview, review }: Props) {
   const { stage, notice, hint } = deck;
   const [fact, setFact] = useState<Fact | null>(null);
+  const [upWorks, setUpWorks] = useState(false);
   // PLAN Q4: the edge swipe back goes where Back goes, the target rows (Preview's Back is Today's, as the shell's).
   useBackStep(preview ? null : onBack);
   // Q4 follow-up: the deck's minimum room holds the top card's name and sets line whole.
@@ -86,7 +87,8 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
           Show me {deck.six.length}
         </button>
       ) : hint ? (
-        'Right keeps it, left swaps it, up removes it.'
+        // Dec 12: names only what works on this deck (up removes only where the page does not scroll).
+        upWorks ? 'Right keeps it, left swaps it, up removes it.' : 'Right keeps it, left swaps it.'
       ) : (
         'Hold a card: never show it again.'
       )}
@@ -155,6 +157,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
             onNothingToSwap={deck.nothingToSwap}
             canRemove={deck.canRemove}
             onNothingToRemove={deck.nothingToRemove}
+            onUpChange={setUpWorks}
             onInfo={info}
           />
           <DeckButtons

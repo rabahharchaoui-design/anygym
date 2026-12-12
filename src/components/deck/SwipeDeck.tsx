@@ -66,9 +66,11 @@ export type DeckProps<T extends { id: string }> = {
   edge?: boolean;
   /** PLAN Q6, opt in (Quick's curate deck, handed in so the shared deck's download stays as it was): a decided card leaves a Keep or Swap stamp, a swapped card flips in. */
   moments?: DeckMoments;
+  /** Dec 12: told whether an up swipe works right now (the screen's hint names only what works). */
+  onUpChange?: (on: boolean) => void;
 };
 
-export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass, canRemove, onNothingToRemove, edge, moments }: DeckProps<T>) {
+export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass, canRemove, onNothingToRemove, edge, moments, onUpChange }: DeckProps<T>) {
   // PLAN Q8: the mode decides what left and a hold may do; curate hands the screen's own values back.
   const rules = deckRules<T>(mode, { canSwap: canSwapGiven, ...(swapInGiven !== undefined ? { swapIn: swapInGiven } : {}), hold: !!neverGiven, ...(edge ? { edge } : {}) });
   const canSwap = rules.canLeft;
@@ -114,6 +116,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const upGiven = canRemove !== undefined;
   const fits = useFitsScreen(deckRef, upGiven, !!top);
   const upOn = upGiven && fits;
+  useEffect(() => onUpChange?.(upOn), [upOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearHold = () => {
     window.clearTimeout(press.current);
