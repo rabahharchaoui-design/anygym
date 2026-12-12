@@ -10,6 +10,7 @@ import { lockAxis, released, startsInEdge } from './gesture';
 import { clearCues, paint } from './deckPaint';
 import { deckInput } from './deckInput';
 import { useFitsScreen } from './useFitsScreen';
+import type { DeckMoments } from './deckMoments';
 
 export { LONG_PRESS_MS } from './swipeTuning';
 export type { DeckMode } from './deckMode';
@@ -63,9 +64,13 @@ export type DeckProps<T extends { id: string }> = {
   onNothingToRemove?: () => void;
   /** PLAN Q4: a press starting at the screen's left edge is never a swipe (deckMode EDGE_DEAD_ZONE). */
   edge?: boolean;
+  /** PLAN Q6, opt in (Quick's curate deck, handed in so the shared deck's download stays as it was): a decided card leaves a Keep or Swap stamp, a swapped card flips in. */
+  moments?: DeckMoments;
+  /** Dec 12: told whether an up swipe works right now (the screen's hint names only what works). */
+  onUpChange?: (on: boolean) => void;
 };
 
-export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass, canRemove, onNothingToRemove, edge }: DeckProps<T>) {
+export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: canSwapGiven, reduced, onDecide, onFlyStart, onNever: neverGiven, onNothingToSwap, fling, renderCard, label, holdWord, light, swapIn: swapInGiven, mode = 'curate', wrapClass, canRemove, onNothingToRemove, edge, moments, onUpChange }: DeckProps<T>) {
   // PLAN Q8: the mode decides what left and a hold may do; curate hands the screen's own values back.
   const rules = deckRules<T>(mode, { canSwap: canSwapGiven, ...(swapInGiven !== undefined ? { swapIn: swapInGiven } : {}), hold: !!neverGiven, ...(edge ? { edge } : {}) });
   const canSwap = rules.canLeft;
@@ -73,6 +78,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const onNever = rules.hold ? neverGiven : undefined;
   const topRef = useRef<HTMLElement>(null);
   const deckRef = useRef<HTMLDivElement>(null);
+  const stampRef = useRef<HTMLSpanElement>(null);
   const drag = useRef<Drag | null>(null);
   const press = useRef(0);
   const showHold = useRef(0);
@@ -110,6 +116,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
   const upGiven = canRemove !== undefined;
   const fits = useFitsScreen(deckRef, upGiven, !!top);
   const upOn = upGiven && fits;
+  useEffect(() => onUpChange?.(upOn), [upOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearHold = () => {
     window.clearTimeout(press.current);
@@ -135,7 +142,8 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
       delete el.dataset.dragging;
       const was = shown.current;
       if (!light && top && was && was.index === index && was.id !== top.id) {
-        el.animate(
+        if (moments) moments.flipIn(el, reduced);
+        else el.animate(
           reduced
             ? [{ opacity: 0 }, { opacity: 1 }]
             : [
@@ -150,7 +158,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     if (deckRef.current) deckRef.current.dataset.dir = '';
     shown.current = top ? { index, id: top.id } : null;
     busy.current = false;
-  }, [top?.id, index, reduced, light]);
+  }, [top?.id, index, reduced, light, moments]);
 
   useEffect(
     () => () => {
@@ -187,6 +195,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
     stop.current?.();
     tick();
     onFlyStart?.(kind);
+    if (moments) moments.stamp(stampRef.current, kind, canSwap, reduced);
     const el = topRef.current;
     // The card underneath shows its words while this one leaves (Curate.module.css roomy), as in a drag.
     if (deckRef.current) deckRef.current.dataset.dir = kind;
@@ -332,6 +341,7 @@ export function SwipeDeck<T extends { id: string }>({ items, index, canSwap: can
               Nothing else to swap
             </div>
           ))}
+        {moments && <span ref={stampRef} className={moments.stampClass} data-testid="deck-stamp" aria-hidden="true" />}
         <article
           ref={topRef}
           key={`${index}:${top.id}`}

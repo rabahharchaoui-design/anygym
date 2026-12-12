@@ -4,20 +4,26 @@
 // scroll never removes a card, a diagonal drag picks one direction, a drag under the threshold comes
 // back; a press at the left edge never moves a card, and the edge swipe back goes one step (the target
 // rows, the builder's minutes) keeping what was picked. Reduce Motion: no flight, a fade.
+// Dec 12 (orchestrator): a page that scrolls must scroll. Up removes only on a deck whose page shows
+// whole (Your plan here, no review list under it); on a target deck (Chest, with Q5's list under the
+// deck) a vertical drag scrolls the page, the hint names right and left only, and Remove is the button.
 // iPhone 15, iPhone SE, the 320 floor and the 17 Pro Max (440 x 956), normal and largest text.
 import { expect, test, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { largestTextExact as largestText } from './helpers/largeText';
 import { sureDemo } from './helpers/demoOracle';
 import { meterMinutes, openBuilder, pickMinutes } from './helpers/builder';
-import { backToRows, card, dbAll, deckItems, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
+import { backToRows, card, dbAll, deckItems, pastIntake, pickTarget, usePlan, waitForTargets, type Target } from './helpers/quick';
 import { doubleTap, mouseFlick, stillBox, touchDragBy, touchStroke, touchStrokeFrom } from './helpers/touch';
 import { watchErrors } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/q4';
 const ON = ['iPhone 15', 'iPhone SE', '320 floor', 'iPhone 17 Pro Max'];
 const only = () => test.skip(!ON.includes(test.info().project.name), 'iPhone 15, iPhone SE, the 320 floor and the 17 Pro Max');
-const HINT = 'Right keeps it, left swaps it, up removes it.';
+/** A target deck (the review list under it, the page scrolls): right and left only. */
+const HINT = 'Right keeps it, left swaps it.';
+/** A deck whose page shows whole (Your plan): up removes too. */
+const HINT_UP = 'Right keeps it, left swaps it, up removes it.';
 
 type Read = { top: string | null; count: string | null; meta: string | null; items: string[] };
 
@@ -40,6 +46,19 @@ async function openChest(page: Page) {
   await stillBox(card(page));
 }
 
+/**
+ * Dec 12: a deck where up removes: Your plan (a plan day, no review list under it), on a screen where
+ * its page shows whole; skipped where even that page scrolls (there up is the page's, by the same rule).
+ */
+async function openUpDeck(page: Page) {
+  await usePlan(page);
+  await page.goto('./#/quick?min=45');
+  await waitForTargets(page);
+  await pickTarget(page, 'plan');
+  await stillBox(card(page));
+  test.skip((await page.getByTestId('deck').getAttribute('data-up')) === null, 'the plan deck page scrolls on this screen: up is the page there');
+}
+
 /** Nothing happened: the same card, count, minutes and moves a moment later. */
 async function unchanged(page: Page, before: Read) {
   await page.waitForTimeout(700);
@@ -56,13 +75,16 @@ test.describe('Q4: the three swipes and their buttons', () => {
       only();
       const errors = watchErrors(page);
       await pastIntake(page);
-      await openChest(page);
+      // Up removes only where the page shows whole (Your plan); keep and swap on the target deck.
+      const deck: Target = kind === 'remove' ? 'plan' : 'chest';
+      if (kind === 'remove') await openUpDeck(page);
+      else await openChest(page);
       const start = await read(page);
       expect(start.items.length).toBeGreaterThan(2);
       await swipes[kind](page);
       const bySwipe = await after(page, start);
       await backToRows(page);
-      await pickTarget(page, 'chest');
+      await pickTarget(page, deck);
       await stillBox(card(page));
       expect(await read(page)).toEqual(start);
       await page.getByTestId(buttonOf[kind]).tap();
@@ -92,8 +114,8 @@ test.describe('Q4: the three swipes and their buttons', () => {
     only();
     const errors = watchErrors(page);
     await pastIntake(page);
-    await openChest(page);
-    await expect(page.getByTestId('deck-hint')).toHaveText(HINT);
+    await openUpDeck(page);
+    await expect(page.getByTestId('deck-hint')).toHaveText(HINT_UP);
     const start = await read(page);
     const name = await card(page).getByTestId('deck-name').textContent();
     await swipes.remove(page);
@@ -109,12 +131,12 @@ test.describe('Q4: the three swipes and their buttons', () => {
     expect(profile?.dislikes?.never ?? []).not.toContain(start.top);
     expect(Object.keys(profile?.dislikes?.lefts ?? {})).not.toContain(start.top);
     await backToRows(page);
-    await pickTarget(page, 'chest');
+    await pickTarget(page, 'plan');
     expect((await read(page)).items).toEqual(start.items);
     await backToRows(page);
     await page.reload();
     await waitForTargets(page);
-    await pickTarget(page, 'chest');
+    await pickTarget(page, 'plan');
     expect((await read(page)).items).toEqual(start.items);
     expect(errors).toEqual([]);
   });
@@ -205,7 +227,7 @@ test.describe('Q4: what is not a swipe', () => {
     only();
     const errors = watchErrors(page);
     await pastIntake(page);
-    await openChest(page);
+    await openUpDeck(page);
     const start = await read(page);
     await touchDragBy(page, card(page), 0, -40);
     await unchanged(page, start);
@@ -225,23 +247,35 @@ test.describe('Q4: what is not a swipe', () => {
     expect(errors).toEqual([]);
   });
 
-  test('where the deck page scrolls (largest text), an up drag is a scroll and never removes @matrix', async ({ page }) => {
+  test('on a target deck a flick up on the photo scrolls to the review list and removes nothing @matrix', async ({ page }) => {
     only();
+    const errors = watchErrors(page);
     await pastIntake(page);
     await openChest(page);
-    await largestText(page);
-    await page.waitForTimeout(400);
-    // PLAN Q5: the review list under the deck (reached by scrolling) is not the deck's part of the page.
-    const scrolls = await page.locator('[data-stage="deck"]').evaluate((s) => s.scrollHeight - (s.querySelector<HTMLElement>(':scope > [data-after-deck]')?.offsetHeight ?? 0) > s.clientHeight + 1);
-    test.skip(!scrolls, 'the deck fits this screen at the largest text');
+    // The page scrolls (the review list is under the deck), so the card keeps pan-y: no up swipe.
     await expect(page.getByTestId('deck')).not.toHaveAttribute('data-up', /.*/);
+    await expect(page.getByTestId('deck-hint')).toHaveText(HINT);
     const start = await read(page);
+    const scroller = page.locator('[data-stage="deck"]');
+    expect(await scroller.evaluate((s) => s.scrollTop)).toBe(0);
+    // The card lets the browser pan the page vertically (pan-y, never none), and an up stroke on it is
+    // not the deck's: nothing removed, the same card.
+    await expect(card(page)).toHaveCSS('touch-action', 'pan-y');
     await touchStroke(page, card(page), 0, -300);
     await unchanged(page, start);
-    // Remove is still a tap away.
+    // Synthetic touches cannot drive WebKit's native pan (and mobile WebKit has no wheel here), so the
+    // pan is shown by what the browser needs for it: pan-y on the card (above) and a page that scrolls
+    // on down to the review list from where the card is.
+    await scroller.evaluate((s) => s.scrollBy(0, 600));
+    await expect.poll(() => scroller.evaluate((s) => s.scrollTop)).toBeGreaterThan(0);
+    await expect(page.getByTestId('review-list')).toBeInViewport();
+    expect(await read(page)).toEqual(start);
+    // Remove is the button.
     await page.getByTestId('deck-remove').scrollIntoViewIfNeeded();
     await page.getByTestId('deck-remove').tap();
-    await after(page, start);
+    const removed = await after(page, start);
+    expect(removed.items).toEqual(start.items.filter((id) => id !== start.top));
+    expect(errors).toEqual([]);
   });
 
   test('a press at the left edge never moves a card; the edge swipe back goes to the target rows, the time kept @matrix', async ({ page }) => {
@@ -314,7 +348,7 @@ test.describe('Q4: Reduce Motion', () => {
     only();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await pastIntake(page);
-    await openChest(page);
+    await openUpDeck(page);
     const next = await removeWithoutFlight(page);
     await swipes.remove(page);
     const again = await after(page, next);
@@ -384,7 +418,7 @@ test.describe('Q4: the deck holds', () => {
   test('mid drag right, left and up (iPhone 15)', async ({ page }) => {
     test.skip(test.info().project.name !== 'iPhone 15', 'the 15 Pro size');
     await pastIntake(page);
-    await openChest(page);
+    await openUpDeck(page);
     for (const [name, dx, dy] of [['right', 110, 0], ['left', -110, 0], ['up', 0, -120]] as const) {
       const box = await stillBox(card(page));
       const x = box.x + box.width / 2;
