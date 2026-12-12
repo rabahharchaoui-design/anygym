@@ -45,6 +45,13 @@ export async function resolveSchedule(state: PlanState, profile: Profile | undef
   return kept && next.dayIndex === kept.dayIndex ? { ...next, kept: true as const } : next;
 }
 export async function readSchedule(now = Date.now(), db: AnyGymDB = defaultDb) {
+  const read = await readScheduleTx(now, db);
+  // PLAN G1c: the plan's "always use" picks, read with the rest (Today's Next up swaps show with the
+  // card, no shift). Outside the transaction above: inside it the extra await committed it too early.
+  const planId = (await db.planState.get('active'))?.planId;
+  return { ...read, always: planById(planId) ? await alwaysPicks(planId!, db) : {} };
+}
+async function readScheduleTx(now: number, db: AnyGymDB) {
   return db.transaction('r', [db.profile, db.planState, db.sessions, db.sets, db.gyms, db.exerciseSettings], async () => {
     const profile = await getProfile(db);
     const state = await db.planState.get('active');

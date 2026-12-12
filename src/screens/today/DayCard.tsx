@@ -29,6 +29,8 @@ type Props = {
   onPreview?: () => void;
   /** Fixed schedule: the plan days trained this calendar week, so "This week" shows this week only (lib/plan/weekStrip.ts). Null or absent: the whole pass. */
   weekDays?: readonly number[] | null;
+  /** PLAN G1c: what this gym swaps in the day (the switch preview's words), shown before Start. */
+  swaps?: readonly { title: string; line: string }[] | null;
 };
 
 /** "A · B · C": each part carries its own dot, so a line never starts or ends on one (DayCard.module.css). */
@@ -48,7 +50,7 @@ const parts = (list: readonly ReactNode[]) =>
  * pips (done, part done as a ring, up next) and Change day. While the day is in progress it is the
  * one card on Today: "Day 1 · in progress · 2 sets" with Resume.
  */
-export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fitsIn, onTime, onPreview, flexible, rest, weekDays }: Props) {
+export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fitsIn, onTime, onPreview, flexible, rest, weekDays, swaps }: Props) {
   const dayIndex = Math.max(0, Math.min(active?.dayIndex ?? state.nextDayIndex, plan.days.length - 1));
   const day = plan.days[dayIndex]!;
   const weekIndex = plan.progressionMode === 'weekly_table' ? state.weekIndex : 0;
@@ -96,6 +98,17 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
         <p className={styles.dayFits} data-testid="day-card-fits">
           Shortened to fit {fitsIn} min
         </p>
+      )}
+      {/* PLAN G1c: the gym's missing gear, said as the switch preview says it (each swap on its own line). */}
+      {!active && !!swaps?.length && (
+        <ul className={own.swaps} aria-label="Swapped at this gym" data-testid="next-up-swaps">
+          {swaps.map((w, i) => (
+            <li key={i} className={own.swap} data-testid="next-up-swap">
+              <span className={own.swapTitle}>{w.title}</span>
+              <span className={own.swapLine}>{w.line}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {active && (
         <p className={`${styles.inProgress} num`} data-testid="day-card-progress">

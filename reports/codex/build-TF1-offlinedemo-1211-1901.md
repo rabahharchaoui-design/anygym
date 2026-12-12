@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
 # Codex backup build of PLAN item TF1-offlinedemo
 Branch: codex-build-TF1-offlinedemo-1211-1901 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-offlinedemo-1211-1901
 Changes:  5 files changed, 93 insertions(+), 12 deletions(-)
