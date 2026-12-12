@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-muscles
 Branch: codex-build-TF1-muscles-1210-1857 (based on codex-build-TF1-pickschedule-1203-1544). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-muscles-1210-1857
 Changes:  4 files changed, 46 insertions(+), 3 deletions(-)
@@ -25,3 +25,5 @@ No existing History tests needed changes: their fixtures and expected titles rem
 The build passed, and the phone runner reported no failures across 11 affected specs. The full Vitest retry passed: 5,693 tests, with 122 existing expected failures and 2 skipped. The initial concurrent run had 10 unrelated timeouts; the two-worker retry passed.
 
 No commit was made.
+## Fix round (Dec 12 02:29)
+Codex made no changes. Left for Claude's review.
