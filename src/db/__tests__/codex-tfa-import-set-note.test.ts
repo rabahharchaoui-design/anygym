@@ -11,7 +11,7 @@ afterEach(async () => { await db.delete(); });
 
 // SPEC 0 and 9.3: keep the imported history without duplicating the same workout.
 // reports/codex/audit-audit-commits-20261211-5.md, finding 2.
-it.fails('reimporting a workout after editing only a set note does not add another session', async () => {
+it('reimporting a workout after editing only a set note does not add another session', async () => {
   const context: LoadContext = {
     gymUnit: 'lb', olympic: 45, smith: null, machineStart: null,
     setupFor: () => { throw new Error('Stack imports need no plate setup'); },

@@ -277,7 +277,7 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
   const legacyMatches = new Set<string>();
   const alreadyImported = new Set<ImportedSession>();
   for (const s of parsed.sessions) {
-    if (deps.existing.has(s.hash)) alreadyImported.add(s);
+    if (deps.existing.has(s.hash) || (!!s.priorHash && deps.existing.has(s.priorHash))) alreadyImported.add(s);
     else if (choices.picks[s.exerciseIndex] !== SKIP && deps.existing.has(s.legacyHash) && !legacyMatches.has(s.legacyHash)) {
       alreadyImported.add(s);
       legacyMatches.add(s.legacyHash);
