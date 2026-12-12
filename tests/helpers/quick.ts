@@ -4,6 +4,7 @@ import { checkCurrent, dbAll, dbPut } from '../workout-helpers';
 import { shotIn } from './auditShot';
 import { sureDemo } from './demoOracle';
 import { quickMinutes, type DayRow } from '../../src/lib/quickStyles/estimate';
+import { resolveMuscles, resolvePlanMuscles, type CatalogMuscles, type MuscleOverrides } from '../../src/lib/muscles';
 
 /** The IndexedDB seams, for specs that import only from tests/helpers (PLAN M19b). */
 export { dbAll, dbPut };
@@ -292,3 +293,23 @@ export type ListItem = DayRow & { slot?: string };
 
 /** PLAN Q7: the lib's minutes for a list (the one estimator the review line and the workout header use). */
 export const quickListMinutes = (items: readonly ListItem[]): number => quickMinutes(items);
+
+/**
+ * PLAN Q6: the regions the catalog says a list of moves works (sure muscles only, the app's own rule:
+ * src/lib/muscles resolveMuscles over data/catalog.json and data/muscle-overrides.json; a plan id goes
+ * through data/exercise-map.json, match none is no map). `unsure`: ids with no sure muscles.
+ */
+export function catalogRegions(ids: readonly string[]): { regions: string[]; unsure: string[] } {
+  const json = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
+  const catalog = new Map(json<{ exercises: CatalogMuscles[] }>('data/catalog.json').exercises.map((e) => [e.id, e]));
+  const overrides = json<MuscleOverrides>('data/muscle-overrides.json');
+  const map = new Map(json<{ planId: string; match: string; catalogId: string | null }[]>('data/exercise-map.json').map((e) => [e.planId, e]));
+  const out = new Set<string>();
+  const unsure: string[] = [];
+  for (const id of ids) {
+    const m = catalog.has(id) ? resolveMuscles(catalog.get(id), overrides) : resolvePlanMuscles(map.get(id), catalog, overrides);
+    if (!m || !m.primary.length) unsure.push(id);
+    else for (const r of Object.keys(m.shading)) out.add(r);
+  }
+  return { regions: [...out].sort(), unsure };
+}

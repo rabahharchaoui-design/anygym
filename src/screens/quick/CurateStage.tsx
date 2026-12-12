@@ -14,6 +14,9 @@ import { Deck, DeckButtons, itemLine, type Decision } from './Deck';
 import type { useDeck } from './useDeck';
 import { ReviewList } from './ReviewList';
 import { useCtaRoom } from './useCtaRoom';
+import { DeckMap } from './DeckMap';
+import { useFadeOnChange } from './quickMoments';
+import { Odometer } from '../../ui/Odometer';
 import type { Review } from './useReview';
 import styles from './Quick.module.css';
 
@@ -39,6 +42,7 @@ type Props = {
 export function CurateStage({ deck, reduced, error, onBack, onStart, preview, review }: Props) {
   const { stage, notice, hint } = deck;
   const [fact, setFact] = useState<Fact | null>(null);
+  const [upWorks, setUpWorks] = useState(false);
   // PLAN Q4: the edge swipe back goes where Back goes, the target rows (Preview's Back is Today's, as the shell's).
   useBackStep(preview ? null : onBack);
   // Q4 follow-up: the deck's minimum room holds the top card's name and sets line whole.
@@ -46,6 +50,9 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
   useFaceRoom(rootRef, `${stage?.index}:${stage?.items[stage.index]?.id}`);
   const listed = !!review?.on && !preview;
   useCtaRoom(rootRef, listed);
+  // PLAN Q6: the minutes total rolls to its new value (Odometer); under Reduce Motion it fades instead.
+  const minutesRef = useRef<HTMLParagraphElement>(null);
+  useFadeOnChange(minutesRef, review?.minutesLine ?? '', reduced);
   if (!stage) return null;
   const done = stage.index >= stage.items.length;
   const total = conceptMinutes({ items: stage.items, ...(stage.plan ? { plan: stage.plan } : {}) });
@@ -80,7 +87,8 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
           Show me {deck.six.length}
         </button>
       ) : hint ? (
-        'Right keeps it, left swaps it, up removes it.'
+        // Dec 12: names only what works on this deck (up removes only where the page does not scroll).
+        upWorks ? 'Right keeps it, left swaps it, up removes it.' : 'Right keeps it, left swaps it.'
       ) : (
         'Hold a card: never show it again.'
       )}
@@ -89,20 +97,24 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
   return (
     <div ref={rootRef} className={styles.screen} data-stage={done ? 'ready' : 'deck'} data-preview={preview ? '' : undefined} data-review={listed || undefined} data-scroller>
       {/* PLAN Q5: the deck's part fills the screen above Start; the review list is under it. */}
-      <div className={styles.deckPart}>
+      <div className={styles.deckPart} data-deck-part="">
       {/* One compact bar (round 2, B1, P14): the title never takes the card's room. */}
       <header className={styles.deckHead}>
         <BackButton label={preview ? 'Back to Today' : 'Back to the workouts'} onPress={onBack} />
         <div className={styles.deckHeadText}>
-          <h1 className={styles.deckTitle}>{done ? 'Ready to go' : (preview?.title ?? stage.concept.title)}</h1>
+          <h1 className={styles.deckTitle} data-testid="deck-title">{done ? 'Ready to go' : (preview?.title ?? stage.concept.title)}</h1>
           <p className={`${styles.deckMeta} num`} data-testid="curate-meta">
             {metaLine(stage.items, total, !!stage.concept.stretchBlock)}
           </p>
         </div>
+        {/* PLAN Q6: the workout's muscles over "2 of 6", filling as the deck opens (never on a plan day's Preview). */}
         {!done && (
-          <p className={`${styles.deckCount} num`} data-testid="deck-count" aria-hidden="true">
-            {stage.index + 1} of {stage.items.length}
-          </p>
+          <div className={styles.deckSide}>
+            {!preview && <DeckMap items={stage.items} reduced={reduced} />}
+            <p className={`${styles.deckCount} num`} data-testid="deck-count" aria-hidden="true">
+              {stage.index + 1} of {stage.items.length}
+            </p>
+          </div>
         )}
       </header>
       {done && notice ? noticeRow : null}
@@ -145,6 +157,7 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
             onNothingToSwap={deck.nothingToSwap}
             canRemove={deck.canRemove}
             onNothingToRemove={deck.nothingToRemove}
+            onUpChange={setUpWorks}
             onInfo={info}
           />
           <DeckButtons
@@ -161,8 +174,8 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
       {listed && review && <ReviewList review={review} done={done} />}
       {/* PLAN Q5: the lib's minutes, pinned just above Start (useCtaRoom), updated on every change. */}
       {listed && review && (
-        <p className={`${styles.ctaMinutes} num`} data-testid="review-minutes" data-pinned="" aria-live="polite">
-          {review.minutesLine}
+        <p ref={minutesRef} className={`${styles.ctaMinutes} num`} data-testid="review-minutes" data-pinned="" aria-live="polite">
+          <Odometer value={review.minutesLine} />
         </p>
       )}
       <BottomCTA

@@ -74,6 +74,26 @@
   line-height: 1.3;
 }
 
+/* PLAN Q6: the workout's muscles beside the title (DeckMap), in a fixed slot so nothing moves when it
+   fills; left out where the bar has no room for it (under 360 pt). */
+.deckSide {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.deckMap {
+  display: flex;
+  width: 44px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+.deckMap > * > * { width: 20px; }
+/* A swap redraws the map in place: no fill colour fades (paint, not the compositor). */
+.deckMap g { transition: none; }
+@media (max-width: 359px) { .deckMap { display: none; } }
+
 /* PLAN 3.5f: where the deck is ("2 of 6"), quiet, in the bar: the card face keeps to three things. */
 .deckCount {
   flex: none;

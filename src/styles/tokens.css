@@ -154,6 +154,8 @@
   --dur-lag: 60ms;
   --dur-press: 80ms;
   --dur-quick: 120ms;
+  /* PLAN Q6: Quick's moments under Reduce Motion: one opacity fade (motion.ts DUR.reduced). */
+  --dur-reduced: 150ms;
   --dur-fast: 160ms;
   --dur-tap: 180ms;
   --dur-check: 180ms;

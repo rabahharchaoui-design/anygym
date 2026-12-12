@@ -12,6 +12,8 @@ export const DUR = {
   press: 80,
   /** A quick fade (a reduced motion crossfade's second half, a label swap). */
   quick: 120,
+  /** PLAN Q6: every Quick moment under Reduce Motion: one plain opacity fade, no movement. */
+  reduced: 150,
   /** Fades (M19e: 160 ms). */
   fast: 160,
   /** The tap spring's settle, and the set logging moment's ice check drawing in (M19e: 180 ms). */
@@ -64,12 +66,21 @@ export const EASE = {
   drop: [0.5, 0, 0.9, 0.5],
 } as const;
 
+/**
+ * PLAN Q6: the Quick moments' spring (the doc allows springs only there): a little overshoot, then
+ * settled. lib/quickMotion.ts samples it into CSS linear() (QUICK_EASE) inside Quick's own lazy file,
+ * so the first download does not carry the curve. The title growing into the deck, the map filling, the Keep or Swap stamp, a swapped card
+ * flipping in and the deck collapsing on Start all run on it (lib/quickMotion.ts QUICK), never navigation.
+ */
+export const QUICK_SPRING = { stiffness: 400, damping: 27 } as const;
+
 /** The tap spring and the old page spring, sampled into CSS linear() (tokens.css mirrors them). */
 export const EASE_LINEAR = {
   navSpring:
     'linear(0, 0.0476 5%, 0.1528 10%, 0.2782 15%, 0.403 20%, 0.5171 25%, 0.616 30%, 0.6989 35%, 0.7668 40%, 0.8213 45%, 0.8646 50%, 0.8985 55%, 0.9248 60%, 0.9451 65%, 0.9607 70%, 0.9725 75%, 0.9815 80%, 0.9882 85%, 0.9933 90%, 0.9971 95%, 1 100%)',
   tapSpring: 'linear(0, 0.2 8%, 0.52 18%, 0.8 30%, 0.96 42%, 1.03 54%, 1.04 64%, 1.02 78%, 1 100%)',
 } as const;
+
 
 /** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
 export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;

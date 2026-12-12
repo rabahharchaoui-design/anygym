@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-quickreads
 Branch: codex-build-TF1-quickreads-1211-2300 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-quickreads-1211-2300
 Changes:  1 file changed, 69 insertions(+)
@@ -17,3 +17,5 @@ Finished Dec 12 02:10, 91 min in all
 - **Preview:** the existing [codex-tfa-plan-preview-read.spec.ts](/Users/rabah/projects/anygym-codex-build/tests/codex-tfa-plan-preview-read.spec.ts:1) is already a normal test, and [QuickScreen.tsx](/Users/rabah/projects/anygym-codex-build/src/screens/quick/QuickScreen.tsx:224) already has an error and retry state; phone result unconfirmed.
 
 Only the new Replace test file was changed; no app code was changed or committed. Vitest passed with 6,286 tests, 98 existing expected failures and 2 skips. `npm run build` passed. The phone helper’s inconclusive output leaves both behavior and the required test-first proof unfinished.
+## Fix round (Dec 12 08:33)
+Codex made no changes. Left for Claude's review.
