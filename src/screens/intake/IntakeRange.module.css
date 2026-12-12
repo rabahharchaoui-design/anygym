@@ -72,7 +72,7 @@
 }
 
 /* The words line up with the fields (no left padding; the words alone are wider than 44 pt). */
-.rangeNone > button {
+.rangeNone > button[data-variant] {
   padding-left: 0;
 }
 
