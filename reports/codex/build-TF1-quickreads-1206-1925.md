@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-quickreads
 Branch: codex-build-TF1-quickreads-1206-1925 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-quickreads-1206-1925
 Changes:  4 files changed, 101 insertions(+), 11 deletions(-)
@@ -21,3 +21,5 @@ Implemented both read-error states, but **the change is not fully verified or re
 The final build passed. Vitest passed with 5,781 tests, 120 existing expected failures and 2 skips. The large phone batch stopped at its 20-minute limit and reported layout and animation failures followed by connection errors; a clean proof-spec retry timed out waiting for the test server. The pre-fix failure reasons also could not be confirmed from the helper’s blank summaries.
 
 No commit was made.
+## Fix round (Dec 11 22:53)
+Codex made no changes. Left for Claude's review.
