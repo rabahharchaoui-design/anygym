@@ -3,6 +3,7 @@ import { checkLayout, insetsOf, simulateSafeAreas } from './helpers/layout';
 import { largestText } from './helpers/largeText';
 import { shotIn } from './helpers/auditShot';
 import { dbAll, dbPut, usePlan } from './workout-helpers';
+import { typeRack } from './helpers/newGym';
 
 // PLAN G1 (docs/gym-check-g1.md): switching from Today to a gym whose equipment was never confirmed
 // first asks "What does <gym> have?"; Looks right confirms and switches, Not now switches and asks
@@ -134,6 +135,7 @@ test('+ New gym never asks: it switches at once and later switches back to it ar
   await sheet(page).getByTestId('new-gym-row').tap();
   await sheet(page).getByTestId('preset-full').tap();
   await sheet(page).getByTestId('gym-name').fill('Riverside Club');
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await sheet(page).getByTestId('add-gym').tap();
   await expect(sheet(page)).toHaveCount(0);
   const made = (await gyms(page)).find((g) => g.name === 'Riverside Club')!;

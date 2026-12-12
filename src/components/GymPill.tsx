@@ -3,6 +3,9 @@ import { useActiveGym } from '../db/useActiveGym';
 import { ChevronDown } from '../ui/icons';
 import type { ToastMessage } from '../ui/Toast';
 import { GymSheet } from './gym/GymSheet';
+import { GymCheckRow } from './gym/GymCheckRow';
+import { useCheckLater } from './gym/useCheckLater';
+import { showsCheckRow } from '../lib/gymCheckRow';
 import styles from './gym/Gym.module.css';
 
 type Props = {
@@ -15,15 +18,24 @@ type Props = {
   inWorkout?: boolean;
   /** A still copy (drawn under the edge swipe): the same pill, nothing to tap, no sheet. */
   still?: boolean;
+  /**
+   * PLAN G1b (Today only, false during a workout): a gym whose equipment was never asked gets the
+   * slim "Check what <gym> has" row under the pill, opening the G1 check in the sheet.
+   */
+  askCheck?: boolean;
 };
 
 /**
  * The gym pill (SPEC 3, 19, PLAN 3.9): "My Gym ▾" on Today, the day list and Run. One tap opens the
  * gym sheet; one more on a gym switches. Space is reserved so nothing shifts while it loads.
  */
-export function GymPill({ align = 'end', onToast, inWorkout = false, still = false }: Props) {
+export function GymPill({ align = 'end', onToast, inWorkout = false, still = false, askCheck = false }: Props) {
   const gym = useActiveGym();
   const [open, setOpen] = useState(false);
+  // PLAN G1b: the sheet opened from the row starts on the check of the gym you are at.
+  const [checkFirst, setCheckFirst] = useState(false);
+  const later = useCheckLater();
+  const row = askCheck && !still && !!onToast && showsCheckRow(gym, { inWorkout, later: later.later, today: later.today });
   const face = (
     <span className={styles.pillFace}>
       <span className={styles.pillName}>{gym?.name ?? ''}</span>
@@ -47,12 +59,24 @@ export function GymPill({ align = 'end', onToast, inWorkout = false, still = fal
         disabled={!gym}
         aria-haspopup="dialog"
         aria-label={gym ? `${gym.name}, switch gym` : 'Switch gym'}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setCheckFirst(false);
+          setOpen(true);
+        }}
         data-testid="gym-pill"
       >
         {face}
       </button>
-      <GymSheet open={open} onClose={() => setOpen(false)} active={gym} onToast={onToast} inWorkout={inWorkout} />
+      {row && gym && (
+        <GymCheckRow
+          name={gym.name}
+          onOpen={() => {
+            setCheckFirst(true);
+            setOpen(true);
+          }}
+        />
+      )}
+      <GymSheet open={open} onClose={() => setOpen(false)} active={gym} onToast={onToast} inWorkout={inWorkout} checkFirst={checkFirst} onCheckLater={() => gym && later.snooze(gym.id)} />
     </>
   );
 }

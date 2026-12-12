@@ -4,6 +4,7 @@
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, fullyShown, simulateSafeAreas } from './helpers/layout';
 import { dbAll, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { typeRack } from './helpers/newGym';
 
 type G = { id: string; name: string; city?: string; isActive: boolean; type: string };
 type Sess = { id: string; gymId: string; exerciseIds: string[]; swaps?: unknown[]; endedAt?: number };
@@ -38,6 +39,7 @@ const addHotel = async (page: Page, name = 'Hotel in Tokyo', city = 'Tokyo') => 
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-name').fill(name);
   await page.getByTestId('gym-city').fill(city);
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   await expect(page.getByTestId('gyms-list')).toContainText(name);
 };
@@ -120,6 +122,7 @@ test('switching in the middle of a workout previews what swaps, keeps logged set
   await expect(sheet.getByTestId('edit-gyms')).toHaveCount(0);
   await sheet.getByTestId('new-gym-row').tap();
   await page.getByTestId('preset-hotel').tap();
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
 
   const preview = page.getByTestId('switch-preview');

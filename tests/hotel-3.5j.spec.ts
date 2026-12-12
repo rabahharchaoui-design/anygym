@@ -70,7 +70,11 @@ async function newHotelGym(page: Page) {
   // Dumbbells max 22 kg, at a lb gym: typed in kg, the rack's heaviest under it is 45 lb.
   const range = kit.getByTestId('dumbbell-range');
   await expect(range).toContainText('in lb');
-  await expect(kit.getByTestId('range-cap')).toHaveText('Heaviest here: 50 lb, about 22.7 kg');
+  // PLAN G1b: the kind never fills the rack: it starts empty and Add waits for it.
+  for (const k of ['min', 'max', 'step']) await expect(kit.getByTestId(`range-${k}`)).toHaveValue('');
+  await expect(page.getByTestId('add-gym')).toBeDisabled();
+  await range.getByTestId('range-min').fill('5');
+  await range.getByTestId('range-step').fill('5');
   await range.getByTestId('range-max-unit').getByRole('radio', { name: 'kg' }).tap();
   await expect(kit.getByTestId('range-max')).toHaveValue('');
   await expect(page.getByTestId('add-gym')).toBeDisabled();
@@ -209,7 +213,10 @@ test('+ New gym sheet at 130% text: the picker, the rack and Add fit; kg gym kee
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-unit').getByRole('radio', { name: 'kg' }).tap();
   const kit = page.getByTestId('new-gym-equipment');
-  await expect(kit.getByTestId('range-max')).toHaveValue('24');
+  // PLAN G1b: the rack starts empty (never the kind's 2 to 24 kg): typed.
+  await expect(kit.getByTestId('range-max')).toHaveValue('');
+  await kit.getByTestId('range-min').fill('2');
+  await kit.getByTestId('range-step').fill('2');
   await kit.getByTestId('range-max').fill('22');
   await expect(kit.getByTestId('range-cap')).toHaveText('Heaviest here: 22 kg, about 48.5 lb');
   await text130(page, '[role="dialog"]');

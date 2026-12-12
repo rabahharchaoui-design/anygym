@@ -1,0 +1,31 @@
+/* PLAN G1b: Today's slim "Check what <gym> has" row, under the gym pill. Monolith: words and a
+   chevron on the page, no fill, no pill, no border; ice blue words (the doc's one accent here). The
+   48 pt hit box is the row itself; negative margins keep it close under the pill. */
+.row {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  max-width: 100%;
+  margin: calc(var(--space-1) * -1) 0 calc(var(--space-2) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  flex: none;
+}
