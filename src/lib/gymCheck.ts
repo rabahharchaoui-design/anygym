@@ -1,6 +1,6 @@
 // "What does <gym> have?" (PLAN G1, docs/gym-check-g1.md): when switching to a gym asks for its
 // equipment first. Pure: the gym's own dates in, yes or no out.
-import type { Gym } from '../db/types';
+import type { Gym, Session } from '../db/types';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** A confirmation older than this may be asked again (equipment changes). */
@@ -24,4 +24,21 @@ export function needsGymCheck(gym: CheckedGym, activeId: string | undefined, now
   if (gym.equipmentCheckedAt === undefined) return true;
   if (!confirmIsOld(gym, now)) return false;
   return lastWorkoutAt === undefined || now - lastWorkoutAt > UNUSED_AFTER_MS;
+}
+
+type DatedSession = Pick<Session, 'gymId' | 'endedAt' | 'imported'>;
+
+/**
+ * PLAN G1c: when the last finished workout at each gym ended, derived from the sessions themselves
+ * (never a stored copy, so a Finish, its Undo, a delete, an import or a restore is followed at once).
+ * A workout still in progress has not finished; imported ones carry a file order, not a date.
+ */
+export function lastWorkoutByGym(sessions: Iterable<DatedSession>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const s of sessions) {
+    if (s.imported || s.endedAt === undefined) continue;
+    const prev = out.get(s.gymId);
+    if (prev === undefined || s.endedAt > prev) out.set(s.gymId, s.endedAt);
+  }
+  return out;
 }

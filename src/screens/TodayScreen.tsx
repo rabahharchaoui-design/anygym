@@ -29,6 +29,7 @@ import { finishFirst } from '../lib/finishFirst';
 import { appActivity } from '../pwa';
 import { registerTap } from '../lib/secretTaps';
 import { DayCard } from './today/DayCard';
+import { useNextUpSwaps } from '../hooks/useNextUpSwaps';
 import { ChangeDaySheet } from './today/ChangeDaySheet';
 import { BackupReminder } from './today/BackupReminder';
 import { useBackup } from './settings/useBackup';
@@ -143,6 +144,8 @@ export function TodayScreen() {
   void pickTick;
   const pick = plan && nextDay ? pickFor(gym?.id, plan.id, nextIndex) : null;
   const picked = pick && nextDay && pick.minutes < AS_PLANNED ? trimFor(nextDay, pick.minutes, nextWeek) : null;
+  // PLAN G1c: what this gym swaps in the day up next, through the switch preview's own function.
+  const swaps = useNextUpSwaps({ plan, dayIndex: nextIndex, weekIndex: nextWeek, gym, always: schedule.data?.always, trim: picked?.trim });
   const applyTime = (minutes: number, r: { trim: unknown; minutes: number; fits: boolean }) => {
     setTimeOpen(false);
     if (!gym || !plan) return;
@@ -265,6 +268,7 @@ export function TodayScreen() {
             onChangeDay={(i) => setChanging(i ?? true)}
             onTime={gym ? () => setTimeOpen(true) : undefined}
             onPreview={gym ? () => go('/quick?preview=1', { kind: 'push' }) : undefined}
+            swaps={swaps}
             {...(picked?.trim ? { minutes: picked.minutes, fitsIn: pick!.minutes } : {})}
           />
         ) : (

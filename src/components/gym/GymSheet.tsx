@@ -13,7 +13,7 @@ import type { ToastMessage } from '../../ui/Toast';
 import { NewGymForm } from './NewGymForm';
 import { SwitchPreview } from './SwitchPreview';
 import { GymCheck } from './GymCheck';
-import { confirmGymEquipment, lastWorkoutAt } from '../../db/gymCheck';
+import { confirmGymEquipment, lastWorkoutAt, lastWorkouts } from '../../db/gymCheck';
 import { confirmIsOld, needsGymCheck } from '../../lib/gymCheck';
 import { useGymSwitch } from './useGymSwitch';
 import styles from './Gym.module.css';
@@ -54,11 +54,19 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Ask first? Only an old confirmation needs the last workout there (one indexed read).
-  const asks = async (gym: Gym) => {
+  // PLAN G1c: when the last finished workout at each gym was, read from the saved workouts while the
+  // sheet is open (never stored, so it follows a Finish, its Undo, a delete, an import or a restore).
+  const lastAt = useLive(() => (open ? lastWorkouts() : Promise.resolve(null)), [open]);
+
+  /** Ask first? Answered at once from what is loaded; only an old confirmation tapped before that read lands waits for it. */
+  const asks = (gym: Gym): boolean | Promise<boolean> => {
     const now = Date.now();
-    const last = confirmIsOld(gym, now) ? await lastWorkoutAt(gym.id).catch(() => undefined) : undefined;
-    return needsGymCheck(gym, active?.id, now, last);
+    if (!confirmIsOld(gym, now)) return needsGymCheck(gym, active?.id, now);
+    const known = lastAt.data;
+    if (known) return needsGymCheck(gym, active?.id, now, known.get(gym.id));
+    return lastWorkoutAt(gym.id)
+      .catch(() => undefined)
+      .then((last) => needsGymCheck(gym, active?.id, now, last));
   };
 
   const switchTo = async (gym: Pick<Gym, 'id' | 'name'>) => {
@@ -68,30 +76,41 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
     if (done) onClose();
   };
 
-  const pick = async (gym: Gym) => {
+  const openCheck = (id: string) => {
+    setSaveFailed(false);
+    setCheckId(id);
+  };
+  const pick = (gym: Gym) => {
     if (gym.id === active?.id) return onClose();
-    if (await asks(gym)) {
-      setSaveFailed(false);
-      return setCheckId(gym.id);
-    }
-    await switchTo(gym);
+    const ask = asks(gym);
+    if (ask === true) return openCheck(gym.id);
+    if (ask === false) return void switchTo(gym);
+    void ask.then((yes) => (yes ? openCheck(gym.id) : switchTo(gym)));
   };
 
   const checking = checkId ? gyms.data?.find((g) => g.id === checkId) : undefined;
-  /** Looks right: confirmed, then the switch. Not now: the switch only, so it asks again next time. */
+  /**
+   * Looks right: confirmed, then the switch. Not now: the switch only (nothing written), so it asks
+   * again next time. PLAN G1c: the check never blocks the switch: a failed confirm still switches,
+   * and the sheet stays on the check to say so (Looks right tries the save again).
+   */
   const finishCheck = async (confirm: boolean) => {
     if (!checking || saving) return;
     setSaving(true);
     setSaveFailed(false);
+    let failed = false;
+    if (confirm) await confirmGymEquipment(checking.id).catch(() => (failed = true));
     try {
-      if (confirm) await confirmGymEquipment(checking.id);
-    } catch {
-      setSaving(false);
-      setSaveFailed(true);
-      return;
-    }
-    try {
-      await switchTo(checking);
+      // Already there (Try again after a failed save switched): done when it saved.
+      if (checking.id === active?.id) {
+        if (failed) setSaveFailed(true);
+        else onClose();
+        return;
+      }
+      const done = await sw.pick(checking);
+      if (failed) return setSaveFailed(true);
+      setCheckId(null);
+      if (done) onClose();
     } finally {
       setSaving(false);
     }
@@ -123,9 +142,9 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
       header={back ? <BackButton onPress={back} label={confirming ? 'Back to gyms' : 'Back to gyms'} /> : undefined}
     >
       {confirming ? (
-        <SwitchPreview pending={sw.pending!} fromName={active?.name} busy={sw.busy} onConfirm={() => void sw.confirm().then((ok) => ok && onClose())} onStay={onClose} />
+        <SwitchPreview pending={sw.pending!} fromName={active?.name} busy={sw.busy} unsaved={saveFailed} onConfirm={() => void sw.confirm().then((ok) => ok && onClose())} onStay={onClose} />
       ) : checking ? (
-        <GymCheck key={checking.id} gym={checking} busy={saving || sw.busy} saveFailed={saveFailed} onLooksRight={() => void finishCheck(true)} onNotNow={() => void finishCheck(false)} />
+        <GymCheck key={checking.id} gym={checking} busy={saving || sw.busy} saveFailed={saveFailed} switched={checking.id === active?.id} onLooksRight={() => void finishCheck(true)} onNotNow={() => void finishCheck(false)} />
       ) : view === 'new' ? (
         <NewGymForm unit={active?.unit ?? 'lb'} busy={adding || sw.busy} submitLabel="Add and switch" onSubmit={(g) => void add(g)} />
       ) : (
@@ -142,7 +161,7 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
                     className={`${styles.row} pressable`}
                     aria-current={here ? 'true' : undefined}
                     disabled={sw.busy}
-                    onClick={() => void pick(g)}
+                    onClick={() => pick(g)}
                     data-testid={`gym-${g.id}`}
                   >
                     <span className={styles.tile} aria-hidden="true">

@@ -83,7 +83,7 @@ describe('the confirmed field', () => {
 });
 
 describe('lastWorkoutAt', () => {
-  it('the newest workout trained at the gym, never an imported one, undefined when none', async () => {
+  it('the newest finished workout at the gym (G1c: one in progress has not finished), never an imported one, undefined when none', async () => {
     const db = await fresh();
     const s = (id: string, gymId: string, startedAt: number, extra: Partial<Session> = {}): Session => ({ id, gymId, startedAt, imported: false, ...extra });
     await db.sessions.bulkAdd([
@@ -92,7 +92,7 @@ describe('lastWorkoutAt', () => {
       s('c', 'g1', 9_999_999, { imported: true, importSeq: 9_999_999 }),
       s('d', 'g2', 800, { endedAt: 900 }),
     ]);
-    expect(await lastWorkoutAt('g1', db)).toBe(500);
+    expect(await lastWorkoutAt('g1', db)).toBe(200);
     expect(await lastWorkoutAt('g2', db)).toBe(900);
     expect(await lastWorkoutAt('g3', db)).toBeUndefined();
   });

@@ -237,8 +237,10 @@ for (const big of [false, true]) {
 
 // fix-bugs-1211b (Grok feel 1207-1923): a failed Looks right save used to toast under the open sheet,
 // so nothing was seen. It is said inside the sheet, the sheet stays, and Try again (Looks right) works.
+// PLAN G1c (docs/gym-check-g1.md, G1c 2): the check never blocks the switch, so the gym is switched
+// even when the save fails; the sheet says so and Looks right tries the save again.
 test('a failed Looks right save is said in the sheet; the sheet stays; tapping it again saves and switches', async ({ page }) => {
-  const { base } = await seed(page);
+  await seed(page);
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     const w = window as unknown as { failConfirm: boolean };
@@ -252,9 +254,9 @@ test('a failed Looks right save is said in the sheet; the sheet stays; tapping i
   await expect(check(page)).toBeVisible();
   await expect(page.getByTestId('gym-check-error')).toHaveText('');
   await page.getByTestId('gym-check-ok').tap();
-  await expect(page.getByTestId('gym-check-error')).toHaveText('Could not save that. Try again.');
+  await expect(page.getByTestId('gym-check-error')).toHaveText("You're at Harbor Hotel now. Could not save that it looks right. Try again.");
   await expect(check(page), 'the sheet stays open on the check').toBeVisible();
-  expect(await activeId(page), 'nothing switched').toBe(base.id);
+  await expect.poll(() => activeId(page), 'switched all the same (G1c)').toBe(HOTEL);
   expect((await gymOf(page, HOTEL)).equipmentCheckedAt).toBeUndefined();
 
   await page.evaluate(() => { (window as unknown as { failConfirm: boolean }).failConfirm = false; });
