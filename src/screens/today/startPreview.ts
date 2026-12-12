@@ -4,8 +4,9 @@
 import { db } from '../../db/schema';
 import { swapExercise } from '../../db/swaps';
 import type { Session } from '../../db/types';
-import { getActiveSession, removeExercise, startPlanDay } from '../../db/workouts';
+import { getActiveSession, removeExercise, startPlanDayInTransaction } from '../../db/workouts';
 import type { PlanPart, QuickItem } from '../../lib/quick';
+import { saveFreeingRoom } from '../../lib/storageFull';
 import { applyLighterWeek } from './coachStart';
 import { applyNextStart } from './startBudget';
 
@@ -21,20 +22,29 @@ export type PreviewChanges = {
  * `notShortened` (PLAN SV5, C): the time picked could not be applied; the workout starts in full.
  */
 export async function startPreviewedDay(gymId: string, part: Pick<PlanPart, 'planId' | 'dayIndex'>, changes: PreviewChanges, notShortened?: () => void): Promise<Session> {
-  return db.transaction('rw', db.tables, async () => {
-    const before = await getActiveSession();
-    if (before) return before;
-    const session = await startPlanDay(gymId, part.planId, part.dayIndex);
-    await applyLighterWeek(session).catch(() => 0);
-    // Inside this transaction, so never behind saveFreeingRoom (its retry awaits the picture cache).
-    await applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0).catch(() => notShortened?.());
-    const now = () => db.sessions.get(session.id);
-    for (const it of changes.items) {
-      if (it.id === it.origin) continue;
-      // Only a move still in the workout (the time picked may have cut it).
-      if ((await now())?.exerciseIds?.includes(it.origin)) await swapExercise(session.id, it.origin, it.id);
-    }
-    for (const id of changes.removed) if ((await now())?.exerciseIds?.includes(id)) await removeExercise(session.id, id);
-    return (await now()) ?? session;
+  // Open bug Dec 13 (Grok pwa 1212-1754): a full phone frees the picture cache once and runs the WHOLE
+  // start again as a fresh transaction (rolled back by the failure). Inside it nothing retries on its
+  // own: a retry inside would join the failed transaction and the first Start tap would fail.
+  let shortenFailed = false;
+  const session = await saveFreeingRoom(() => {
+    shortenFailed = false;
+    return db.transaction('rw', db.tables, async () => {
+      const before = await getActiveSession();
+      if (before) return before;
+      const session = await startPlanDayInTransaction(gymId, part.planId, part.dayIndex);
+      await applyLighterWeek(session).catch(() => 0);
+      await applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0).catch(() => (shortenFailed = true));
+      const now = () => db.sessions.get(session.id);
+      for (const it of changes.items) {
+        if (it.id === it.origin) continue;
+        // Only a move still in the workout (the time picked may have cut it).
+        if ((await now())?.exerciseIds?.includes(it.origin)) await swapExercise(session.id, it.origin, it.id);
+      }
+      for (const id of changes.removed) if ((await now())?.exerciseIds?.includes(id)) await removeExercise(session.id, id);
+      return (await now()) ?? session;
+    });
   });
+  // Told only about the attempt that was kept (a rolled back first attempt says nothing).
+  if (shortenFailed) notShortened?.();
+  return session;
 }
