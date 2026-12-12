@@ -4,7 +4,7 @@ import { emptyChoices, planImport, type LoadContext } from '../importPlan';
 
 // SPEC 0 and 9.3: retain the reviewed history without guessing which session was imported.
 // reports/codex/audit-audit-commits-20261211-3.md, finding 1.
-it.fails('holds a colliding legacy re-import for review instead of assigning the old hash to the new first entry', () => {
+it('holds a colliding legacy re-import for review instead of assigning the old hash to the new first entry', () => {
   const entry = (name: string) => ({
     name, planExercise: 'Row', loadType: 'stack',
     sessions: [{ sets: [{ reps: 10, weight: 50 }] }],
