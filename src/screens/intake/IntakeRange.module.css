@@ -68,8 +68,12 @@
 .rangeNone {
   display: flex;
   justify-content: flex-start;
-  /* The words line up with the fields; the button's own padding stays as hit box. */
-  margin: var(--space-1) 0 0 calc(var(--space-3) * -1);
+  margin-top: var(--space-1);
+}
+
+/* The words line up with the fields (no left padding; the words alone are wider than 44 pt). */
+.rangeNone > button {
+  padding-left: 0;
 }
 
 /* The line left after "No dumbbells": what was picked, and Undo. */
@@ -80,7 +84,6 @@
   justify-content: space-between;
   gap: 0 var(--space-2);
   padding: var(--space-1) 0;
-  margin-right: calc(var(--space-3) * -1);
   color: var(--text-2);
   font-size: var(--text-sm);
 }
