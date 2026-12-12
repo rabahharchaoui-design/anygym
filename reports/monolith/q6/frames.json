@@ -1,0 +1,51 @@
+{
+  "grow and fill iPhone SE": {
+    "p50": 16,
+    "p90": 34,
+    "longest": 83,
+    "n": 39
+  },
+  "keep stamp iPhone SE": {
+    "p50": 17,
+    "p90": 20,
+    "longest": 41,
+    "n": 38
+  },
+  "swap stamp and flip iPhone SE": {
+    "p50": 16,
+    "p90": 22,
+    "longest": 25,
+    "n": 57
+  },
+  "collapse iPhone SE": {
+    "p50": 16,
+    "p90": 20,
+    "longest": 45,
+    "n": 32
+  },
+  "idle": "idle frames p50 17.0 ms, p90 19.0 ms",
+  "grow and fill iPhone 15": {
+    "p50": 16,
+    "p90": 27,
+    "longest": 41,
+    "n": 41
+  },
+  "keep stamp iPhone 15": {
+    "p50": 16,
+    "p90": 19,
+    "longest": 22,
+    "n": 40
+  },
+  "swap stamp and flip iPhone 15": {
+    "p50": 17,
+    "p90": 20,
+    "longest": 27,
+    "n": 57
+  },
+  "collapse iPhone 15": {
+    "p50": 16,
+    "p90": 21,
+    "longest": 55,
+    "n": 31
+  }
+}

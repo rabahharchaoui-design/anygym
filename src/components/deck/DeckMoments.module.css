@@ -1,0 +1,26 @@
+/* PLAN Q6: the Keep or Swap stamp over the deck as a card is decided (deckMoments.ts plays it). At
+   rest it is invisible and never takes a tap; it sits over the deck's centre, square cut (Monolith). */
+.stamp {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  z-index: 3;
+  padding: 6px 14px;
+  border: 3px solid currentColor;
+  border-radius: 2px;
+  color: var(--text);
+  background: rgb(17 18 20 / 0.72);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stamp[data-word='Keep'] {
+  color: var(--accent);
+}

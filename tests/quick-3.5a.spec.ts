@@ -182,8 +182,8 @@ test.describe('Quick workout builds it for you', () => {
     await openQuick(page, 45);
     // PLAN Q3a1: the Chest row (the Strength focus card before it), whose second move has same movement swaps.
     await pickTarget(page, 'chest');
-    // PLAN Q4 (moved to the new rule): the hint names all three swipes.
-    await expect(page.getByTestId('deck-hint')).toHaveText('Right keeps it, left swaps it, up removes it.');
+    // Dec 12 (moved to the new rule): a target deck's page scrolls (the review list), so the hint names right and left only.
+    await expect(page.getByTestId('deck-hint')).toHaveText('Right keeps it, left swaps it.');
     await shotOn(page, '3.5a', 'deck');
     const first = await card(page).getAttribute('data-exercise');
     // Below the threshold it springs back: nothing changes.
