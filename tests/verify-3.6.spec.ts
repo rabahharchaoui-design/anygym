@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, fullyShown, simulateSafeAreas } from './helpers/layout';
 import { bar185, dbAll, dbPut, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { typeRack } from './helpers/newGym';
 
 type Trim = { drop: string[]; sets: Record<string, number>; mobility?: string[] };
 type Sess = { id: string; gymId: string; exerciseIds: string[]; trim?: Trim; timeBudgetMin?: number; endedAt?: number; startedAt: number };
@@ -281,6 +282,7 @@ test('the last pick is remembered per gym (3.9 pill) @matrix', async ({ page }) 
   const sheet = page.getByRole('dialog', { name: 'Gyms' });
   await sheet.getByTestId('new-gym-row').tap();
   await page.getByTestId('preset-hotel').tap();
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   await expect(page.getByTestId('gym-pill').first()).toContainText('Hotel');
   await expect.poll(async () => (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)?.name).toMatch(/Hotel/);

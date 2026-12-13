@@ -2,6 +2,7 @@
 import { expect, test } from '../fixtures';
 import { dbAll } from '../workout-helpers';
 import { gearMissing, openTargets, pastIntake, pickTarget, waitForTargets } from '../helpers/quick';
+import { typeRack } from '../helpers/newGym';
 
 test.describe.configure({ retries: 0 });
 
@@ -17,6 +18,7 @@ test('golden: switch to a hotel gym and Quick workout fits what is there', async
   await page.getByTestId('settings-new-gym').tap();
   await page.getByTestId('preset-hotel').tap();
   await expect(page.getByTestId('new-gym-equipment')).toBeVisible();
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   await expect(page.getByTestId('gyms-list')).toContainText('Hotel gym');
   await page.getByRole('button', { name: 'Make active' }).tap();

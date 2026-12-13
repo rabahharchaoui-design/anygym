@@ -28,6 +28,15 @@ export const GYM_PRESETS: readonly GymPreset[] = [
 
 export const presetById = (id: GymPresetId): GymPreset => GYM_PRESETS.find((p) => p.id === id)!;
 
+/**
+ * PLAN G1b: the one line above + New gym's picker when the kind pre-ticks a typical list, so it reads
+ * as a starting point, not an answer. Null: the kind starts empty (nothing to say).
+ */
+export function startedFromLine(id: GymPresetId): string | null {
+  if (id !== 'hotel' && id !== 'full') return null;
+  return `Started from a typical ${presetById(id).label.toLowerCase()}. Tap anything it doesn't have.`;
+}
+
 /** The words for a name typed in: trimmed, inner runs of spaces made one, at most 40 characters. */
 export function cleanGymName(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 40);

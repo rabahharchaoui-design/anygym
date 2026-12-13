@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
 import { bar185, checkCurrent, checkNext, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { typeRack } from './helpers/newGym';
 
 type G = Record<string, unknown> & { id: string; name: string; isActive: boolean; equipment: string[] };
 type Sess = Record<string, unknown> & { id: string; gymId: string; endedAt?: number };
@@ -30,6 +31,7 @@ const addHotel = async (page: Page, name: string, city: string) => {
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-name').fill(name);
   if (city) await page.getByTestId('gym-city').fill(city);
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   await expect(page.getByTestId('gyms-list')).toContainText(name);
 };
@@ -187,6 +189,7 @@ test('V3 mid workout: log 2 sets, switch to a hotel gym; preview first; sets kee
   await page.getByTestId('gym-pill').tap();
   await page.getByRole('dialog', { name: 'Gyms' }).getByTestId('new-gym-row').tap();
   await page.getByTestId('preset-hotel').tap();
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   const preview = page.getByTestId('switch-preview');
   await expect(preview).toBeVisible();
@@ -288,6 +291,7 @@ test('V5 backup keeps gyms and the per set gym; an old backup without the field 
   await page.getByTestId('gym-pill').tap();
   await page.getByRole('dialog', { name: 'Gyms' }).getByTestId('new-gym-row').tap();
   await page.getByTestId('preset-hotel').tap();
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   await page.getByTestId('switch-confirm').tap();
   await expect(page.getByTestId('switch-preview')).toHaveCount(0);
@@ -348,6 +352,7 @@ test('V6 reduced motion and double tap on a switch: one gym change, no duplicate
   await page.getByTestId('settings-new-gym').tap();
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-name').fill('Dbl');
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').dblclick();
   await expect(page.getByTestId('gyms-list')).toContainText('Dbl');
   await page.waitForTimeout(600);

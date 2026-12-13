@@ -974,9 +974,10 @@ test('B7: About says what the name is for and shows when the limit is reached', 
   await expect(page.getByTestId('profile-name')).toContainText('x'.repeat(24));
 });
 
-test('P8: an error names its own field; a step that misses the heaviest is flagged; examples are only placeholders', async ({ page }) => {
+test('P8: an error names its own field; a step that misses the heaviest is flagged; empty fields show no example number (G1b)', async ({ page }) => {
   await drafted(page, 'equipment', { goal: 'muscle', units: US, place: 'home', equipmentFor: 'home', equipment: ['dumbbells'] });
-  await expect(page.getByTestId('range-min')).toHaveAttribute('placeholder', '5');
+  // G1b (Dec 13): no example number: an empty rack field is plainly empty.
+  for (const k of ['min', 'max', 'step']) expect((await page.getByTestId(`range-${k}`).getAttribute('placeholder')) ?? '').not.toMatch(/\d/);
   await expect(page.getByTestId('range-min')).toHaveValue('');
   await expect(cta(page)).toBeDisabled();
   await page.getByTestId('range-min').fill('5');

@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { dbAll, usePlan } from './workout-helpers';
+import { typeRack } from './helpers/newGym';
 
 test('gym picker switches gyms and Undo restores the active gym @matrix', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
@@ -9,6 +10,7 @@ test('gym picker switches gyms and Undo restores the active gym @matrix', async 
   await page.getByTestId('settings-new-gym').tap();
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-name').fill('Travel gym');
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   await expect(page.getByTestId('gyms-list')).toContainText('Travel gym');
   await usePlan(page);

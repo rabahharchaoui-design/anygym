@@ -4,6 +4,7 @@
 // comes from load.ts; this file only shows them.
 import { useState } from 'react';
 import { SlidingToggle } from '../../ui/SlidingToggle';
+import { Button } from '../../ui/Button';
 import type { DumbbellRange, Unit } from '../../db/types';
 import { dumbbellRangeProblems, formatAmount, formatInOther, formatWeight, otherUnit, parseDumbbellRange, type DumbbellRangeProblems } from '../../lib/load';
 import rangeStyles from './IntakeRange.module.css';
@@ -18,14 +19,16 @@ const RANGE_WORDS: Record<NonNullable<DumbbellRangeProblems['min' | 'max' | 'ste
   'misses-max': 'never lands on the heaviest.',
 };
 const RANGE_LABEL = { min: 'Lightest', max: 'Heaviest', step: 'Goes up by' } as const;
-const RANGE_EXAMPLE: Record<Unit, Record<keyof typeof RANGE_LABEL, string>> = {
-  lb: { min: '5', max: '50', step: '5' },
-  kg: { min: '2', max: '24', step: '2' },
-};
+// G1b (Dec 13): no example numbers in the fields: an empty field is plainly empty, never a rack that
+// looks assumed. The label names it (VoiceOver: "Lightest, empty").
 
 type Text = Record<keyof typeof RANGE_LABEL, string>;
 
-export function DumbbellRangeFields({ range, unit, onRange }: { range: DumbbellRange | undefined; unit: Unit; onRange: (r: DumbbellRange | undefined) => void }) {
+/**
+ * PLAN G1b (G1c note 1): `onNone` offers "No dumbbells" right under the heaviest: the place has none,
+ * so dumbbells go off (the same state as their tile off) and nothing has to be typed.
+ */
+export function DumbbellRangeFields({ range, unit, onRange, onNone }: { range: DumbbellRange | undefined; unit: Unit; onRange: (r: DumbbellRange | undefined) => void; onNone?: () => void }) {
   const [text, setText] = useState<Text>({ min: range ? formatAmount(range.min) : '', max: range ? formatAmount(range.max) : '', step: range ? formatAmount(range.step) : '' });
   // The unit the heaviest is typed in; the lightest and the steps are always the gym's.
   const [maxUnit, setMaxUnit] = useState<Unit>(unit);
@@ -53,7 +56,6 @@ export function DumbbellRangeFields({ range, unit, onRange }: { range: DumbbellR
         className={`${rangeStyles.rangeInput} num`}
         inputMode="decimal"
         enterKeyHint="next"
-        placeholder={RANGE_EXAMPLE[key === 'max' ? maxUnit : unit][key]}
         value={text[key]}
         aria-invalid={problems[key] ? true : undefined}
         onChange={(e) => change(key, e.target.value)}
@@ -69,6 +71,13 @@ export function DumbbellRangeFields({ range, unit, onRange }: { range: DumbbellR
         {field('max')}
         {field('step')}
       </div>
+      {onNone && (
+        <div className={rangeStyles.rangeNone}>
+          <Button variant="link" onClick={onNone} data-testid="range-none">
+            No dumbbells
+          </Button>
+        </div>
+      )}
       <div className={rangeStyles.rangeUnitRow}>
         <span className={fieldStyles.fieldLabel} id="range-max-unit-label">
           Heaviest typed in
@@ -90,9 +99,24 @@ export function DumbbellRangeFields({ range, unit, onRange }: { range: DumbbellR
           {first ? `${RANGE_LABEL[first]}: ${RANGE_WORDS[problems[first]!]}` : ''}
         </p>
         <p className={rangeStyles.rangeCap} data-testid="range-cap">
-          {parsed && !first ? `Heaviest here: ${formatWeight(parsed.max, unit)}, ${formatInOther(parsed.max, unit)}` : ''}
+          {parsed && !first ? `Heaviest here: ${formatWeight(parsed.max, unit)}, ${formatInOther(parsed.max, unit)}` : !first && onNone ? 'Type the heaviest, or pick No dumbbells.' : ''}
         </p>
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * PLAN G1b: what is left where the rack was after "No dumbbells": the answer, and Undo (dumbbells back
+ * on; the host brings back the rack typed before, in the same unit only).
+ */
+export function NoDumbbellsLine({ onUndo }: { onUndo: () => void }) {
+  return (
+    <div className={rangeStyles.rangeNoneDone} data-testid="range-none-done">
+      <span role="status">No dumbbells here.</span>
+      <Button variant="link" onClick={onUndo} data-testid="range-none-undo">
+        Undo
+      </Button>
+    </div>
   );
 }
