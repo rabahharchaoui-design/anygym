@@ -225,6 +225,7 @@ test('no layout shift when the week arrives: Start and the rows under the ring s
   expect(after).toEqual(before);
   const shift = await page.evaluate(() => (window as unknown as { __shift: number }).__shift);
   test.info().annotations.push({ type: 'layout-shift', description: String(shift) });
+  console.log(`layout-shift ${test.info().project.name} ${shift} rects ${JSON.stringify([before, after])}`);
   expect(shift).toBeLessThan(0.01);
 });
 
