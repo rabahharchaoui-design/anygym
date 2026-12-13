@@ -150,6 +150,11 @@ function cancelExternalNavigation() {
 //     the test had set its context offline (setOffline(true), or kill.ts's offline relaunch),
 //     matched by the exact URL of the message, and Chromium's service worker script check while
 //     offline. Any other failed request (online, not cancelled by a navigation) is an error.
+//   - WebKit's own update check of the app's service worker script (the test server's /anygym/sw.js,
+//     same origin, by that exact message only) failing on a busy machine: WebKit reports it as a page
+//     error "<url> due to access control checks." although no page code made the request (every
+//     registration and update call in src/pwa.ts and vite-plugin-pwa is caught) and nothing is cross
+//     origin. Bugs4 (Dec 13): seen in verify-3.5d:88 and three verify-3.5 tests under load.
 // ---------------------------------------------------------------------------------------------
 
 type Collector = { errors: string[]; allow: RegExp[]; failedUrls: Set<string> };
@@ -176,13 +181,17 @@ export function collectedErrors(): string[] {
   return c ? unexpected(c) : [];
 }
 
+/** WebKit's own failed update check of the app's service worker script (see the allowlist above). */
+export const SW_UPDATE_CHECK = /^pageerror: (?:https?:)?\/{1,2}(?:localhost|127\.0\.0\.1):\d+\/anygym\/sw\.js due to access control checks\.$/;
+
 const unexpected = (c: Collector) =>
   c.errors.filter((e) => {
     if (c.allow.some((r) => r.test(e))) return false;
     // Browser noise for a request that was meant to fail (aborted by the guard, or sent while the
     // test had the context offline), by the exact URL only. No URL, no exemption.
     const m = /^console: Failed to load resource.* \[(.+)\]$/.exec(e);
-    return !(m && c.failedUrls.has(m[1]!));
+    if (m && c.failedUrls.has(m[1]!)) return false;
+    return !SW_UPDATE_CHECK.test(e);
   });
 
 // Runs in the page before the app: unhandled rejections and uncaught errors go to the collector
