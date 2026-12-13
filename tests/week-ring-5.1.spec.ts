@@ -32,13 +32,18 @@ const ring = (page: Page) => page.getByTestId('week-goal');
 const filled = (page: Page) => page.locator('[data-testid="week-goal"]:not([data-loading])');
 const start = (page: Page) => page.getByRole('button', { name: 'Start', exact: true });
 
-/** Finished workouts with one working set each, started at `starts` (ms), at the active gym. */
+/**
+ * Finished workouts with one working set each, started at `starts` (ms), at the active gym, then a
+ * reload: a raw IndexedDB write is not seen by Dexie's live queries (the app's own saves are).
+ */
 async function seedWorkouts(page: Page, starts: number[], extra: Record<string, unknown> = {}) {
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
   const gym = (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)!;
   const sessions = starts.map((s, i) => ({ id: `w51-${s}-${i}`, gymId: gym.id, startedAt: s, endedAt: s + 50 * 60_000, imported: false, exerciseIds: ['barbell-back-squat'], ...extra }));
   const sets = sessions.map((s) => ({ id: `${s.id}-0`, sessionId: s.id, exerciseId: 'barbell-back-squat', order: 0, kind: 'work', uncertain: false, load: bar185, reps: 8 }));
   await dbPut(page, { sessions, sets });
+  await page.reload();
+  await expect(filled(page)).toBeVisible();
 }
 /** `n` workouts in the week `back` weeks before this one (Monday on, 9 AM). */
 const weekOf = (back: number, n: number) => Array.from({ length: n }, (_, i) => MON - back * 7 * DAY + i * DAY + 9 * 3_600_000);
@@ -50,7 +55,6 @@ async function today(page: Page, plan: string | null, starts: number[] = []) {
   else await page.goto('./');
   if (starts.length) {
     await seedWorkouts(page, starts);
-    await page.reload();
   }
   await expect(filled(page)).toBeVisible();
 }
@@ -89,8 +93,6 @@ test('the states: 0 of 3, 2 of 3, goal met, past the goal, a streak, no plan @ma
 test('a streak across a seeded history: alive mid week before this week is done, then one more @matrix', async ({ page }) => {
   await usePlan(page, PLAN3);
   await seedWorkouts(page, [...weekOf(4, 3), ...weekOf(3, 3), ...weekOf(2, 3), ...weekOf(1, 3), ...thisWeek(1)]);
-  await page.reload();
-  await expect(filled(page)).toBeVisible();
   expect(await words(page)).toEqual(['1 of 3 this week', '4 week streak']);
   await expect(ring(page)).toHaveAttribute('aria-label', '1 of 3 workouts this week. 4 week streak.');
   await shotIn(page, SHOTS, 'streak');
@@ -176,8 +178,6 @@ test('worst case: the G1b row and the G1c swap lines with the ring, Start stays 
   await dbPut(page, { gyms: [next] });
   await usePlan(page, PLAN3);
   await seedWorkouts(page, [...weekOf(1, 3), ...thisWeek(2)]);
-  await page.reload();
-  await expect(filled(page)).toBeVisible();
   await expect(page.getByTestId('gym-check-row')).toBeVisible();
   await expect(page.getByTestId('next-up-swap').first()).toBeVisible();
   const name = test.info().project.name;
@@ -218,75 +218,77 @@ const rects = (page: Page) =>
     return [Math.round(row.top), Math.round(row.height), Math.round(nextEl?.top ?? -1), Math.round(s.top)];
   });
 
-test('the fill: once when it goes up, at once on a second visit; Reduce Motion set before load shows the end state @matrix', async ({ page }) => {
-  await usePlan(page, PLAN3);
-  await seedWorkouts(page, thisWeek(1));
-  await page.reload();
-  await expect(filled(page)).toBeVisible();
-  const arcAnims = () => page.evaluate(() => document.querySelectorAll('[data-testid="week-goal"] [data-side]').length && document.getAnimations().filter((a) => (a as CSSAnimation & { effect: KeyframeEffect }).effect?.target instanceof Element && ((a as unknown as { effect: KeyframeEffect }).effect.target as Element).closest('[data-testid="week-goal"]')).length);
-  // The first sight of 1 of 3 fills from empty (two halves), then nothing runs.
-  await expect.poll(arcAnims).toBe(0);
-  await page.reload();
-  await expect(filled(page)).toBeVisible();
-  expect(await arcAnims(), 'a second visit draws the end state at once').toBe(0);
-  // A new workout: the ring fills on once, from 1/3 to 2/3; the duration is the ring token (600 ms).
-  const watch = page.evaluate(
-    () =>
-      new Promise<number[]>((resolve) => {
-        const seen: number[] = [];
-        const t0 = performance.now();
-        const tick = () => {
-          for (const a of document.getAnimations()) {
-            const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
-            if (el?.closest('[data-testid="week-goal"]')) seen.push(Number((a.effect as KeyframeEffect).getTiming().duration));
-          }
-          if (seen.length || performance.now() - t0 > 4000) resolve(seen);
-          else requestAnimationFrame(tick);
-        };
-        tick();
-      }),
-  );
-  await seedWorkouts(page, [T - 3_600_000]);
-  expect(await watch).toEqual([600, 600]);
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 3 this week');
-  // Right half full (180), left half at 60 degrees at rest.
-  await expect.poll(() => arcAngles(page)).toEqual([180, 60]);
-});
-
+/** Every fill animation started on the ring's arcs since this page loaded: their durations. */
+const recordFills = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { __fills: number[] };
+    w.__fills = [];
+    const orig = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, k: Keyframe[] | PropertyIndexedKeyframes | null, o?: number | KeyframeAnimationOptions) {
+      const run = orig.call(this, k, o);
+      if (this.closest('[data-testid="week-goal"]')) w.__fills.push(typeof o === 'number' ? o : Number(o?.duration));
+      return run;
+    };
+  });
+const fills = (page: Page) => page.evaluate(() => (window as unknown as { __fills: number[] }).__fills);
+const running = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => ((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest('[data-testid="week-goal"]')).length);
+/** Each half's resting angle in whole degrees (right first). */
 const arcAngles = (page: Page) =>
   page.evaluate(() =>
     ['right', 'left'].map((side) => {
       const m = getComputedStyle(document.querySelector(`[data-testid="week-goal"] [data-fraction][data-side="${side}"]`)!).transform;
       if (m === 'none') return 0;
       const [a, b] = m.slice(7, -1).split(',').map(Number);
-      return Math.round(((Math.atan2(b!, a!) * 180) / Math.PI + 360) % 360) || (side === 'right' && m !== 'none' ? 180 : 0);
+      return Math.round(((Math.atan2(b!, a!) * 180) / Math.PI + 360) % 360);
     }),
   );
 
-test('Reduce Motion before load and toggled while open: the end state at once, no fill runs @matrix', async ({ page }) => {
+test('the fill: once when it goes up (the 600 ms ring token), at once on a second visit, never looping @matrix', async ({ page }) => {
+  await recordFills(page);
+  await usePlan(page, PLAN3);
+  // Never shown before: 1 of 3 fills from empty, the two halves once.
+  await seedWorkouts(page, thisWeek(1));
+  await expect.poll(() => fills(page)).toEqual([600, 600]);
+  await expect.poll(() => running(page)).toBe(0);
+  await expect.poll(() => arcAngles(page)).toEqual([120, 0]);
+  // A second visit: the end state at once.
+  await page.reload();
+  await expect(filled(page)).toBeVisible();
+  await page.waitForTimeout(700);
+  expect(await fills(page)).toEqual([]);
+  // One more workout: from 1/3 on to 2/3, once.
+  await seedWorkouts(page, [T - 3_600_000]);
+  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 3 this week');
+  await expect.poll(() => fills(page)).toEqual([600, 600]);
+  await expect.poll(() => running(page)).toBe(0);
+  expect(await arcAngles(page)).toEqual([180, 60]);
+});
+
+test('Reduce Motion set before load: no fill; turned on mid fill: the end state at once, never replayed @matrix', async ({ page }) => {
+  await recordFills(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await usePlan(page, PLAN3);
   await seedWorkouts(page, thisWeek(1));
-  const running = () => page.evaluate(() => document.getAnimations().filter((a) => ((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest('[data-testid="week-goal"]')).length);
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('1 of 3 this week');
-  expect(await running()).toBe(0);
-  // Turned on while Today is open: still nothing runs on the next fill.
+  await page.waitForTimeout(700);
+  expect(await fills(page)).toEqual([]);
+  expect(await arcAngles(page)).toEqual([120, 0]);
+  // Off, then a new workout: the fill starts; Reduce Motion turned on while it runs ends it at once.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedWorkouts(page, [T - 3_600_000]);
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 3 this week');
-  expect(await running()).toBe(0);
-  // And off again while open: the next fill runs.
+  await expect.poll(() => fills(page), { intervals: [20] }).toEqual([600, 600]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => running(page), { intervals: [20], timeout: 300 }).toBe(0);
+  expect(await arcAngles(page)).toEqual([180, 60]);
+  // Turned off again while open: the fill is not played a second time.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await seedWorkouts(page, [T - 1_800_000]);
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('3 of 3 this week');
+  await page.waitForTimeout(300);
+  expect(await fills(page)).toEqual([600, 600]);
+  expect(await running(page)).toBe(0);
 });
 
 test('VoiceOver hears one sentence, the ring is not a button, flat tokens: ice only on the arc @matrix', async ({ page }) => {
   await usePlan(page, PLAN3);
   await seedWorkouts(page, [...weekOf(1, 3), ...thisWeek(2)]);
-  await page.reload();
-  await expect(filled(page)).toBeVisible();
   await expect(ring(page)).toHaveAttribute('role', 'img');
   await expect(ring(page)).toHaveAttribute('aria-label', '2 of 3 workouts this week. 1 week streak.');
   await expect(page.getByRole('img', { name: '2 of 3 workouts this week. 1 week streak.' })).toHaveCount(1);
@@ -320,8 +322,6 @@ for (const big of [false, true]) {
   test(`nothing clipped or off screen${big ? ' at the largest text' : ''} @matrix`, async ({ page }) => {
     await usePlan(page, PLAN3);
     await seedWorkouts(page, [...weekOf(3, 4), ...weekOf(2, 4), ...weekOf(1, 4), ...thisWeek(3), T - 1_800_000]);
-    await page.reload();
-    await expect(filled(page)).toBeVisible();
     if (big) await largestTextExact(page);
     await ring(page).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

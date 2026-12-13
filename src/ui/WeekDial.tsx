@@ -27,8 +27,15 @@ export function WeekDial({ fraction, seq, from, reduced }: Props) {
   const right = useRef<HTMLSpanElement>(null);
   const left = useRef<HTMLSpanElement>(null);
   const turn = (deg: number) => ({ transform: `rotate(${deg}deg)` }) as CSSProperties;
+  // Each fill is handled once: played, or skipped for reduced motion (turning it off later never replays it).
+  const handled = useRef('');
+  const reducedNow = useRef(reduced);
+  reducedNow.current = reduced;
   useLayoutEffect(() => {
-    if (from === undefined || reduced || from === fraction) return;
+    const key = `${from}>${fraction}`;
+    if (from === undefined || from === fraction || handled.current === key) return;
+    handled.current = key;
+    if (reduced) return;
     const frames = sweepFrames(fraction, 13, from);
     const runs = (
       [
@@ -36,7 +43,11 @@ export function WeekDial({ fraction, seq, from, reduced }: Props) {
         [left.current, 'left'],
       ] as const
     ).map(([el, side]) => el?.animate?.(frames.map((f) => ({ offset: f.offset, transform: `rotate(${f[side]}deg)` })), { duration: FINISH.ringMs, easing: 'linear' }));
-    return () => runs.forEach((a) => a?.cancel());
+    return () => {
+      runs.forEach((a) => a?.cancel());
+      // Stopped for any reason but reduced motion (a remount): it may play again.
+      if (!reducedNow.current) handled.current = '';
+    };
   }, [fraction, from, reduced]);
   return (
     <span className={styles.dial} aria-hidden="true">
