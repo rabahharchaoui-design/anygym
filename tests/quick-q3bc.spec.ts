@@ -58,6 +58,10 @@ async function deckHolds(page: Page) {
     const parts = { photo: box(front.firstElementChild), name: box(front.querySelector('[data-testid="deck-name"]')), sets: box(front.querySelector('[data-testid="deck-sets"]')), info: box(front.querySelector('[data-testid="deck-info"]')) };
     const out: string[] = [];
     for (const [k, b] of Object.entries(parts)) if (!b || !b.height || !inside(b, cardBox)) out.push(`${k} not whole in the card`);
+    // Q5 known issue (320 floor): the why line is whole in the card (the card grows and the page scrolls), never wrapped out of view.
+    const whyEl = front.querySelector('[data-testid="deck-why"]');
+    const why = whyEl?.textContent?.trim() ? box(whyEl) : null;
+    if (why && (!why.height || !inside(why, cardBox))) out.push('why line not whole in the card');
     // Q4 follow-up: the sets line is drawn (not wrapped out of view) and shows whole under the name.
     const setsEl = front.querySelector<HTMLElement>('[data-testid="deck-sets"]');
     const nameBox = parts.name;
