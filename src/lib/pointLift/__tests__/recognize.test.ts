@@ -2,7 +2,8 @@
 // malformed JSON, unknown ids, more than 3 guesses, out of range numbers, a slow answer past 5 s and
 // offline; the frame is never stored and nothing but our worker is called.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeRecognize, RECOGNIZE_PATH, TIMEOUT_MS, toBase64, type RecognizeDeps } from '../recognize';
+import { blobToBase64 } from '../../reporting/screenshots';
+import { makeRecognize, RECOGNIZE_PATH, TIMEOUT_MS, type RecognizeDeps } from '../recognize';
 
 const BASE = 'https://worker.test';
 const SCAN_ID = 'scan-id-for-tests-0001';
@@ -47,15 +48,8 @@ describe('recognize: the request', () => {
     const body = JSON.parse(String(calls[0]!.init.body));
     expect(Object.keys(body).sort()).toEqual(['image', 'scanId']);
     expect(body.scanId).toBe(SCAN_ID);
-    expect(body.image).toBe(await toBase64(JPEG));
+    expect(body.image).toBe(await blobToBase64(JPEG));
     expect(atob(body.image).charCodeAt(0)).toBe(0xff);
-  });
-
-  it('toBase64 handles a frame larger than one chunk', async () => {
-    const big = new Uint8Array(100_000).map((_, i) => i % 256);
-    const b64 = await toBase64(new Blob([big]));
-    expect(atob(b64).length).toBe(100_000);
-    expect(atob(b64).charCodeAt(99_999)).toBe(99_999 % 256);
   });
 
   it('stores nothing: no storage is touched while recognizing', async () => {

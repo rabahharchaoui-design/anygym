@@ -3,6 +3,7 @@
 // is contacted. 5 s from the call to the answer. The frame is sent from memory and never stored; the
 // answer is checked as strictly as the worker checks the model's.
 import { API_BASE } from '../reporting/config';
+import { blobToBase64 } from '../reporting/screenshots';
 import { parseAnswer } from './answer';
 import { MACHINE_IDS } from './machines';
 import { scanIdFrom } from './scanId';
@@ -19,14 +20,6 @@ export type RecognizeDeps = {
   setTimeout: (fn: () => void, ms: number) => unknown;
   clearTimeout: (t: unknown) => void;
 };
-
-/** Base64 of the JPEG bytes, in chunks (a long String.fromCharCode spread overflows the stack). */
-export async function toBase64(frame: Frame): Promise<string> {
-  const bytes = new Uint8Array(await frame.arrayBuffer());
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
 
 /** What a worker status means for the app. */
 function statusOf(status: number): 'limited' | 'timeout' | 'error' {
@@ -46,7 +39,7 @@ export function makeRecognize(deps: RecognizeDeps): (frame: Frame) => Promise<Re
       ctrl.abort();
     }, TIMEOUT_MS);
     try {
-      const image = await toBase64(frame);
+      const image = await blobToBase64(frame);
       const res = await deps.fetch(`${deps.base}${RECOGNIZE_PATH}`, {
         method: 'POST',
         // text/plain keeps it a simple request (no preflight), like the reports (reporting/transport.ts).
