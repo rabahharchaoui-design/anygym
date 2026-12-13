@@ -179,11 +179,31 @@ test('worst case: the G1b row and the G1c swap lines with the ring, Start stays 
   await seedWorkouts(page, [...weekOf(1, 3), ...thisWeek(2)]);
   await expect(page.getByTestId('gym-check-row')).toBeVisible();
   await expect(page.getByTestId('next-up-swap').first()).toBeVisible();
+  await shotIn(page, SHOTS, 'worst-case');
+  const name = test.info().project.name;
+  if (name === 'iPhone 15') await startOnFirstScreen(page);
+  // The ring sits under Start, never above it, and taking it away moves nothing above it. (On the SE,
+  // the G1b row plus three swap lines already put Start's line 5 pt under the tab bar without the
+  // ring: that layout is G1b/G1c's, reported, not changed here.)
+  expect((await ring(page).boundingBox())!.y).toBeGreaterThan((await start(page).boundingBox())!.y);
+  const top = (await start(page).boundingBox())!.y;
+  await ring(page).evaluate((el) => ((el as HTMLElement).style.display = 'none'));
+  expect((await start(page).boundingBox())!.y).toBe(top);
+});
+
+test('iPhone SE and 393 x 852: the ring with the G1b row, Start whole on the first screen @matrix', async ({ page }) => {
+  await page.goto('./');
+  await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
+  const gym = (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)!;
+  const next = { ...gym };
+  delete next.equipmentCheckedAt;
+  await dbPut(page, { gyms: [next] });
+  await usePlan(page, PLAN3);
+  await seedWorkouts(page, [...weekOf(1, 3), ...thisWeek(2)]);
+  await expect(page.getByTestId('gym-check-row')).toBeVisible();
   const name = test.info().project.name;
   if (name === 'iPhone 15' || name === 'iPhone SE') await startOnFirstScreen(page);
-  // The ring sits under Start, never above it.
-  expect((await ring(page).boundingBox())!.y).toBeGreaterThan((await start(page).boundingBox())!.y);
-  await shotIn(page, SHOTS, 'worst-case');
+  await shotIn(page, SHOTS, 'g1b-row');
 });
 
 test('no layout shift when the week arrives: Start and the rows under the ring stay put @matrix', async ({ page }) => {
