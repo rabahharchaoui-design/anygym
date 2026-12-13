@@ -139,6 +139,8 @@ test('+ New gym: the rack starts empty for every kind, Add waits for it, a typed
     await form.getByTestId(`preset-${kind}`).tap();
     if (kind === 'home') await form.getByTestId('equip-dumbbells').tap();
     for (const k of ['min', 'max', 'step']) await expect(form.getByTestId(`range-${k}`), `${kind} ${k}`).toHaveValue('');
+    // No example number either: an empty field never looks like an assumed rack.
+    for (const k of ['min', 'max', 'step']) expect((await form.getByTestId(`range-${k}`).getAttribute('placeholder')) ?? '', `${kind} ${k} placeholder`).not.toMatch(/\d/);
     await expect(page.getByTestId('add-gym')).toBeDisabled();
     await expect(sheet(page)).toContainText('Type the dumbbells it has');
     await expect(form.getByTestId('range-cap')).toHaveText('Type the heaviest, or pick No dumbbells.');

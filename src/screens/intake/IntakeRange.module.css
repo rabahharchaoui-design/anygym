@@ -43,11 +43,6 @@
   font-size: 18px;
 }
 
-.rangeInput::placeholder {
-  color: var(--text-2);
-  opacity: 0.5;
-}
-
 .rangeInput[aria-invalid] {
   border-color: var(--amber);
 }

@@ -19,10 +19,8 @@ const RANGE_WORDS: Record<NonNullable<DumbbellRangeProblems['min' | 'max' | 'ste
   'misses-max': 'never lands on the heaviest.',
 };
 const RANGE_LABEL = { min: 'Lightest', max: 'Heaviest', step: 'Goes up by' } as const;
-const RANGE_EXAMPLE: Record<Unit, Record<keyof typeof RANGE_LABEL, string>> = {
-  lb: { min: '5', max: '50', step: '5' },
-  kg: { min: '2', max: '24', step: '2' },
-};
+// G1b (Dec 13): no example numbers in the fields: an empty field is plainly empty, never a rack that
+// looks assumed. The label names it (VoiceOver: "Lightest, empty").
 
 type Text = Record<keyof typeof RANGE_LABEL, string>;
 
@@ -58,7 +56,6 @@ export function DumbbellRangeFields({ range, unit, onRange, onNone }: { range: D
         className={`${rangeStyles.rangeInput} num`}
         inputMode="decimal"
         enterKeyHint="next"
-        placeholder={RANGE_EXAMPLE[key === 'max' ? maxUnit : unit][key]}
         value={text[key]}
         aria-invalid={problems[key] ? true : undefined}
         onChange={(e) => change(key, e.target.value)}
