@@ -32,7 +32,7 @@ import { sureGear } from './quickDeck';
 // fresh cards (quickCards), the plan day card (quickPlan), the deck's swap and learning (quickDeck).
 export { quickDayOf, structureOf, STYLES, STYLE_ORDER, type StyleId } from './quickStyles';
 export { daysSince, muscleRestLine, restedLine, sureRest, trainedWithin, whenWords, wordList } from './quickWhy';
-export { FIT_SLACK, MAIN_MUSCLES, countLine, fits, gearOf, gearWords, mainMuscles, metaLine, moreLabel, primaryOf, quickAvoids, roundsOf } from './quickShow';
+export { FIT_SLACK, MAIN_MUSCLES, blockLabel, countLine, fits, gearOf, gearWords, mainMuscles, metaLine, moreLabel, primaryOf, quickAvoids, roundsOf } from './quickShow';
 export { restedFirst, shortLine } from './quickCards';
 export { distinctCards } from './quickDistinct';
 export { focusCard, focusCards, focusOrder } from './quickFocus';

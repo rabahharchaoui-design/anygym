@@ -6,7 +6,7 @@ import { Switch } from '../../ui/Switch';
 import { XIcon } from '../../ui/icons';
 import { FADE, GLIDE } from '../../ui/motion';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
-import type { QuickItem } from '../../lib/quick';
+import { blockLabel, type QuickItem } from '../../lib/quick';
 import { itemLine } from './DeckCard';
 import { AddSheet, GearSheet, MoveSheet } from './ReviewSheets';
 import type { Review } from './useReview';
@@ -48,7 +48,7 @@ export function ReviewList({ review, done }: Props) {
       )}
       <Reorder.Group as="ol" axis="y" values={keys} onReorder={onReorder} className={styles.rows}>
         {items.map((it, i) => (
-          <Row key={keyOf(it)} k={keyOf(it)} item={it} done={done} onDragStart={() => (dragged.current = keyOf(it))} onDragEnd={() => (dragged.current = null)} onMove={() => setMoving(keyOf(it))} canRemove={review.canRemove} onRemove={() => review.remove(i)} />
+          <Row key={keyOf(it)} k={keyOf(it)} item={it} block={blockLabel(items, i)} done={done} onDragStart={() => (dragged.current = keyOf(it))} onDragEnd={() => (dragged.current = null)} onMove={() => setMoving(keyOf(it))} canRemove={review.canRemove} onRemove={() => review.remove(i)} />
         ))}
       </Reorder.Group>
       <Button variant="link" className={styles.link} onClick={() => setAdding(true)} data-testid="review-add" disabled={!review.offer.length}>
@@ -80,13 +80,13 @@ export function ReviewList({ review, done }: Props) {
   );
 }
 
-type RowProps = { k: string; item: QuickItem; done: boolean; onDragStart: () => void; onDragEnd: () => void; onMove: () => void; canRemove: boolean; onRemove: () => void };
+type RowProps = { k: string; item: QuickItem; block: string | null; done: boolean; onDragStart: () => void; onDragEnd: () => void; onMove: () => void; canRemove: boolean; onRemove: () => void };
 
-function Row({ k, item, done, onDragStart, onDragEnd, onMove, canRemove, onRemove }: RowProps) {
+function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, onRemove }: RowProps) {
   const drag = useDragControls();
   const reduce = useReducedMotionLive();
   return (
-    <Reorder.Item as="li" value={k} dragListener={false} dragControls={drag} transition={reduce ? FADE : GLIDE} onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id}>
+    <Reorder.Item as="li" value={k} dragListener={false} dragControls={drag} transition={reduce ? FADE : GLIDE} onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
       <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => drag.start(e)} onClick={onMove}>
         <GripVertical aria-hidden width={20} height={20} />
       </button>
@@ -94,6 +94,8 @@ function Row({ k, item, done, onDragStart, onDragEnd, onMove, canRemove, onRemov
         <span className={styles.name}>{item.name}</span>
         <span className={`${styles.sets} num`} data-testid={done ? 'ready-sets' : 'review-sets'}>
           {itemLine(item)}
+          {/* Q5 known issue: why two rows move together, in the cards' words ("Pair", "Circuit"). */}
+          {block && <span data-testid="review-block"> · {block}</span>}
         </span>
       </span>
       <button type="button" className={`${styles.remove} pressable`} aria-label={canRemove ? `Remove ${item.name} from this workout` : `${item.name}: the last one stays`} data-testid="review-remove" disabled={!canRemove} onClick={onRemove}>

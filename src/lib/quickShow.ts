@@ -155,3 +155,19 @@ export function quickAvoids(easyOn: readonly string[] | undefined, p: Profile): 
   if (on.has('lower_back') && p.pattern === 'hinge') return true;
   return false;
 }
+
+/**
+ * Q5 known issue: the review list marks the moves done back to back, in the cards' words: a superset
+ * is a "Pair", 3 or more moves a "Circuit" (the workout's "Next in the pair / circuit"), numbered
+ * when the list has more than one of that kind, so two blocks next to each other read apart. Null: a single.
+ */
+export function blockLabel(items: readonly Pick<QuickItem, 'group'>[], i: number): string | null {
+  const g = items[i]?.group;
+  if (g === undefined) return null;
+  const size = new Map<number, number>();
+  for (const it of items) if (it.group !== undefined) size.set(it.group, (size.get(it.group) ?? 0) + 1);
+  const kind = (x: number) => ((size.get(x) ?? 0) >= 3 ? 'Circuit' : 'Pair');
+  const same = [...new Set(items.map((it) => it.group).filter((x): x is number => x !== undefined && (size.get(x) ?? 0) >= 2))].filter((x) => kind(x) === kind(g));
+  if ((size.get(g) ?? 0) < 2) return null;
+  return same.length > 1 ? `${kind(g)} ${same.indexOf(g) + 1}` : kind(g);
+}
