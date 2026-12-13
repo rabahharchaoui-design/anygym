@@ -26,39 +26,42 @@ const writeSeen = (fraction: number) => {
  * PLAN 5.1 (SPEC 17): the weekly goal ring on Today. "2 of 3 this week" beside the 48 pt week ring,
  * and the streak in weeks under it once there is one ("4 week streak"); every word and the fill come
  * from lib/streak todayWeek. Not a button: SPEC 17 gives it nothing to open. VoiceOver reads one
- * sentence. `week` null: the quiet placeholder of the same size while the read finishes.
+ * sentence. `week` null: the empty room of the same size while the week is read (nothing jumps).
  */
-export function WeekGoal({ week }: { week: TodayWeek | null }) {
-  const reduced = useReducedMotionLive();
-  const fraction = week?.fraction ?? 0;
-  // Read once per new fill; written after it is drawn, so a second visit shows it at once.
-  const ready = week !== null;
-  const from = useMemo(() => (ready ? fillFrom(readSeen(), fraction) : undefined), [ready, fraction]);
-  useEffect(() => {
-    if (ready) writeSeen(fraction);
-  }, [ready, fraction]);
+/** The row's room with nothing in it while the week is read: the same height, silent to VoiceOver. */
+function WeekGoalRoom() {
   return (
-    <section
-      className={styles.row}
-      data-testid="week-goal"
-      data-loading={week ? undefined : ''}
-      data-count={week?.count}
-      data-goal={week?.goal}
-      data-streak={week?.streak}
-      data-fraction={week ? fraction : undefined}
-      role={week ? 'img' : undefined}
-      aria-label={week?.sentence}
-      aria-hidden={week ? undefined : true}
-    >
+    <section className={styles.row} data-testid="week-goal" data-loading="" aria-hidden="true">
+      <span className={styles.ring} />
+      <span className={styles.words}>
+        <span className={styles.headline}>{'\u00a0'}</span>
+        <span className={styles.detail}>{'\u00a0'}</span>
+      </span>
+    </section>
+  );
+}
+
+export function WeekGoal({ week }: { week: TodayWeek | null }) {
+  return week ? <WeekRingRow week={week} /> : <WeekGoalRoom />;
+}
+
+function WeekRingRow({ week }: { week: TodayWeek }) {
+  const reduced = useReducedMotionLive();
+  const fraction = week.fraction;
+  // Read once per new fill; written after it is drawn, so a second visit shows it at once.
+  const from = useMemo(() => fillFrom(readSeen(), fraction), [fraction]);
+  useEffect(() => writeSeen(fraction), [fraction]);
+  return (
+    <section className={styles.row} data-testid="week-goal" data-count={week.count} data-goal={week.goal} data-streak={week.streak} data-fraction={fraction} role="img" aria-label={week.sentence}>
       <span className={styles.ring}>
         <WeekDial fraction={fraction} from={from} reduced={reduced} />
       </span>
       <span className={styles.words} aria-hidden="true">
         <span className={`${styles.headline} num`} data-testid="week-goal-headline">
-          {week?.headline ?? ' '}
+          {week.headline}
         </span>
         <span className={`${styles.detail} num`} data-testid="week-goal-detail">
-          {week?.detail ?? ' '}
+          {week.detail ?? '\u00a0'}
         </span>
       </span>
     </section>
