@@ -4,7 +4,7 @@ import { AnyGymDB, SCHEMA_VERSION } from '../schema';
 import { ensureFirstGym, getActiveGym } from '../bootstrap';
 import { defaultBars, defaultPlateColors, defaultStackStep, stackStepFor, defaultPlateInventory, equipmentPreset, makeGym } from '../gyms';
 import { newId } from '../ids';
-import { EQUIPMENT_IDS } from '../types';
+import { CORE_EQUIPMENT_IDS, EQUIPMENT_IDS } from '../types';
 
 let db: AnyGymDB;
 let n = 0;
@@ -51,7 +51,7 @@ describe('ensureFirstGym', () => {
     const gym = await ensureFirstGym(db);
     expect(await db.gyms.count()).toBe(1);
     expect(gym).toMatchObject({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true });
-    expect(gym.equipment).toEqual([...EQUIPMENT_IDS]);
+    expect(gym.equipment).toEqual([...CORE_EQUIPMENT_IDS]);
     expect((await getActiveGym(db))!.id).toBe(gym.id);
   });
 
@@ -84,7 +84,8 @@ describe('presets (SPEC 3)', () => {
   it('full gym has every picker item', () => {
     // PLAN 3.5j: the SPEC 3 list plus an elliptical and a yoga mat (G's Guam hotel gym); PL-a: plus 7 machines.
     expect(EQUIPMENT_IDS).toHaveLength(36);
-    expect(equipmentPreset('full', 'lb').equipment).toEqual([...EQUIPMENT_IDS]);
+    // A new full gym is the core list, as before PL-a: it never claims a machine nobody confirmed.
+    expect(equipmentPreset('full', 'lb').equipment).toEqual([...CORE_EQUIPMENT_IDS]);
   });
 
   it('hotel gym: dumbbells 5 to 50 lb step 5, 2 to 24 kg step 2, plus bench, cable, treadmill, bike', () => {

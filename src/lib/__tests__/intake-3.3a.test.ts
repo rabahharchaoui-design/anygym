@@ -227,7 +227,8 @@ describe('equipment groups (PLAN 3.3a)', () => {
       ['benches', ['pull_up_bar']],
       ['extras', ['resistance_bands']],
     ]);
-    expect(groupsFor(equipmentChoices('full')).flatMap((g) => g.items)).toHaveLength(36);
+    // The intake asks the core 29 only (PL-a machines are added from the gym's picker or by scanning).
+    expect(groupsFor(equipmentChoices('full')).flatMap((g) => g.items)).toHaveLength(29);
   });
 
   it("a group's All turns only its items on, then off; the order stays the SPEC 3 order", () => {

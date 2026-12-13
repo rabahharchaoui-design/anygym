@@ -175,16 +175,16 @@ test('an older answer with one goal still loads as Main; Also never earns "Your 
 const GROUPS: Record<string, string[]> = {
   free: ['barbell_rack', 'ez_curl_bar', 'dumbbells', 'kettlebells'],
   benches: ['flat_bench', 'adjustable_bench', 'hyperextension_bench', 'pull_up_bar', 'dip_station'],
-  machines: ['smith_machine', 'leg_press', 'leg_extension', 'leg_curl', 'chest_press_machine', 'pec_deck', 'shoulder_press_machine', 'calf_raise_machine', 'hip_adductor_abductor', 'hack_squat', 'standing_calf_raise', 'ab_crunch_machine', 'preacher_curl_bench', 'rear_delt_fly_machine', 't_bar_row', 'chest_supported_row'],
+  machines: ['smith_machine', 'leg_press', 'leg_extension', 'leg_curl', 'chest_press_machine', 'pec_deck', 'shoulder_press_machine', 'calf_raise_machine', 'hip_adductor_abductor'],
   cables: ['cable_station', 'lat_pulldown', 'seated_row'],
   extras: ['resistance_bands', 'jump_rope', 'yoga_mat', 'treadmill', 'elliptical', 'bike', 'stair_climber', 'rower'],
 };
 
-test("equipment: 36 picture tiles (3.5j: + elliptical, yoga mat; PL-a: + 7 machines) in 5 groups, three across; every group's All turns its own items on and off @matrix", async ({ page }) => {
+test("equipment: 29 picture tiles (3.5j: + elliptical, yoga mat) in 5 groups, three across; every group's All turns its own items on and off @matrix", async ({ page }) => {
   await drafted(page, 'equipment', { goal: 'muscle', units: US, place: 'full', equipmentFor: 'full', equipment: [] });
   const titles = await page.getByTestId('equipment').locator('h2').allTextContents();
   expect(titles).toEqual(['Free weights', 'Benches and bars', 'Machines', 'Cables', 'Cardio and extras']);
-  await expect(page.getByTestId('equipment').locator('[data-testid^="equip-"][aria-pressed]:not([data-testid^="equip-all"])')).toHaveCount(36);
+  await expect(page.getByTestId('equipment').locator('[data-testid^="equip-"][aria-pressed]:not([data-testid^="equip-all"])')).toHaveCount(29);
   // Three across (two on the 320 floor): the first row of Machines shares one top, then a new row.
   const across = page.viewportSize()!.width <= 350 ? 2 : 3;
   const tops = await Promise.all(GROUPS.machines!.slice(0, across + 1).map(async (id) => Math.round((await page.getByTestId(`equip-${id}`).boundingBox())!.y)));
@@ -214,7 +214,7 @@ test("equipment: 36 picture tiles (3.5j: + elliptical, yoga mat; PL-a: + 7 machi
   await shot(page, 'equipment-all-on');
 });
 
-test('equipment drawings: one for each of the 36, one style (2 stroke, rounded, no fill), lime when picked', async ({ page }) => {
+test('equipment drawings: one for each of the 29, one style (2 stroke, rounded, no fill), lime when picked', async ({ page }) => {
   await drafted(page, 'equipment', { goal: 'muscle', units: US, place: 'full', equipmentFor: 'full', equipment: ['dumbbells'] });
   const art = await page.locator('[data-testid="equipment"] svg[data-art]').evaluateAll((svgs) =>
     svgs.map((s) => ({
@@ -230,8 +230,8 @@ test('equipment drawings: one for each of the 36, one style (2 stroke, rounded, 
       color: getComputedStyle(s).color,
     })),
   );
-  expect(art).toHaveLength(36);
-  expect(new Set(art.map((a) => a.id)).size).toBe(36);
+  expect(art).toHaveLength(29);
+  expect(new Set(art.map((a) => a.id)).size).toBe(29);
   for (const a of art) {
     expect(a.tile, `${a.id} sits in its own tile`).toBe(`equip-${a.id}`);
     expect([a.stroke, a.cap, a.join, a.fill, a.overrides], `${a.id} style`).toEqual(['2', 'round', 'round', 'none', 0]);

@@ -1,7 +1,7 @@
 // The intake funnel as a pure state machine (SPEC 14, PLAN 3.3). One question per screen; every
 // answer is kept in the state as it is given (the screen saves the state as a draft), Skip clears
 // the screen's answer and remembers it was skipped, Back goes to the previous screen that shows.
-import { EQUIPMENT_IDS, type DumbbellRange, type EquipmentId, type GymType } from '../../db/types';
+import { CORE_EQUIPMENT_IDS, type DumbbellRange, type EquipmentId, type GymType } from '../../db/types';
 import { equipmentPreset } from '../../db/gyms';
 import { validDumbbellRange } from '../load';
 import { type GoalId, type PlaceAnswer } from './options';
@@ -134,9 +134,13 @@ export function visibleScreens(a: IntakeAnswers): ScreenId[] {
   return SCREENS.filter((s) => s !== 'noPlan' && !HIDDEN_SCREENS.has(s) && !(s === 'exercises' && a.experience === 'new'));
 }
 
-/** What the equipment screen asks about at this place. Outdoors there is little to carry. */
+/**
+ * What the equipment screen asks about at this place. Outdoors there is little to carry. The intake
+ * asks the core list only (it fits in about 2 screens, P13); the Point & Lift machines are added later
+ * from the gym's own picker or by scanning.
+ */
 export function equipmentChoices(place: PlaceAnswer | undefined): readonly EquipmentId[] {
-  return place === 'outdoors' ? ['pull_up_bar', 'resistance_bands'] : EQUIPMENT_IDS;
+  return place === 'outdoors' ? ['pull_up_bar', 'resistance_bands'] : CORE_EQUIPMENT_IDS;
 }
 
 /** PLAN 3.3a: the most goals one can pick (Main, then Also). */

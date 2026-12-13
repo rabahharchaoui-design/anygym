@@ -112,7 +112,7 @@ describe('the picker has every item G listed', () => {
   });
 
   it('a full gym has them; the hotel preset stays SPEC 3; a gym saved before them keeps working (nothing claimed)', () => {
-    expect(equipmentPreset('full', 'kg').equipment).toEqual([...EQUIPMENT_IDS]);
+    expect(equipmentPreset('full', 'kg').equipment).toEqual([...CORE_EQUIPMENT_IDS]);
     expect(equipmentPreset('hotel', 'lb').equipment).toEqual(['dumbbells', 'adjustable_bench', 'cable_station', 'treadmill', 'bike']);
     const legacy = CORE_EQUIPMENT_IDS.filter((id) => id !== 'elliptical' && id !== 'yoga_mat');
     // An old full gym is not "Everything" any more, and never gets an elliptical it may not have.

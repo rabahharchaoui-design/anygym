@@ -8,7 +8,7 @@ import { choosePlan } from '../planState';
 import { getProfile, needsIntake, redoAnswers, saveIntake } from '../intake';
 import { startWorkout } from '../workouts';
 import { RECORD_CHECKS } from '../../lib/backup';
-import { EQUIPMENT_IDS } from '../types';
+import { CORE_EQUIPMENT_IDS } from '../types';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
 
 let n = 0;
@@ -101,7 +101,7 @@ describe('saveIntake', () => {
     const start: IntakeAnswers = { units: { ...answers.units!, weight: 'lb' } };
     await saveIntake({ ...answers, place: 'outdoors', equipment: [] }, db, undefined, { start });
     const after = (await db.gyms.get(gym.id))!;
-    expect(after.equipment).toEqual([...EQUIPMENT_IDS]);
+    expect(after.equipment).toEqual([...CORE_EQUIPMENT_IDS]);
     expect(after.type).toBe('full');
     expect(after.unit).toBe('kg');
     expect(after.bars.olympic).toBe(20);

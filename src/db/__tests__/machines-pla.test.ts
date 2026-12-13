@@ -100,3 +100,12 @@ describe('saved data from before PL-a', () => {
     expect(equipmentSummary(gym)).toBe('Everything');
   });
 });
+
+describe('new gyms and the intake are as before PL-a', () => {
+  it('a new full gym is the core 29; the intake asks the core 29', async () => {
+    const { equipmentPreset } = await import('../gyms');
+    const { equipmentChoices } = await import('../../lib/intake/funnel');
+    expect(equipmentPreset('full', 'lb').equipment).toEqual(BEFORE_PLA);
+    expect([...equipmentChoices('full')]).toEqual(BEFORE_PLA);
+  });
+});
