@@ -25,6 +25,7 @@ import { hangsBodyweight } from '../../lib/quickStyles';
 import type { Decision } from './Deck';
 import { UNDO_MS } from '../../lib/undoQueue';
 import { useToastTimeout } from '../../ui/useToastTimeout';
+import { useHide } from './useHide';
 
 export type Curating = {
   concept: Concept;
@@ -51,8 +52,7 @@ export type Notice = { id: number; text: string; undo?: () => void; retry?: () =
 /** PLAN Q4: what the Remove button says for a moment when the move on top is the workout's last. */
 export const LAST_STAYS = 'Last one stays';
 
-/** The app's words when a save failed (as Settings, Today and the plan screens say it). */
-export const SAVE_FAILED = 'Could not save that. Try again.';
+export { SAVE_FAILED } from './useHide';
 
 export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neverNow: string[], setNeverNow: Dispatch<SetStateAction<string[]>>, setError: (e: string) => void) {
   const [stage, setStage] = useState<Curating | null>(null);
@@ -149,37 +149,6 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     if (stage) setStage(replaceTop(stage, o));
   };
 
-  /** "Hide it for good?" answered: Hide puts it on the never list; either way it is never asked again. */
-  const answerAsk = (hide: boolean) => {
-    const a = ask;
-    setAsk(null);
-    if (!a || !hide) return;
-    setNeverNow((n) => [...n, a.id]);
-    // TF1 open bug (Dec 10): a failed save is said, never swallowed, and can be tried again.
-    saveOrSay(() => recordNever(a.id), () => setNeverNow((n) => n.filter((x) => x !== a.id)), () => setNeverNow((n) => [...n, a.id]));
-  };
-
-  /**
-   * TF1 open bug (Dec 10, tests/codex-tfa-quick-hide-save.spec.ts): runs a save; when it fails,
-   * `undo` takes back what the screen showed and the line above the card says so with Try again,
-   * which runs the save once more (`redo` shows it again first).
-   */
-  const saveOrSay = (save: () => Promise<unknown>, undo: () => void, redo: () => void) => {
-    void save().catch(() => {
-      undo();
-      const id = Date.now();
-      setNotice({
-        id,
-        text: SAVE_FAILED,
-        retry: () => {
-          setNotice((n) => (n?.id === id ? null : n));
-          redo();
-          saveOrSay(save, undo, redo);
-        },
-      });
-    });
-  };
-
   // The last card kept (or removed): the buttons fade out while Ready to go comes in (round 2, P8).
   const flyStart = (d: Decision) => {
     if (d !== 'swap' && stage && stage.index === stage.items.length - 1) setLeaving(true);
@@ -235,58 +204,8 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     return { ...now, items, index: at === c.index ? Math.min(back.at, top) : top, removed: unremove(now.removed, item.origin), ...(now.plan && c.plan ? { plan: undropSlot(now.plan, item.slot, c.plan) } : {}) };
   };
 
-  const never = () => {
-    if (!stage) return;
-    seenHint();
-    const before = stage;
-    const item = stage.items[stage.index];
-    if (!item) return;
-    setNeverNow((n) => [...n, item.id]);
-    // Something else of the same movement takes its place; nothing fits: it leaves the workout, and
-    // the line says so with the new time (round 2, B6), never a silent gap.
-    const to = pool[0];
-    const next: Curating = to
-      ? replaceTop(stage, to)
-      : // PLAN 3.5g: the rest keeps its structure (a circuit stays a circuit), never a stray pair.
-        { ...stage, changed: true, removed: [...stage.removed, item.origin], items: withNotes(dropItem(stage.items, stage.index), QUICK_DEPS), ...(stage.plan ? { plan: dropSlot(stage.plan, item.slot) } : {}) };
-    setStage(next);
-    const id = Date.now();
-    const hidden: Notice = {
-      id,
-      // PLAN 3.8a (Codex ui-3.5a #5): the line always names the exercise that was hidden.
-      // Round 3 (M10): one short line; the new time is in the header's meta line.
-      text: `${item.name} hidden`,
-      undo: () => {
-        setNotice((n) => (n?.id === id ? null : n));
-        setNeverNow((n) => n.filter((x) => x !== item.id));
-        setStage(before);
-        // A failed Undo save is said too: the card is back here, Try again saves it as shown.
-        saveOrSay(() => undoNever(item.id), () => undefined, () => undefined);
-      },
-    };
-    setNotice(hidden);
-    // TF1 open bug (Dec 10): "hidden" only stays when it was saved. A failed save puts the card back
-    // (when nothing else was decided since) and says so; Try again hides it again and saves.
-    void recordNever(item.id).catch(() => {
-      const back = stageRef.current === next;
-      if (back) {
-        setNeverNow((n) => n.filter((x) => x !== item.id));
-        setStage(before);
-      }
-      const failId = Date.now();
-      setNotice({
-        id: failId,
-        text: SAVE_FAILED,
-        retry: () => {
-          setNotice((n) => (n?.id === failId ? null : n));
-          if (back) neverRef.current();
-          else saveOrSay(() => recordNever(item.id), () => undefined, () => undefined);
-        },
-      });
-    });
-  };
-  const neverRef = useRef(never);
-  neverRef.current = never;
+  // Hide (never show me this, remembered) and its saves (useHide.ts).
+  const { never, answerAsk } = useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poolFor, replaceTop, undoRemove, seenHint, ask, setAsk, recordNever, undoNever });
 
   useToastTimeout(notice, setNotice, () => UNDO_MS);
 

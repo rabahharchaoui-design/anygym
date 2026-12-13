@@ -29,7 +29,7 @@ import { useDeck, type Curating } from '../useDeck';
 
 // audit-audit-commits-20261211-2.md finding 2; SPEC 20.3: Never show must
 // save the chosen exercise while preserving subsequent deck decisions.
-it.fails('retries the original hide after the user keeps it and moves to the next card', async () => {
+it('retries the original hide after the user keeps it and moves to the next card', async () => {
   h.slots = [];
   h.recordNever.mockReset();
   h.recordNever.mockRejectedValueOnce(new Error('save failed')).mockResolvedValue(undefined);
