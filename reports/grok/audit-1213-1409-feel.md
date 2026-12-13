@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 14: MINOR (the Quick card clips its why line at 320 x 568) REAL, with the Quick bugs builder (branch fix-quick-bugs)
 Grok Build feel audit, written Dec 13 14:24 at 30b6a64d. A second opinion, not orders: SPEC.md wins.
 
 I'll audit the built iPhone feel against SPEC 13 and 23, starting with the project docs and the newest reports so I don't repeat known findings.
