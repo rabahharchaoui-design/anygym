@@ -9,7 +9,7 @@ import { shotIn } from './helpers/auditShot';
 // The exact 130%: every size read before any is set (largestText scales inherited sizes again at each
 // level of nesting, which gave the deck's bar and hint line heights of 140 to 180 px, M18c).
 import { largestTextExact as largestText } from './helpers/largeText';
-import { card, counter, dbAll, dbPut, DUMBBELLS, longestCatalogExercise, pastIntake, pickTarget, PROFILE, putOnTop, startButton, targetRow, threeTaps, usePlan, waitForTargets } from './helpers/quick';
+import { card, counter, dbAll, dbPut, deckItems, DUMBBELLS, longestCatalogExercise, pastIntake, pickTarget, PROFILE, putOnTop, startButton, targetRow, threeTaps, usePlan, waitForTargets } from './helpers/quick';
 import { asDoubleTap, doubleTap } from './helpers/touch';
 import { bar185, checkCurrent, seedFinished, watchErrors } from './workout-helpers';
 
@@ -87,6 +87,24 @@ async function deckHolds(page: Page) {
       const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
       const b = el.getBoundingClientRect();
       return { id, w: b.width, h: b.height, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 };
+    });
+    // Dec 12 (Grok feel audit): a button's words (a note included) stay inside their own button and never
+    // meet another button's words or box.
+    const els = ['deck-swap', 'deck-remove', 'deck-keep'].map((id) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!);
+    const words = els.map((el) => {
+      const rg = document.createRange();
+      rg.selectNodeContents(el);
+      return Array.from(rg.getClientRects()).filter((q) => q.width > 0 && q.height > 0);
+    });
+    els.forEach((el, i) => {
+      const own = el.getBoundingClientRect();
+      for (const q of words[i]!) if (!inside(q, own)) out.push(`${el.dataset.testid} words out of their button`);
+      els.forEach((other, j) => {
+        if (i === j) return;
+        const ob = other.getBoundingClientRect();
+        if (meets(own, ob)) out.push(`${el.dataset.testid} meets ${other.dataset.testid}`);
+        for (const q of words[i]!) for (const r of words[j]!) if (meets(q, r)) out.push(`${el.dataset.testid} words meet ${other.dataset.testid} words`);
+      });
     });
     return { lines, out, buttons };
   });
@@ -206,6 +224,39 @@ for (const large of [false, true]) {
     await deckHolds(page);
     await shotIn(page, 'reports/monolith/q4', `deck-longest${large ? '-largest' : ''}`);
     expect(errors).toEqual([]);
+  });
+}
+
+for (const large of [false, true]) {
+  const size = large ? 'largest text' : 'normal text';
+  test(`the button notes stay in their own buttons: "No other option here" and "Last one stays" (${size}) @matrix`, async ({ page }) => {
+    only();
+    await pastIntake(page, DUMBBELLS);
+    await page.goto('./#/quick?min=45');
+    await waitForTargets(page);
+    await pickTarget(page, 'push');
+    if (large) await largestText(page);
+    await page.waitForTimeout(400);
+    // Swap until nothing else fits: Swap says so for a moment, inside its own button.
+    for (let i = 0; i < 12 && (await page.getByTestId('swap-label').textContent()) === 'Swap'; i++) {
+      const before = await card(page).getAttribute('data-exercise');
+      await page.getByTestId('deck-swap').tap();
+      await expect.poll(async () => (await card(page).getAttribute('data-exercise')) !== before || (await page.getByTestId('swap-label').textContent()) !== 'Swap').toBe(true);
+    }
+    await expect(page.getByTestId('swap-label')).toHaveText('No other option here');
+    await deckHolds(page);
+    await shotIn(page, SHOTS, `note-swap${large ? '-largest' : ''}`);
+    // Every move but one removed: Remove says the last one stays, inside its own button.
+    await expect(page.getByTestId('swap-label')).toHaveText('Swap', { timeout: 4000 });
+    for (let i = 0; i < 12 && (await deckItems(page)).length > 1; i++) {
+      const n = (await deckItems(page)).length;
+      await page.getByTestId('deck-remove').tap();
+      await expect.poll(async () => (await deckItems(page)).length).toBe(n - 1);
+    }
+    await page.getByTestId('deck-remove').tap();
+    await expect(page.getByTestId('remove-label')).toHaveText('Last one stays');
+    await deckHolds(page);
+    await shotIn(page, SHOTS, `note-last${large ? '-largest' : ''}`);
   });
 }
 

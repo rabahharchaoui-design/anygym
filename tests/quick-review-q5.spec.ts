@@ -61,11 +61,11 @@ test.describe('Q5: the review list under the deck', () => {
     const errors = watchErrors(page);
     await pastIntake(page);
     await openChest(page);
-    // The deck is the first thing: the card on screen, the list below the fold, the up swipe still the card's.
+    // The deck is the first thing: the card on screen, the list below the fold. Dec 12: the page scrolls, so up is the page's (no up swipe).
     const vh = page.viewportSize()!.height;
     expect((await card(page).boundingBox())!.y).toBeLessThan(vh / 2);
     expect((await list(page).boundingBox())!.y).toBeGreaterThanOrEqual((await page.getByTestId('deck-keep').boundingBox())!.y);
-    await expect(page.getByTestId('deck')).toHaveAttribute('data-up', /.*/);
+    await expect(page.getByTestId('deck')).not.toHaveAttribute('data-up', /.*/);
     expect(await rowIds(page)).toEqual(await deckItems(page));
     await expect(page.getByTestId('review-minutes')).toHaveText(/~\d+ min/);
     expect(await minutes(page)).toBe(await page.getByTestId('curate-meta').textContent());
@@ -288,12 +288,17 @@ test.describe('Q5: the review list under the deck', () => {
     expect((await dbAll(page, 'sessions')).length).toBe(1);
   });
 
-  test('the up swipe still removes with the list under the deck', async ({ page }) => {
+  test('with the list under the deck an up stroke is the page, never Remove; the Remove button removes', async ({ page }) => {
+    // Dec 12 (orchestrator): a page that scrolls must scroll (this replaces Q5's "up still removes").
     only();
     await pastIntake(page);
     await openChest(page);
     const before = await rowIds(page);
+    await expect(page.getByTestId('deck')).not.toHaveAttribute('data-up', /.*/);
     await touchStroke(page, card(page), 0, -300);
+    await page.waitForTimeout(700);
+    expect(await rowIds(page)).toEqual(before);
+    await page.getByTestId('deck-remove').tap();
     await expect.poll(() => rowIds(page)).toEqual(before.slice(1));
   });
 

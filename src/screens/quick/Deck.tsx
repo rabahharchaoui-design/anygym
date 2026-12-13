@@ -1,5 +1,6 @@
 import { SwipeDeck, type Decision } from '../../components/deck/SwipeDeck';
 import { DeckButtons as SharedButtons } from '../../components/deck/DeckButtons';
+import { QUICK_MOMENTS } from '../../components/deck/deckMoments';
 import type { QuickItem } from '../../lib/quick';
 import { CheckIcon, SwapIcon, XIcon } from '../../ui/icons';
 import { Card, itemLine } from './DeckCard';
@@ -22,6 +23,8 @@ type Props = {
   reduced: boolean;
   onDecide: (d: Decision) => void;
   onFlyStart?: (d: Decision) => void;
+  /** Dec 12: whether an up swipe removes right now (only where the page does not scroll). */
+  onUpChange?: (on: boolean) => void;
   onNever: () => void;
   onNothingToSwap: () => void;
   onInfo: (item: QuickItem) => void;
@@ -39,6 +42,7 @@ export function Deck({ onNever, onInfo, ...rest }: Props) {
       {...rest}
       onNever={onNever}
       edge
+      moments={QUICK_MOMENTS}
       wrapClass={own.roomy}
       label={(top) => `${top.name}. ${itemLine(top)}. ${top.why}`}
       renderCard={(item, at) => <Card item={item} position={at.position} of={at.of} under={at.under} onInfo={() => onInfo(item)} />}

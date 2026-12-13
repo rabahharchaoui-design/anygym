@@ -166,6 +166,19 @@
   padding: 6px 10px;
 }
 
+/* Dec 12 (Grok feel audit, 320 pt): three equal columns, so a note ("No other option here", "Last one
+   stays") never widens its button into its neighbours'; the note wraps inside its own button, between
+   words, on the smallest phones and the largest text too. */
+div.three[data-three] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.three button[data-note] {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: normal;
+}
+
 /* Q4 follow-up: an icon is drawn whole or not at all. When the row is too narrow for icon and word in
    all three (about 18.5 of its own letters wide: large text on the SE and the 15), the icons step aside. */
 .three {
@@ -200,7 +213,7 @@
    step aside), so the card keeps its room; and on a short phone the card's words sit a little tighter,
    so the photo is never a postage stamp (PLAN 3.6v). */
 @media (max-width: 360px) {
-  .three button {
+  .three button:not([data-note]) {
     white-space: nowrap;
   }
 

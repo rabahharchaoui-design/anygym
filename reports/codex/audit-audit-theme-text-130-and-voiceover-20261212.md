@@ -1,0 +1,7 @@
+# Codex audit audit-theme-text-130-and-voiceover-20261212 (Dec 12 18:58, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [RunStart.tsx:196](/Users/rabah/projects/anygym-codex-build2/src/screens/run/RunStart.tsx:196).** Select **Intervals**, choose **Builder**, return to the Run screen, and focus the goal with VoiceOver. The button’s accessible name says “Intervals: Builder. Change,” but omits the visible instruction “Run 3 min, walk 1 min, 6 times.” Custom interval details are omitted in the same way, so the user must reopen the picker to review the workout.
+
+   **Fix and test:** Include `goal.detail` in the button’s accessible name when present. Add an accessible-name assertion for both Builder and a custom interval. Existing [verify-4.2.spec.ts:183](/Users/rabah/projects/anygym-codex-build2/tests/verify-4.2.spec.ts:183) checks the visible Builder details, and [verify-4.4.spec.ts:332](/Users/rabah/projects/anygym-codex-build2/tests/verify-4.4.spec.ts:332) checks visible custom details; neither checks the spoken name.
+
+This was a read-only source and test review. I did not run the test suites or verify VoiceOver and 130% text on an iPhone, so other device-specific problems may remain.

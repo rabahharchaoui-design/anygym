@@ -11,6 +11,13 @@ export type Axis = 'x' | 'up' | 'page';
 
 export type Action = 'right' | 'left' | 'up' | 'none';
 
+/**
+ * Dec 12 (orchestrator, Grok's feel audit): a page that scrolls must scroll. The deck takes an up swipe
+ * only when its whole page shows without scrolling, everything under the deck counted (Quick's review
+ * list included): there the card keeps pan-y, a vertical drag scrolls, and Remove is the button.
+ */
+export const pageFits = (scrollHeight: number, clientHeight: number) => scrollHeight <= clientHeight + 1;
+
 /** A press starting left of `deadZone` (px from the screen's left edge) is not a swipe. */
 export const startsInEdge = (x: number, deadZone: number) => x < deadZone;
 
