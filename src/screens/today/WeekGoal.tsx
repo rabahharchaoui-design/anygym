@@ -32,7 +32,10 @@ const writeSeen = (fraction: number) => {
 function WeekGoalRoom() {
   return (
     <section className={styles.row} data-testid="week-goal" data-loading="" aria-hidden="true">
-      <span className={styles.ring} />
+      {/* The empty track only, so the ring never pops in from nothing. */}
+      <span className={styles.ring}>
+        <WeekDial fraction={0} />
+      </span>
       <span className={styles.words}>
         <span className={styles.headline}>{'\u00a0'}</span>
         <span className={styles.detail}>{'\u00a0'}</span>

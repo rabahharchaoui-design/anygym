@@ -49,10 +49,3 @@
 .row[data-loading] .words {
   visibility: hidden;
 }
-
-/* The empty room shows the track only, so the ring never pops in from nothing. */
-.row[data-loading] .ring {
-  border-radius: 50%;
-  border: var(--stroke) solid var(--titanium);
-  opacity: 0.35;
-}
