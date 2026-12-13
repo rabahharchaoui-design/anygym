@@ -26,14 +26,23 @@ export async function ensureTables(db: D1Like): Promise<void> {
 export const hourOf = (d: Date): string => d.toISOString().slice(0, 13);
 const iso = (d: Date): string => d.toISOString();
 
-/** Counts one request for this IP hash this hour; false once it is over the limit. */
-export async function takeRate(db: D1Like, ipHash: string, now: Date): Promise<boolean> {
+/** UTC day bucket, e.g. 2026-10-25 (sorts before that day's hours, so prune treats it like them). */
+export const dayOf = (d: Date): string => d.toISOString().slice(0, 10);
+
+/**
+ * Counts one request for a key in a bucket of the existing rate table; false once it is over the
+ * limit. Reports key on the IP hash; Point & Lift prefixes its keys (scan:...), so the counts never mix.
+ */
+export async function takeCount(db: D1Like, key: string, bucket: string, limit: number): Promise<boolean> {
   const row = await db
     .prepare('INSERT INTO rate (ip_hash, hour, n) VALUES (?, ?, 1) ON CONFLICT (ip_hash, hour) DO UPDATE SET n = n + 1 RETURNING n')
-    .bind(ipHash, hourOf(now))
+    .bind(key, bucket)
     .first<{ n: number }>();
-  return (row?.n ?? 1) <= RATE_PER_HOUR;
+  return (row?.n ?? 1) <= limit;
 }
+
+/** Counts one request for this IP hash this hour; false once it is over the limit. */
+export const takeRate = (db: D1Like, ipHash: string, now: Date): Promise<boolean> => takeCount(db, ipHash, hourOf(now), RATE_PER_HOUR);
 
 export async function findReceipt(db: D1Like, requestId: string): Promise<number | null> {
   const row = await db.prepare('SELECT report_id FROM api_receipts WHERE request_id = ?').bind(requestId).first<{ report_id: number | null }>();
