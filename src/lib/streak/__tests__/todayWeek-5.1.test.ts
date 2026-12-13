@@ -126,3 +126,18 @@ describe('todayWeek: week boundaries on the phone clock', () => {
     expect(todayWeek(facts, local(2026, 11, 2, 0, 0), 3)).toMatchObject({ count: 0, streak: 1 });
   });
 });
+
+describe('fillFrom: the ring fills once, only upward', () => {
+  it('never shown: from empty when there is something to fill', async () => {
+    const { fillFrom } = await import('..');
+    expect(fillFrom(null, 2 / 3)).toBe(0);
+    expect(fillFrom(null, 0)).toBeUndefined();
+  });
+  it('up by one after a workout: from the last value; the same value or lower: at once', async () => {
+    const { fillFrom } = await import('..');
+    expect(fillFrom(1 / 3, 2 / 3)).toBeCloseTo(1 / 3);
+    expect(fillFrom(2 / 3, 2 / 3)).toBeUndefined();
+    expect(fillFrom(1, 0)).toBeUndefined();
+    expect(fillFrom(Number.NaN, 1)).toBe(0);
+  });
+});

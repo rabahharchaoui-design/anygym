@@ -37,3 +37,13 @@ export function todayWeek(facts: readonly WorkoutFact[], now: number, goal: numb
   const sentence = [spoken, week.complete && !over ? 'Week complete.' : null, streak >= 1 ? `${streakWords(streak)}.` : null].filter(Boolean).join(' ');
   return { ...week, fraction: weekFraction(week), streak, headline, detail: parts.length ? parts.join(' · ') : null, sentence };
 }
+
+/**
+ * Where Today's ring fills on from (PLAN 5.1): once, only when the fill went up since the value it
+ * last showed (`seen`, null: never shown, so from empty). The same value, a new week or an Undo that
+ * lowered it: undefined, the end state at once (a ring never animates down).
+ */
+export function fillFrom(seen: number | null, fraction: number): number | undefined {
+  const last = seen !== null && Number.isFinite(seen) ? Math.max(0, Math.min(1, seen)) : 0;
+  return fraction > last ? last : undefined;
+}
