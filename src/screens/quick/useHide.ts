@@ -1,7 +1,9 @@
 // Quick deck's Hide ("Never show me this", remembered; SPEC 20.3), moved out of useDeck as it was
 // (code organization), with its saves. The never list is the person's data: a save that fails is
 // said with Try again, never swallowed (TF1 open bug, Dec 10); Try again acts on the exercise the
-// failed save was for, by id, never on the card on top now (open bug Dec 12).
+// failed save was for, by id, never on the card on top now (open bug Dec 12); and the newest decision
+// on an exercise wins: once Undo put it back, a hide save that fails later, or its Try again, never
+// bans it again (open bug Dec 13).
 import { useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { QUICK_DEPS } from '../../data/quick';
 import { dropItem, dropSlot, type Option } from '../../lib/quick';
@@ -31,13 +33,24 @@ type Ctx = {
 };
 
 export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poolFor, replaceTop, undoRemove, seenHint, ask, setAsk, recordNever, undoNever }: Ctx) {
+  // The newest decision on each exercise's place on the never list (a Hide, its Undo).
+  const decisions = useRef({ n: 0, at: new Map<string, number>() });
+  const mark = (id: string) => {
+    const t = ++decisions.current.n;
+    decisions.current.at.set(id, t);
+    return t;
+  };
+  const isLatest = (id: string, t: number) => decisions.current.at.get(id) === t;
+
   /**
    * TF1 open bug (Dec 10, tests/codex-tfa-quick-hide-save.spec.ts): runs a save; when it fails,
    * `undo` takes back what the screen showed and the line above the card says so with Try again,
-   * which runs the save once more (`redo` shows it again first).
+   * which runs the save once more (`redo` shows it again first). `still`: false once the person
+   * decided again on the same exercise, so neither the failure nor its Try again touches that.
    */
-  const saveOrSay = (save: () => Promise<unknown>, undo: () => void, redo: () => void) => {
+  const saveOrSay = (save: () => Promise<unknown>, undo: () => void, redo: () => void, still: () => boolean = () => true) => {
     void save().catch(() => {
+      if (!still()) return;
       undo();
       const id = Date.now();
       setNotice({
@@ -45,8 +58,9 @@ export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poo
         text: SAVE_FAILED,
         retry: () => {
           setNotice((n) => (n?.id === id ? null : n));
-              redo();
-          saveOrSay(save, undo, redo);
+          if (!still()) return;
+          redo();
+          saveOrSay(save, undo, redo, still);
         },
       });
     });
@@ -57,8 +71,9 @@ export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poo
     const a = ask;
     setAsk(null);
     if (!a || !yes) return;
+    const t = mark(a.id);
     setNeverNow((n) => [...n, a.id]);
-    saveOrSay(() => recordNever(a.id), () => setNeverNow((n) => n.filter((x) => x !== a.id)), () => setNeverNow((n) => [...n, a.id]));
+    saveOrSay(() => recordNever(a.id), () => setNeverNow((n) => n.filter((x) => x !== a.id)), () => setNeverNow((n) => [...n, a.id]), () => isLatest(a.id, t));
   };
 
   /** `c` with `c.items[at]` hidden: something else of the same movement takes its place, else it leaves. */
@@ -85,9 +100,10 @@ export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poo
     const before = stage;
     const at = stage.items.findIndex((it) => it.id === id);
     const item = stage.items[at];
+    const token = mark(id);
     setNeverNow((n) => (n.includes(id) ? n : [...n, id]));
     // No longer in the deck (swapped away since): only its place on the never list is saved.
-    if (!item) return saveOrSay(() => recordNever(id), () => undefined, () => undefined);
+    if (!item) return saveOrSay(() => recordNever(id), () => undefined, () => undefined, () => isLatest(id, token));
     // Nothing of the same movement fits: it leaves the workout, and the line says so (round 2, B6).
     const { next, to } = hiddenFrom(stage, at);
     setStage(next);
@@ -99,15 +115,18 @@ export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poo
       text: `${item.name} hidden`,
       undo: () => {
         setNotice((n) => (n?.id === noticeId ? null : n));
+        const undone = mark(id);
         setNeverNow((n) => n.filter((x) => x !== id));
         setStage((now) => (now ? unhide(before, at, to, now) : now));
         // A failed Undo save is said too: the card is back here, Try again saves it as shown.
-        saveOrSay(() => undoNever(id), () => undefined, () => undefined);
+        saveOrSay(() => undoNever(id), () => undefined, () => undefined, () => isLatest(id, undone));
       },
     });
     // "hidden" only stays when it was saved. A failed save puts the card back (when nothing else was
     // decided since) and says so; Try again hides that same exercise again and saves.
     void recordNever(id).catch(() => {
+      // Undone (or hidden again) since: the newer decision stands, nothing to say or try again.
+      if (!isLatest(id, token)) return;
       const back = stageRef.current === next;
       if (back) {
         setNeverNow((n) => n.filter((x) => x !== id));
@@ -119,8 +138,9 @@ export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poo
         text: SAVE_FAILED,
         retry: () => {
           setNotice((n) => (n?.id === failId ? null : n));
+          if (!isLatest(id, token)) return;
           if (back) hideRef.current(id);
-          else saveOrSay(() => recordNever(id), () => undefined, () => undefined);
+          else saveOrSay(() => recordNever(id), () => undefined, () => undefined, () => isLatest(id, token));
         },
       });
     });
