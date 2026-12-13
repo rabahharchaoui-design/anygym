@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { dbAll } from './workout-helpers';
 import { addIdbSeams, delayReadsAfterNextWrite } from './helpers/idb';
+import { offlineReady } from './helpers/offline';
 
 // PLAN 1.12: the once seen flake where a double tap on ✓ under full suite load logged 2 sets.
 // The ✓ guard is race proof now (logQueue.claim: one submission per row, never time based). This
@@ -73,7 +74,12 @@ for (const gap of GAPS) {
     test.setTimeout(90_000);
     const view = await quickSquat(page);
     if (gap === 0) {
-      // The flake's own setting: offline, after a reload in the middle of the workout.
+      // The flake's own setting: offline, after a reload in the middle of the workout. First the app
+      // has saved itself and controls the page (helpers/offline.ts): going offline before the service
+      // worker finished installing made the offline reload fail ("WebKit encountered an internal
+      // error") on a busy machine, as a phone that never finished its first load would.
+      await offlineReady(page);
+      await expect(view).toBeVisible();
       await context.setOffline(true);
       await page.reload();
       await expect(view).toBeVisible();

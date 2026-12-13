@@ -52,7 +52,7 @@ function contextFor(gym: Gym) {
 }
 
 /** The sets "Skip these" leaves out: every set of that exercise not imported before. */
-const setsToSkip = (e: PlannedExercise) => e.sessions.reduce((n, s) => n + (s.already ? 0 : s.sets.length), 0);
+const setsToSkip = (e: PlannedExercise) => e.sessions.reduce((n, s) => n + (s.already || s.held ? 0 : s.sets.length), 0);
 
 const kindLabel = (kind: Load['kind']) => LOAD_TYPE_CHOICES.find((c) => c.kind === kind)?.label ?? kind;
 
@@ -98,7 +98,7 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
   const total = setsIn(parsed.sessions);
   // A set waiting on its exercise's question is asked there, not flagged row by row.
   const flagged = (x: PlannedSet) => x.uncertain && !x.skipped && x.reason !== ASK_LOAD;
-  const unsure = plan.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sessions.reduce((m, s) => m + (s.already ? 0 : s.sets.filter(flagged).length), 0)), 0);
+  const unsure = plan.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sessions.reduce((m, s) => m + (s.already || s.held ? 0 : s.sets.filter(flagged).length), 0)), 0);
 
   const update = (f: (c: ReviewChoices) => ReviewChoices) => setChoices((c) => f(c));
   const edit = (key: string, e: SetEdit) => update((c) => ({ ...c, edits: { ...c.edits, [key]: { ...c.edits[key], ...e } } }));
@@ -163,6 +163,12 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
       {plan.already > 0 && (
         <p className={css.notice} data-testid="import-already">
           {plan.already} {plan.already === 1 ? 'workout was' : 'workouts were'} imported before and {plan.already === 1 ? 'is' : 'are'} left out.
+        </p>
+      )}
+      {plan.held > 0 && (
+        // Open bug Dec 12: an older version saved one of these and which one is not known; none is written.
+        <p className={css.notice} data-testid="import-held">
+          {plan.held} {plan.held === 1 ? 'workout looks like one' : 'workouts look like ones'} imported before and {plan.held === 1 ? 'is' : 'are'} left out.
         </p>
       )}
 
@@ -253,10 +259,11 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
             )}
 
             {e.sessions.map((s, si) => (
-              <div key={s.source.hash + si} className={css.session} data-already={s.already || undefined}>
+              <div key={s.source.hash + si} className={css.session} data-already={s.already || s.held || undefined}>
                 <p className={css.sessionTitle}>
                   Workout {si + 1} of {e.sessions.length}
                   {s.already && <span className={css.tag}>Already imported</span>}
+                  {s.held && <span className={css.tag}>Maybe imported before</span>}
                 </p>
                 {s.source.note && <p className={css.sub}>{s.source.note}</p>}
                 <ol className={css.sets}>
@@ -268,7 +275,7 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
                         data-testid="import-set"
                         data-uncertain={(flagged(x) && !e.skipped) || undefined}
                         data-skipped={x.skipped || undefined}
-                        disabled={s.already || e.skipped}
+                        disabled={s.already || s.held || e.skipped}
                         onClick={() => (e.needsPick ? setAsk({ type: 'pick', ex: e }) : e.needsKind ? setAsk({ type: 'kind', ex: e }) : setAsk({ type: 'set', ex: e, set: x, index: i }))}
                       >
                         <span className={`${css.index} num`}>{i + 1}</span>
@@ -283,7 +290,7 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
                           {flagged(x) && x.reason && <span className={css.reason}>{x.reason}</span>}
                           {x.note && <span className={css.note}>{x.note}</span>}
                         </span>
-                        {flagged(x) && !e.skipped && !s.already && (
+                        {flagged(x) && !e.skipped && !s.already && !s.held && (
                           <span className={css.fix} aria-hidden="true" data-testid="import-set-fix">
                             Check reps
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

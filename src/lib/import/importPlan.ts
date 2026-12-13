@@ -94,7 +94,11 @@ export type PlannedSet = {
   edited: boolean;
 };
 
-export type PlannedSession = { source: ImportedSession; already: boolean; sets: PlannedSet[] };
+/**
+ * held: an import by an older build saved one of several sessions of this file that it could not tell
+ * apart, and which one is not known (open bug Dec 12): none of them is written or called imported.
+ */
+export type PlannedSession = { source: ImportedSession; already: boolean; held?: true; sets: PlannedSet[] };
 
 export type PlannedExercise = {
   ex: ImportedExercise;
@@ -132,6 +136,8 @@ export type ImportPlan = {
   open: PlannedExercise[];
   /** Sessions already imported before (same content): left out. */
   already: number;
+  /** Sessions held back: maybe imported before by an older build, which one is not known (PlannedSession.held). */
+  held: number;
 };
 
 /** The app's load kind for a file load type; undefined for unknown (asked). */
@@ -274,14 +280,19 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
   let already = 0;
   // An old hash can represent only one session, even when several source sessions collided. A skipped
   // entry never takes it: the session that old import saved may be the next one (TF1-import review).
-  const legacyMatches = new Set<string>();
+  // Open bug Dec 12: colliding sessions that differ (another entry name) cannot be told apart, so the
+  // app does not guess which one was saved: all of them are held (nothing written, none called imported).
   const alreadyImported = new Set<ImportedSession>();
+  const held = new Set<ImportedSession>();
+  const legacyGroups = new Map<string, ImportedSession[]>();
   for (const s of parsed.sessions) {
-    if (deps.existing.has(s.hash)) alreadyImported.add(s);
-    else if (choices.picks[s.exerciseIndex] !== SKIP && deps.existing.has(s.legacyHash) && !legacyMatches.has(s.legacyHash)) {
-      alreadyImported.add(s);
-      legacyMatches.add(s.legacyHash);
-    }
+    if (deps.existing.has(s.hash) || (!!s.priorHash && deps.existing.has(s.priorHash))) alreadyImported.add(s);
+    else if (choices.picks[s.exerciseIndex] !== SKIP && deps.existing.has(s.legacyHash)) legacyGroups.set(s.legacyHash, [...(legacyGroups.get(s.legacyHash) ?? []), s]);
+  }
+  for (const group of legacyGroups.values()) {
+    // All equal (one name): whichever the old import saved is this session, so the first takes the old hash.
+    if (group.every((s) => s.name === group[0]!.name)) alreadyImported.add(group[0]!);
+    else for (const s of group) held.add(s);
   }
   for (const ex of parsed.exercises) {
     const own = parsed.sessions.filter((s) => s.exerciseIndex === ex.index);
@@ -290,8 +301,8 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
     const skipped = pick === SKIP;
     const chosen = skipped ? undefined : pickedTarget(pick, ex.name, data);
     const target = skipped ? undefined : (chosen ?? auto);
-    const fresh = own.filter((s) => !alreadyImported.has(s));
-    already += own.length - fresh.length;
+    const fresh = own.filter((s) => !alreadyImported.has(s) && !held.has(s));
+    already += own.filter((s) => alreadyImported.has(s)).length;
     const kind = kindOf(ex.loadType) ?? choices.kinds[ex.index];
     const ctx = target ? deps.contextFor(target.id, target.name) : undefined;
     const planned: PlannedExercise = {
@@ -311,7 +322,8 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
 
     for (const s of own) {
       const isAlready = alreadyImported.has(s);
-      const ps: PlannedSession = { source: s, already: isAlready, sets: [] };
+      const isHeld = held.has(s);
+      const ps: PlannedSession = { source: s, already: isAlready, ...(isHeld ? { held: true as const } : {}), sets: [] };
       s.sets.forEach((set, i) => {
         const key = setKey(s, i);
         const edit = choices.edits[key] ?? {};
@@ -346,7 +358,7 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
         ps.sets.push(p);
       });
       planned.sessions.push(ps);
-      if (isAlready || skipped || !target || kind === undefined) continue;
+      if (isAlready || isHeld || skipped || !target || kind === undefined) continue;
       const write = ps.sets.filter((x) => !x.skipped).map((x): WriteSet => {
         const w: WriteSet = { kind: x.kind, reps: x.reps, uncertain: x.uncertain };
         if (x.load) w.load = x.load;
@@ -373,5 +385,5 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
     }
     exercises.push(planned);
   }
-  return { exercises, sessions, fills, sets, open: exercises.filter((e) => e.needsPick || e.needsKind), already };
+  return { exercises, sessions, fills, sets, open: exercises.filter((e) => e.needsPick || e.needsKind), already, held: held.size };
 }

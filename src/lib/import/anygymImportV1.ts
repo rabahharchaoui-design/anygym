@@ -61,6 +61,11 @@ export type ImportedSession = {
   hash: string;
   /** Hash used by imports made before source exercise identity was included. */
   legacyHash: string;
+  /**
+   * The hash imports wrote from TF1-import until Dec 13, which still counted set notes; only when it
+   * differs from `hash`. A repeat import of a file imported then still matches.
+   */
+  priorHash?: string;
 };
 
 export type ImportedExercise = {
@@ -166,19 +171,27 @@ export function parseImport(data: unknown): ParsedImport | ParseFailure {
 
 /**
  * TF1-import (review): what a session is, never where it sits in the file: the plan exercise, the
- * entry's name, the load type, the unit and the sets, plus its occurrence among equal sessions (the
- * first, the second...). So the same file again, a reordered file, or one with new sessions anywhere
- * writes only the new ones, and two equal sessions are both kept. A note is no part of it: a note
- * edited between imports is the same workout (nothing new is written, the stored note stays).
+ * entry's name, the load type, the unit and the sets (reps, load and kind), plus its occurrence among
+ * equal sessions (the first, the second...). So the same file again, a reordered file, or one with new
+ * sessions anywhere writes only the new ones, and two equal sessions are both kept. No note is part of
+ * it, the session's or a set's (Dec 13): a note edited between imports is the same workout (nothing
+ * new is written, the stored note stays).
  */
 function withHashes(sessions: ImportedSession[], unit: Unit): void {
   const seen = new Map<string, number>();
+  const seenPrior = new Map<string, number>();
+  const nth = (counts: Map<string, number>, base: string) => {
+    const o = counts.get(base) ?? 0;
+    counts.set(base, o + 1);
+    return o;
+  };
   for (const s of sessions) {
-    const content = { p: s.planExercise, n: s.name, t: s.loadType, u: unit, s: s.sets };
-    const base = contentHash(content);
-    const o = seen.get(base) ?? 0;
-    seen.set(base, o + 1);
-    s.hash = contentHash({ v: 2, ...content, o });
+    const content = { p: s.planExercise, n: s.name, t: s.loadType, u: unit, s: s.sets.map(({ note: _note, ...set }) => set) };
+    s.hash = contentHash({ v: 2, ...content, o: nth(seen, contentHash(content)) });
+    // The TF1-import hash, set notes and all, with its own count of equal sessions.
+    const prior = { ...content, s: s.sets };
+    const priorHash = contentHash({ v: 2, ...prior, o: nth(seenPrior, contentHash(prior)) });
+    if (priorHash !== s.hash) s.priorHash = priorHash;
   }
 }
 

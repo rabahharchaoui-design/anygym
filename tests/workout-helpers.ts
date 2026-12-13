@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from './fixtures';
+import { SW_UPDATE_CHECK, expect, test, type Locator, type Page } from './fixtures';
 import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
 import { DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 
@@ -9,7 +9,11 @@ export const watchErrors = (page: Page) => {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
   });
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('pageerror', (e) => {
+    const text = `pageerror: ${e.message}`;
+    // The fixture's one documented exemption: WebKit's own failed update check of the app's sw.js.
+    if (!SW_UPDATE_CHECK.test(text)) errors.push(text);
+  });
   return errors;
 };
 
