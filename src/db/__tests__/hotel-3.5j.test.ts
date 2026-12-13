@@ -7,7 +7,7 @@ import { dumbbellCapIn, parseDumbbellRange } from '../../lib/load';
 import { makeGym } from '../gyms';
 import { addGym, setGymEquipment } from '../gymList';
 import { AnyGymDB } from '../schema';
-import { EQUIPMENT_IDS, type EquipmentId, type Gym } from '../types';
+import { CORE_EQUIPMENT_IDS, EQUIPMENT_IDS, type EquipmentId, type Gym } from '../types';
 
 const G_GEAR: EquipmentId[] = ['yoga_mat', 'treadmill', 'elliptical', 'stair_climber', 'leg_extension', 'leg_curl', 'chest_press_machine', 'shoulder_press_machine', 'flat_bench', 'adjustable_bench', 'dumbbells', 'kettlebells', 'lat_pulldown', 'cable_station'];
 
@@ -48,7 +48,7 @@ describe('+ New gym with the equipment tapped', () => {
   });
 
   it('a gym saved before 3.5j (no elliptical, no yoga mat) loads, passes the backup check and is edited as before', async () => {
-    const legacy: Gym = { ...makeGym({ name: 'Old', type: 'full', unit: 'lb' }), equipment: EQUIPMENT_IDS.filter((id) => id !== 'elliptical' && id !== 'yoga_mat') };
+    const legacy: Gym = { ...makeGym({ name: 'Old', type: 'full', unit: 'lb' }), equipment: CORE_EQUIPMENT_IDS.filter((id) => id !== 'elliptical' && id !== 'yoga_mat') };
     await db.gyms.add(legacy);
     const read = (await db.gyms.get(legacy.id))!;
     expect(read.equipment).not.toContain('elliptical');

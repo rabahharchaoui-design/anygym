@@ -4,7 +4,7 @@
 // dumbbell max (kg or lb, through load.ts) caps every suggestion, and plans and Quick ideas for
 // exactly this gym fill 30 and 45 minutes, with a cardio warm up once G approves a cardio move.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EQUIPMENT_IDS, type DumbbellRange, type EquipmentId, type Load, type Unit } from '../../db/types';
+import { CORE_EQUIPMENT_IDS, EQUIPMENT_IDS, type DumbbellRange, type EquipmentId, type Load, type Unit } from '../../db/types';
 import { equipmentPreset } from '../../db/gyms';
 import { EQUIPMENT_LABEL } from '../intake/options';
 import { EQUIPMENT_GROUPS } from '../intake/equipmentGroups';
@@ -95,8 +95,10 @@ afterAll(() => setApproved([]));
 
 describe('the picker has every item G listed', () => {
   it('29 ids: SPEC 3 order kept, the elliptical and the yoga mat added last, each with a label, a group and a drawing', () => {
-    expect(EQUIPMENT_IDS).toHaveLength(29);
-    expect(EQUIPMENT_IDS.slice(-2)).toEqual(['elliptical', 'yoga_mat']);
+    // PL-a appended the Point & Lift machines after these 29; the core list itself never moves.
+    expect(CORE_EQUIPMENT_IDS).toHaveLength(29);
+    expect(CORE_EQUIPMENT_IDS.slice(-2)).toEqual(['elliptical', 'yoga_mat']);
+    expect(EQUIPMENT_IDS.slice(0, 29)).toEqual([...CORE_EQUIPMENT_IDS]);
     expect(EQUIPMENT_IDS.slice(0, 3)).toEqual(['barbell_rack', 'flat_bench', 'adjustable_bench']);
     for (const id of G_GEAR) {
       expect(EQUIPMENT_IDS).toContain(id);
@@ -112,7 +114,7 @@ describe('the picker has every item G listed', () => {
   it('a full gym has them; the hotel preset stays SPEC 3; a gym saved before them keeps working (nothing claimed)', () => {
     expect(equipmentPreset('full', 'kg').equipment).toEqual([...EQUIPMENT_IDS]);
     expect(equipmentPreset('hotel', 'lb').equipment).toEqual(['dumbbells', 'adjustable_bench', 'cable_station', 'treadmill', 'bike']);
-    const legacy = EQUIPMENT_IDS.filter((id) => id !== 'elliptical' && id !== 'yoga_mat');
+    const legacy = CORE_EQUIPMENT_IDS.filter((id) => id !== 'elliptical' && id !== 'yoga_mat');
     // An old full gym is not "Everything" any more, and never gets an elliptical it may not have.
     expect(equipmentSummary({ equipment: legacy, dumbbellRange: { min: 5, max: 100, step: 5 }, unit: 'lb' })).toBe('Barbell and rack, dumbbells 5 to 100 lb + 25 more');
     expect(equipmentSummary({ equipment: [...EQUIPMENT_IDS], dumbbellRange: null, unit: 'lb' })).toBe('Everything');

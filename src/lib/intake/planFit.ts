@@ -6,7 +6,7 @@
 // reveal says what was swapped and skipped. An exercise or finisher whose gear the data does not know
 // for sure is left alone by the day list; it fits only a gym the user called a full gym (or one with
 // everything on), never a guess at a hotel or at home. Pure: the swap data is passed in.
-import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
+import { CORE_EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
 import { equipmentPreset } from '../../db/gyms';
 import { dayWorkout } from '../planWorkout';
 import type { Plan } from '../plans';
@@ -38,7 +38,7 @@ export function gymKitOf(a: IntakeAnswers): GymKit {
 }
 
 /** A full gym as the user said it (or everything on): gear the data does not know for sure is there. */
-const fullGym = (a: IntakeAnswers, kit: GymKit) => a.place === 'full' || a.place === 'mix' || EQUIPMENT_IDS.every((id) => kit.equipment.includes(id));
+const fullGym = (a: IntakeAnswers, kit: GymKit) => a.place === 'full' || a.place === 'mix' || CORE_EQUIPMENT_IDS.every((id) => kit.equipment.includes(id));
 
 export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers): PlanFit {
   const kit = gymKitOf(a);
