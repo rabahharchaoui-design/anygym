@@ -3,4 +3,5 @@
 export { countsAsWorkout, type WorkoutFact } from './types';
 export { DEFAULT_WEEKLY_GOAL, weekCount, weekFraction, weekOf, weeklyGoal, workoutsInWeek, type WeekCount } from './week';
 export { weekStreak } from './streak';
+export { todayWeek, type TodayWeek } from './todayWeek';
 export { clockOf, COMEBACK_DAYS_OFF, EARLY_BEFORE_HOUR, EARLY_FROM_HOUR, isComeback, NIGHT_FROM_HOUR, type ClockBadge } from './moments';
