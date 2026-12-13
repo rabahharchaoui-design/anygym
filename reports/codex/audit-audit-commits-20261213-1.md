@@ -1,0 +1,5 @@
+# Codex audit audit-commits-20261213-1 (Dec 13 03:59, read only, from s4-run)
+
+1. **MINOR — STILL OPEN** — Commit `9680adab`, [codex-tfa-hide-undo-pending.test.ts:34](/Users/rabah/projects/anygym-codex-build2/src/screens/quick/__tests__/codex-tfa-hide-undo-pending.test.ts:34). The regression test uses `it.fails`, so any failure counts as a pass. For example, if the Undo notice stops appearing, the assertion on line 56 fails before the test reaches the pending hide, but the test still passes. Fix the hide/Undo race and use a normal `it` so the test fails whenever the restored exercise is hidden again or the setup breaks.
+
+2. **MINOR — STILL OPEN** — Commit `33b0f009`, [codex-tfa-import-set-note.test.ts:14](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-import-set-note.test.ts:14). This test also uses `it.fails`. If parsing the first import starts throwing, the test passes without checking whether reimporting creates a duplicate. Fix the duplicate-import behavior and change this to a normal `it`, so both the setup and the duplicate-session assertions must pass.

@@ -1,0 +1,7 @@
+I'll audit the Run tab against SPEC 12 only, starting with the spec, plan, and the newest Codex and Grok reports so I don't repeat what's already listed.
+
+Previous run audits and the open-bug list are in. Next I’ll read the GPS, pace, pause, map, and failure-state code for anything those reports do not already name.
+
+The last complete run audit predates two December 11 GPS fixes. I'll read those diffs and the pace-during-denial path before judging anything new.
+
+Those two diffs only close bugs already on the list. Next I’ll check whether a denied fix still leaves a pace on screen, and scan the live path for anything those reports missed.
