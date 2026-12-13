@@ -105,21 +105,22 @@ test('a streak across a seeded history: alive mid week before this week is done,
 });
 
 test('the ring goes up by one after finishing a plan day, and after a Quick workout; a run never counts', async ({ page }) => {
-  await today(page, PLAN3);
-  expect(await words(page)).toEqual(['0 of 3 this week', '']);
+  // The five day split (goal 5): Day 1 starts with the barbell back squat.
+  await today(page, 'plan-five-day-split');
+  expect(await words(page)).toEqual(['0 of 5 this week', '']);
   // A plan day: Start, log one set, finish, back to Today.
   await start(page).tap();
   await finishWithOneSet(page);
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('1 of 3 this week');
+  await expect(page.getByTestId('week-goal-headline')).toHaveText('1 of 5 this week');
   // A Quick workout (pick exercises myself) counts too (SPEC 17: "Quick included").
   await page.getByTestId('quick-card').tap();
   await finishWithOneSet(page, true);
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 3 this week');
+  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 5 this week');
   // A saved run has no working set (SPEC 17.1): the count stays.
   await dbPut(page, { runs: [{ id: 'run51', startedAt: T - 3_600_000, endedAt: T - 1_800_000, meters: 5000, points: [], splits: [] }] });
   await page.reload();
   await expect(filled(page)).toBeVisible();
-  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 3 this week');
+  await expect(page.getByTestId('week-goal-headline')).toHaveText('2 of 5 this week');
 });
 
 /** From an open workout: one working set logged (a squat added for a Quick), Finish (anyway), Done to Today. */
@@ -134,9 +135,7 @@ async function finishWithOneSet(page: Page, quick = false) {
     await sheet.getByRole('button', { name: 'Add 1' }).tap();
     await expect(sheet).toHaveCount(0);
   } else {
-    const row = page.locator('[data-testid^="row-"]').first();
-    id = (await row.getAttribute('data-testid'))!.slice(4);
-    await row.tap();
+    await page.getByTestId(`row-${id}`).tap();
   }
   const view = exerciseView(page, id);
   await expect(view.getByTestId('set-todo').first()).toBeVisible();
