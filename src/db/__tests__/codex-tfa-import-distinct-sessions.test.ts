@@ -92,12 +92,21 @@ describe('import identity (TF1-import)', () => {
   });
 
   describe('sessions imported before the fix (old hash)', () => {
-    it('the colliding session the old import dropped is saved once, then nothing', async () => {
+    // Changed Dec 13 (open bug Dec 12, codex-tfa-legacy-ambiguity): this used to save B on the guess that
+    // the old import kept A, but a file with a new entry in front looks the same, and then the guess
+    // writes the stored workout again and drops the new one. SPEC 9.3 is silent: colliding sessions
+    // that differ are held (nothing written, none called imported) and counted on the review screen.
+    it('colliding sessions that differ are held: nothing written, not even on a repeat', async () => {
       const parsed = file([A, B]);
       await legacyImport(parsed, [0, 1]);
-      expect(await importFile(parsed)).toHaveLength(1);
-      expect(await byExercise()).toEqual(['machine-row']);
+      const plan = planImport(parsed, { picks: { 0: 'cable-row', 1: 'machine-row' }, kinds: {}, edits: {} }, { planExercises, contextFor: () => context, existing: await importedHashes(db) });
+      expect(plan.held).toBe(2);
+      expect(plan.already).toBe(0);
+      expect(plan.exercises.flatMap((e) => e.sessions).map((s) => [s.already, s.held])).toEqual([[false, true], [false, true]]);
       expect(await importFile(parsed)).toHaveLength(0);
+      expect(await importFile(parsed)).toHaveLength(0);
+      expect(await byExercise()).toEqual([]);
+      expect(await db.sessions.count()).toBe(1);
     });
     it('a note edited since writes nothing', async () => {
       await legacyImport(file([A, C]), [0, 1]);

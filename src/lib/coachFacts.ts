@@ -4,7 +4,7 @@
 // own sure data (its name, the muscle it trains, the move it follows or stands in for). No note is
 // ever written here.
 import type { Pattern } from './swap';
-import { type Profile, isCompound, liftWord, muscleWord } from './order';
+import { type Profile, isCompound, liftWord, muscleWord, sameMusclePair } from './order';
 
 // 'next': Up next's reason (lib/upNext.ts); 'idea': an idea card's line where no logged rest says more (lib/quickFocus.ts).
 export const FACT_ROLES = ['first', 'angle', 'compound', 'finish', 'isolation', 'late', 'pair', 'circuit', 'hold', 'swap', 'close', 'standin', 'about', 'other', 'next', 'idea'] as const;
@@ -21,11 +21,19 @@ export type CoachFact = {
    * it: this move and the earlier big lift it follows are one of each of these two patterns.
    */
   pairs?: [Pattern, Pattern];
+  /**
+   * Open bug Dec 13 (Grok honesty, no bad data): a fact about the moves done back to back with this one
+   * only where the catalog's sure main muscles make it true: 'different', no two of them share a main
+   * muscle; 'same', two of them do (SPEC 22 rule 5). Unknown muscles take the role's plain fact.
+   */
+  muscles?: Together;
   /** The card face: one short plain line. */
   line: string;
   /** Behind the info button: two sentences. */
   more: string;
 };
+/** Whether moves done back to back share a sure main muscle. */
+export type Together = 'same' | 'different';
 export type FactFile = { version: number; about?: string; facts: CoachFact[] };
 
 export const FACT_WORDS = ['name', 'muscle', 'lift', 'from', 'partner', 'reason'] as const;
@@ -67,24 +75,26 @@ export function validateFacts(file: FactFile, patterns: readonly string[]): stri
       if (/["“”]/.test(text)) out.push(`${at}: no quotes`);
     }
     for (const w of wordsIn(f.more)) if (!wordsIn(f.line).includes(w)) out.push(`${at}: more uses {${w}} the line does not`);
+    if (f.muscles !== undefined && (!['same', 'different'].includes(f.muscles) || (f.role !== 'pair' && f.role !== 'circuit'))) out.push(`${at}: muscles is same or different, on a pair or circuit fact`);
     if (f.pairs && (f.pairs.length !== 2 || f.pairs[0] === f.pairs[1] || f.pairs.some((p) => !f.patterns?.includes(p)))) out.push(`${at}: pairs is two different patterns of its own`);
   }
   // Every role has a fact for any pattern that needs only the words that role always has, so every card always gets one.
   for (const role of FACT_ROLES) {
     const sure = new Set<string>(['name', ...SURE_WORDS[role]]);
-    if (!file.facts.some((f) => f.role === role && !f.patterns && wordsIn(f.line).every((w) => sure.has(w)))) out.push(`role ${role}: no plain fact`);
+    if (!file.facts.some((f) => f.role === role && !f.patterns && !f.muscles && wordsIn(f.line).every((w) => sure.has(w)))) out.push(`role ${role}: no plain fact`);
   }
   return out;
 }
 
 /**
  * The fact for a role: the first one written for this pattern whose words the card has (and, for a
- * fact about a pairing, whose pairing `earlier` makes true), else the first for any pattern. Always one
+ * fact about a pairing, whose pairing `earlier` makes true; for a fact about the moves done with it,
+ * whose muscles `together` makes true), else the first for any pattern. Always one
  * (validateFacts: every role has a plain fact).
  */
-export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null): CoachFact {
+export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null, together: Together | null = null): CoachFact {
   const paired = (f: CoachFact) => !f.pairs || (!!pattern && !!earlier && pattern !== earlier && f.pairs.includes(pattern) && f.pairs.includes(earlier));
-  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f);
+  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f) && (!f.muscles || f.muscles === together);
   const fact = facts.find((f) => can(f) && !!pattern && !!f.patterns?.includes(pattern)) ?? facts.find((f) => can(f) && !f.patterns) ?? facts.find((f) => f.role === 'other' && wordsIn(f.line).length === 0);
   if (!fact) throw new Error(`No coach fact for ${role}`);
   return fact;
@@ -115,12 +125,29 @@ export type NoteItem = {
   swappedFor?: { from: string; close?: boolean };
   /** A plan move the gym or the person's answers replaced: what it stands in for, and why. */
   standsIn?: { from: string; reason: string };
+  /** The catalog's sure main muscles (empty or missing: not known for sure). */
+  primaries?: readonly string[];
 };
+
+/**
+ * Whether moves done back to back share a main muscle; null when it is not sure. The catalog's sure
+ * main muscles decide; when the catalog does not know a move, its movement pattern's muscles may still
+ * say "same" (the plan tip's own rule, lib/coachTips.ts sameMuscle). "Different" needs the catalog for
+ * every move and no pattern muscle shared either, so the card never contradicts the plan tip.
+ */
+export function musclesTogether(moves: readonly NoteItem[]): Together | null {
+  const byPattern = sameMusclePair(moves.map((m) => m.profile)) !== null;
+  const sets = moves.map((m) => m.primaries ?? []);
+  for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) if (sets[i]!.some((m) => sets[j]!.includes(m))) return 'same';
+  // The catalog knows every move and none share: different, unless the patterns disagree (then not sure).
+  if (sets.every((s) => s.length)) return byPattern ? null : 'different';
+  return byPattern ? 'same' : null;
+}
 
 const firstWord = (p: Profile): string | undefined => (p.targets[0] ? muscleWord(p.targets[0]) : undefined);
 
 /** Where item `i` sits in its workout, and the words its fact may use. */
-export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole; words: FactWords; earlier?: Pattern | null } {
+export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole; words: FactWords; earlier?: Pattern | null; together?: Together | null } {
   const it = items[i]!;
   const p = it.profile;
   const muscle = firstWord(p);
@@ -133,8 +160,9 @@ export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole;
   if (firstLift && isCompound(p) && (it.group === undefined || items.filter((x) => x.group === it.group).length < 3)) return { role: 'first', words };
   if (it.group !== undefined) {
     const mates = items.filter((x) => x !== it && x.group === it.group);
-    if (mates.length >= 2) return { role: 'circuit', words };
-    if (mates.length === 1) return { role: 'pair', words: { ...words, partner: mates[0]!.profile.name } };
+    const together = musclesTogether([it, ...mates]);
+    if (mates.length >= 2) return { role: 'circuit', words, together };
+    if (mates.length === 1) return { role: 'pair', words: { ...words, partner: mates[0]!.profile.name }, together };
   }
   if (it.timed) return { role: 'hold', words };
   const before = items.slice(0, i).map((x) => x.profile);
@@ -155,8 +183,8 @@ export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole;
 /** The note of every move of a workout, in order: each one a fact from the file. */
 export function notesFor(facts: readonly CoachFact[], items: readonly NoteItem[]): Note[] {
   return items.map((it, i) => {
-    const { role, words, earlier } = roleAt(items, i);
-    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null), words);
+    const { role, words, earlier, together } = roleAt(items, i);
+    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null, together ?? null), words);
   });
 }
 
