@@ -34,12 +34,12 @@ describe('+ New gym with the equipment tapped', () => {
     for (const g of await db.gyms.toArray()) expect(RECORD_CHECKS.gyms(g), g.name).toBe(true);
   });
 
-  it('without dumbbells there is no rack; no list given: the preset; a broken rack is refused, nothing saved', async () => {
+  it('without dumbbells there is no rack; no list given: the preset list but never its rack (PLAN G1b); a broken rack is refused, nothing saved', async () => {
     const none = await addGym({ preset: 'hotel', name: 'No dumbbells', unit: 'lb', equipment: ['treadmill', 'elliptical'], dumbbellRange: { min: 5, max: 45, step: 5 } }, db);
     expect(none.dumbbellRange).toBeNull();
     const preset = await addGym({ preset: 'hotel', name: 'Preset', unit: 'kg' }, db);
     expect(preset.equipment).toEqual(makeGym({ name: 'x', type: 'hotel', unit: 'kg' }).equipment);
-    expect(preset.dumbbellRange).toEqual({ min: 2, max: 24, step: 2 });
+    expect(preset.dumbbellRange).toBeNull();
     const unknown = await addGym({ preset: 'home', name: 'Home 2', unit: 'lb', equipment: ['dumbbells'], dumbbellRange: null }, db);
     expect(unknown.dumbbellRange).toBeNull();
     const before = await db.gyms.count();

@@ -61,6 +61,9 @@ function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly Equipment
   return equipmentPreset(type, gym.unit).dumbbellRange;
 }
 
+/** PLAN G1b: the person answered the equipment step (not skipped, not filled from the place alone). */
+export const equipmentAnswered = (a: IntakeAnswers): boolean => !!a.place && a.equipment !== undefined && !a.skipped?.includes('equipment');
+
 const sameList = (a: readonly string[] = [], b: readonly string[] = []) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -115,13 +118,18 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
       if (!used && answers.place && kitAsked) {
         const type = GYM_TYPE_OF[answers.place];
         const equipment = answers.equipment ?? equipmentPreset(type, gym.unit).equipment;
-        await db.gyms.put({
+        const next: Gym = {
           ...gym,
           type,
           name: gym.name === DEFAULT_GYM_NAME ? GYM_NAMES[answers.place] : gym.name,
           equipment: [...equipment],
           dumbbellRange: dumbbellRangeFor(gym, type, equipment, answers, baseline?.place === answers.place),
-        });
+        };
+        // PLAN G1b: the equipment step answered is the gym's equipment confirmed; skipped (the
+        // place's preset used), it is a guess, so it stays (or becomes) unconfirmed and Today asks.
+        if (equipmentAnswered(answers)) next.equipmentCheckedAt = now;
+        else delete next.equipmentCheckedAt;
+        await db.gyms.put(next);
       }
     }
     return next;

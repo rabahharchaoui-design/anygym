@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Sheet } from '../../ui/Sheet';
 import { BackButton } from '../../ui/BackButton';
 import { CheckIcon, PlusIcon } from '../../ui/icons';
@@ -25,6 +25,10 @@ type Props = {
   onToast: (t: ToastMessage) => void;
   /** Inside a workout: no way out to Settings from here (the workout stays on screen). */
   inWorkout?: boolean;
+  /** PLAN G1b: opened from Today's "Check what <gym> has" row: the check of the active gym first. */
+  checkFirst?: boolean;
+  /** PLAN G1b: Not now on that check (nothing saved; Today hides the row until the next day). */
+  onCheckLater?: () => void;
 };
 
 /**
@@ -33,7 +37,7 @@ type Props = {
  * middle of a workout, a switch that changes it shows the preview first. PLAN G1: a gym whose
  * equipment was never confirmed asks "What does <gym> have?" first (before that preview).
  */
-export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: Props) {
+export function GymSheet({ open, onClose, active, onToast, inWorkout = false, checkFirst = false, onCheckLater }: Props) {
   const go = useNav();
   const [view, setView] = useState<'list' | 'new'>('list');
   const [adding, setAdding] = useState(false);
@@ -45,10 +49,11 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
   const gyms = useLive(() => db.gyms.toArray(), []);
   const sw = useGymSwitch(onToast, () => active?.name);
   const { cancel } = sw;
-  useEffect(() => {
+  // Before paint, so a sheet opened on the check never shows the list for a frame.
+  useLayoutEffect(() => {
     if (!open) return;
     setView('list');
-    setCheckId(null);
+    setCheckId(checkFirst && active ? active.id : null);
     setSaveFailed(false);
     cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,8 +106,10 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false }: 
     let failed = false;
     if (confirm) await confirmGymEquipment(checking.id).catch(() => (failed = true));
     try {
-      // Already there (Try again after a failed save switched): done when it saved.
+      // Already there (Today's row, or Try again after a failed save switched): done when it saved.
+      // PLAN G1b: Not now there writes nothing; Today only hides its row until the next day.
       if (checking.id === active?.id) {
+        if (!confirm) onCheckLater?.();
         if (failed) setSaveFailed(true);
         else onClose();
         return;

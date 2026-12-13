@@ -7,7 +7,7 @@ import { SlidingToggle } from '../../ui/SlidingToggle';
 import { Button } from '../../ui/Button';
 import { SheetFooter } from '../../ui/Sheet';
 import { PRESET_ICON } from './gymIcons';
-import { GYM_PRESETS, presetById, type GymPresetId } from '../../lib/gymPresets';
+import { GYM_PRESETS, presetById, startedFromLine, type GymPresetId } from '../../lib/gymPresets';
 import type { Unit } from '../../db/types';
 import type { NewGym } from '../../db/gymList';
 import styles from './Gym.module.css';
@@ -16,7 +16,8 @@ import styles from './Gym.module.css';
  * + New gym (PLAN 3.9, SPEC 19): what kind of place, then a name (the kind's own name until one is
  * typed) and an optional city, and its unit. The kind only sets the equipment it starts with;
  * PLAN 3.5j: right here the user taps what the place really has, and the heaviest dumbbell (in kg or
- * lb). The plates and machines are asked on first use, never guessed.
+ * lb). The plates and machines are asked on first use, never guessed. PLAN G1b: the rack always
+ * starts empty: with dumbbells on, Add waits for it (or "No dumbbells"); saving confirms the gym.
  */
 export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { unit: Unit; busy: boolean; submitLabel: string; onSubmit: (gym: NewGym) => void }) {
   const [preset, setPreset] = useState<GymPresetId | null>(null);
@@ -26,13 +27,12 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
   const [equipment, setEquipment] = useState<EquipmentId[]>([]);
   const [range, setRange] = useState<DumbbellRange | undefined>(undefined);
   const placeholder = preset ? presetById(preset).label : 'Hotel in Tokyo';
-  // The kind (and the unit) start the equipment and the rack from the SPEC 3 preset, never a guess.
-  const start = (id: GymPresetId, u: Unit, keep?: EquipmentId[]) => {
-    const p = equipmentPreset(presetById(id).type, u);
-    setEquipment(keep ?? p.equipment);
-    setRange(p.dumbbellRange ?? undefined);
-  };
+  // The kind starts the equipment from the SPEC 3 preset (a starting point, said above the picker).
+  // PLAN G1b: never the rack: it starts empty and is typed, or "No dumbbells" picked. A rack typed
+  // here stays while dumbbells are off (so they come back with it) and is saved only with them on.
+  const start = (id: GymPresetId) => setEquipment(equipmentPreset(presetById(id).type, unit).equipment);
   const dumbbells = equipment.includes('dumbbells');
+  const startedFrom = preset ? startedFromLine(preset) : null;
   const rackMissing = dumbbells && range === undefined;
   return (
     <div className={styles.form} data-testid="new-gym">
@@ -46,7 +46,7 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
             hint={p.hint}
             picked={preset === p.id}
             onPress={() => {
-              if (preset !== p.id) start(p.id, unit);
+              if (preset !== p.id) start(p.id);
               setPreset(p.id);
             }}
             testId={`preset-${p.id}`}
@@ -97,8 +97,8 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
           value={unit}
           onChange={(u) => {
             setUnit(u);
-            // The rack is in the unit: 50 lb is never read as 50 kg.
-            if (preset) start(preset, u, equipment);
+            // The rack is in the unit: 50 lb is never read as 50 kg, so it is typed again.
+            setRange(undefined);
           }}
         />
       </div>
@@ -107,15 +107,15 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
           <h3 className={styles.kitTitle} id="new-gym-kit">
             Tap what it has
           </h3>
+          {startedFrom && (
+            <p className={styles.checkHint} data-testid="new-gym-started">
+              {startedFrom}
+            </p>
+          )}
           <EquipmentStep
             key={`${preset}-${unit}`}
             value={equipment}
-            onChange={(next) => {
-              setEquipment(next);
-              if (!next.includes('dumbbells')) setRange(undefined);
-              // Dumbbells back on: the kind's rack again (Home has none: typed by the user).
-              else if (!dumbbells) setRange(equipmentPreset(presetById(preset).type, unit).dumbbellRange ?? undefined);
-            }}
+            onChange={setEquipment}
             askRange={dumbbells}
             range={range}
             unit={unit}

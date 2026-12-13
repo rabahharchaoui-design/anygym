@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, watchErrors } from './workout-helpers';
 import { openTargets, pastIntake, pickTarget, waitForTargets, type Target } from './helpers/quick';
+import { typeRack } from './helpers/newGym';
 
 const G_GEAR = ['treadmill', 'elliptical', 'stair_climber', 'leg_extension', 'leg_curl', 'chest_press_machine', 'shoulder_press_machine', 'flat_bench', 'adjustable_bench', 'dumbbells', 'kettlebells', 'yoga_mat', 'lat_pulldown', 'cable_station'];
 
@@ -199,6 +200,7 @@ test('Added toast with Make active: does not cover a gym row; tapping the new ro
   await page.getByTestId('settings-new-gym').tap();
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-name').fill('Dbl');
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').tap();
   const toastBtn = page.getByRole('button', { name: 'Make active' });
   await expect(toastBtn).toBeVisible();
@@ -219,6 +221,7 @@ test('double tap on Add gym never lands on the toast Make active (new gym stays 
   await page.getByTestId('settings-new-gym').tap();
   await page.getByTestId('preset-hotel').tap();
   await page.getByTestId('gym-name').fill('Dbl2');
+  await typeRack(page); // PLAN G1b: the rack is typed, never the kind's
   await page.getByTestId('add-gym').dblclick({ delay: 120 });
   await page.waitForTimeout(1200);
   const gyms = await dbAll<{ name: string; isActive: boolean }>(page, 'gyms');

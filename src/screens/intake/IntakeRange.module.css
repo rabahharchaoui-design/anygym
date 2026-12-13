@@ -43,11 +43,6 @@
   font-size: 18px;
 }
 
-.rangeInput::placeholder {
-  color: var(--text-2);
-  opacity: 0.5;
-}
-
 .rangeInput[aria-invalid] {
   border-color: var(--amber);
 }
@@ -61,6 +56,30 @@
   margin: var(--space-2) 0 0;
   min-height: 1.3em;
   color: var(--amber);
+  font-size: var(--text-sm);
+}
+
+/* PLAN G1b: "No dumbbells", right under the heaviest, a 44 pt underlined text button. */
+.rangeNone {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: var(--space-1);
+}
+
+/* The words line up with the fields (no left padding; the words alone are wider than 44 pt). */
+.rangeNone > button[data-variant] {
+  padding-left: 0;
+}
+
+/* The line left after "No dumbbells": what was picked, and Undo. */
+.rangeNoneDone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  padding: var(--space-1) 0;
+  color: var(--text-2);
   font-size: var(--text-sm);
 }
 

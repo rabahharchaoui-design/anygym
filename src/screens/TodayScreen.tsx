@@ -232,7 +232,8 @@ export function TodayScreen() {
       >
         {/* PLAN M14: no gear; Settings is the You tab. The gym stays (SPEC 19), as a small outlined
             label under the title (board 01, PLAN M17). */}
-        <GymPill align="label" onToast={setToast} />
+        {/* PLAN G1b: a gym never asked gets the slim "Check what <gym> has" row, never during a workout. */}
+        <GymPill align="label" onToast={setToast} askCheck={data.ready && !failed && !active} />
       </TopBar>
       <div className={styles.stack} ref={stackRef} data-room data-arrive={arrived || undefined} data-ready={data.ready || failed || undefined}>
         {(live.error || schedule.error) && dbOpen ? (
