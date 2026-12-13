@@ -18,7 +18,8 @@ import { withNotes } from '../../lib/quickNotes';
 import type { GeneratorInput } from '../../lib/generator';
 import type { GymKit } from '../../lib/picker';
 import type { EquipmentId } from '../../db/types';
-import { gearKit } from '../../lib/quickReview';
+import { gearKit, keepTop } from '../../lib/quickReview';
+import { restoreItem, undropSlot, unremove } from '../../lib/quickRestore';
 import { requiresOf } from '../../lib/swap';
 import { hangsBodyweight } from '../../lib/quickStyles';
 import type { Decision } from './Deck';
@@ -219,9 +220,19 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
       text: `${item.name} removed`,
       undo: () => {
         setNotice((n) => (n?.id === id ? null : n));
-        setStage(c);
+        // Open bug (Dec 12): only this move comes back, at its place; every decision since stays.
+        setStage((now) => (now ? undoRemove(c, at, now) : now));
       },
     });
+  };
+
+  /** `c.items[at]` (removed from `c`) back in the deck as it is `now`: on top again when it was on top. */
+  const undoRemove = (c: Curating, at: number, now: Curating): Curating => {
+    const item = c.items[at]!;
+    const back = restoreItem(c.items, at, now.items);
+    const items = withNotes(safePairs(back.items, QUICK_DEPS.profile), QUICK_DEPS);
+    const top = keepTop(now.items, now.index, items);
+    return { ...now, items, index: at === c.index ? Math.min(back.at, top) : top, removed: unremove(now.removed, item.origin), ...(now.plan && c.plan ? { plan: undropSlot(now.plan, item.slot, c.plan) } : {}) };
   };
 
   const never = () => {
