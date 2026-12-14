@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 15: MAJOR (the intake favorites deck calls Leg Press "A squat" and describes standing up with the weight) taken as REAL by reading; in open-bugs-1201.md for the next bug batch
 Grok Build honesty audit, written Dec 14 20:28 at 0dba14e1. A second opinion, not orders: SPEC.md wins.
 
 I'll audit honesty against the spec and the newest reports, reading the source of truth first and only judging what is already built.
