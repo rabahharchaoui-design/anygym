@@ -59,3 +59,16 @@ export function toggleItem(value: readonly EquipmentId[], id: EquipmentId): Equi
   else on.add(id);
   return EQUIPMENT_IDS.filter((x) => on.has(x));
 }
+
+/**
+ * The picker's count line, over what this picker shows only ("29 of 36 on"); an item saved but not
+ * shown here is not counted, so the line never claims more than the tiles say.
+ */
+export function equipmentCountLine(value: readonly EquipmentId[], choices: readonly EquipmentId[]): string {
+  const on = new Set(value);
+  const n = choices.filter((id) => on.has(id)).length;
+  return n === 0 ? 'Nothing: bodyweight only' : `${n} of ${choices.length} on`;
+}
+
+/** A group's All tick: on only when every tile of that group is on. */
+export const groupAllOn = (value: readonly EquipmentId[], items: readonly EquipmentId[]): boolean => items.length > 0 && items.every((id) => value.includes(id));

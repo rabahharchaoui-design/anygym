@@ -2,7 +2,7 @@
 // gym's equipment. Pure data and words; db/gyms.ts builds the record. A preset only says what the
 // gym has; plates, bars and machine weights start at the SPEC 5.3 defaults and the first use
 // prompts ask the rest, never a guess.
-import { CORE_EQUIPMENT_IDS, EQUIPMENT_IDS, type EquipmentId, type Gym, type GymType } from '../db/types';
+import { EQUIPMENT_IDS, type EquipmentId, type Gym, type GymType } from '../db/types';
 import { EQUIPMENT_LABEL } from './intake/options';
 import { formatAmount } from './load';
 
@@ -20,7 +20,7 @@ export type GymPreset = {
 /** SPEC 19 order: Hotel gym, Full gym, Home, Outdoors, No equipment. */
 export const GYM_PRESETS: readonly GymPreset[] = [
   { id: 'hotel', label: 'Hotel gym', hint: 'Dumbbells, a bench, a cable, treadmill and bike', type: 'hotel' },
-  { id: 'full', label: 'Full gym', hint: 'Everything on. Turn off what is missing.', type: 'full' },
+  { id: 'full', label: 'Full gym', hint: 'The usual full gym on. Turn off what is missing.', type: 'full' },
   { id: 'home', label: 'Home', hint: 'Starts empty. You pick what you have.', type: 'home' },
   { id: 'outdoors', label: 'Outdoors', hint: 'A park or a track. Add a pull up bar or bands if there.', type: 'none' },
   { id: 'none', label: 'No equipment', hint: 'Floor and bodyweight only', type: 'none' },
@@ -65,8 +65,9 @@ const LIFT_FIRST: readonly EquipmentId[] = [
 export function equipmentSummary(gym: Pick<Gym, 'equipment' | 'dumbbellRange' | 'unit'>): string {
   const on = new Set(gym.equipment);
   if (on.size === 0) return 'Nothing: bodyweight only';
-  // Judged on the core list: a gym saved with all 29 before the Point & Lift machines still reads Everything.
-  if (CORE_EQUIPMENT_IDS.every((id) => on.has(id))) return 'Everything';
+  // Only true when every item the picker shows is on (the Point & Lift machines included); a gym
+  // with the old 29 reads its first two items and how many more, never more than it has.
+  if (EQUIPMENT_IDS.every((id) => on.has(id))) return 'Everything';
   const order = [...new Set(LIFT_FIRST)].filter((id) => on.has(id));
   const words = order.slice(0, 2).map((id, i) => {
     const label = i === 0 ? EQUIPMENT_LABEL[id] : EQUIPMENT_LABEL[id].toLowerCase();

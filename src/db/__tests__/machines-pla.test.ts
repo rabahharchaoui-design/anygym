@@ -1,6 +1,6 @@
 // PL-a: the Point & Lift machines are appended to the equipment ids. Saved data is sacred: a gym row
-// and a backup made before them load byte for byte the same, an old full gym still reads Everything,
-// and a full plan fit is judged on the same 29 items as before.
+// and a backup made before them load byte for byte the same, and a full plan fit is judged on the same
+// 29 items as before. The words never claim more than is on: Everything only with all 36.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseBackup, RECORD_CHECKS } from '../../lib/backup';
@@ -63,9 +63,9 @@ describe('saved data from before PL-a', () => {
     expect(RECORD_CHECKS.gyms(read)).toBe(true);
   });
 
-  it('an old full gym still reads Everything; editing it keeps the old order with a new machine last', async () => {
+  it('an old full gym reads what it has (not Everything); editing it keeps the old order with a new machine last', async () => {
     const gym = oldFullGym();
-    expect(equipmentSummary(gym)).toBe('Everything');
+    expect(equipmentSummary(gym)).toBe('Barbell and rack, dumbbells 5 to 100 lb + 27 more');
     await db.gyms.add(gym);
     const next = await setGymEquipment(gym.id, [...gym.equipment, 'hack_squat'], undefined, db);
     expect(next.equipment).toEqual([...BEFORE_PLA, 'hack_squat']);
