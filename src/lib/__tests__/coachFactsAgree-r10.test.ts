@@ -6,7 +6,7 @@
 //   - "the {lift} trains less" / "does not reach" a muscle: that muscle is not a main muscle of the {lift}'s sheet;
 //   - "same muscles" as {from}: both sheets list the same main muscles.
 import { describe, expect, it } from 'vitest';
-import { COACH_FACTS, factById } from '../../data/coachFacts';
+import { COACH_FACTS, factById, moveFactsOf } from '../../data/coachFacts';
 import { PATTERN_FILE } from '../../data/patterns';
 import { profileFor } from '../../data/order';
 import { musclesForCatalog } from '../../data/muscles';
@@ -68,7 +68,7 @@ describe('coach facts agree with the exercise sheet (R10 6)', () => {
   it("every move's about card names only muscles on its sheet", () => {
     const bad: string[] = [];
     for (const c of CANDIDATES) {
-      const note = aboutNote(COACH_FACTS, profileFor(c.id));
+      const note = aboutNote(COACH_FACTS, profileFor(c.id), moveFactsOf(c.id));
       bad.push(...selfProblems(c.id, note.fact, factById(note.fact)!.line));
     }
     expect(bad).toEqual([]);
