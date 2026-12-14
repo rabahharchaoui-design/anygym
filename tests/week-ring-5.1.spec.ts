@@ -168,7 +168,8 @@ async function startOnFirstScreen(page: Page) {
   if (bar) expect(s.y + s.height, 'Start clears the tab bar').toBeLessThanOrEqual(bar.y + 1);
 }
 
-test('worst case: the G1b row and the G1c swap lines with the ring, Start stays on the first screen @matrix', async ({ page }) => {
+/** The worst case: an unconfirmed gym without a rack or a cable (the G1b row, swaps), a streak. */
+async function worstCase(page: Page) {
   await page.goto('./');
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
   const gym = (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)!;
@@ -179,16 +180,36 @@ test('worst case: the G1b row and the G1c swap lines with the ring, Start stays 
   await seedWorkouts(page, [...weekOf(1, 3), ...thisWeek(2)]);
   await expect(page.getByTestId('gym-check-row')).toBeVisible();
   await expect(page.getByTestId('next-up-swap').first()).toBeVisible();
+}
+
+test('worst case: the G1b row and the G1c swap lines with the ring, Start stays on the first screen @matrix', async ({ page }) => {
+  await worstCase(page);
+  // Dec 14: one swap line, then "and N more" (the full list is Preview's).
+  await expect(page.getByTestId('next-up-swap')).toHaveCount(1);
+  await expect(page.getByTestId('next-up-swaps-more')).toHaveText(/^and \d+ more$/);
   await shotIn(page, SHOTS, 'worst-case');
-  const name = test.info().project.name;
-  if (name === 'iPhone 15') await startOnFirstScreen(page);
-  // The ring sits under Start, never above it, and taking it away moves nothing above it. (On the SE,
-  // the G1b row plus three swap lines already put Start's line 5 pt under the tab bar without the
-  // ring: that layout is G1b/G1c's, reported, not changed here.)
+  // Start's whole box (the word and its underline) above the tab bar, nothing scrolled, on the SE,
+  // 393 x 852 and the 320 floor; the Pro Max has room to spare.
+  await startOnFirstScreen(page);
   expect((await ring(page).boundingBox())!.y).toBeGreaterThan((await start(page).boundingBox())!.y);
   const top = (await start(page).boundingBox())!.y;
   await ring(page).evaluate((el) => ((el as HTMLElement).style.display = 'none'));
   expect((await start(page).boundingBox())!.y).toBe(top);
+});
+
+test('worst case at the largest text: where Start lands (reported, may need a scroll as M19d noted) @matrix', async ({ page }) => {
+  await worstCase(page);
+  await largestTextExact(page);
+  const s = (await start(page).boundingBox())!;
+  const bar = (await page.getByRole('navigation').last().boundingBox())!;
+  const gap = Math.round(bar.y - (s.y + s.height));
+  console.log(`largest-text ${test.info().project.name} start bottom ${Math.round(s.y + s.height)} tab bar ${Math.round(bar.y)} gap ${gap}`);
+  test.info().annotations.push({ type: 'largest-text-gap', description: String(gap) });
+  await shotIn(page, SHOTS, 'worst-case-largest-text');
+  // Reachable by a scroll at worst: the page scrolls it fully above the tab bar.
+  await start(page).scrollIntoViewIfNeeded();
+  const t = (await start(page).boundingBox())!;
+  expect(t.y + t.height).toBeLessThanOrEqual((await page.getByRole('navigation').last().boundingBox())!.y + 1);
 });
 
 test('iPhone SE and 393 x 852: the ring with the G1b row, Start whole on the first screen @matrix', async ({ page }) => {

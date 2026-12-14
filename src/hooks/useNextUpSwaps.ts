@@ -44,3 +44,16 @@ export function useNextUpSwaps(at: Partial<DayAt>): { title: string; line: strin
     return nextUpSwaps({ plan, dayIndex, weekIndex, gym, always, trim })?.map((c) => changeWords(c, (id) => exerciseNameOf(id) ?? id)) ?? null;
   }, [plan, dayIndex, weekIndex, gym, always, trim]);
 }
+
+export type SwapLine = { title: string; line: string };
+
+/**
+ * What Today shows of the swap lines (orchestrator decision, Dec 14, so Start stays on the first
+ * screen on an iPhone SE): the first swap as it is, then "and N more" when there are more. The full
+ * list is what Preview and the switch preview show; null when there is nothing to say.
+ */
+export function swapSummary(lines: readonly SwapLine[] | null | undefined): { first: SwapLine; more: string | null } | null {
+  if (!lines?.length) return null;
+  const rest = lines.length - 1;
+  return { first: lines[0]!, more: rest > 0 ? `and ${rest} more` : null };
+}

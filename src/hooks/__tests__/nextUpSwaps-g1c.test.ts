@@ -8,7 +8,7 @@ import { adaptedPlanDay } from '../../db/planAdapt';
 import { EQUIPMENT_IDS, type EquipmentId, type Gym, type GymType } from '../../db/types';
 import { planGymSwitch } from '../../lib/gymSwitch';
 import { dayWorkout } from '../../lib/planWorkout';
-import { nextUpSwaps } from '../useNextUpSwaps';
+import { nextUpSwaps, swapSummary } from '../useNextUpSwaps';
 
 const gymOf = (type: GymType, equipment?: readonly EquipmentId[]): Gym => {
   const g = makeGym({ name: type, type, unit: 'lb' }, 1000);
@@ -40,5 +40,21 @@ describe('nextUpSwaps', () => {
           swaps += changes!.length;
         }
     expect(swaps, 'some gyms do swap something').toBeGreaterThan(0);
+  });
+});
+
+describe('swapSummary: Today shows one swap, then "and N more" (Dec 14)', () => {
+  const l = (n: number) => ({ title: `A${n} → B${n}`, line: 'Swapped: no cable here' });
+  it('nothing to say: null', () => {
+    expect(swapSummary(null)).toBeNull();
+    expect(swapSummary(undefined)).toBeNull();
+    expect(swapSummary([])).toBeNull();
+  });
+  it('one swap: shown as it is, no count', () => {
+    expect(swapSummary([l(1)])).toEqual({ first: l(1), more: null });
+  });
+  it('several: the first one, and the count of the rest from the same list', () => {
+    expect(swapSummary([l(1), l(2)])).toEqual({ first: l(1), more: 'and 1 more' });
+    expect(swapSummary([l(1), l(2), l(3)])).toEqual({ first: l(1), more: 'and 2 more' });
   });
 });

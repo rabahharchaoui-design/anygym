@@ -186,9 +186,12 @@ test("Today's Next up shows the swap the switch preview shows for the same gym a
   await page.getByTestId('gym-check-ok').tap();
   await expect(sheet(page)).toHaveCount(0);
   await expect.poll(() => activeId(page)).toBe(HOTEL);
+  // Dec 14: Today shows the first swap, then "and N more" for the rest of the same list.
   const lines = page.getByTestId('next-up-swap');
   await expect(lines.first()).toBeVisible();
   const today = await lines.evaluateAll((els) => els.map((e) => e.textContent));
+  const more = page.getByTestId('next-up-swaps-more');
+  const moreText = (await more.count()) ? await more.textContent() : null;
   await shotIn(page, SHOTS, 'today-next-up-swaps');
 
   // The same day started at the gym with everything, then the switch to the hotel: the preview's list.
@@ -203,8 +206,10 @@ test("Today's Next up shows the swap the switch preview shows for the same gym a
   await sheet(page).getByTestId(`gym-${HOTEL}`).tap();
   await expect(page.getByTestId('switch-preview')).toBeVisible();
   const preview = await page.locator('[data-testid^="switch-change-"]').evaluateAll((els) => els.map((e) => e.textContent));
-  expect(today.length).toBeGreaterThan(0);
-  expect(today).toEqual(preview);
+  expect(today).toHaveLength(1);
+  expect(today[0]).toBe(preview[0]);
+  // The count is the rest of the preview's list: none when it has one swap, else "and N more".
+  expect(moreText).toBe(preview.length > 1 ? `and ${preview.length - 1} more` : null);
 });
 
 for (const big of [false, true]) {
