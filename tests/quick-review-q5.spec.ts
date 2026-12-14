@@ -328,4 +328,28 @@ test.describe('Q5: the review list under the deck', () => {
     await expect(page.getByTestId('review-add')).toBeVisible();
     await startOnScreen(page);
   });
+
+  // Q5 known issue: a pair or circuit is marked on its rows ("Pair", "Circuit"), so two rows that move together say why; a single has no mark.
+  test('the rows of a pair or circuit say so, singles say nothing @matrix', async ({ page }) => {
+    only();
+    await pastIntake(page);
+    let found = false;
+    for (const target of ['chest', 'push', 'full', 'best'] as const) {
+      await page.goto('./#/quick?min=45');
+      await waitForTargets(page);
+      await pickTarget(page, target);
+      await stillBox(card(page));
+      await deckItems(page);
+      const groups = await page.evaluate(() => (JSON.parse(sessionStorage.getItem('anygym.quickDeck')!) as { deck: { items: { group?: number }[] } }).deck.items.map((it) => it.group ?? null));
+      const marks = await rows(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-block')));
+      const size = (g: number | null) => groups.filter((x) => x !== null && x === g).length;
+      expect(marks.map((m) => (m ? m.replace(/ \d+$/, '') : null))).toEqual(groups.map((g) => (g === null || size(g) < 2 ? null : size(g) >= 3 ? 'Circuit' : 'Pair')));
+      const i = marks.findIndex((m) => m);
+      if (i === -1) continue;
+      found = true;
+      await expect(rows(page).nth(i).getByTestId('review-block')).toHaveText(` · ${marks[i]}`);
+      break;
+    }
+    expect(found, 'a target with a pair or circuit').toBe(true);
+  });
 });

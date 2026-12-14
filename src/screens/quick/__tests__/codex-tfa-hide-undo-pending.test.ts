@@ -31,7 +31,7 @@ import { useDeck, type Curating } from '../useDeck';
 
 // audit-audit-commits-20261211-6.md finding 2; SPEC 13 and 20.3:
 // Undo restores the exercise and must not let a failed hide retry ban it again.
-it.fails('keeps an undone exercise available when the pending hide fails and its notice is retried', async () => {
+it('keeps an undone exercise available when the pending hide fails and its notice is retried', async () => {
   h.slots = [];
   h.recordNever.mockReset();
   h.undoNever.mockReset();
