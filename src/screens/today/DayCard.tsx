@@ -4,6 +4,7 @@ import { estimateDayMinutes, type Plan } from '../../lib/plans';
 import { dayTitle } from '../plans/planWords';
 import { Button } from '../../ui/Button';
 import { Ring } from '../../ui/Ring';
+import { swapSummary } from '../../hooks/useNextUpSwaps';
 import { stripMarks } from '../../lib/plan/weekStrip';
 import styles from '../TodayScreen.module.css';
 import own from './DayCard.module.css';
@@ -51,6 +52,7 @@ const parts = (list: readonly ReactNode[]) =>
  * one card on Today: "Day 1 · in progress · 2 sets" with Resume.
  */
 export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fitsIn, onTime, onPreview, flexible, rest, weekDays, swaps }: Props) {
+  const summary = swapSummary(swaps);
   const dayIndex = Math.max(0, Math.min(active?.dayIndex ?? state.nextDayIndex, plan.days.length - 1));
   const day = plan.days[dayIndex]!;
   const weekIndex = plan.progressionMode === 'weekly_table' ? state.weekIndex : 0;
@@ -99,15 +101,19 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
           Shortened to fit {fitsIn} min
         </p>
       )}
-      {/* PLAN G1c: the gym's missing gear, said as the switch preview says it (each swap on its own line). */}
-      {!active && !!swaps?.length && (
+      {/* PLAN G1c: the gym's missing gear, said as the switch preview says it. One swap, then "and N
+          more" (Dec 14: Start stays on the first screen on an SE); Preview shows the whole list. */}
+      {!active && summary && (
         <ul className={own.swaps} aria-label="Swapped at this gym" data-testid="next-up-swaps">
-          {swaps.map((w, i) => (
-            <li key={i} className={own.swap} data-testid="next-up-swap">
-              <span className={own.swapTitle}>{w.title}</span>
-              <span className={own.swapLine}>{w.line}</span>
+          <li className={own.swap} data-testid="next-up-swap">
+            <span className={own.swapTitle}>{summary.first.title}</span>
+            <span className={own.swapLine}>{summary.first.line}</span>
+          </li>
+          {summary.more && (
+            <li className={`${own.swap} ${own.swapLine}`} data-testid="next-up-swaps-more">
+              {summary.more}
             </li>
-          ))}
+          )}
         </ul>
       )}
       {active && (

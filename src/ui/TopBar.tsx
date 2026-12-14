@@ -67,10 +67,14 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
+    // PLAN 5.1: a pinned bar stays over the page, so anything scrolled into view (VoiceOver focus,
+    // a scroll to a control) lands under it, never behind it.
+    if (pinned) scroller.style.scrollPaddingTop = `${bar.offsetHeight}px`;
     scroller.addEventListener('scroll', onScroll, { passive: true });
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(onScroll) : null;
     ro?.observe(scroller);
     return () => {
+      if (pinned) scroller.style.scrollPaddingTop = '';
       scroller.removeEventListener('scroll', onScroll);
       ro?.disconnect();
       if (frame) cancelAnimationFrame(frame);

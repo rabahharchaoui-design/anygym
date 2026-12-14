@@ -13,14 +13,19 @@ export function ringHalves(fraction: number): { right: number; left: number } {
   return { right: Math.min(180, deg), left: Math.max(0, deg - 180) };
 }
 
-/** Keyframes of the fill from empty to `fraction`, sampled along the ease out (linear between samples). */
-export function sweepFrames(fraction: number, samples = 13): SweepFrame[] {
+/**
+ * Keyframes of the fill from `from` (empty by default) to `fraction`, sampled along the ease out
+ * (linear between samples). PLAN 5.1: Today's ring fills on from the value it last showed.
+ */
+export function sweepFrames(fraction: number, samples = 13, from = 0): SweepFrame[] {
   const end = ringHalves(fraction);
+  const start = ringHalves(from);
+  const a = start.right + start.left;
   const total = end.right + end.left;
   const out: SweepFrame[] = [];
   for (let k = 0; k < samples; k++) {
     const t = k / (samples - 1);
-    const h = ringHalves((easeOut(t) * total) / 360);
+    const h = ringHalves((a + easeOut(t) * (total - a)) / 360);
     out.push({ offset: t, right: Number(h.right.toFixed(2)), left: Number(h.left.toFixed(2)) });
   }
   return out;
