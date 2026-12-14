@@ -54,6 +54,8 @@ import { ResumeCard } from './today/ResumeCard';
 import { useArrivalToast } from './today/useArrivalToast';
 import { useToastRoom } from './today/useToastRoom';
 import { WelcomeTour } from './today/WelcomeTour';
+import { WeekGoal } from './today/WeekGoal';
+import { useWeekGoal } from '../hooks/useWeekGoal';
 import { ArtScene } from '../ui/art/lazy';
 import { shouldShowTour } from '../lib/welcomeTour';
 import styles from './TodayScreen.module.css';
@@ -78,6 +80,8 @@ export function TodayScreen() {
   // good result stays on screen (PLAN 1.7f).
   // PLAN 3.8: the coach reads with Today, so its card never shifts the page in after the rest.
   const coach = useCoach(dbOpen);
+  // PLAN 5.1: the weekly goal ring reads on its own; Today never waits for it (its slot keeps its size).
+  const week = useWeekGoal(dbOpen);
   const [seeChanges, setSeeChanges] = useState(false);
   const data = { ready: dbOpen && live.ready && live.data != null && coach.ready && schedule.ready && !!schedule.data, value: live.data ?? undefined };
   const failed = dbOpen && (live.error !== null || schedule.error !== null) && !data.ready;
@@ -285,6 +289,8 @@ export function TodayScreen() {
         {/* PLAN 3.6f: a week to week schedule says its days right under the day. */}
         {data.ready && !failed && <WeekScheduleSheet schedule={schedule} active={!!active} />}
         {data.ready && !failed && <FixedDaysSheet schedule={schedule} />}
+        {/* PLAN 5.1 (SPEC 17): this week against the goal and the weekly streak, under Start. */}
+        {data.ready && !failed && !week.error && <WeekGoal week={week.ready ? (week.data ?? null) : null} />}
         {/* PLAN 3.8 (SPEC 15): the coach's one card, or its one line, never both. */}
         {data.ready && !failed && (
           <>

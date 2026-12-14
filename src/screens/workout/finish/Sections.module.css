@@ -33,45 +33,6 @@
   flex: none;
 }
 
-.track,
-.arc {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: var(--stroke) solid var(--titanium);
-}
-
-.track {
-  opacity: 0.35;
-}
-
-/* Each half shows only its side; the arc inside it is a half ring turned into view. */
-.half {
-  position: absolute;
-  inset: 0;
-}
-
-.half[data-side='right'] {
-  clip-path: inset(0 0 0 50%);
-}
-
-.half[data-side='left'] {
-  clip-path: inset(0 50% 0 0);
-}
-
-.arc {
-  border-color: var(--accent);
-  transform-origin: 50% 50%;
-}
-
-.arc[data-side='right'] {
-  clip-path: inset(0 50% 0 0);
-}
-
-.arc[data-side='left'] {
-  clip-path: inset(0 0 0 50%);
-}
-
 .ringInner {
   position: absolute;
   inset: var(--stroke);
