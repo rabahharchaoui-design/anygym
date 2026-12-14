@@ -1,0 +1,7 @@
+# Codex audit audit-commits-20261214-5 (Dec 14 10:12, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — commit `79cc1446`, [src/screens/quick/useHide.ts:91](/Users/rabah/projects/anygym-codex-build2/src/screens/quick/useHide.ts:91).** Hide exercise A, swap its replacement B to C, then tap Undo on the Hide notice. Undo only looks for B, so it leaves C in the deck and restores A with the same slot. The workout can then contain both exercises for one slot; a plan workout can also receive conflicting swaps for the same origin. Fix Undo to detect that the slot has since been changed, keep C, and only undo A’s saved hide. Add a test for Hide → swap replacement → Undo, checking both the deck and the started workout.
+
+2. **MINOR — STILL OPEN — commit `45c1f4da`, [tests/intake-3.3.spec.ts:977](/Users/rabah/projects/anygym-codex-build2/tests/intake-3.3.spec.ts:977).** This commit touches a test file that is now 1,167 lines, over the 400-line limit in `CLAUDE.md`. Split the intake tests into smaller files without changing their assertions.
+
+3. **MINOR — STILL OPEN — commit `e37da5d2`, [tests/fixtures.ts:184](/Users/rabah/projects/anygym-codex-build2/tests/fixtures.ts:184).** This commit touches a fixture file that is now 464 lines, over the same 400-line limit. Split the error collection and its allowlist into a separate helper, preserving the fixture’s behavior.
