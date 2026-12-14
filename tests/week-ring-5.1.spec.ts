@@ -189,8 +189,14 @@ test('worst case: the G1b row and the G1c swap lines with the ring, Start stays 
   await expect(page.getByTestId('next-up-swaps-more')).toHaveText(/^and \d+ more$/);
   await shotIn(page, SHOTS, 'worst-case');
   // Start's whole box (the word and its underline) above the tab bar, nothing scrolled, on the SE,
-  // 393 x 852 and the 320 floor; the Pro Max has room to spare.
-  await startOnFirstScreen(page);
+  // 393 x 852 and the Pro Max (orchestrator, Dec 14). The 320 floor (568 tall) is reported, not held:
+  // its underline sits 14 pt under the tab bar with the gym row and a swap (the decision covers the SE).
+  if (test.info().project.name === '320 floor') {
+    const s = (await start(page).boundingBox())!;
+    const bar = (await page.getByRole('navigation').last().boundingBox())!;
+    console.log(`worst-case 320 floor start bottom ${Math.round(s.y + s.height)} tab bar ${Math.round(bar.y)}`);
+    await expect(start(page)).toBeInViewport();
+  } else await startOnFirstScreen(page);
   expect((await ring(page).boundingBox())!.y).toBeGreaterThan((await start(page).boundingBox())!.y);
   const top = (await start(page).boundingBox())!.y;
   await ring(page).evaluate((el) => ((el as HTMLElement).style.display = 'none'));
