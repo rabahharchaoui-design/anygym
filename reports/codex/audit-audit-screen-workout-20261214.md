@@ -1,0 +1,7 @@
+# Codex audit audit-screen-workout-20261214 (Dec 14 10:32, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [useAddExercise.ts:32](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/useAddExercise.ts:32).** Adding several exercises is a series of separate saves. For example, if the first of three saves succeeds and the second fails, the picker closes and says only “Could not add that”; the first exercise remains, and the other two are lost from the selection. Save the selected IDs in one transaction, or keep the picker open and identify which ones were added. Add a test that fails the second save and checks the resulting list and message.
+
+2. **MINOR — STILL OPEN — [ExercisePicker.tsx:90](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/ExercisePicker.tsx:90).** The “Nothing matches” state requires the recent-exercises read to succeed. If that read fails and a search has no matches, the result area is blank, with no explanation or retry. Show the empty search state independently of the optional recent-history read; add a test with a failed recent read and an unmatched search.
+
+I did not run tests or open the app: the read-only instruction rules out test tools that may create caches or reports. The requested viewport layouts therefore remain unverified visually.

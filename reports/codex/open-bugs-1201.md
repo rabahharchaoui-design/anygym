@@ -130,3 +130,7 @@ Format: what the user sees | where | test file (branch) | already covered?
 - (Grok pwa, MINOR) From Today, Preview then Start on a full phone: the first tap fails with "Could not start the workout. Try again." because the free-room retry joins startPreviewedDay's already failed transaction; a second tap works | src/screens/today/startPreview.ts:27 | no test yet
 - (Codex test, Dec 13) Re-importing a workout after editing only a SET note adds another session | src/db/__tests__/codex-tfa-import-set-note.test.ts (expected-fail)
 - (Codex test, Dec 13) Quick: Undo of a hidden exercise, then the pending hide fails and its notice is retried: the exercise is banned again | codex-tfa-hide-undo-pending.test.ts (expected-fail)
+
+## Added Dec 14 (two Codex test builds)
+- (Import) A workout imported between the TF1 import fix (06f377f3, Dec 11) and the Dec 13 set-note fix carries an intermediate hash that is not recognised on re-import, so it duplicates | src/lib/import/anygymImportV1.ts withHashes, importPlan.ts | src/**/__tests__/codex-tfa-intermediate-import-hash.test.ts (expected-fail)
+- (Quick) Builder Search loses the builder's choices when another tab starts a workout meanwhile | tests/codex-tfa-builder-active-tab.spec.ts (expected-fail)
