@@ -207,7 +207,7 @@ test('worst case at the largest text: where Start lands (reported, may need a sc
   test.info().annotations.push({ type: 'largest-text-gap', description: String(gap) });
   await shotIn(page, SHOTS, 'worst-case-largest-text');
   // Reachable by a scroll at worst: the page scrolls it fully above the tab bar.
-  await start(page).scrollIntoViewIfNeeded();
+  await start(page).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior }));
   const t = (await start(page).boundingBox())!;
   expect(t.y + t.height).toBeLessThanOrEqual((await page.getByRole('navigation').last().boundingBox())!.y + 1);
 });
