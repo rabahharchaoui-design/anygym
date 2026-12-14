@@ -1,7 +1,7 @@
 // Gym profile defaults (SPEC 3 presets, SPEC 5.3 bars and plate inventory).
 import { newId } from './ids';
 import {
-  EQUIPMENT_IDS,
+  CORE_EQUIPMENT_IDS,
   type Bars,
   type DumbbellRange,
   type EquipmentWeight,
@@ -114,7 +114,9 @@ export type EquipmentPreset = { equipment: EquipmentId[]; dumbbellRange: Dumbbel
 export function equipmentPreset(type: GymType, unit: Unit): EquipmentPreset {
   switch (type) {
     case 'full':
-      return { equipment: [...EQUIPMENT_IDS], dumbbellRange: { ...FULL_DUMBBELLS[unit] } };
+      // The core list: a new full gym is the same as before Point & Lift and never claims a machine
+      // nobody confirmed (hack squat, T bar row...); those are added by tapping or scanning.
+      return { equipment: [...CORE_EQUIPMENT_IDS], dumbbellRange: { ...FULL_DUMBBELLS[unit] } };
     case 'hotel':
       return {
         equipment: ['dumbbells', 'adjustable_bench', 'cable_station', 'treadmill', 'bike'],

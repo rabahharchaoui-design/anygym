@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EQUIPMENT_IDS } from '../../db/types';
+import { CORE_EQUIPMENT_IDS } from '../../db/types';
 import { PLANS } from '../../data/plans';
 import { dumbbellRangeProblems, parseDumbbellRange } from '../load';
 import { estimateDayMinutes } from '../plans';
@@ -10,7 +10,7 @@ import { GLOSSARY } from '../../data/glossary';
 import { EQUIPMENT_INFO, EQUIPMENT_LABEL } from '../intake/options';
 
 const plan = PLANS[0]!;
-const full: IntakeAnswers = { place: 'full', equipment: [...EQUIPMENT_IDS] };
+const full: IntakeAnswers = { place: 'full', equipment: [...CORE_EQUIPMENT_IDS] };
 
 describe('B1: the line says only what the pick really used', () => {
   it.each([
@@ -175,7 +175,7 @@ describe('P8: dumbbell range problems name the field', () => {
 describe('P13: equipment', () => {
   it('outdoors asks only about pull up bars and bands; elsewhere everything', () => {
     expect(equipmentChoices('outdoors')).toEqual(['pull_up_bar', 'resistance_bands']);
-    expect(equipmentChoices('home')).toEqual([...EQUIPMENT_IDS]);
+    expect(equipmentChoices('home')).toEqual([...CORE_EQUIPMENT_IDS]);
   });
   it('every ⓘ is a real glossary entry, every machine has one, and the label breaks on spaces', () => {
     const ids = new Set(GLOSSARY.map((g) => g.id));

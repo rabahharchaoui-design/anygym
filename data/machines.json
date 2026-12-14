@@ -1,0 +1,806 @@
+{
+  "note": "Point & Lift machine catalog (docs/point-and-lift.md, PL-a). Generic machine names only: no brands, no photos. Every exercise id is real in data/catalog.json; cardio machines have no catalog exercise yet (exercises: []).",
+  "machines": [
+    {
+      "id": "leg_press",
+      "name": "Leg press",
+      "aliases": [
+        "45 degree leg press",
+        "incline leg press",
+        "sled leg press",
+        "plate loaded leg press"
+      ],
+      "equipment": "leg_press",
+      "exercises": [
+        "Leg_Press",
+        "Narrow_Stance_Leg_Press",
+        "Calf_Press_On_The_Leg_Press_Machine"
+      ]
+    },
+    {
+      "id": "seated_leg_press",
+      "name": "Seated leg press",
+      "aliases": [
+        "horizontal leg press",
+        "selectorized leg press",
+        "leg press machine"
+      ],
+      "equipment": "leg_press",
+      "exercises": [
+        "Leg_Press",
+        "Narrow_Stance_Leg_Press",
+        "Calf_Press_On_The_Leg_Press_Machine"
+      ]
+    },
+    {
+      "id": "hack_squat",
+      "name": "Hack squat",
+      "aliases": [
+        "hack squat machine",
+        "hack sled",
+        "angled squat machine"
+      ],
+      "equipment": "hack_squat",
+      "exercises": [
+        "Hack_Squat"
+      ]
+    },
+    {
+      "id": "leg_extension",
+      "name": "Leg extension",
+      "aliases": [
+        "leg extension machine",
+        "quad extension",
+        "knee extension machine"
+      ],
+      "equipment": "leg_extension",
+      "exercises": [
+        "Leg_Extensions",
+        "Single-Leg_Leg_Extension"
+      ]
+    },
+    {
+      "id": "seated_leg_curl",
+      "name": "Seated leg curl",
+      "aliases": [
+        "seated hamstring curl",
+        "sitting leg curl"
+      ],
+      "equipment": "leg_curl",
+      "exercises": [
+        "Seated_Leg_Curl"
+      ]
+    },
+    {
+      "id": "lying_leg_curl",
+      "name": "Lying leg curl",
+      "aliases": [
+        "prone leg curl",
+        "lying hamstring curl",
+        "leg curl bench"
+      ],
+      "equipment": "leg_curl",
+      "exercises": [
+        "Lying_Leg_Curls"
+      ]
+    },
+    {
+      "id": "standing_leg_curl",
+      "name": "Standing leg curl",
+      "aliases": [
+        "kneeling leg curl",
+        "single leg curl machine"
+      ],
+      "equipment": "leg_curl",
+      "exercises": [
+        "Standing_Leg_Curl"
+      ]
+    },
+    {
+      "id": "chest_press",
+      "name": "Chest press",
+      "aliases": [
+        "chest press machine",
+        "seated chest press",
+        "vertical chest press",
+        "machine bench press"
+      ],
+      "equipment": "chest_press_machine",
+      "exercises": [
+        "Machine_Bench_Press"
+      ]
+    },
+    {
+      "id": "plate_loaded_chest_press",
+      "name": "Plate loaded chest press",
+      "aliases": [
+        "leverage chest press",
+        "iso lateral chest press"
+      ],
+      "equipment": "chest_press_machine",
+      "exercises": [
+        "Leverage_Chest_Press"
+      ]
+    },
+    {
+      "id": "pec_deck",
+      "name": "Pec deck",
+      "aliases": [
+        "pec fly",
+        "chest fly machine",
+        "butterfly machine",
+        "pec deck fly"
+      ],
+      "equipment": "pec_deck",
+      "exercises": [
+        "Butterfly",
+        "Reverse_Machine_Flyes"
+      ]
+    },
+    {
+      "id": "rear_delt_fly",
+      "name": "Rear delt fly",
+      "aliases": [
+        "rear delt machine",
+        "reverse fly machine",
+        "rear deltoid fly"
+      ],
+      "equipment": "rear_delt_fly_machine",
+      "exercises": [
+        "Reverse_Machine_Flyes"
+      ]
+    },
+    {
+      "id": "lat_pulldown",
+      "name": "Lat pulldown",
+      "aliases": [
+        "pulldown machine",
+        "lat pull down",
+        "lat machine",
+        "cable pulldown"
+      ],
+      "equipment": "lat_pulldown",
+      "exercises": [
+        "Wide-Grip_Lat_Pulldown",
+        "Close-Grip_Front_Lat_Pulldown",
+        "V-Bar_Pulldown",
+        "Underhand_Cable_Pulldowns",
+        "Straight-Arm_Pulldown"
+      ]
+    },
+    {
+      "id": "seated_cable_row",
+      "name": "Seated cable row",
+      "aliases": [
+        "seated row",
+        "low row",
+        "cable row",
+        "row machine"
+      ],
+      "equipment": "seated_row",
+      "exercises": [
+        "Seated_Cable_Rows"
+      ]
+    },
+    {
+      "id": "shoulder_press",
+      "name": "Shoulder press",
+      "aliases": [
+        "shoulder press machine",
+        "overhead press machine",
+        "seated shoulder press",
+        "military press machine"
+      ],
+      "equipment": "shoulder_press_machine",
+      "exercises": [
+        "Machine_Shoulder_Military_Press"
+      ]
+    },
+    {
+      "id": "plate_loaded_shoulder_press",
+      "name": "Plate loaded shoulder press",
+      "aliases": [
+        "leverage shoulder press",
+        "iso lateral shoulder press"
+      ],
+      "equipment": "shoulder_press_machine",
+      "exercises": [
+        "Machine_Shoulder_Military_Press"
+      ]
+    },
+    {
+      "id": "smith_machine",
+      "name": "Smith machine",
+      "aliases": [
+        "smith rack",
+        "smith squat rack",
+        "guided barbell"
+      ],
+      "equipment": "smith_machine",
+      "exercises": [
+        "Smith_Machine_Squat",
+        "Smith_Machine_Bench_Press",
+        "Smith_Machine_Overhead_Shoulder_Press",
+        "Smith_Machine_Bent_Over_Row",
+        "Smith_Machine_Calf_Raise",
+        "Smith_Machine_Stiff-Legged_Deadlift",
+        "Smith_Machine_Upright_Row",
+        "Smith_Single-Leg_Split_Squat"
+      ]
+    },
+    {
+      "id": "standing_calf_raise",
+      "name": "Standing calf raise",
+      "aliases": [
+        "standing calf machine",
+        "calf raise machine standing",
+        "shoulder pad calf raise"
+      ],
+      "equipment": "standing_calf_raise",
+      "exercises": [
+        "Standing_Calf_Raises"
+      ]
+    },
+    {
+      "id": "seated_calf_raise",
+      "name": "Seated calf raise",
+      "aliases": [
+        "seated calf machine",
+        "calf raise machine seated"
+      ],
+      "equipment": "calf_raise_machine",
+      "exercises": [
+        "Seated_Calf_Raise"
+      ]
+    },
+    {
+      "id": "hip_adductor",
+      "name": "Hip adductor",
+      "aliases": [
+        "inner thigh machine",
+        "adductor machine",
+        "thigh adductor"
+      ],
+      "equipment": "hip_adductor_abductor",
+      "exercises": [
+        "Thigh_Adductor"
+      ]
+    },
+    {
+      "id": "hip_abductor",
+      "name": "Hip abductor",
+      "aliases": [
+        "outer thigh machine",
+        "abductor machine",
+        "thigh abductor"
+      ],
+      "equipment": "hip_adductor_abductor",
+      "exercises": [
+        "Thigh_Abductor"
+      ]
+    },
+    {
+      "id": "hip_adduction_abduction",
+      "name": "Hip adduction and abduction",
+      "aliases": [
+        "inner and outer thigh machine",
+        "hip machine",
+        "adductor abductor combo"
+      ],
+      "equipment": "hip_adductor_abductor",
+      "exercises": [
+        "Thigh_Adductor",
+        "Thigh_Abductor"
+      ]
+    },
+    {
+      "id": "back_extension",
+      "name": "Back extension",
+      "aliases": [
+        "45 degree back extension",
+        "back extension bench",
+        "hyperextension bench"
+      ],
+      "equipment": "hyperextension_bench",
+      "exercises": [
+        "Hyperextensions_Back_Extensions"
+      ]
+    },
+    {
+      "id": "roman_chair",
+      "name": "Roman chair",
+      "aliases": [
+        "90 degree hyperextension",
+        "flat hyperextension",
+        "glute ham bench"
+      ],
+      "equipment": "hyperextension_bench",
+      "exercises": [
+        "Hyperextensions_Back_Extensions"
+      ]
+    },
+    {
+      "id": "ab_crunch_machine",
+      "name": "Ab crunch machine",
+      "aliases": [
+        "abdominal crunch machine",
+        "seated crunch machine",
+        "ab machine"
+      ],
+      "equipment": "ab_crunch_machine",
+      "exercises": [
+        "Ab_Crunch_Machine"
+      ]
+    },
+    {
+      "id": "preacher_curl_bench",
+      "name": "Preacher curl bench",
+      "aliases": [
+        "preacher bench",
+        "arm curl bench",
+        "curl bench"
+      ],
+      "equipment": "preacher_curl_bench",
+      "exercises": [
+        "Preacher_Curl",
+        "One_Arm_Dumbbell_Preacher_Curl"
+      ]
+    },
+    {
+      "id": "t_bar_row",
+      "name": "T bar row",
+      "aliases": [
+        "t-bar row",
+        "chest supported t bar row",
+        "lying t bar row",
+        "t bar row machine"
+      ],
+      "equipment": "t_bar_row",
+      "exercises": [
+        "Lying_T-Bar_Row"
+      ]
+    },
+    {
+      "id": "chest_supported_row",
+      "name": "Chest supported row",
+      "aliases": [
+        "iso lateral row",
+        "leverage row",
+        "plate loaded row",
+        "chest pad row"
+      ],
+      "equipment": "chest_supported_row",
+      "exercises": [
+        "Leverage_Iso_Row"
+      ]
+    },
+    {
+      "id": "cable_crossover",
+      "name": "Cable crossover",
+      "aliases": [
+        "crossover machine",
+        "cable cross",
+        "double cable station"
+      ],
+      "equipment": "cable_station",
+      "exercises": [
+        "Cable_Crossover",
+        "Incline_Cable_Flye",
+        "Face_Pull",
+        "Triceps_Pushdown",
+        "Standing_Biceps_Cable_Curl"
+      ]
+    },
+    {
+      "id": "functional_trainer",
+      "name": "Functional trainer",
+      "aliases": [
+        "dual adjustable pulley",
+        "dual cable machine",
+        "adjustable cable machine"
+      ],
+      "equipment": "cable_station",
+      "exercises": [
+        "Cable_Chest_Press",
+        "Face_Pull",
+        "Standing_Biceps_Cable_Curl",
+        "Triceps_Pushdown_-_Rope_Attachment",
+        "Cable_Rope_Overhead_Triceps_Extension",
+        "Pull_Through",
+        "One-Legged_Cable_Kickback",
+        "Cable_Seated_Lateral_Raise"
+      ]
+    },
+    {
+      "id": "cable_tower",
+      "name": "Cable tower",
+      "aliases": [
+        "single cable station",
+        "cable column",
+        "pulley tower",
+        "cable machine"
+      ],
+      "equipment": "cable_station",
+      "exercises": [
+        "Triceps_Pushdown",
+        "Standing_Biceps_Cable_Curl",
+        "Face_Pull",
+        "Cable_Crunch",
+        "Standing_Low-Pulley_Deltoid_Raise",
+        "Standing_One-Arm_Cable_Curl"
+      ]
+    },
+    {
+      "id": "multi_gym",
+      "name": "Multi gym",
+      "aliases": [
+        "home gym station",
+        "multi station",
+        "all in one gym"
+      ],
+      "equipment": "cable_station",
+      "exercises": [
+        "Triceps_Pushdown",
+        "Standing_Biceps_Cable_Curl",
+        "Cable_Crunch"
+      ]
+    },
+    {
+      "id": "power_rack",
+      "name": "Power rack",
+      "aliases": [
+        "power cage",
+        "squat cage",
+        "full rack"
+      ],
+      "equipment": "barbell_rack",
+      "exercises": [
+        "Barbell_Squat",
+        "Front_Barbell_Squat",
+        "Standing_Military_Press",
+        "Barbell_Lunge",
+        "Good_Morning"
+      ]
+    },
+    {
+      "id": "squat_rack",
+      "name": "Squat rack",
+      "aliases": [
+        "squat stand",
+        "half rack",
+        "barbell rack"
+      ],
+      "equipment": "barbell_rack",
+      "exercises": [
+        "Barbell_Squat",
+        "Front_Barbell_Squat"
+      ]
+    },
+    {
+      "id": "bench_press_station",
+      "name": "Bench press",
+      "aliases": [
+        "flat bench press",
+        "olympic flat bench",
+        "bench press station"
+      ],
+      "equipment": "barbell_rack",
+      "exercises": [
+        "Barbell_Bench_Press_-_Medium_Grip",
+        "Close-Grip_Barbell_Bench_Press"
+      ]
+    },
+    {
+      "id": "incline_bench_press_station",
+      "name": "Incline bench press",
+      "aliases": [
+        "olympic incline bench",
+        "incline press bench",
+        "incline bench station"
+      ],
+      "equipment": "barbell_rack",
+      "exercises": [
+        "Barbell_Incline_Bench_Press_-_Medium_Grip"
+      ]
+    },
+    {
+      "id": "deadlift_platform",
+      "name": "Deadlift platform",
+      "aliases": [
+        "lifting platform",
+        "barbell platform",
+        "olympic platform"
+      ],
+      "equipment": "barbell_rack",
+      "exercises": [
+        "Barbell_Deadlift",
+        "Romanian_Deadlift",
+        "Sumo_Deadlift",
+        "Bent_Over_Barbell_Row",
+        "Stiff-Legged_Barbell_Deadlift"
+      ]
+    },
+    {
+      "id": "flat_bench",
+      "name": "Flat bench",
+      "aliases": [
+        "weight bench",
+        "utility bench",
+        "flat weight bench"
+      ],
+      "equipment": "flat_bench",
+      "exercises": [
+        "Dumbbell_Bench_Press",
+        "Dumbbell_Flyes",
+        "One-Arm_Dumbbell_Row",
+        "Bench_Dips"
+      ]
+    },
+    {
+      "id": "adjustable_bench",
+      "name": "Adjustable bench",
+      "aliases": [
+        "incline bench",
+        "fid bench",
+        "incline decline bench",
+        "adjustable weight bench"
+      ],
+      "equipment": "adjustable_bench",
+      "exercises": [
+        "Dumbbell_Bench_Press",
+        "Incline_Dumbbell_Flyes",
+        "Seated_Dumbbell_Press",
+        "Incline_Dumbbell_Curl"
+      ]
+    },
+    {
+      "id": "dumbbell_rack",
+      "name": "Dumbbell rack",
+      "aliases": [
+        "dumbbells",
+        "dumbbell set",
+        "free weights rack"
+      ],
+      "equipment": "dumbbells",
+      "exercises": [
+        "Dumbbell_Bench_Press",
+        "Dumbbell_Shoulder_Press",
+        "One-Arm_Dumbbell_Row",
+        "Dumbbell_Bicep_Curl",
+        "Hammer_Curls",
+        "Side_Lateral_Raise",
+        "Dumbbell_Lunges",
+        "Goblet_Squat"
+      ]
+    },
+    {
+      "id": "kettlebell_rack",
+      "name": "Kettlebell rack",
+      "aliases": [
+        "kettlebells",
+        "kettlebell set"
+      ],
+      "equipment": "kettlebells",
+      "exercises": [
+        "Goblet_Squat"
+      ]
+    },
+    {
+      "id": "ez_curl_bar",
+      "name": "EZ curl bar",
+      "aliases": [
+        "ez bar",
+        "curl bar",
+        "cambered bar"
+      ],
+      "equipment": "ez_curl_bar",
+      "exercises": [
+        "EZ-Bar_Curl",
+        "EZ-Bar_Skullcrusher"
+      ]
+    },
+    {
+      "id": "olympic_barbell",
+      "name": "Olympic barbell",
+      "aliases": [
+        "barbell",
+        "straight bar",
+        "olympic bar"
+      ],
+      "equipment": "barbell_rack",
+      "exercises": [
+        "Barbell_Curl",
+        "Bent_Over_Barbell_Row",
+        "Barbell_Deadlift",
+        "Barbell_Hip_Thrust",
+        "Barbell_Glute_Bridge"
+      ]
+    },
+    {
+      "id": "resistance_bands",
+      "name": "Resistance bands",
+      "aliases": [
+        "bands",
+        "exercise bands",
+        "loop bands"
+      ],
+      "equipment": "resistance_bands",
+      "exercises": [
+        "Lateral_Raise_-_With_Bands",
+        "Back_Flyes_-_With_Bands",
+        "Calf_Raises_-_With_Bands",
+        "Internal_Rotation_with_Band",
+        "Band_Assisted_Pull-Up"
+      ]
+    },
+    {
+      "id": "jump_rope",
+      "name": "Jump rope",
+      "aliases": [
+        "skipping rope",
+        "speed rope"
+      ],
+      "equipment": "jump_rope",
+      "exercises": [
+        "Rope_Jumping"
+      ]
+    },
+    {
+      "id": "yoga_mat",
+      "name": "Exercise mat",
+      "aliases": [
+        "yoga mat",
+        "floor mat",
+        "stretching mat"
+      ],
+      "equipment": "yoga_mat",
+      "exercises": [
+        "Plank",
+        "Dead_Bug",
+        "Side_Bridge",
+        "Crunches"
+      ]
+    },
+    {
+      "id": "dip_station",
+      "name": "Dip station",
+      "aliases": [
+        "dip bars",
+        "parallel bars",
+        "dip stand"
+      ],
+      "equipment": "dip_station",
+      "exercises": [
+        "Dips_-_Triceps_Version"
+      ]
+    },
+    {
+      "id": "pull_up_bar",
+      "name": "Pull up bar",
+      "aliases": [
+        "pullup bar",
+        "chin up bar",
+        "pull-up bar"
+      ],
+      "equipment": "pull_up_bar",
+      "exercises": [
+        "Pullups",
+        "Chin-Up",
+        "Hanging_Leg_Raise"
+      ]
+    },
+    {
+      "id": "power_tower",
+      "name": "Power tower",
+      "aliases": [
+        "captains chair",
+        "vertical knee raise",
+        "knee raise station"
+      ],
+      "equipment": "pull_up_bar",
+      "exercises": [
+        "Pullups",
+        "Chin-Up",
+        "Hanging_Leg_Raise"
+      ]
+    },
+    {
+      "id": "treadmill",
+      "name": "Treadmill",
+      "aliases": [
+        "running machine",
+        "curved treadmill",
+        "incline trainer"
+      ],
+      "equipment": "treadmill",
+      "exercises": []
+    },
+    {
+      "id": "upright_bike",
+      "name": "Exercise bike",
+      "aliases": [
+        "upright bike",
+        "stationary bike",
+        "exercise cycle"
+      ],
+      "equipment": "bike",
+      "exercises": []
+    },
+    {
+      "id": "recumbent_bike",
+      "name": "Recumbent bike",
+      "aliases": [
+        "recumbent cycle",
+        "seated bike",
+        "reclined bike"
+      ],
+      "equipment": "bike",
+      "exercises": []
+    },
+    {
+      "id": "spin_bike",
+      "name": "Spin bike",
+      "aliases": [
+        "indoor cycle",
+        "spinning bike",
+        "studio bike"
+      ],
+      "equipment": "bike",
+      "exercises": []
+    },
+    {
+      "id": "air_bike",
+      "name": "Air bike",
+      "aliases": [
+        "fan bike",
+        "air resistance bike"
+      ],
+      "equipment": "bike",
+      "exercises": []
+    },
+    {
+      "id": "rower",
+      "name": "Rower",
+      "aliases": [
+        "rowing machine",
+        "erg",
+        "indoor rower"
+      ],
+      "equipment": "rower",
+      "exercises": []
+    },
+    {
+      "id": "elliptical",
+      "name": "Elliptical",
+      "aliases": [
+        "cross trainer",
+        "elliptical trainer",
+        "elliptical machine"
+      ],
+      "equipment": "elliptical",
+      "exercises": []
+    },
+    {
+      "id": "stair_climber",
+      "name": "Stair climber",
+      "aliases": [
+        "stepper",
+        "step machine",
+        "stair stepper"
+      ],
+      "equipment": "stair_climber",
+      "exercises": []
+    },
+    {
+      "id": "stepmill",
+      "name": "Stepmill",
+      "aliases": [
+        "stair mill",
+        "revolving stairs",
+        "stair treadmill"
+      ],
+      "equipment": "stair_climber",
+      "exercises": []
+    }
+  ]
+}

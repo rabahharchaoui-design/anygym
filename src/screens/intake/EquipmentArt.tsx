@@ -24,6 +24,16 @@ function Stack({ x, y, w = 9, h = 16 }: { x: number; y: number; w?: number; h?: 
 
 type Drawing = { frame: ReactNode; part: ReactNode };
 
+/**
+ * Point & Lift (PL-a): the one plain drawing for a machine that has no drawing of its own yet, a frame
+ * with a weight stack. Honest and generic: it never pretends to show that machine. The art pack
+ * replaces it per machine in a later phase.
+ */
+const GENERIC_MACHINE: Drawing = {
+  frame: <path d="M10 41V9h28v32M6 41h36" />,
+  part: <Stack x={19.5} y={16} w={9} h={18} />,
+};
+
 const DRAWINGS: Record<EquipmentId, Drawing> = {
   // A rack's two uprights with J hooks; the bar and its plates rest on them.
   barbell_rack: {
@@ -309,6 +319,13 @@ const DRAWINGS: Record<EquipmentId, Drawing> = {
       </>
     ),
   },
+  hack_squat: GENERIC_MACHINE,
+  ab_crunch_machine: GENERIC_MACHINE,
+  preacher_curl_bench: GENERIC_MACHINE,
+  t_bar_row: GENERIC_MACHINE,
+  rear_delt_fly_machine: GENERIC_MACHINE,
+  standing_calf_raise: GENERIC_MACHINE,
+  chest_supported_row: GENERIC_MACHINE,
 };
 
 /**

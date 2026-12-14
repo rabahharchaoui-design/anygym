@@ -28,6 +28,11 @@ export interface Env {
   DEV_ORIGINS?: string;
   /** Optional salt for hashing IPs. */
   IP_SALT?: string;
+  /**
+   * Point & Lift's vision key (a Worker secret, never in the repo): `npx wrangler secret put
+   * ANTHROPIC_API_KEY`. Missing: POST /v1/recognize answers 503 "not configured", never a fake result.
+   */
+  ANTHROPIC_API_KEY?: string;
 }
 
 /** What the handlers need from the outside world, injectable in tests. */

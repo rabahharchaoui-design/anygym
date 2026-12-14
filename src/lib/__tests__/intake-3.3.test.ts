@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EQUIPMENT_IDS } from '../../db/types';
+import { CORE_EQUIPMENT_IDS } from '../../db/types';
 import { BODYWEIGHT_STEP, cmToFtIn, convertBodyweight, convertForGym, ftInToCm, roundToStep } from '../load';
 import { regionOf, unitsForLocale } from '../intake/region';
 import {
@@ -159,7 +159,7 @@ describe('the funnel state machine', () => {
     const edited = walk(hotel, { type: 'set', screen: 'equipment', value: ['dumbbells'] }, { type: 'set', screen: 'place', value: 'hotel' });
     expect(edited.answers.equipment).toEqual(['dumbbells']);
     const full = walk(edited, { type: 'set', screen: 'place', value: 'full' });
-    expect(full.answers.equipment).toEqual([...EQUIPMENT_IDS]);
+    expect(full.answers.equipment).toEqual([...CORE_EQUIPMENT_IDS]);
     expect(walk(full, { type: 'set', screen: 'place', value: 'outdoors' }).answers.equipment).toEqual([]);
     // Nothing picked is a real equipment answer.
     expect(canContinue('equipment', { equipment: [] })).toBe(true);
@@ -253,7 +253,7 @@ describe('the bodyweight ruler', () => {
 });
 
 describe('the plan reveal picks honestly from the plans that exist', () => {
-  const full: IntakeAnswers = { goal: 'muscle', experience: '3y', days: 5, place: 'full', equipment: [...EQUIPMENT_IDS] };
+  const full: IntakeAnswers = { goal: 'muscle', experience: '3y', days: 5, place: 'full', equipment: [...CORE_EQUIPMENT_IDS] };
 
   it('a full gym gets a curated plan, the alternatives and the whole week', () => {
     const p = pickPlan(PLANS, SWAP_DATA, full);
@@ -276,7 +276,7 @@ describe('the plan reveal picks honestly from the plans that exist', () => {
     for (const place of ['hotel', 'home', 'outdoors'] as const) for (const id of ['five-day-split', 'six-week-volume', 'beginner-full-body-3-day']) expect(fit(place)).not.toContain(id);
     expect(noPlanWords('hotel').title).toBe('No hotel plan yet');
     // PLAN 3.3a B1 (supersedes 3.3): a full gym with one machine off still fits, through a swap.
-    const partial = EQUIPMENT_IDS.filter((e) => e !== 'leg_press');
+    const partial = CORE_EQUIPMENT_IDS.filter((e) => e !== 'leg_press');
     expect(pickPlan(PLANS, SWAP_DATA, { place: 'full', equipment: partial }).kind).toBe('plan');
   });
 
@@ -302,7 +302,7 @@ describe('the plan reveal picks honestly from the plans that exist', () => {
   });
 
   it('ranks by days, goal and experience; ties keep the shipped order', () => {
-    const p = pickPlan(PLANS, SWAP_DATA, { place: 'full', equipment: [...EQUIPMENT_IDS] });
+    const p = pickPlan(PLANS, SWAP_DATA, { place: 'full', equipment: [...CORE_EQUIPMENT_IDS] });
     expect(p.kind === 'plan' && p.plan.id).toBe('five-day-split');
   });
 });

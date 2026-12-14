@@ -212,10 +212,10 @@ describe('B2: far off on days, minutes and level is the wrong plan for the perso
 });
 
 describe('equipment groups (PLAN 3.3a)', () => {
-  it('every one of the 29 is in exactly one of the five groups, and has a drawing', () => {
+  it('every item is in exactly one of the five groups, and has a drawing', () => {
     const all = EQUIPMENT_GROUPS.flatMap((g) => g.items);
-    // PLAN 3.5j: 27 from SPEC 3, plus an elliptical and a yoga mat.
-    expect(all).toHaveLength(29);
+    // PLAN 3.5j: 27 from SPEC 3, plus an elliptical and a yoga mat; PL-a: plus 7 Point & Lift machines.
+    expect(all).toHaveLength(36);
     expect([...all].sort()).toEqual([...EQUIPMENT_IDS].sort());
     expect(EQUIPMENT_GROUPS.map((g) => g.label)).toEqual(['Free weights', 'Benches and bars', 'Machines', 'Cables', 'Cardio and extras']);
     expect([...ART_IDS].sort()).toEqual([...EQUIPMENT_IDS].sort());
@@ -227,6 +227,7 @@ describe('equipment groups (PLAN 3.3a)', () => {
       ['benches', ['pull_up_bar']],
       ['extras', ['resistance_bands']],
     ]);
+    // The intake asks the core 29 only (PL-a machines are added from the gym's picker or by scanning).
     expect(groupsFor(equipmentChoices('full')).flatMap((g) => g.items)).toHaveLength(29);
   });
 

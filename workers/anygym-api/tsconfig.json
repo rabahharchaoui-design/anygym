@@ -8,6 +8,7 @@
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["@cloudflare/workers-types"]

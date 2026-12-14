@@ -9,6 +9,7 @@ import type { BarId, EquipmentId, SessionSwap, SetKind } from '../db/types';
 import type { ExerciseLoadType } from './loadTypeRule';
 import type { GymKit } from './picker';
 import { adjustEntries, countsToward, dayProgress, orderEntries, recount, type DayProgress, type WorkoutEntry } from './planWorkout';
+import { GEAR } from './gearWords';
 import { amountText } from './plans';
 
 export const PATTERNS = [
@@ -113,38 +114,6 @@ export function supports(requires: Requires, gym: GymKit): boolean {
 
 const has = (id: EquipmentId, gym: GymKit) => gym.equipment.includes(id) && (id !== 'dumbbells' || gym.dumbbellRange !== null);
 
-/** Plain words per item: the name ("no cable here") and what a move uses ("uses a cable"). */
-const GEAR: Record<EquipmentId, { word: string; uses: string }> = {
-  barbell_rack: { word: 'barbell', uses: 'a barbell' },
-  flat_bench: { word: 'bench', uses: 'a bench' },
-  adjustable_bench: { word: 'adjustable bench', uses: 'an adjustable bench' },
-  dumbbells: { word: 'dumbbells', uses: 'dumbbells' },
-  kettlebells: { word: 'kettlebells', uses: 'a kettlebell' },
-  cable_station: { word: 'cable', uses: 'a cable' },
-  smith_machine: { word: 'Smith machine', uses: 'the Smith machine' },
-  leg_press: { word: 'leg press', uses: 'the leg press' },
-  leg_extension: { word: 'leg extension', uses: 'the leg extension' },
-  leg_curl: { word: 'leg curl', uses: 'the leg curl' },
-  chest_press_machine: { word: 'chest press machine', uses: 'the chest press' },
-  pec_deck: { word: 'pec deck', uses: 'the pec deck' },
-  lat_pulldown: { word: 'lat pulldown', uses: 'the lat pulldown' },
-  seated_row: { word: 'seated row', uses: 'the seated row' },
-  shoulder_press_machine: { word: 'shoulder press machine', uses: 'the shoulder press' },
-  calf_raise_machine: { word: 'calf raise machine', uses: 'the calf machine' },
-  hip_adductor_abductor: { word: 'hip machine', uses: 'the hip machine' },
-  hyperextension_bench: { word: 'back extension bench', uses: 'a back extension bench' },
-  pull_up_bar: { word: 'pull up bar', uses: 'a pull up bar' },
-  dip_station: { word: 'dip station', uses: 'a dip station' },
-  resistance_bands: { word: 'bands', uses: 'bands' },
-  ez_curl_bar: { word: 'EZ bar', uses: 'an EZ bar' },
-  treadmill: { word: 'treadmill', uses: 'a treadmill' },
-  bike: { word: 'bike', uses: 'a bike' },
-  stair_climber: { word: 'stair climber', uses: 'a stair climber' },
-  rower: { word: 'rower', uses: 'a rower' },
-  jump_rope: { word: 'jump rope', uses: 'a jump rope' },
-  elliptical: { word: 'elliptical', uses: 'an elliptical' },
-  yoga_mat: { word: 'yoga mat', uses: 'a yoga mat' },
-};
 
 /** The first thing this gym lacks, in plain words ("cable"), or null when it has it all. */
 export function missingWord(requires: Requires, gym: GymKit): string | null {
