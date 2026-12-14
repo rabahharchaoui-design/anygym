@@ -1,0 +1,7 @@
+# Codex audit audit-theme-gps-and-runs-20261214 (Dec 14 19:13, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [RunMapGl.tsx:131](/Users/rabah/projects/anygym-codex-build2/src/screens/run/RunMapGl.tsx:131).** A map-level failure can leave the map marked offline for the rest of the screen’s lifetime. For example, open Run while Wi-Fi is connected but its internet access is temporarily down, so the tile-list request fails. If internet access returns without the phone firing an `online` event, the app never calls its map retry; the “Map offline” state remains latched.
+
+   **Fix and test:** Retry a latched map failure when connectivity recovers even without an `online` event, using a bounded retry or an explicit retry action. Add a test that fails the tile-list request, restores the service while the browser remains online, and checks that the map and status recover. Existing [mapHealth-4.4b.test.ts:12](/Users/rabah/projects/anygym-codex-build2/src/lib/run/__tests__/mapHealth-4.4b.test.ts:12) covers clearing the latch after a retry; [verify-4.4b.spec.ts:22](/Users/rabah/projects/anygym-codex-build2/tests/verify-4.4b.spec.ts:22) covers recovery from an individual tile failure.
+
+This was a read-only source audit. I did not run tests or reproduce the connectivity case on a device.
