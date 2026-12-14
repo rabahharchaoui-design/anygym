@@ -1,0 +1,11 @@
+# Codex audit audit-commits-20261214-1 (Dec 14 02:01, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — commit `f23e1058`, [anygymImportV1.ts:192](/Users/rabah/projects/anygym-codex-build2/src/lib/import/anygymImportV1.ts:192).** A workout imported by the previous version with a set note of “Slow” gets imported a second time if that note is changed to “Controlled” before re-import. The stored hash includes the old note, while both hashes calculated for the edited file use the new contents. Preserve enough identity information to match older imports without relying on the current note, and add a test that imports with the old hash, edits the note, and verifies no second session is written.
+
+2. **MAJOR — STILL OPEN — commit `59922ceb`, [importPlan.ts:290](/Users/rabah/projects/anygym-codex-build2/src/lib/import/importPlan.ts:290).** Suppose an old import saved exercise A, and A and B have the same old hash but different names. On re-import, if the user skips A and selects B, A is excluded from the collision group. B is then marked “Already imported” and is not saved, even though A could be the stored workout. Include skipped entries when determining whether an old hash is ambiguous, and hold the selected entry when its identity cannot be established. Add a test for this A-skipped, B-selected case.
+
+3. **MINOR — STILL OPEN — commit `e37da5d2`, [fixtures.ts:185](/Users/rabah/projects/anygym-codex-build2/tests/fixtures.ts:185).** The commit touches a 464-line file. CLAUDE.md requires a file over 400 lines to be split when next touched. Move the error-collection and service-worker error handling into a separate helper and keep the fixture imports intact.
+
+4. **MINOR — STILL OPEN — commit `45c1f4da`, [intake-3.3.spec.ts:980](/Users/rabah/projects/anygym-codex-build2/tests/intake-3.3.spec.ts:980).** The commit touches a 1,167-line test file, exceeding the 400-line limit. Split the intake tests into smaller files grouped by flow, preserving the existing assertions.
+
+5. **MINOR — STILL OPEN — commit `eed43ecb`, [quick-motion-q6.spec.ts:96](/Users/rabah/projects/anygym-codex-build2/tests/quick-motion-q6.spec.ts:96).** The commit touches a 428-line test file, exceeding the 400-line limit. Extract the frame-recording helpers or split the motion scenarios into smaller test files without weakening their checks.
