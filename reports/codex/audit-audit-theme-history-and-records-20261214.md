@@ -1,0 +1,5 @@
+# Codex audit audit-theme-history-and-records-20261214 (Dec 14 21:44, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [src/screens/HistoryScreen.tsx:63](/Users/rabah/projects/anygym-codex-build2/src/screens/HistoryScreen.tsx:63).** A user who has logged the same exercise over several workouts can open each workout separately, but cannot see that exercise’s load over time: History has no exercise history chart. Add a per-exercise chart based on saved sets, with an honest empty state, and a test that logs the same lift in multiple sessions and checks the plotted loads and dates. **Existing coverage:** [historyFeed-4.6.test.ts:25](/Users/rabah/projects/anygym-codex-build2/src/screens/history/__tests__/historyFeed-4.6.test.ts:25) covers the mixed workout and run list, not an exercise chart.
+
+The audit was read-only; I did not run tests or change files.

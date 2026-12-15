@@ -1,0 +1,7 @@
+# Codex audit audit-theme-plans-and-schedule-20261214 (Dec 14 21:46, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [src/lib/plan/weekStrip.ts:25](/Users/rabah/projects/anygym-codex-build2/src/lib/plan/weekStrip.ts:25).** On a fixed schedule, finish all three days of a three-day plan on Monday, Wednesday and Friday. As soon as the last day is finished, the plan starts its next rotation and clears `doneDays`. Today and Plan then show no completed days under **This week**, even though all three were completed that week. `weekDays` still identifies the workouts, but `stripMarks` can only retain marks present in the cleared rotation state.
+
+   **Fix:** Keep calendar-week completion and partial progress separately from rotation progress, and use those records for the fixed-schedule **This week** display. Add a test that finishes all three days, checks that their marks remain through Sunday, and checks that they clear on Monday. Existing [weekStrip-3.6f.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/weekStrip-3.6f.test.ts:35) covers marks across a calendar-week boundary, but does not finish a full rotation.
+
+No files were changed. I did not run tests because the repository’s test tooling may write files.

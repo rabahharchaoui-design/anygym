@@ -1,0 +1,5 @@
+# Codex audit audit-commits-20261214-11 (Dec 14 22:01, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — commit `0dba14e1` — [src/hooks/useWeekGoal.ts:14](/Users/rabah/projects/anygym-codex-build2/src/hooks/useWeekGoal.ts:14).** The week is calculated only when the database live query runs. If Today stays open across Sunday midnight, no database write occurs, so Monday can still show the previous week’s count and streak. Refresh the calculation at the next local week boundary and when the app returns to the foreground. Add a test that advances the phone clock from Sunday to Monday without writing to the database and checks that the ring updates.
+
+2. **MINOR — STILL OPEN — commit `95da12d2` — [tests/week-ring-5.1.spec.ts:247](/Users/rabah/projects/anygym-codex-build2/tests/week-ring-5.1.spec.ts:247).** The layout-shift test says it holds the week’s read, but it never delays it. The read can finish before the first measurement, so both measurements can describe the loaded state and the test can pass even if loading the ring moves the page. Hold the query until after measuring the loading state, then release it and compare the loaded state.
