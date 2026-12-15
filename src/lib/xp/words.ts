@@ -1,7 +1,8 @@
 // XP in words (PLAN 5.2): the breakdown lines, the level line and the You line. Every number comes
 // from the events and levels here; screens print these strings and do no arithmetic.
 import type { XpEvent, XpKind } from './events';
-import { levelProgress } from './levels';
+import type { Moment } from '../../ui/celebrate/types';
+import { levelName, levelProgress } from './levels';
 import { plural } from '../words';
 
 /** 1240 reads "1,240". */
@@ -37,3 +38,9 @@ export function levelWords(total: number): LevelWords {
 
 /** The You tab's line: "Level 4 · 1,240 XP". */
 export const youLine = (total: number): string => `Level ${levelProgress(total).level} · ${xpNumber(total)} XP`;
+
+/** The level up as the celebration engine's BIG moment (PLAN 3.6b: level up is BIG); its id marks where it settles. */
+export function levelUpMoment(source: string, level: number): Moment {
+  const name = levelName(level);
+  return { id: `level:${source}`, kind: 'level_up', big: true, weight: level, title: 'Level up', hero: `Level ${level}`, caption: name, detail: `Level ${level}, ${name}` };
+}

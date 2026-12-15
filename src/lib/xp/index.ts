@@ -4,4 +4,4 @@
 export * from './rules';
 export { sumXp, xpEvents, xpMomentOf, type XpEvent, type XpHistory, type XpKind, type XpLevelUp, type XpMoment, type XpRun, type XpWorkout } from './events';
 export { LEVEL_NAMES, levelName, levelOf, levelProgress, levelReached, levelThreshold, type LevelProgress } from './levels';
-export { levelWords, xpGain, xpLines, xpNumber, youLine, type LevelWords, type XpLine } from './words';
+export { levelUpMoment, levelWords, xpGain, xpLines, xpNumber, youLine, type LevelWords, type XpLine } from './words';

@@ -9,6 +9,9 @@ import { tick } from '../../../ui/haptics';
 import { sweepFrames } from '../../../ui/ringSweep';
 
 type Frames = Keyframe[];
+
+/** PLAN 5.2: when the XP gain lands, with the week ring's words once the ring has filled. */
+export const XP_AT = FINISH.ringAt + FINISH.ringMs - 240;
 const UP = (px: number): Frames => [
   { opacity: 0, transform: `translate3d(0, ${px}px, 0)` },
   { opacity: 1, transform: 'translate3d(0, 0, 0)' },
@@ -38,6 +41,13 @@ function plan(kind: string, i: number, el: HTMLElement): { frames: Frames; at: n
     }
     case 'ring-words':
       return { frames: UP(6), at: FINISH.ringAt + FINISH.ringMs - 240, ms: 240 };
+    // PLAN 5.2: the XP gain, level and lines arrive with the ring's words; the bar fills with the ring.
+    case 'xp':
+      return { frames: UP(6), at: XP_AT, ms: 240 };
+    case 'xp-bar': {
+      const scale = (v: string | undefined) => `scaleX(${Number(v ?? 0)})`;
+      return { frames: [{ transform: scale(el.dataset.from) }, { transform: scale(el.dataset.to) }], at: FINISH.ringAt, ms: FINISH.ringMs };
+    }
     case 'pr':
       return { frames: [{ opacity: 0, transform: 'translate3d(-14px, 0, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], at: FINISH.prsAt + i * FINISH.prStagger, ms: 300 };
     case 'streak':
