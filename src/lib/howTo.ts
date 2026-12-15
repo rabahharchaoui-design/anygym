@@ -36,10 +36,10 @@ export function howToBucket(info: ExerciseInfo): HowToBucket {
   return parts.nothing ? 'nothing' : 'words';
 }
 
-/** The small muscle tag: the primary muscles only ("Quads, glutes"), or null when none are sure. */
+/** The small muscle tag line, the info page's own words ("Glutes · Hamstrings"), or null when none are sure. */
 export function muscleTag(info: ExerciseInfo): string | null {
   if (!info.muscles || info.muscles.primary.length === 0) return null;
-  return muscleText(info.muscles.primary, []);
+  return info.muscles.text || muscleText(info.muscles.primary, info.muscles.secondary);
 }
 
 /**

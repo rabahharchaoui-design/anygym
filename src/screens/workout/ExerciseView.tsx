@@ -10,6 +10,7 @@ import { SetTypeSheet } from './SetTypeSheet';
 import { ExerciseHead } from './ExerciseHead';
 import { WeightHero } from './WeightHero';
 import { LogSetButton } from './LogSetButton';
+import { HowToSlot } from './HowToSlot';
 import type { Rest } from '../../lib/rest';
 import { WeightSheet, type WeightPick } from './WeightSheet';
 import type { Workout } from './useWorkout';
@@ -201,6 +202,9 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
           </p>
         </div>
       )}
+
+      {/* PLAN HT1: the How to section, below the sets and past Log set (never in the first screen). */}
+      <HowToSlot name={name} info={info} />
 
       {kind && kind !== 'timed' && (
         <WeightSheet

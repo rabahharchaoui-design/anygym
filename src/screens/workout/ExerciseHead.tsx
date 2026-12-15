@@ -8,6 +8,7 @@ import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
 import type { WorkoutEntry } from '../../lib/planWorkout';
 import type { Rest } from '../../lib/rest';
 import { RestClock } from './RestClock';
+import { scrollToHowTo } from './HowToSlot';
 import { usePinFits } from './usePinFits';
 import { momentStyle } from '../../ui/momentClock';
 import styles from './ExerciseHead.module.css';
@@ -37,6 +38,10 @@ export function ExerciseHead({ name, justDone = null, info, note, targetText, en
           {position ? `Exercise ${position.n} of ${position.of}` : ''}
         </p>
         {rest && <RestClock rest={rest} />}
+        {/* PLAN HT1: a quiet way to the How to section at the end of the page (the name opens exercise info). */}
+        <button type="button" className={`${styles.howTo} pressable`} onClick={(e) => scrollToHowTo(e.currentTarget)} data-testid="howto-chip">
+          How to
+        </button>
         <button type="button" className={`${styles.moreButton} pressable`} onClick={onMenu} aria-label={`More for ${name}`}>
           <MoreIcon width={22} height={22} strokeWidth={2.4} aria-hidden="true" />
         </button>

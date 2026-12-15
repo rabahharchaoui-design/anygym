@@ -35,8 +35,9 @@ describe('PLAN HT1: how to buckets', () => {
     expect(howToBucket(v)).toBe('words');
   });
 
-  it('the muscle tag is the primary muscles only, capitalised', () => {
-    expect(muscleTag(base)).toBe('Quads');
+  it('the muscle tag is the info page muscle line', () => {
+    expect(muscleTag(base)).toBe('Quads · Glutes');
+    expect(muscleTag({ ...base, muscles: { ...muscles, text: '' } })).toBe('Quads · Glutes');
     expect(muscleTag({ ...base, muscles: null })).toBeNull();
   });
 
