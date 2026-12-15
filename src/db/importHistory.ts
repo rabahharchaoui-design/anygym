@@ -4,6 +4,7 @@
 // so importing the same file twice writes nothing new. Loads are stored exactly as built from the
 // file, in the file's unit (never converted).
 import type { SettingFill, WriteSession } from '../lib/import/importPlan';
+import type { KnownSet, StoredImport } from '../lib/import/importKnown';
 import { newId } from './ids';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type ExerciseSetting, type Session, type WorkoutSet } from './types';
@@ -18,11 +19,22 @@ export type ImportResult = {
   filled: Array<{ key: [string, string]; field: 'loadType' | 'barId'; value: string }>;
 };
 
-/** Hashes of every imported session already stored. */
-export async function importedHashes(db: AnyGymDB = defaultDb): Promise<Set<string>> {
-  const out = new Set<string>();
-  await db.sessions.filter((s) => s.imported && !!s.importHash).each((s) => out.add(s.importHash!));
-  return out;
+/**
+ * Hashes of every imported session already stored, and (open bugs Dec 14 and 15) each one's exercise and
+ * sets, read only: the import's duplicate check compares them where an old hash cannot tell.
+ */
+export async function importedHashes(db: AnyGymDB = defaultDb): Promise<Set<string> & { stored: StoredImport[] }> {
+  const sessions = await db.sessions.filter((s) => s.imported && !!s.importHash).toArray();
+  const sets = sessions.length ? await db.sets.where('sessionId').anyOf(sessions.map((s) => s.id)).toArray() : [];
+  const stored = sessions.map((s): StoredImport => {
+    const own = sets.filter((x) => x.sessionId === s.id).sort((a, b) => a.order - b.order);
+    return {
+      hash: s.importHash!,
+      exerciseId: own[0]?.exerciseId ?? s.exerciseIds?.[0] ?? '',
+      sets: own.map((x): KnownSet => ({ kind: x.kind, ...(x.reps !== undefined ? { reps: x.reps } : {}), ...(x.load ? { load: x.load } : {}) })),
+    };
+  });
+  return Object.assign(new Set(sessions.map((s) => s.importHash!)), { stored });
 }
 
 /**

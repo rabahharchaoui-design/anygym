@@ -11,7 +11,7 @@ afterEach(async () => { await db.delete(); });
 
 // SPEC 0 and 9.3: retain the imported history without duplicating a workout on reimport.
 // reports/codex/audit-audit-commits-20261212-0.md, finding 1.
-it.fails('recognizes a workout imported with the 06f377f3 hash', async () => {
+it('recognizes a workout imported with the 06f377f3 hash', async () => {
   const parsed = parseImport({
     format: 'anygym-import-v1', unit: 'lb', exercises: [{
       name: 'Cable row', planExercise: 'Row', loadType: 'stack',
