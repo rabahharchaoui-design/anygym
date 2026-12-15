@@ -157,7 +157,7 @@ test('the XP moment after the stats: the gain, the level and the lines are the l
   if (test.info().project.name === 'iPhone 15') await shot(page, '5.2', 'finish-xp-largest-text', 'the XP section, largest text', false, SHOTS, 400, device(page));
 });
 
-test('a level up: the BIG moment once, then never on a second visit or a reload', async ({ page }) => {
+test('a level up: the BIG moment once, then never on a second visit or a reload @matrix', async ({ page }) => {
   const scene = await seed(page, 'levelup');
   const want = expectedFinish(scene.ws, scene.open);
   expect(want.levelUp).toBe(true);
