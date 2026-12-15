@@ -1,7 +1,7 @@
 // PLAN 5.1: the weekly goal ring on Today reads todayWeek, built from the finish rules (weekCount,
 // weekFraction, weekStreak). Every state Today shows, the Monday boundary and a daylight saving week.
 import { afterEach, describe, expect, it } from 'vitest';
-import { todayWeek, weekCount, weekStreak, type WorkoutFact } from '..';
+import { todayWeek, weekCount, weekStreak, weekWords, type WorkoutFact } from '..';
 
 const ORIGINAL_TZ = process.env.TZ;
 afterEach(() => {
@@ -52,6 +52,11 @@ describe('todayWeek: the states Today shows', () => {
     expect(v.headline).not.toMatch(/of 3/);
     expect(v).toMatchObject({ fraction: 1, complete: true, detail: 'Goal of 3 met · 1 week streak' });
     expect(v.sentence).toBe('4 workouts this week, goal of 3 met. 1 week streak.');
+    // The finish ring reads the same words (issue 25: a goal of 2 with 3 workouts).
+    const words = weekWords({ count: 3, goal: 2, complete: true });
+    expect(words).toMatchObject({ over: true, headline: '3 workouts this week', done: 'Goal of 2 met', beside: 'workouts', spoken: '3 workouts this week, goal of 2 met.' });
+    expect(words.headline).not.toMatch(/of 2/);
+    expect(weekWords({ count: 2, goal: 2, complete: true })).toMatchObject({ over: false, headline: '2 of 2 this week', done: 'Week complete', beside: 'of 2' });
   });
 
   it('mid streak with this week not done yet: the streak from the weeks before still shows (not broken)', () => {
