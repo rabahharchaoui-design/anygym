@@ -1,15 +1,18 @@
-// POST /feedback and POST /crash (SPEC 24), and the 15 minute "bug fixed" cron.
+// POST /feedback and POST /crash (SPEC 24), POST /v1/recognize (Point & Lift, recognize.ts), and the
+// 15 minute "bug fixed" cron.
 import type { Deps, Env } from './env';
 import { allowedOrigins, corsHeaders, hashIp, json, readCapped, TooLarge } from './http';
 import { sendPush, type Push } from './push';
 import { formatPush } from '../../../src/lib/reporting/mask';
 import { DuplicateRequest, ensureTables, findReceipt, hourOf, insertFeedback, markFixedSeen, newlyFixed, prune, takeRate, upsertCrash } from './store';
 import { checkCrash, checkFeedback } from './validate';
+import { handleRecognize } from './recognize';
 
 const DEFAULT_SALT = 'anygym-api';
 
 export async function handleRequest(req: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(req.url);
+  if (url.pathname === '/v1/recognize') return handleRecognize(req, env, deps);
   const kind = url.pathname === '/feedback' ? 'feedback' : url.pathname === '/crash' ? 'crash' : null;
   if (!kind) return json(404, { error: 'not found' });
 

@@ -168,6 +168,14 @@ export const EQUIPMENT_LABEL: Record<EquipmentId, string> = {
   jump_rope: 'Jump rope',
   elliptical: 'Elliptical',
   yoga_mat: 'Yoga mat',
+  // Point & Lift machines (PL-a), appended at the end.
+  hack_squat: 'Hack squat',
+  ab_crunch_machine: 'Ab crunch machine',
+  preacher_curl_bench: 'Preacher curl bench',
+  t_bar_row: 'T bar row',
+  rear_delt_fly_machine: 'Rear delt fly machine',
+  standing_calf_raise: 'Standing calf raise machine',
+  chest_supported_row: 'Chest supported row',
 };
 
 /** The SPEC 13.7 glossary entry (ⓘ) for equipment a normal person might not know. */

@@ -1,5 +1,7 @@
-// anygym-api (SPEC 24): POST /feedback and POST /crash into the private D1 database anygym-feedback.
-// Secrets (never in the repo): NTFY_TOPIC, set with `npx wrangler secret put NTFY_TOPIC`.
+// anygym-api (SPEC 24): POST /feedback and POST /crash into the private D1 database anygym-feedback,
+// and POST /v1/recognize for Point & Lift (docs/point-and-lift.md).
+// Secrets (never in the repo): NTFY_TOPIC, set with `npx wrangler secret put NTFY_TOPIC`;
+// ANTHROPIC_API_KEY (Point & Lift's vision key), set with `npx wrangler secret put ANTHROPIC_API_KEY`.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "anygym-api",

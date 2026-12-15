@@ -4,8 +4,12 @@ import type { DayTrim } from '../lib/timeBudget';
 export type Unit = 'lb' | 'kg';
 export type GymType = 'full' | 'hotel' | 'home' | 'none';
 
-/** SPEC 3 equipment picker items, in picker order. */
-export const EQUIPMENT_IDS = [
+/**
+ * SPEC 3 equipment picker items, in picker order: the 29 the app shipped with before Point & Lift.
+ * Never reordered or renamed (saved gyms and backups keep these strings). "Everything" and the full
+ * gym plan fit are judged on this list, so a gym saved before the machines below arrived reads the same.
+ */
+export const CORE_EQUIPMENT_IDS = [
   'barbell_rack',
   'flat_bench',
   'adjustable_bench',
@@ -37,6 +41,16 @@ export const EQUIPMENT_IDS = [
   'elliptical',
   'yoga_mat',
 ] as const;
+
+/**
+ * Point & Lift machines (docs/point-and-lift.md, PL-a): machines the app had no id for, appended at the
+ * END so every saved list keeps its order (the PLAN 3.5j rule). Only machines with a real exercise in
+ * data/catalog.json get one; append only, never reorder.
+ */
+export const MACHINE_EQUIPMENT_IDS = ['hack_squat', 'ab_crunch_machine', 'preacher_curl_bench', 't_bar_row', 'rear_delt_fly_machine', 'standing_calf_raise', 'chest_supported_row'] as const;
+
+/** Every equipment id, in picker order: the core list, then the Point & Lift machines. */
+export const EQUIPMENT_IDS = [...CORE_EQUIPMENT_IDS, ...MACHINE_EQUIPMENT_IDS] as const;
 export type EquipmentId = (typeof EQUIPMENT_IDS)[number];
 
 /** Dumbbell range in the gym's unit. */

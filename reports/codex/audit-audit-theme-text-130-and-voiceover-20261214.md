@@ -1,0 +1,7 @@
+# Codex audit audit-theme-text-130-and-voiceover-20261214 (Dec 14 19:00, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [TimeMeter.tsx:28](/Users/rabah/projects/anygym-codex-build2/src/screens/quick/builder/TimeMeter.tsx:28).** In **Quick → Pick exercises myself**, add an exercise and use VoiceOver to review the workout so far. The coverage map shows the muscles worked visually, but its image is hidden from assistive technology and the builder provides no equivalent muscle list. A VoiceOver user cannot review that coverage.
+
+   **Fix and test:** Provide a text equivalent derived from the same confirmed coverage data, updating it after Add and Undo; say when no muscle coverage is known. Add a test that adds an exercise with known muscles, checks the accessible coverage text, then undoes it and checks that the text updates. Existing [quick-motion-q6.spec.ts:176](/Users/rabah/projects/anygym-codex-build2/tests/quick-motion-q6.spec.ts:176) checks visual map data on the curate deck, not the builder’s accessible coverage.
+
+This is a read-only source and test review. I did not run the app or tests, or verify the result with VoiceOver on an iPhone. I found no additional 130% text issue that I could establish from the source without repeating a recent report.

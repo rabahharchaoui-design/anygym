@@ -20,7 +20,7 @@ export type GymPreset = {
 /** SPEC 19 order: Hotel gym, Full gym, Home, Outdoors, No equipment. */
 export const GYM_PRESETS: readonly GymPreset[] = [
   { id: 'hotel', label: 'Hotel gym', hint: 'Dumbbells, a bench, a cable, treadmill and bike', type: 'hotel' },
-  { id: 'full', label: 'Full gym', hint: 'Everything on. Turn off what is missing.', type: 'full' },
+  { id: 'full', label: 'Full gym', hint: 'The usual full gym on. Turn off what is missing.', type: 'full' },
   { id: 'home', label: 'Home', hint: 'Starts empty. You pick what you have.', type: 'home' },
   { id: 'outdoors', label: 'Outdoors', hint: 'A park or a track. Add a pull up bar or bands if there.', type: 'none' },
   { id: 'none', label: 'No equipment', hint: 'Floor and bodyweight only', type: 'none' },
@@ -65,6 +65,8 @@ const LIFT_FIRST: readonly EquipmentId[] = [
 export function equipmentSummary(gym: Pick<Gym, 'equipment' | 'dumbbellRange' | 'unit'>): string {
   const on = new Set(gym.equipment);
   if (on.size === 0) return 'Nothing: bodyweight only';
+  // Only true when every item the picker shows is on (the Point & Lift machines included); a gym
+  // with the old 29 reads its first two items and how many more, never more than it has.
   if (EQUIPMENT_IDS.every((id) => on.has(id))) return 'Everything';
   const order = [...new Set(LIFT_FIRST)].filter((id) => on.has(id));
   const words = order.slice(0, 2).map((id, i) => {

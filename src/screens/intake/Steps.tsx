@@ -10,7 +10,7 @@ import { afterLanding } from '../../ui/nav';
 import { prefersReducedMotion } from '../../ui/motion';
 import { useFlip } from '../../ui/useFlip';
 import type { DumbbellRange, EquipmentId, Unit } from '../../db/types';
-import { groupsFor, toggleGroup, toggleItem } from '../../lib/intake/equipmentGroups';
+import { equipmentCountLine, groupAllOn, groupsFor, toggleGroup, toggleItem } from '../../lib/intake/equipmentGroups';
 import { EquipmentArt } from './EquipmentArt';
 import { CARDIO, CARDIO_FAVORITES, EQUIPMENT_INFO, EQUIPMENT_LABEL, GOALS, type GoalId, type Option } from '../../lib/intake/options';
 import { tapGoal, type UnitsAnswer } from '../../lib/intake/funnel';
@@ -235,7 +235,7 @@ export function EquipmentStep({
     <>
       <div className={equipStyles.equipBar}>
         <span className={`${equipStyles.equipCount} num`} aria-live="polite">
-          {on.size === 0 ? 'Nothing: bodyweight only' : `${on.size} of ${choices.length} on`}
+          {equipmentCountLine(value, choices)}
         </span>
         <button type="button" className={`${equipStyles.textButton} pressable`} onClick={() => onChange(all ? [] : [...choices])} data-testid="equip-all">
           {all ? 'Turn all off' : 'Turn all on'}
@@ -243,7 +243,7 @@ export function EquipmentStep({
       </div>
       <div className={equipStyles.equipGroups} data-testid="equipment" data-whole={whole || undefined}>
         {groups.map((g) => {
-          const groupOn = g.items.every((id) => on.has(id));
+          const groupOn = groupAllOn(value, g.items);
           const titleId = `equip-group-${g.id}`;
           return (
             <section key={g.id} className={equipStyles.equipGroup} aria-labelledby={titleId} data-testid={`equip-group-${g.id}`}>

@@ -1,0 +1,5 @@
+# Codex audit audit-commits-20261215-3 (Dec 15 06:27, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — commit `0dba14e1`, [src/hooks/useWeekGoal.ts:14](/Users/rabah/projects/anygym-codex-build2/src/hooks/useWeekGoal.ts:14).** The weekly count only recalculates when the database changes or the hook remounts. For example, if Today stays open from Sunday night into Monday, it can still say “3 of 3 this week” for the previous week. Schedule a refresh at the next local Monday midnight and refresh when the app returns to the foreground; add a test that advances across the week boundary without a database write.
+
+2. **MINOR — STILL OPEN — commit `5ac57a90`, [src/lib/__tests__/hotel-3.5j.test.ts:98](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/hotel-3.5j.test.ts:98).** This merge changes a test file that is 472 lines long. CLAUDE.md requires a file over 400 lines to be split when next touched. Split the picker and preset tests into a separate test file without changing their assertions.
