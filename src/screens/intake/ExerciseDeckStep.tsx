@@ -6,7 +6,7 @@ import { SwipeDeck, type Decision } from '../../components/deck/SwipeDeck';
 import { DeckButtons } from '../../components/deck/DeckButtons';
 import { ExerciseFace } from '../../components/deck/ExerciseFace';
 import { FactSheet, type Fact } from '../../components/deck/CurateSheets';
-import { COACH_FACTS } from '../../data/coachFacts';
+import { COACH_FACTS, moveFactsOf } from '../../data/coachFacts';
 import { demoFor } from '../../data/exerciseInfo';
 import { GENERATOR_DEPS } from '../../data/generator';
 import { profileFor } from '../../data/order';
@@ -39,7 +39,7 @@ export function ExerciseDeckStep({ love, never, onLove, onNever, gym }: Props) {
   const [fling, setFling] = useState<{ kind: Decision; n: number } | null>(null);
   const [fact, setFact] = useState<Fact | null>(null);
   const top = cards[index];
-  const noteOf = (c: { id: string; name: string }) => aboutNote(COACH_FACTS, { name: c.name, pattern: profileFor(c.id).pattern });
+  const noteOf = (c: { id: string; name: string }) => aboutNote(COACH_FACTS, { name: c.name, pattern: profileFor(c.id).pattern }, moveFactsOf(c.id));
   const decide = (to: 'love' | 'never' | 'pass') => {
     if (!top) return;
     const next = decideExercise({ love, never }, top.id, to);

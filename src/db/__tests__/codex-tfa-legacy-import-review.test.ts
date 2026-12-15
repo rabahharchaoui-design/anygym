@@ -30,7 +30,7 @@ function file(entries: { name: string; note?: string }[]) {
 
 // SPEC 0 and 9.3: preserve imported history without duplicating a workout.
 // reports/codex/audit-audit-commits-20261213-8.md, finding 1.
-it.fails('does not duplicate an older import when a set note changes', async () => {
+it('does not duplicate an older import when a set note changes', async () => {
   const old = file([{ name: 'Cable row', note: 'Slow' }]);
   const changed = file([{ name: 'Cable row', note: 'Controlled' }]);
   const choices = { picks: { 0: 'cable-row' }, kinds: {}, edits: {} };
@@ -48,7 +48,7 @@ it.fails('does not duplicate an older import when a set note changes', async () 
 
 // SPEC 0 and 9.3: do not guess which workout an ambiguous old import represents.
 // reports/codex/audit-audit-commits-20261213-8.md, finding 2.
-it.fails('holds the remaining candidate when a skipped exercise shares its legacy hash', () => {
+it('holds the remaining candidate when a skipped exercise shares its legacy hash', () => {
   const parsed = file([{ name: 'Cable row' }, { name: 'Machine row' }]);
   const [cable, machine] = parsed.sessions;
   expect(cable!.legacyHash).toBe(machine!.legacyHash);

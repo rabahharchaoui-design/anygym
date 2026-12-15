@@ -193,7 +193,11 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
     if (chain.length < 2) return { state: { ...restart(timed, p0), est: start, firstT, settle: null, pace: [sample] }, event: { type: 'recorded', point: p0, brk: null, splits: [] } };
     // The line starts at the first of the agreeing fixes and the way since then counts (PLAN 4.4d).
     const first = chain[0]!;
-    const credited = advance({ ...timed, pace: [sample] }, { distanceM: haversineM(first, p0), ms: 0, timed: true, gap: false });
+    // Open bug Dec 15 (PLAN 4.4e): the seconds since that first fix were walked, not waited: they leave
+    // heldMs and the pace window starts with them, so the credited meters keep their time in every pace.
+    const walkedMs = Math.min(v.point.t - first.t, timed.heldMs ?? 0);
+    const from0 = { ...timed, heldMs: (timed.heldMs ?? 0) - walkedMs, pace: [{ movingMs: timed.movingMs - walkedMs, timedM: timed.timedM }] };
+    const credited = advance(from0, { distanceM: haversineM(first, p0), ms: 0, timed: true, gap: false });
     return { state: { ...restart(credited.state, p0), est: start, firstT, settle: null }, event: { type: 'recorded', point: p0, brk: null, splits: credited.completed, withheld: first } };
   }
   if (v.link === 'first') {

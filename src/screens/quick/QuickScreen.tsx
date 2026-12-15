@@ -38,6 +38,9 @@ import { useReview } from './useReview';
 import { baseInput, equipmentPath, kitOf } from './quickInput';
 import styles from './Quick.module.css';
 
+/** The builder's line when a workout was started meanwhile (the words Today's Undo uses for the same rule). */
+export const IN_PROGRESS = 'Another workout is in progress. Your picks stay here.';
+
 // Quick workout (SPEC 20.3, PLAN Q3a1): "How long?" chips, then "Your plan" on top and the eight
 // targets as giant type rows (TargetRows), then "Curate it": a deck of the workout, one exercise per
 // card. Start workout on every card (3.5f round 3: one label). "Pick exercises myself" opens the swipe
@@ -244,7 +247,11 @@ export function QuickScreen() {
     try {
       const active = await getActiveSession();
       if (own && gym && own.concept.items.length) {
-        const session = active ?? (await startBuilt(gym.id, own.concept, own.at));
+        // Open bug Dec 14 (tests/codex-tfa-builder-active-tab.spec.ts): one workout at a time (db/quick.ts
+        // startBuilt returns the one in progress). Started meanwhile (another tab): the picks are never lost
+        // silently: the builder says so plainly and keeps them and the minutes.
+        if (active) return setError(IN_PROGRESS);
+        const session = await startBuilt(gym.id, own.concept, own.at);
         return go(`/workout/${session.id}`, { kind: 'push', replace: true, state: { addOpen: true } });
       }
       const session = active ?? (await startWorkout((await startDb()).id));

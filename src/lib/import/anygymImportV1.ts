@@ -66,6 +66,11 @@ export type ImportedSession = {
    * differs from `hash`. A repeat import of a file imported then still matches.
    */
   priorHash?: string;
+  /**
+   * Open bug Dec 14: the hash imports wrote for a few hours from 06f377f3 (Dec 11): the entry's place, its
+   * name, the session's place and note, and the sets with their notes. A repeat import still matches it.
+   */
+  intermediateHash: string;
 };
 
 export type ImportedExercise = {
@@ -158,8 +163,10 @@ export function parseImport(data: unknown): ParsedImport | ParseFailure {
         sets,
         hash: '',
         legacyHash: '',
+        intermediateHash: '',
       };
       if (isObj(s) && str(s.note)) session.note = str(s.note);
+      session.intermediateHash = contentHash({ p: planExercise, e: index, n: name, i: sessionIndex, note: session.note, t: loadType, u: unit, s: sets });
       // legacyHash: the hash imports wrote before TF1-import, so a repeat import of a file imported then still matches.
       session.legacyHash = contentHash({ p: planExercise, i: sessionIndex, t: loadType, u: unit, s: sets });
       sessions.push(session);

@@ -7,7 +7,6 @@ test.use({ viewport: { width: 393, height: 852 } });
 
 // audit-audit-commits-20261212-8.md finding 1; SPEC 20.3: Add keeps the exercise and the chosen minutes for the Quick workout.
 test('search preserves the builder choices when another tab starts a workout @matrix', async ({ page, context }) => {
-  test.fail();
   await pastIntake(page);
   await openBuilder(page, 30);
   await pickMinutes(page, 45);
@@ -33,8 +32,11 @@ test('search preserves the builder choices when another tab starts a workout @ma
   expect(before[0]!.exerciseIds ?? []).not.toContain(kept);
 
   await page.getByTestId('builder-search').tap();
-  await expect.poll(async () => page.url().includes('#/workout/') || await page.getByRole('dialog').isVisible(),
-    { message: 'search either opens the workout or asks how to handle the conflict' }).toBe(true);
+  // Open bug Dec 14 fix (test fixed to SPEC): SPEC says nothing of a dialog. The app keeps one workout at a
+  // time (db/quick.ts startBuilt) and, as its other save notices do, says so in one plain line where the
+  // builder's errors show; the picks and the minutes stay in the builder.
+  await expect.poll(async () => page.url().includes('#/workout/') || await page.getByRole('status').filter({ hasText: 'Another workout is in progress' }).isVisible(),
+    { message: 'search either opens the workout or says plainly a workout is in progress' }).toBe(true);
   await expect.poll(async () => {
     const draft = await page.getByTestId('builder-deck').isVisible();
     if (draft) {
