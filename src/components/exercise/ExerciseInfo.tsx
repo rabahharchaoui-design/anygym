@@ -10,6 +10,7 @@ import { useSheetLayer } from '../../ui/useSheetLayer';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
+import { sureParts } from '../../lib/howTo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
 import { Picture } from './DemoPicture';
 import { FormTips } from './FormTips';
@@ -41,13 +42,8 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
   /** The full screen demo (SPEC 4.4: a tap on a photo opens it, the photos loop there). */
   const [full, setFull] = useState(false);
   const demo = info.demo && photos.kind !== 'none' ? info.demo : null;
-  // The catalog's own cues: a sure match, or a catalog exercise whose demo is hidden (its muscles and
-  // cues are still the catalog's). A plan row with no sure match has only the plan's own note, which
-  // the exercise screen already shows under the name: never repeated here as a form cue.
-  const sure = info.match === 'exact' || info.match === 'variant';
-  const tips = sure || info.muscles ? info.cues.slice(0, 3) : [];
-  const note = sure ? info.variantNote : null;
-  const nothing = !info.demo && !info.muscles && tips.length === 0 && !note;
+  // What is sure enough to show (lib/howTo.ts, shared with the workout's How to section, PLAN HT1).
+  const { sure, tips, note, nothing } = sureParts(info);
   const last = demo ? demo.webp.length - 1 : 0;
 
   return (
