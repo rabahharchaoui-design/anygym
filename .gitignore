@@ -19,3 +19,16 @@ node_modules
 # Python virtualenv (optional, scripts/lib/common.sh uses it when present)
 .venv/
 __pycache__/
+
+# Dec 16 (G, Dec 15): screenshots and recordings from tests and critics stay local (or on Drive), not in git.
+# History is untouched. Text notes and specs in these folders are still tracked.
+reports/shots/**/*.png
+reports/shots/**/*.jpg
+reports/shots/**/*.jpeg
+reports/shots/**/*.webm
+reports/shots/**/*.gif
+reports/critic/**/*.png
+reports/critic/**/*.jpg
+reports/critic/**/*.jpeg
+reports/critic/**/*.webm
+reports/critic/**/*.gif
