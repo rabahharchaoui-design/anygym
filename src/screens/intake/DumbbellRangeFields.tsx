@@ -24,12 +24,25 @@ const RANGE_LABEL = { min: 'Lightest', max: 'Heaviest', step: 'Goes up by' } as 
 
 type Text = Record<keyof typeof RANGE_LABEL, string>;
 
+/** The reserved line while the rack is not ready. The heaviest already typed: name what is still empty. */
+function stillNeeded(text: Text): string {
+  if (text.max.trim() === '') return 'Type the heaviest, or pick No dumbbells.';
+  const need: string[] = [];
+  if (text.min.trim() === '') need.push('the lightest');
+  if (text.step.trim() === '') need.push('the step');
+  if (need.length === 2) return 'Type the lightest and the step too.';
+  if (need.length === 1) return `Type ${need[0]} too.`;
+  return 'Type the heaviest, or pick No dumbbells.';
+}
+
 /**
  * PLAN G1b (G1c note 1): `onNone` offers "No dumbbells" right under the heaviest: the place has none,
  * so dumbbells go off (the same state as their tile off) and nothing has to be typed.
  */
 export function DumbbellRangeFields({ range, unit, onRange, onNone }: { range: DumbbellRange | undefined; unit: Unit; onRange: (r: DumbbellRange | undefined) => void; onNone?: () => void }) {
-  const [text, setText] = useState<Text>({ min: range ? formatAmount(range.min) : '', max: range ? formatAmount(range.max) : '', step: range ? formatAmount(range.step) : '' });
+  // A heaviest typed alone is stored as one dumbbell. Show the heaviest, and leave the other two empty.
+  const only = range?.heaviestOnly === true;
+  const [text, setText] = useState<Text>({ min: range && !only ? formatAmount(range.min) : '', max: range ? formatAmount(range.max) : '', step: range && !only ? formatAmount(range.step) : '' });
   // The unit the heaviest is typed in; the lightest and the steps are always the gym's.
   const [maxUnit, setMaxUnit] = useState<Unit>(unit);
   const parsed = parseDumbbellRange(text.min, text.max, text.step, unit, maxUnit);
@@ -99,7 +112,7 @@ export function DumbbellRangeFields({ range, unit, onRange, onNone }: { range: D
           {first ? `${RANGE_LABEL[first]}: ${RANGE_WORDS[problems[first]!]}` : ''}
         </p>
         <p className={rangeStyles.rangeCap} data-testid="range-cap">
-          {parsed && !first ? `Heaviest here: ${formatWeight(parsed.max, unit)}, ${formatInOther(parsed.max, unit)}` : !first && onNone ? 'Type the heaviest, or pick No dumbbells.' : ''}
+          {parsed && !first ? `Heaviest here: ${formatWeight(parsed.max, unit)}, ${formatInOther(parsed.max, unit)}` : !first && onNone ? stillNeeded(text) : ''}
         </p>
       </div>
     </fieldset>

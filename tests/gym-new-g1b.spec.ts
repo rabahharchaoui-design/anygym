@@ -237,6 +237,52 @@ test('No dumbbells in the G1 check and in Settings: saved at once as dumbbells o
   await expect(picker.getByTestId('range-max')).toHaveValue(String(rack!.max));
 });
 
+test('heaviest alone clears the hint and turns Add on; the saved rack is that one dumbbell (issue 22)', async ({ page }) => {
+  await firstStart(page, {}, { equipmentCheckedAt: 1 });
+  await page.goto('./#/settings/gyms');
+  await page.getByTestId('settings-new-gym').tap();
+  const form = page.getByTestId('new-gym');
+  await form.getByTestId('preset-hotel').tap();
+  await form.getByTestId('gym-name').fill('Harbor Hotel');
+  await form.getByTestId('dumbbell-range').scrollIntoViewIfNeeded();
+  await form.getByTestId('range-max').fill('50');
+  await expect(form.getByTestId('range-cap')).toHaveText('Heaviest here: 50 lb, about 22.7 kg');
+  await expect(form.getByTestId('range-min')).toHaveValue('');
+  await expect(form.getByTestId('range-step')).toHaveValue('');
+  await expect(page.getByTestId('add-gym')).toBeEnabled();
+  // Lightest without the step is not a rack yet: Add waits, and the hint names the step.
+  await form.getByTestId('range-min').fill('5');
+  await expect(page.getByTestId('add-gym')).toBeDisabled();
+  await expect(form.getByTestId('range-cap')).toHaveText('Type the step too.');
+  await form.getByTestId('range-min').fill('');
+  await expect(form.getByTestId('range-cap')).toHaveText('Heaviest here: 50 lb, about 22.7 kg');
+  await expect(page.getByTestId('add-gym')).toBeEnabled();
+  await page.getByTestId('add-gym').tap();
+  await expect(page.getByTestId('gyms-list')).toContainText('Harbor Hotel');
+  const made = (await gyms(page)).find((g) => g.name === 'Harbor Hotel')!;
+  expect(made.dumbbellRange).toEqual({ min: 50, max: 50, step: 0.25, heaviestOnly: true });
+  expect(made.equipment).toContain('dumbbells');
+  expect(made.equipmentCheckedAt).toEqual(expect.any(Number));
+});
+
+test('gym check: heaviest alone turns Looks right on (issue 22)', async ({ page }) => {
+  await firstStart(page, {}, { equipment: ['dumbbells'], dumbbellRange: null });
+  await expect(row(page)).toHaveText('Check what My Gym has');
+  await row(page).tap();
+  await expect(check(page)).toBeVisible();
+  await expect(page.getByTestId('gym-check-ok')).toBeDisabled();
+  const range = check(page).getByTestId('dumbbell-range');
+  await range.scrollIntoViewIfNeeded();
+  await range.getByTestId('range-max').fill('80');
+  await expect(range.getByTestId('range-cap')).toHaveText('Heaviest here: 80 lb, about 36.3 kg');
+  await expect.poll(async () => (await activeGym(page)).dumbbellRange).toEqual({ min: 80, max: 80, step: 0.25, heaviestOnly: true });
+  await expect(page.getByTestId('gym-check-ok')).toBeEnabled();
+  await page.getByTestId('gym-check-ok').tap();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect.poll(async () => (await activeGym(page)).equipmentCheckedAt).toEqual(expect.any(Number));
+  expect((await activeGym(page)).dumbbellRange).toEqual({ min: 80, max: 80, step: 0.25, heaviestOnly: true });
+});
+
 test('largest text: the row and the New gym form are whole, nothing clipped @matrix', async ({ page }) => {
   await simulateSafeAreas(page);
   await firstStart(page);
