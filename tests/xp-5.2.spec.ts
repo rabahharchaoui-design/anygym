@@ -15,6 +15,7 @@ const MIN = 60_000;
 const DAY = 86_400_000;
 const SQUAT = 'barbell-back-squat';
 const bar = (total: number) => ({ kind: 'barbell', unit: 'lb', total, barWeight: 45, perSide: [] });
+// Some tests run only in the named projects; the skip's reason names them.
 const onlyIn = (...projects: string[]) => test.skip(!projects.includes(test.info().project.name), `runs in ${projects.join(', ')}`);
 const device = (page: Page) => ({ 393: 'iPhone-15-Pro', 440: 'iPhone-17-Pro-Max', 375: 'iPhone-SE', 320: '320-floor' })[page.viewportSize()!.width] ?? `${page.viewportSize()!.width}`;
 

@@ -7,11 +7,10 @@
 .gain {
   position: relative;
   margin: 0;
-  color: var(--text);
-  font-size: var(--text-mono-heading);
-  font-weight: var(--weight-heavy);
-  letter-spacing: var(--track-heading);
   line-height: 1;
+  font-size: var(--text-mono-heading);
+  letter-spacing: var(--track-heading);
+  font-weight: var(--weight-heavy);
 }
 
 .particles {
