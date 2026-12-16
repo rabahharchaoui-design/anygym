@@ -25,6 +25,7 @@
     "demo-review": "node --import ./scripts/ts-resolve.mjs scripts/demo-review.ts",
     "muscle-report": "node scripts/muscle-report.ts",
     "candidates": "node --import ./scripts/ts-resolve.mjs scripts/build-candidates.ts",
+    "howto-coverage": "HOWTO_WRITE=1 vitest run src/data/__tests__/howToCoverage.test.ts",
     "coverage-report": "node --import ./scripts/ts-resolve.mjs scripts/coverage-report.ts",
     "check": "bash scripts/dev-check.sh",
     "check:build": "bash scripts/dev-check.sh --build",
