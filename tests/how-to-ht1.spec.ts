@@ -36,6 +36,9 @@ test('the first screen is the logger; How to waits below it and loops start and 
   await expect(logSet).toBeInViewport({ ratio: 1 });
   await expect(view.getByRole('heading', { name: 'How to' })).not.toBeInViewport();
   await expect(howTo).not.toBeInViewport();
+  // Nothing of the section is fetched for the first screen: no body, no photos, until the page scrolls.
+  await expect(view.getByTestId('howto-body')).toHaveCount(0);
+  await expect(howTo.locator('img')).toHaveCount(0);
   const logBox = await logSet.boundingBox();
   const rowsBox = await view.getByTestId('table-area').boundingBox();
   await shot(page, '1-first-screen', info.project.name);

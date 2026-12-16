@@ -3,7 +3,7 @@
 // loop, the cues, the muscle line, More) is its own download, fetched only when the section nears view,
 // so the logger's first paint and the main bundle do not change. A flexible gap in front of it keeps it
 // out of the first screen even when the sets are short, so Log set and the sets never move.
-import { lazy, Suspense, useId, useRef, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import type { ExerciseInfo } from '../../lib/exerciseInfo';
 import { useInView } from '../../hooks/useInView';
 import { prefersReducedMotion } from '../../ui/motion';
@@ -41,11 +41,21 @@ export function scrollToHowTo(from: Element) {
 
 export function HowToSlot({ name, info }: Props) {
   const ref = useRef<HTMLElement>(null);
-  // Fetched about a screen before it shows, and kept once fetched.
+  // Fetched about a screen before it shows, but only once the page has been scrolled (or the chip
+  // tapped): on short sets the section sits just under the first screen, and the logger's first paint
+  // never waits on its download or its photos. Kept once fetched.
   const near = useInView(ref, true, '0px 0px 600px 0px', scroller);
+  const [scrolled, setScrolled] = useState(false);
   const [wanted, setWanted] = useState(false);
   const titleId = useId();
-  if (near && !wanted) setWanted(true);
+  useEffect(() => {
+    const main = ref.current?.closest('main');
+    if (!main || scrolled) return;
+    const onScroll = () => main.scrollTop > 0 && setScrolled(true);
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => main.removeEventListener('scroll', onScroll);
+  }, [scrolled]);
+  if (near && scrolled && !wanted) setWanted(true);
   return (
     <>
       <div className={styles.gap} aria-hidden="true" />
