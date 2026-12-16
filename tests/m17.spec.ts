@@ -105,7 +105,8 @@ for (const big of [false, true]) {
     await expect(name).toBeVisible();
     expect((await styleOf(name)).size).toBeGreaterThanOrEqual(30);
     await expect(view.getByTestId('ex-hero')).toHaveCount(0);
-    await expect(view.locator('img')).toHaveCount(0);
+    // PLAN HT1: the How to section's loop lives below the first screen, past Log set; no photo above it.
+    await expect(view.locator('img:not([data-testid="howto"] img)')).toHaveCount(0);
     await expect(view.getByTestId('muscle-card')).toHaveCount(0);
 
     // The loaded bar and ONE giant weight with its unit, from the row the next ✓ logs.
