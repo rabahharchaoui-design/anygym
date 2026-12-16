@@ -3,6 +3,7 @@
 // that is true of where a move sits in its workout, and fills the fact's {words} from the card's
 // own sure data (its name, the muscle it trains, the move it follows or stands in for). No note is
 // ever written here.
+import type { EquipmentId } from '../db/types';
 import type { Pattern } from './swap';
 import { type Profile, isCompound, liftWord, muscleWord, sameMusclePair } from './order';
 
@@ -27,6 +28,14 @@ export type CoachFact = {
    * muscle; 'same', two of them do (SPEC 22 rule 5). Unknown muscles take the role's plain fact.
    */
   muscles?: Together;
+  /**
+   * Open bug Dec 15 (Grok honesty, no bad data): an "about" fact whose words are true only of moves on
+   * this gear (a leg press is pressed seated, not stood up with). `notGear` and `notFor` (catalog ids):
+   * never for these, a sentence would contradict how the move is done. Unknown gear takes the plain fact.
+   */
+  gear?: EquipmentId[];
+  notGear?: EquipmentId[];
+  notFor?: string[];
   /** The card face: one short plain line. */
   line: string;
   /** Behind the info button: two sentences. */
@@ -35,6 +44,8 @@ export type CoachFact = {
 /** Whether moves done back to back share a sure main muscle. */
 export type Together = 'same' | 'different';
 export type FactFile = { version: number; about?: string; facts: CoachFact[] };
+/** The move a card is about, as its gear guards read it: the gear it needs and its ids (workout and catalog). */
+export type MoveFacts = { gear: readonly string[]; ids: readonly string[] };
 
 export const FACT_WORDS = ['name', 'muscle', 'lift', 'from', 'partner', 'reason'] as const;
 export type FactWords = Partial<Record<(typeof FACT_WORDS)[number], string>>;
@@ -54,7 +65,7 @@ const MEDICAL = /\b(injur\w*|pain\w*|heal\w*|cure\w*|prevent\w*|treat\w*|therap\
 const JARGON = /\b(superset\w*|hypertrophy|RPE|RIR|progressive overload|volume)\b/i;
 
 /** Everything wrong with a facts file, in words (empty: fine). */
-export function validateFacts(file: FactFile, patterns: readonly string[]): string[] {
+export function validateFacts(file: FactFile, patterns: readonly string[], equipment?: readonly string[]): string[] {
   const out: string[] = [];
   const ids = new Set<string>();
   for (const f of file.facts) {
@@ -76,14 +87,27 @@ export function validateFacts(file: FactFile, patterns: readonly string[]): stri
     }
     for (const w of wordsIn(f.more)) if (!wordsIn(f.line).includes(w)) out.push(`${at}: more uses {${w}} the line does not`);
     if (f.muscles !== undefined && (!['same', 'different'].includes(f.muscles) || (f.role !== 'pair' && f.role !== 'circuit'))) out.push(`${at}: muscles is same or different, on a pair or circuit fact`);
+    const guards = [...(f.gear ?? []), ...(f.notGear ?? [])];
+    if ((guards.length || f.notFor) && f.role !== 'about') out.push(`${at}: gear and notFor are for about facts`);
+    for (const g of guards) if (equipment && !equipment.includes(g)) out.push(`${at}: unknown gear ${g}`);
     if (f.pairs && (f.pairs.length !== 2 || f.pairs[0] === f.pairs[1] || f.pairs.some((p) => !f.patterns?.includes(p)))) out.push(`${at}: pairs is two different patterns of its own`);
   }
   // Every role has a fact for any pattern that needs only the words that role always has, so every card always gets one.
   for (const role of FACT_ROLES) {
     const sure = new Set<string>(['name', ...SURE_WORDS[role]]);
-    if (!file.facts.some((f) => f.role === role && !f.patterns && !f.muscles && wordsIn(f.line).every((w) => sure.has(w)))) out.push(`role ${role}: no plain fact`);
+    if (!file.facts.some((f) => f.role === role && !f.patterns && !f.muscles && !guarded(f) && wordsIn(f.line).every((w) => sure.has(w)))) out.push(`role ${role}: no plain fact`);
   }
   return out;
+}
+
+const guarded = (f: CoachFact): boolean => !!(f.gear || f.notGear || f.notFor);
+/** A fact's gear guards hold for this move (an unguarded fact always does; a guarded one needs the move known). */
+function fitsMove(f: CoachFact, move: MoveFacts | null): boolean {
+  if (!guarded(f)) return true;
+  if (!move) return false;
+  if (f.gear && !f.gear.some((g) => move.gear.includes(g))) return false;
+  if (f.notGear?.some((g) => move.gear.includes(g))) return false;
+  return !f.notFor?.some((id) => move.ids.includes(id));
 }
 
 /**
@@ -92,9 +116,9 @@ export function validateFacts(file: FactFile, patterns: readonly string[]): stri
  * whose muscles `together` makes true), else the first for any pattern. Always one
  * (validateFacts: every role has a plain fact).
  */
-export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null, together: Together | null = null): CoachFact {
+export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null, together: Together | null = null, move: MoveFacts | null = null): CoachFact {
   const paired = (f: CoachFact) => !f.pairs || (!!pattern && !!earlier && pattern !== earlier && f.pairs.includes(pattern) && f.pairs.includes(earlier));
-  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f) && (!f.muscles || f.muscles === together);
+  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f) && (!f.muscles || f.muscles === together) && fitsMove(f, move);
   const fact = facts.find((f) => can(f) && !!pattern && !!f.patterns?.includes(pattern)) ?? facts.find((f) => can(f) && !f.patterns) ?? facts.find((f) => f.role === 'other' && wordsIn(f.line).length === 0);
   if (!fact) throw new Error(`No coach fact for ${role}`);
   return fact;
@@ -188,10 +212,14 @@ export function notesFor(facts: readonly CoachFact[], items: readonly NoteItem[]
   });
 }
 
-/** What a move is, on its own (the intake's and Replace's cards): its pattern's "about" fact. */
-export function aboutNote(facts: readonly CoachFact[], p: Pick<Profile, 'name' | 'pattern'>): Note {
+/**
+ * What a move is, on its own (the intake's cards): its pattern's "about" fact whose gear guards hold
+ * for this move. Without the move's facts only unguarded facts fit, so a sentence that is true of
+ * some moves of the pattern only (stand up with the weight) is never shown on a guess.
+ */
+export function aboutNote(facts: readonly CoachFact[], p: Pick<Profile, 'name' | 'pattern'>, move: MoveFacts | null = null): Note {
   const words: FactWords = { name: p.name };
-  return noteOf(pickFact(facts, 'about', p.pattern, words), words);
+  return noteOf(pickFact(facts, 'about', p.pattern, words, null, null, move), words);
 }
 
 /** Replace's cards: the same movement as the one it would stand in for (or the closest the gym has). */

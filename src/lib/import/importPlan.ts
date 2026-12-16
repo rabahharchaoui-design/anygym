@@ -6,6 +6,7 @@ import type { BarId, Load, SetKind, Unit } from '../../db/types';
 import { barbellLoad, bodyweightLoad, dumbbellLoad, formatAmount, loadAt, plateMachineLoad, platesForSide, singleLoad, stackLoad, type Horns, type LoadSetup } from '../load';
 import type { PlanExercise } from '../loadTypeRule';
 import { autoTarget, pickedTarget, type ImportMapping, type ImportTarget, type MatchData } from './exerciseMatch';
+import { knownSessions, type KnownImports, type KnownSet } from './importKnown';
 import { NO_WEIGHT, type FileLoadType, type ImportedExercise, type ImportedSession, type ImportedSet, type ParsedImport } from './anygymImportV1';
 
 export const SMITH_UNKNOWN = 'Smith bar weight not set for this gym';
@@ -266,8 +267,8 @@ export type PlanDeps = {
   map?: MatchData['map'];
   catalog?: MatchData['catalog'];
   contextFor: (exerciseId: string, name: string) => LoadContext;
-  /** Hashes of sessions imported before. */
-  existing: ReadonlySet<string>;
+  /** Hashes of sessions imported before, with their stored rows when read (db/importHistory importedHashes). */
+  existing: KnownImports;
 };
 
 /** The review screen's model and the exact write, from the file and the answers so far. */
@@ -278,22 +279,29 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
   const fills: SettingFill[] = [];
   let sets = 0;
   let already = 0;
-  // An old hash can represent only one session, even when several source sessions collided. A skipped
-  // entry never takes it: the session that old import saved may be the next one (TF1-import review).
-  // Open bug Dec 12: colliding sessions that differ (another entry name) cannot be told apart, so the
-  // app does not guess which one was saved: all of them are held (nothing written, none called imported).
-  const alreadyImported = new Set<ImportedSession>();
-  const held = new Set<ImportedSession>();
-  const legacyGroups = new Map<string, ImportedSession[]>();
-  for (const s of parsed.sessions) {
-    if (deps.existing.has(s.hash) || (!!s.priorHash && deps.existing.has(s.priorHash))) alreadyImported.add(s);
-    else if (choices.picks[s.exerciseIndex] !== SKIP && deps.existing.has(s.legacyHash)) legacyGroups.set(s.legacyHash, [...(legacyGroups.get(s.legacyHash) ?? []), s]);
-  }
-  for (const group of legacyGroups.values()) {
-    // All equal (one name): whichever the old import saved is this session, so the first takes the old hash.
-    if (group.every((s) => s.name === group[0]!.name)) alreadyImported.add(group[0]!);
-    else for (const s of group) held.add(s);
-  }
+  // Which sessions were imported before, whatever hash format the stored row carries (lib/import/importKnown.ts).
+  const targetOf = (ex: ImportedExercise): ImportTarget | undefined => {
+    const pick = choices.picks[ex.index];
+    return (pick === SKIP ? undefined : pickedTarget(pick, ex.name, data)) ?? autoTarget([ex.planExercise, ex.name], data);
+  };
+  const exOf = (s: ImportedSession) => parsed.exercises.find((e) => e.index === s.exerciseIndex);
+  const { already: alreadyImported, held } = knownSessions(parsed.sessions, deps.existing, {
+    skipped: (s) => choices.picks[s.exerciseIndex] === SKIP,
+    targetId: (s) => {
+      const ex = exOf(s);
+      return ex ? targetOf(ex)?.id : undefined;
+    },
+    setsOf: (s) => {
+      const ex = exOf(s);
+      const target = ex ? targetOf(ex) : undefined;
+      if (!ex || !target) return null;
+      const ctx = deps.contextFor(target.id, target.name);
+      return s.sets.map((set): KnownSet => {
+        const load = buildLoad(set, choices.kinds[ex.index], ctx).load;
+        return { kind: set.kind, reps: set.reps, ...(load ? { load } : {}) };
+      });
+    },
+  });
   for (const ex of parsed.exercises) {
     const own = parsed.sessions.filter((s) => s.exerciseIndex === ex.index);
     const auto = autoTarget([ex.planExercise, ex.name], data);

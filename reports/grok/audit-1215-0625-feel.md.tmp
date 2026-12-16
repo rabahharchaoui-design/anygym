@@ -1,9 +1,0 @@
-I'll audit the iPhone feel of what's already built, starting with the spec, plan, and the newest Codex and Grok reports so I don't repeat known findings.
-
-The newest feel reports are from December 14. I'll read those and SPEC 13 and 23 before looking at the code.
-
-The last feel pass and the December 14 Codex reports already cover the Quick map, the time meter, intake scale-in, and import scroll. I'll look for new tap, clip, safe-area, and motion problems in the built UI.
-
-The last pass left a few motion cases unread. I'll check those against reduced motion, then write the audit.
-
-Motion blocks exist on those files. I'll read the ones that still name a movement animation under reduced motion.

@@ -54,16 +54,17 @@ async function openBadges(page: Page) {
   await expect(page.getByTestId('badges-grid')).toBeVisible();
 }
 
-test('all locked: every badge shows its progress, the 12 M18 badges and no others @matrix', async ({ page }) => {
+test('all locked: every badge shows its progress, the 12 M18 badges and the 6 of PLAN 5.3 @matrix', async ({ page }) => {
   await openBadges(page);
   const grid = page.getByTestId('badges-grid');
-  await expect(grid.locator('[data-testid^="badge-"]')).toHaveCount(12);
+  await expect(grid.locator('[data-testid^="badge-"]')).toHaveCount(18);
   await expect(page.getByTestId('badge-streak-3')).toContainText('0 of 3 weeks');
   await expect(page.getByTestId('badge-new-pr')).toContainText('Set a new personal record');
   await expect(page.getByTestId('badge-workouts-t1')).toContainText('0 of 10 workouts');
   await expect(page.getByTestId('badge-lifted-t1')).toContainText('0 of 1,000 lb');
   await expect(page.getByTestId('badge-streak-3').locator('img')).toHaveAttribute('src', /badge-streak-3-locked\.png/);
-  for (const hidden of ['Hotel hero', 'Half marathon', 'Plate master', 'Iron week', '5K', '10K']) await expect(grid).not.toContainText(hidden);
+  // PLAN 5.3: the run and gym badges are live, locked here (tests/badges-5.3.spec.ts checks their lines).
+  for (const shown of ['Hotel hero', 'Half marathon', 'Plate master', 'Iron week', '5K', '10K']) await expect(grid).toContainText(shown);
   await checkLayout(page);
   await shotIn(page, SHOTS, 'all-locked');
 });

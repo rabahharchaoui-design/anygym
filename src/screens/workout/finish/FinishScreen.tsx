@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { useReducedMotionLive } from '../../../ui/useReducedMotionLive';
 import { holdTransition, transitionRunning, useNav } from '../../../ui/nav';
 import { Skeleton } from '../../../ui/Skeleton';
+import { BigMoment } from '../../../ui/celebrate';
 import { LoadError } from '../../../components/LoadError';
 import { ChangeDaySheet } from '../../today/ChangeDaySheet';
 import { setCount } from '../../history/historyWords';
@@ -16,9 +17,13 @@ import { PrRows } from './PrRows';
 import { StreakLine } from './StreakLine';
 import { useFinishData } from './useFinishData';
 import { useFinishShare } from './useFinishShare';
+import { useFinishXp, useLevelBig } from './useFinishXp';
 import { useSequence } from './useSequence';
 import { WeekRing } from './WeekRing';
+import { XpSection } from './XpSection';
 import styles from './Finish.module.css';
+// PLAN 5.3: the save's award with the gym rules, reached through this file's download (useFinish).
+export { awardSaved } from '../../../hooks/finishAward';
 
 /**
  * The finish screen as the celebration (PLAN M18b, docs/finish-celebration.md; SPEC 17, 21.1): about
@@ -46,7 +51,10 @@ export function FinishScreen() {
   const data = useFinishData(sessionId);
   const { detail, d, earned } = data;
   const ready = !!d && !!earned;
-  const { phase, skip } = useSequence(root, sessionId, ready, reduce);
+  // PLAN 5.2: the XP read waits a moment so it can join the celebration, never longer.
+  const { xp, settled: xpSettled } = useFinishXp(sessionId);
+  const { phase, skip } = useSequence(root, sessionId, ready && xpSettled, reduce);
+  const level = useLevelBig(sessionId, phase, xp?.levelUp);
   const share = useFinishShare(earned, root, phase === 'end', sessionId);
   useLayoutEffect(() => {
     if (phase !== 'pending' || detail.error) release.current?.();
@@ -72,6 +80,7 @@ export function FinishScreen() {
           <>
             <FinishHero session={d.session} earned={earned} progress={data.progress} started={data.started} counting={playing} burst={playing ? <Confetti width={window.innerWidth} height={window.innerHeight} /> : null} />
             {earned.week.count > 0 ? <WeekRing week={earned.week} /> : null}
+            {xp ? <XpSection sessionId={sessionId} xp={xp} counting={playing} /> : null}
             <PrRows prs={earned.prs} />
             <StreakLine weeks={earned.streakWeeks} />
             <FinishBadges earned={earned.badges.map((b) => b.id)} />
@@ -81,6 +90,7 @@ export function FinishScreen() {
         )}
       </main>
       <FinishBar data={data} ready={ready && !detail.error} canDone={ready || !!detail.error} saving={saving} onDone={done} onChange={() => setChanging(true)} onShare={() => void share.share()} shareNote={share.note} />
+      {level.big ? <BigMoment moment={level.big} reduce={reduce} onDone={level.onDone} /> : null}
       {data.livePlan && data.state && data.nextDay && (
         <ChangeDaySheet
           open={changing}

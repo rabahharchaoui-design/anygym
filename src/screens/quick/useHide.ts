@@ -89,6 +89,9 @@ export function useHide({ stage, setStage, stageRef, setNotice, setNeverNow, poo
   const unhide = (before: Curating, at: number, to: Option | undefined, now: Curating): Curating => {
     const item = before.items[at]!;
     const put = to ? now.items.findIndex((it) => it.slot === item.slot && it.id === to.id) : -1;
+    // Open bug Dec 15 (tests/codex-tfa-hide-swap-undo.spec.ts): the replacement was swapped since, so the
+    // slot holds a later choice: that choice stays, Undo only takes the move off the never list.
+    if (put === -1 && now.items.some((it) => it.slot === item.slot)) return now;
     const without = put === -1 ? now : { ...now, items: dropItem(now.items, put), index: put < now.index ? now.index - 1 : now.index };
     return undoRemove(before, at, without);
   };

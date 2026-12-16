@@ -24,10 +24,11 @@ const facts = (workouts: WorkoutFact[], more: Partial<BadgeFacts> = {}): BadgeFa
 const earned = (workouts: WorkoutFact[], more: Partial<BadgeFacts> = {}) => earnedBy(facts(workouts, more));
 
 describe('the badge list', () => {
-  it('is exactly the M18 set of the art manifest, never the future run and gym badges', () => {
-    const manifest = JSON.parse(readFileSync('public/art-manifest.json', 'utf8')) as { sets: { m18: string[]; future_run_and_gym: string[] } };
-    expect([...BADGE_IDS].sort()).toEqual([...manifest.sets.m18].sort());
-    for (const id of manifest.sets.future_run_and_gym) expect(isBadgeId(id)).toBe(false);
+  it('is exactly the M18 set and the PLAN 5.3 run and gym set of the art manifest', () => {
+    const manifest = JSON.parse(readFileSync('public/art-manifest.json', 'utf8')) as { sets: { m18: string[]; run_and_gym: string[] } };
+    expect([...BADGE_IDS].sort()).toEqual([...manifest.sets.m18, ...manifest.sets.run_and_gym].sort());
+    for (const id of manifest.sets.run_and_gym) expect(isBadgeId(id)).toBe(true);
+    expect(isBadgeId('globetrotter')).toBe(false);
   });
   it('tiers: workouts 10 / 50 / 100 and lifted 1k / 10k / 100k lb', () => {
     expect(TIERS.map((t) => [t.id, t.target])).toEqual([

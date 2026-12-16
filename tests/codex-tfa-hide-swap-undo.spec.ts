@@ -8,7 +8,6 @@ test.use({ viewport: { width: 393, height: 852 } });
 // audit-audit-commits-20261214-5.md finding 1; SPEC 20.3: Swap selects the
 // exercise for the slot, and Undo of Hide must preserve that later choice.
 test('Undo Hide after swapping its replacement preserves the deck and started workout @matrix', async ({ page }) => {
-  test.fail();
   await pastIntake(page);
   await page.goto('./#/quick?min=45');
   await waitForTargets(page);

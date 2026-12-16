@@ -12,6 +12,7 @@ import { cleanName, displayName, monogram } from '../../lib/profileName';
 import { PhotoError } from '../../lib/profilePhotoEncode';
 import { isStorageFull } from '../../lib/storageFull';
 import { choosePhoto, dropPhoto, putPhotoBack, type ProfilePhoto } from '../../hooks/useYou';
+import { YouLevel } from './YouLevel';
 import styles from './YouHeader.module.css';
 import settingsStyles from '../Settings.module.css';
 // The sheet's words look like the Auto level up sheet's (one copy of that style).
@@ -76,7 +77,10 @@ export function YouHeader({ name, photo, toast }: Props) {
   return (
     <>
       {/* No name: the TopBar exactly as before YOU1 (no one line flag, nothing above). */}
-      <TopBar title={displayName(name)} giant oneLine={!!cleanName(name)} above={circle} />
+      <TopBar title={displayName(name)} giant oneLine={!!cleanName(name)} above={circle}>
+        {/* PLAN 5.2: the level and XP, one line under the name. */}
+        <YouLevel />
+      </TopBar>
       <input
         ref={fileRef}
         type="file"

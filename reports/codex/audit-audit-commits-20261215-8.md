@@ -1,0 +1,7 @@
+# Codex audit audit-commits-20261215-8 (Dec 15 16:14, read only, from s4-run)
+
+1. **MAJOR — STILL OPEN — commit `5ac57a90`, [src/db/gyms.ts:119](/Users/rabah/projects/anygym-codex-build2/src/db/gyms.ts:119).** A new Full gym starts with only 29 of the 36 equipment items on. For example, a user with a hack squat machine gets a gym record that says they do not have one, and the intake picker does not offer it. SPEC section 3 says the Full gym preset starts with everything on. Set the preset to all equipment IDs and make those items available in intake; add a test that creates a Full gym and checks all 36 are selected.
+
+2. **MINOR — STILL OPEN — commit `d0380253`, [tests/week-ring-5.1.spec.ts:198](/Users/rabah/projects/anygym-codex-build2/tests/week-ring-5.1.spec.ts:198).** The 320-point case no longer checks that the whole Start control clears the tab bar. `toBeInViewport()` passes when only part of the control is in the viewport; the test itself records that its underline sits 14 points under the bar. Restore the whole-control position assertion and adjust the layout so it passes.
+
+3. **MINOR — STILL OPEN — commit `5ac57a90`, [src/lib/__tests__/hotel-3.5j.test.ts:7](/Users/rabah/projects/anygym-codex-build2/src/lib/__tests__/hotel-3.5j.test.ts:7).** This touched test file is 472 lines, over CLAUDE.md’s 400-line limit. Split the picker and preset tests into a separate file without changing their assertions.

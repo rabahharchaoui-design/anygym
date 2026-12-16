@@ -1,0 +1,9 @@
+/* PLAN 5.2: one line under the giant name, titanium type, no box; it keeps one line of room while it reads. */
+.line {
+  min-height: 1lh;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.3;
+}

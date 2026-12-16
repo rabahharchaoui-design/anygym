@@ -72,3 +72,12 @@ export function comparableWeight(load: Load, unit: Unit): number {
 export function platesOnly(perSide: readonly number[], unit: Unit, horns: Horns = 2): number {
   return sumLoad({ bar: 0, perSide, unit, horns }).platesTotal;
 }
+
+/**
+ * PLAN 5.3 (plate-master): the weight a record compares (comparableWeight, converted into `unit`
+ * when logged in the other one) is at least `amount` of `unit`, to the 1e-9, so 225 lb converted
+ * there and back is never 224.99999999.
+ */
+export function reaches(load: Load, unit: Unit, amount: number): boolean {
+  return toInt(comparableWeight(load, unit)) >= toInt(amount);
+}
