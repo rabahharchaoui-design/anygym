@@ -1,7 +1,7 @@
 // PLAN M18d: the final Monolith badge art (public/badges, art-manifest sets.m18) on the Badges page,
 // the tier ladder, the finish screen and the share image. Earned badges wear the 512 file, locked
-// ones the -locked file (never a CSS grayscale), the tier text sits beside the art, the 6 future
-// badges never show. Offline before the art was kept, and after the free-room step emptied the
+// ones the -locked file (never a CSS grayscale), the tier text sits beside the art, the 6 run and gym
+// badges (PLAN 5.3) show locked until earned. Offline before the art was kept, and after the free-room step emptied the
 // picture caches: the flat titanium square with the name beside it, no broken picture, no console
 // error; online again the art loads from the network. A workout that is open saves the art of the
 // badges it could earn, so they show offline on its finish screen. Reduce Motion: the end state at
@@ -18,7 +18,9 @@ test.beforeEach(({ browserName }) => test.skip(browserName !== 'webkit', 'iPhone
 
 const SHOTS = 'reports/monolith/m18d';
 const SQUAT = 'barbell-back-squat';
-const FUTURE = ['5k', '10k', 'half-marathon', 'hotel-hero', 'iron-week', 'plate-master'];
+// PLAN 5.3: the six run and gym badges are live; a workout never saves ahead a run badge's art.
+const RUN_ONLY = ['5k', '10k', 'half-marathon'];
+const LIVE_53 = ['5k', '10k', 'half-marathon', 'hotel-hero', 'iron-week', 'plate-master'];
 const M18 = ['first-workout', 'streak-3', 'streak-7', 'streak-30', 'week-complete', 'new-pr', 'early-bird', 'night-owl', 'new-city', 'comeback'];
 const DAY = 86_400_000;
 
@@ -144,7 +146,7 @@ test.describe('the Badges page @matrix', () => {
       expect(tier.y).toBeGreaterThanOrEqual(art.y + art.height - 1);
       await expect(page.getByTestId('badge-early-bird')).toContainText('Start a workout before 7 AM');
       await expect(page.getByTestId('badge-night-owl')).toContainText('Start a workout after 9 PM');
-      for (const slug of FUTURE) await expect(page.locator(`img[src*="badge-${slug}"]`)).toHaveCount(0);
+      for (const slug of LIVE_53) await expect(page.getByTestId(`badge-${slug}`).locator('img')).toHaveAttribute('src', new RegExp(`badge-${slug}-locked\\.png$`));
       if (text === 'largest') {
         await largestTextExact(page);
         for (const id of ['lifted-t2', 'night-owl']) {
@@ -185,23 +187,25 @@ test.describe('the finish screen and its share image @matrix', () => {
     await expect(screen).toHaveAttribute('data-phase', 'end');
     await expect(page.getByTestId('finish-confetti')).toHaveCount(0);
     const badges = page.getByTestId('finish-badge');
-    await expect(badges).toHaveCount(2);
+    await expect(badges).toHaveCount(3);
     await expect(badges.nth(0)).toHaveAttribute('data-badge-id', 'first-workout');
-    await expect(badges.nth(1)).toHaveAttribute('data-badge-id', 'lifted-t2');
-    await expect(badges.nth(1).locator('img')).toHaveAttribute('src', /badges\/badge-lifted-t2\.png$/);
-    await expect(badges.nth(1).locator('img')).toHaveAttribute('width', '96');
-    await expect(badges.nth(1)).toHaveAttribute('aria-label', 'Lifted 10k lb');
-    await expect(badges.nth(1).locator('.num')).toHaveText('10k lb');
+    // PLAN 5.3: 405 lb on the squat is two plates: Plate master, in catalog order before the tiers.
+    await expect(badges.nth(1)).toHaveAttribute('data-badge-id', 'plate-master');
+    await expect(badges.nth(2)).toHaveAttribute('data-badge-id', 'lifted-t2');
+    await expect(badges.nth(2).locator('img')).toHaveAttribute('src', /badges\/badge-lifted-t2\.png$/);
+    await expect(badges.nth(2).locator('img')).toHaveAttribute('width', '96');
+    await expect(badges.nth(2)).toHaveAttribute('aria-label', 'Lifted 10k lb');
+    await expect(badges.nth(2).locator('.num')).toHaveText('10k lb');
     await allDecoded(page, '[data-testid="finish-badge"] img');
-    const art = (await badges.nth(1).locator('img').boundingBox())!;
-    const tier = (await badges.nth(1).locator('.num').boundingBox())!;
+    const art = (await badges.nth(2).locator('img').boundingBox())!;
+    const tier = (await badges.nth(2).locator('.num').boundingBox())!;
     expect(tier.x >= art.x + art.width - 1 || tier.y >= art.y + art.height - 1, 'tier text beside the art').toBe(true);
     await badges.nth(0).scrollIntoViewIfNeeded();
     await checkLayout(page);
     await shotIn(page, SHOTS, 'finish-new-badge');
     await largestTextExact(page);
-    await badges.nth(1).scrollIntoViewIfNeeded();
-    expect(await fullyShown(badges.nth(1).locator('.num'))).toBe(true);
+    await badges.nth(2).scrollIntoViewIfNeeded();
+    expect(await fullyShown(badges.nth(2).locator('.num'))).toBe(true);
     if (test.info().project.name === 'iPhone 15') await shotIn(page, SHOTS, 'finish-new-badge-largest');
     expect(errs).toEqual([]);
   });
@@ -316,7 +320,7 @@ test.describe('offline and the free-room step @matrix', () => {
     await context.setOffline(true);
     await openBadges(page);
     await expect(page.locator('[data-testid="badges-grid"] img')).toHaveCount(0);
-    await expect(page.locator('[data-testid="badges-grid"] [data-state="words"]')).toHaveCount(12);
+    await expect(page.locator('[data-testid="badges-grid"] [data-state="words"]')).toHaveCount(18);
     await page.goto('./#/');
     await context.setOffline(false);
     await openBadges(page);
@@ -337,16 +341,16 @@ test.describe('art saved ahead during a workout', () => {
     const live = 'm18d-live';
     await put(page, { badges: [{ id: 'new-pr', earnedAt: noon(2), sessionId: 'old' }], sessions: [{ id: live, gymId: 'gym', startedAt: Date.now() - 60_000, imported: false, exerciseIds: [SQUAT] }] });
     await page.goto(`./#/workout/${live}`);
-    // Every badge not owned (15 of 16) lands in the badge-art cache; the owned one is not fetched again.
+    // Every badge not owned a workout could earn (18 of 19: the run badges are left out) lands in the badge-art cache; the owned one is not fetched again.
     const kept = () => page.evaluate(async () => (await (await caches.open('badge-art')).keys()).map((r) => r.url.split('/').pop()!));
-    await expect.poll(async () => (await kept()).filter((f) => !f.includes('locked')).length, { timeout: 30_000 }).toBe(15);
+    await expect.poll(async () => (await kept()).filter((f) => !f.includes('locked')).length, { timeout: 30_000 }).toBe(18);
     expect(await kept()).not.toContain('badge-new-pr.png');
-    for (const f of FUTURE) expect((await kept()).some((k) => k.includes(f))).toBe(false);
+    for (const f of RUN_ONLY) expect((await kept()).some((k) => k.includes(f))).toBe(false);
     await quiet(page);
     await context.setOffline(true);
     await page.goto('./#/workout/m18d-earlier/done');
     await expect(page.getByTestId('finish-screen')).toHaveAttribute('data-phase', 'end');
-    await expect(page.getByTestId('finish-badge')).toHaveCount(2);
+    await expect(page.getByTestId('finish-badge')).toHaveCount(3);
     await allDecoded(page, '[data-testid="finish-badge"] img');
     await shotIn(page, SHOTS, 'finish-offline-saved-ahead');
     expect(errs).toEqual([]);

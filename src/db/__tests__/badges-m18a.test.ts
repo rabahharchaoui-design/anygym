@@ -105,7 +105,8 @@ describe('backup and restore carry the badges', () => {
     const b = await exportBackup(db, 9000);
     const withRows = (rows: unknown[]) => parseBackup(JSON.stringify({ ...b, tables: { ...b.tables, badges: rows } })).ok;
     expect(withRows([{ id: 'first-workout', earnedAt: 1, sessionId: 's' }])).toBe(true);
-    expect(withRows([{ id: 'hotel-hero', earnedAt: 1, sessionId: 's' }])).toBe(false);
+    expect(withRows([{ id: 'globetrotter', earnedAt: 1, sessionId: 's' }])).toBe(false);
+    expect(withRows([{ id: 'hotel-hero', earnedAt: 1, sessionId: 's' }])).toBe(true);
     expect(withRows([{ id: 'first-workout', earnedAt: 1, sessionId: 's' }, { id: 'first-workout', earnedAt: 2, sessionId: 's' }])).toBe(false);
     expect(withRows([{ id: 'first-workout', sessionId: 's' }])).toBe(false);
   });

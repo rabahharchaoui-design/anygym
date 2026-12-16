@@ -2,20 +2,21 @@
 // (db/finishEarned.ts, badges stored once), and the plan as Finish left it; plus the one claim that
 // lets its celebration play once per workout, ever (db/celebrations.ts claimBig), and the next day pick.
 import { claimBig } from '../db/celebrations';
-import { workoutEarned } from '../db/finishEarned';
+import { workoutEarned, type MoreBadges } from '../db/finishEarned';
 import { finishedDetail } from '../db/history';
 import { getPlanState, setFinishNextDay } from '../db/planState';
 import { db } from '../db/schema';
 import type { Session } from '../db/types';
 import { useLive } from './useLive';
 
-export function useFinishRead(sessionId: string, namer: (s: Session) => (exerciseId: string) => string) {
+/** `more` (PLAN 5.3): the finish screen's extra badge rules (db/gymBadges.ts), handed in from its own file. */
+export function useFinishRead(sessionId: string, namer: (s: Session) => (exerciseId: string) => string, more?: MoreBadges) {
   const detail = useLive(async () => {
     const d = await finishedDetail(sessionId);
     if (!d) return { d: null, unit: 'lb' as const, earned: undefined };
     const gym = await db.gyms.get(d.session.gymId);
     const unit = gym?.unit ?? d.sets.find((s) => s.load)?.load?.unit ?? 'lb';
-    return { d, unit, earned: await workoutEarned(sessionId, namer(d.session), unit) };
+    return { d, unit, earned: await workoutEarned(sessionId, namer(d.session), unit, undefined, more) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
   const planLive = useLive(() => getPlanState(), []);

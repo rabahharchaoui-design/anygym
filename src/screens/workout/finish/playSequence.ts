@@ -95,7 +95,11 @@ function artReady(el: HTMLElement): Promise<void> {
 
 export type Sequence = { skip: () => void; cancel: () => void; done: Promise<void> };
 
-export function playSequence(root: HTMLElement, onEnd: () => void): Sequence {
+/**
+ * `from` (PLAN 5.3): the moment of the timeline the root starts at, so a screen showing only some of
+ * the pieces (the run summary's badges) plays them at once with the same springs, never a second copy.
+ */
+export function playSequence(root: HTMLElement, onEnd: () => void, from = 0): Sequence {
   const timers: number[] = [];
   let live = true;
   const t0 = performance.now();
@@ -104,8 +108,9 @@ export function playSequence(root: HTMLElement, onEnd: () => void): Sequence {
     const kind = el.dataset.seq!;
     const i = counts.get(kind) ?? 0;
     counts.set(kind, i + 1);
-    const p = plan(kind, i, el);
-    if (!p) return;
+    const planned = plan(kind, i, el);
+    if (!planned) return;
+    const p = { ...planned, at: planned.at - from };
     const run = (delay: number) => {
       if (!live) return;
       delete el.dataset.wait;
@@ -133,7 +138,7 @@ export function playSequence(root: HTMLElement, onEnd: () => void): Sequence {
     resolveDone();
     onEnd();
   };
-  timers.push(window.setTimeout(end, FINISH.totalMs + (root.querySelector('[data-seq="badge"]') ? FINISH.artWaitMs : 0)));
+  timers.push(window.setTimeout(end, Math.max(0, FINISH.totalMs - from) + (root.querySelector('[data-seq="badge"]') ? FINISH.artWaitMs : 0)));
   const all = () => root.getAnimations({ subtree: true });
   return {
     skip: () => {

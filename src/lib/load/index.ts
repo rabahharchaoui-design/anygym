@@ -19,7 +19,7 @@ export { fitsSleeve } from '../plates';
 export { roundToStep, BODYWEIGHT_STEP, convertBodyweight, formatBodyweight, CM_PER_IN, ftInToCm, cmToFtIn } from './body';
 export { MAX_ESTIMATE_REPS, estimatedMax, weightForReps, COACH_MIN_ADD, scaledWeight, levelUpWeight, levelUpTarget, emptyBarWeight, warmUpLadder, loadableUpTo, TEST_SET_CAP, testSetNumber, scaledTarget, testSetLoad } from './coach';
 export type { LevelUpRule, WarmUp } from './coach';
-export { pickedWeight, sameLoad, SAME_RESISTANCE_TOLERANCE, sameResistance, cellWeight, comparableWeight, platesOnly } from './compare';
+export { pickedWeight, sameLoad, SAME_RESISTANCE_TOLERANCE, sameResistance, cellWeight, comparableWeight, platesOnly, reaches } from './compare';
 export { dumbbellRangeProblems, parseDumbbellRange } from './dumbbellInput';
 export type { DumbbellRangeProblems } from './dumbbellInput';
 export { dumbbellTotal, MAX_DUMBBELLS, MIN_DUMBBELL_STEP, MAX_DUMBBELL_STEP, validDumbbellRange, dumbbellsInRange, nearestDumbbell, nextDumbbell, heaviestDumbbell, dumbbellCapIn } from './dumbbells';

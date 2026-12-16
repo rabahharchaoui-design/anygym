@@ -47,11 +47,10 @@ describe('badgeProgress (Badges page)', () => {
     const entries = badgeProgress([earned('lifted-t1')], [workout('a', NOW - 1000, 2500)], 3, NOW);
     expect(find(entries, 'lifted-t1')).toMatchObject({ progress: '2,500 of 10,000 lb' });
   });
-  it('lists exactly the 12 M18 badges: 10 singles and one entry per tier family, no run or gym badges', () => {
+  it('lists the 12 M18 badges, then the 6 run and gym badges of PLAN 5.3, then one entry per tier family', () => {
     const entries = badgeProgress([], [], 3, NOW);
-    expect(entries.map((e) => e.id)).toEqual(['first-workout', 'streak-3', 'streak-7', 'streak-30', 'week-complete', 'new-pr', 'early-bird', 'night-owl', 'new-city', 'comeback', 'workouts-t1', 'lifted-t1']);
-    const manifest = JSON.parse(readFileSync(new URL('../../../../public/art-manifest.json', import.meta.url), 'utf8')) as { sets: { m18: string[]; future_run_and_gym: string[] } };
-    for (const e of entries) expect(manifest.sets.m18).toContain(e.id);
-    for (const future of manifest.sets.future_run_and_gym) expect(entries.map((e) => e.id)).not.toContain(future);
+    expect(entries.map((e) => e.id)).toEqual(['first-workout', 'streak-3', 'streak-7', 'streak-30', 'week-complete', 'new-pr', 'early-bird', 'night-owl', 'new-city', 'comeback', 'hotel-hero', 'iron-week', 'plate-master', '5k', '10k', 'half-marathon', 'workouts-t1', 'lifted-t1']);
+    const manifest = JSON.parse(readFileSync(new URL('../../../../public/art-manifest.json', import.meta.url), 'utf8')) as { sets: { m18: string[]; run_and_gym: string[] } };
+    for (const e of entries) expect([...manifest.sets.m18, ...manifest.sets.run_and_gym]).toContain(e.id);
   });
 });
