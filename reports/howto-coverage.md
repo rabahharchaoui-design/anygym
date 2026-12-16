@@ -6,33 +6,13 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - With a How to section that is not empty (demo, cues or muscles): 183 (82%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 41
 - Demo coverage: 136 of 224 (61%)
-- Cue coverage: 115 of 224 (51%)
-- Buckets: demo and cues 98, demo without cues 38, words only (cues or muscles, no demo) 47, nothing sure 41
+- Cue coverage: 135 of 224 (60%)
+- Buckets: demo and cues 118, demo without cues 18, words only (cues or muscles, no demo) 47, nothing sure 41
 
 ## Missing
 
 ### Demo shown, no cues yet (cues to write from the source instructions)
 
-- Handstand_Push-Ups (Handstand Push-Ups)
-- Incline_Cable_Flye (Incline Cable Flye)
-- Incline_Dumbbell_Curl (Incline Dumbbell Curl)
-- Incline_Push-Up (Incline Push-Up)
-- Inverted_Row (Inverted Row)
-- Lateral_Raise_-_With_Bands (Lateral Raise - With Bands)
-- Leverage_Iso_Row (Leverage Iso Row)
-- Lying_Dumbbell_Tricep_Extension (Lying Dumbbell Tricep Extension)
-- Lying_T-Bar_Row (Lying T-Bar Row)
-- Machine_Bench_Press (Machine Bench Press)
-- Machine_Shoulder_Military_Press (Machine Shoulder (Military) Press)
-- One-Legged_Cable_Kickback (One-Legged Cable Kickback)
-- Preacher_Curl (Preacher Curl)
-- Pushups (Pushups)
-- Reverse_Flyes (Reverse Flyes)
-- Seated_Barbell_Military_Press (Seated Barbell Military Press)
-- Seated_Dumbbell_Press (Seated Dumbbell Press)
-- Seated_Leg_Curl (Seated Leg Curl)
-- Seated_Side_Lateral_Raise (Seated Side Lateral Raise)
-- Single_Leg_Glute_Bridge (Single Leg Glute Bridge)
 - Sit-Up (Sit-Up)
 - Smith_Machine_Bench_Press (Smith Machine Bench Press)
 - Smith_Machine_Bent_Over_Row (Smith Machine Bent Over Row)
@@ -334,54 +314,54 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Good_Morning | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Hack_Squat | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Hammer_Curls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Handstand_Push-Ups | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Handstand_Push-Ups | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Hanging_Leg_Raise | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Hyperextensions_Back_Extensions | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Incline_Cable_Flye | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Incline_Dumbbell_Curl | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Incline_Cable_Flye | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Incline_Dumbbell_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Incline_Dumbbell_Flyes | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Incline_Push-Up | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Incline_Push-Up | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Internal_Rotation_with_Band | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Inverted_Row | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Inverted_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Jackknife_Sit-Up | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Lateral_Raise_-_With_Bands | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Lateral_Raise_-_With_Bands | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Leg_Extensions | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Leg_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Leverage_Chest_Press | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Leverage_Iso_Row | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Lying_Dumbbell_Tricep_Extension | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Leverage_Iso_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Lying_Dumbbell_Tricep_Extension | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Lying_Leg_Curls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Lying_T-Bar_Row | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Machine_Bench_Press | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Lying_T-Bar_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Machine_Bench_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Machine_Bicep_Curl | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Machine_Shoulder_Military_Press | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Machine_Shoulder_Military_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Machine_Triceps_Extension | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Narrow_Stance_Leg_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Natural_Glute_Ham_Raise | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | One-Arm_Dumbbell_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| One-Legged_Cable_Kickback | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| One-Legged_Cable_Kickback | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | One_Arm_Dumbbell_Preacher_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Plank | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Preacher_Curl | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Preacher_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Pull_Through | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Pullups | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Pushups | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Pushups | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Reverse_Crunch | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Reverse_Flyes | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Reverse_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Reverse_Machine_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Romanian_Deadlift | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Rope_Jumping | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Russian_Twist | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Seated_Barbell_Military_Press | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Seated_Barbell_Military_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Cable_Rows | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Calf_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Seated_Dumbbell_Press | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Seated_Leg_Curl | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Seated_Side_Lateral_Raise | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Seated_Dumbbell_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Seated_Leg_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Seated_Side_Lateral_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Side_Bridge | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Side_Lateral_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Single-Leg_Leg_Extension | words | hidden by review | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Single_Leg_Glute_Bridge | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Single_Leg_Glute_Bridge | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Sit-Up | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Smith_Machine_Bench_Press | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Smith_Machine_Bent_Over_Row | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) |
