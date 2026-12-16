@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { listBadges } from '../badges';
 import { exportBackup, restoreReplace } from '../backup';
 import { awardOnSave } from '../finishEarned';
+import { gymBadges } from '../gymBadges';
 import { makeGym } from '../gyms';
 import { runBadges } from '../runEarned';
 import { AnyGymDB } from '../schema';
@@ -43,7 +44,7 @@ async function workout(g: Gym, startedAt: number, sets: Partial<WorkoutSet>[], m
   return id;
 }
 const squat = (total: number, unit: 'lb' | 'kg' = 'lb'): Partial<WorkoutSet> => ({ load: { kind: 'barbell', unit, total, barWeight: unit === 'lb' ? 45 : 20, barId: 'olympic', perSide: [] } });
-const ids = async (sessionId: string) => (await awardOnSave(sessionId, db)).map((b) => b.id);
+const ids = async (sessionId: string) => (await awardOnSave(sessionId, db, gymBadges)).map((b) => b.id);
 
 function run(id: string, meters: number, startedAt: number): Run {
   const steps = Math.max(1, Math.round(meters / 15));
@@ -136,7 +137,7 @@ describe('backup and restore', () => {
   it('the new badges travel in a backup, come back exactly on Replace, and are never awarded twice', async () => {
     const g = await gym({ name: 'Hotel gym', type: 'hotel' });
     const s = await workout(g, day(0), [squat(225)]);
-    await awardOnSave(s, db);
+    await awardOnSave(s, db, gymBadges);
     await db.runs.put(run('half', 21_100, day(1)));
     await runBadges('half', db);
     const before = await listBadges(db);
@@ -147,7 +148,7 @@ describe('backup and restore', () => {
     await db.badges.clear();
     await restoreReplace(parsed.backup, db);
     expect(await listBadges(db)).toEqual(before);
-    await awardOnSave(s, db);
+    await awardOnSave(s, db, gymBadges);
     await runBadges('half', db);
     expect(await listBadges(db)).toEqual(before);
   });

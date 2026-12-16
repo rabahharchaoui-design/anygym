@@ -4,6 +4,7 @@
 // Numbers come from the logic only; this file picks and passes them on.
 import { useState } from 'react';
 import { pickFinishNextDay, useFinishRead } from '../../../hooks/useFinishRead';
+import { finishMoreBadges } from '../../../hooks/finishAward';
 import { useSchedule } from '../../../hooks/useSchedule';
 import { restingWords } from '../../../lib/plan/scheduleWords';
 import { countsForPlan } from '../../../lib/finishPlan';
@@ -19,7 +20,7 @@ export function useFinishData(sessionId: string) {
   const [changeFailed, setChangeFailed] = useState(false);
   // What it earned (stats, week, streak, PRs, badges, the percent and the city), badges stored once;
   // the plan as Finish left it (read, never written on mount): the next up line shows this, live.
-  const { detail, planLive } = useFinishRead(sessionId, exerciseNamer);
+  const { detail, planLive } = useFinishRead(sessionId, exerciseNamer, finishMoreBadges);
   // The one next day rule, the same read Today shows (PLAN 3.6f): the two can never disagree.
   const schedule = useSchedule(true);
 

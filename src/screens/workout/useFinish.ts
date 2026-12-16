@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type
 import type { WorkoutSet } from '../../db/types';
 import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../../db/workouts';
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
-import { awardOnSave } from '../../db/finishEarned';
 import { useTapGuard } from '../../hooks/useTapGuard';
 import { UndoUnresolvedError, type DeleteUndo } from '../../lib/deleteUndo';
 import { clearSessionDrafts } from '../../lib/drafts';
@@ -108,7 +107,9 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       clearExtraSets();
       // PLAN M18a: the badges this workout earned are stored now (once ever, dated with the save);
       // never awaited, never blocking the finish screen, and a failure is picked up by the next read.
-      if (result.saved) void awardOnSave(sessionId);
+      // PLAN 5.3: through the finish screen's own file (fetched while the workout was open), so the
+      // gym badge rules are not in the first download; the finish screen's read awards them too.
+      if (result.saved) void import('./finish/FinishScreen').then((m) => m.awardSaved(sessionId)).catch(() => undefined);
       if (result.saved) go(`/workout/${sessionId}/done`, { kind: 'push', replace: true, flat: true });
       else
         go('/', {

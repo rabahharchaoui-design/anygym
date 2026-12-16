@@ -3,6 +3,7 @@
 // of lib/run forward, saves it every few seconds and whenever the app may be about to close, and
 // keeps the screen on. Screens read it through useRunEngine and never touch the database.
 import { deleteRun, finishRunRow, readLiveRun, saveLiveRun, startRunRow } from '../db/runs';
+import { awardRunOnSave } from '../db/runEarned';
 import { readRunSetup } from '../db/runSetup';
 import { newId } from '../db/ids';
 import type { Run } from '../db/types';
@@ -348,8 +349,8 @@ export const runEngine = {
       await queue(() => saveFreeingRoom(() => finishRunRow(run), freePhotoCache));
       runDiagLog.flush(true);
       set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false });
-      // PLAN 5.3: the run badges, stored on the save (loaded only now; the summary's read awards them again if this fails).
-      void import('../db/runEarned').then((m) => m.awardRunOnSave(run.id)).catch(() => undefined);
+      // PLAN 5.3: the run badges, stored on the save (the summary's read awards them again if this fails).
+      void awardRunOnSave(run.id);
       const pace = rowPace(run);
       // A run with nothing to show gets no numbers, spoken or printed.
       say({ type: 'finished', summary: runVerdict(run) === 'ok' ? { meters: run.distanceM, unit: live.unit, movingSec: run.movingSec, paceSec: pace === null ? null : pace * unitMeters(live.unit) } : null }, voice);

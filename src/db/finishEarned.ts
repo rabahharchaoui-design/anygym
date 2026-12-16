@@ -5,7 +5,7 @@
 // earns nothing, and a number the app does not know (the Time of an imported workout) is null.
 import { planById } from '../data/plans';
 import { samePlanFamily } from '../data/planFamily';
-import { earnedBy, newCity, type BadgeFacts, type EarnedBadge } from '../lib/badges';
+import { earnedBy, newCity, type BadgeFacts, type BadgeId, type EarnedBadge } from '../lib/badges';
 import { totalLifted } from '../lib/load';
 import { prRows, type PrRow } from '../lib/prRows';
 import { countsAsWorkout, weekCount, weeklyGoal, weekStreak, type WeekCount, type WorkoutFact } from '../lib/streak';
@@ -66,7 +66,13 @@ export async function badgeContext(db: AnyGymDB): Promise<Context> {
  * What this workout earned, and its new badges stored (never twice: a second call, a reload or a
  * double Finish returns the same badges with their first date). Undefined while it is not finished.
  */
-export async function workoutEarned(sessionId: string, nameOf: (exerciseId: string) => string, unit: Unit, db: AnyGymDB = defaultDb): Promise<WorkoutEarned | undefined> {
+/**
+ * PLAN 5.3: the badges judged outside this file (db/gymBadges.ts: Hotel hero, Iron week, Plate
+ * master), handed in by the finish screen's file so their code never joins the first download.
+ */
+export type MoreBadges = (sessionId: string, facts: readonly WorkoutFact[], db: AnyGymDB) => Promise<BadgeId[]>;
+
+export async function workoutEarned(sessionId: string, nameOf: (exerciseId: string) => string, unit: Unit, db: AnyGymDB = defaultDb, more?: MoreBadges): Promise<WorkoutEarned | undefined> {
   const won = await finishedWins(sessionId, nameOf, db);
   if (!won) return undefined;
   const { session, sets, groups } = won;
@@ -79,9 +85,8 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
   // A badge write that fails (a full phone) never hides the saved workout: its sets and totals show,
   // and the next read (a reload, a later visit) awards the badges then (open bug: finish badge write).
   if (counted && session.endedAt !== undefined) {
-    // PLAN 5.3: Hotel hero, Iron week and Plate master, read and judged by a file loaded only now (db/gymBadges.ts).
-    const gym = await import('./gymBadges').then((m) => m.gymBadges(sessionId, ctx.facts, db)).catch(() => []);
-    await awardBadges([...earnedBy(facts), ...gym], sessionId, session.endedAt, db).catch(() => undefined);
+    const extra = more ? await more(sessionId, ctx.facts, db).catch(() => []) : [];
+    await awardBadges([...earnedBy(facts), ...extra], sessionId, session.endedAt, db).catch(() => undefined);
   }
   const mine = ctx.comparable.find((c) => c.id === sessionId)!;
   return {
@@ -100,9 +105,9 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
 }
 
 /** Finish's award (PLAN M18a): the badges of a just saved workout, stored now. Never throws: a failure leaves the save as it is, and the next read awards them. */
-export async function awardOnSave(sessionId: string, db: AnyGymDB = defaultDb): Promise<EarnedBadge[]> {
+export async function awardOnSave(sessionId: string, db: AnyGymDB = defaultDb, more?: MoreBadges): Promise<EarnedBadge[]> {
   try {
-    return (await workoutEarned(sessionId, (id) => id, 'lb', db))?.badges ?? [];
+    return (await workoutEarned(sessionId, (id) => id, 'lb', db, more))?.badges ?? [];
   } catch {
     return [];
   }

@@ -5,9 +5,9 @@
 // gym they were lifted at (WorkoutSet.gymId, additive), so machine and Smith history never moves
 // between gyms. Undo puts everything back while nothing was logged since.
 import { planById } from '../data/plans';
+import { planExercise } from '../data/planExercises';
 import { exerciseNameOf } from '../data/importMatch';
-import { SWAP_DATA, countsEachSide } from '../data/patterns';
-import { catalogLoadOf } from '../data/catalogLoad';
+import { SWAP_DATA, candidateLoadOf, countsEachSide } from '../data/patterns';
 import { dayIndexOf } from '../lib/plans';
 import { dayWorkout, doneCounts, quickEntry } from '../lib/planWorkout';
 import { liveEntries } from '../lib/swap';
@@ -82,7 +82,7 @@ export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym:
   const planEntries = plan && dayIndex >= 0 ? dayWorkout(trimmedPlan(plan, dayIndex, session.trim, session.weekIndex ?? 0), dayIndex, session.weekIndex ?? 0) : [];
   const byPlan = new Map(planEntries.map((e) => [e.exerciseId, e]));
   const nameOf = (id: string) => byPlan.get(id)?.name ?? exerciseNameOf(id) ?? id;
-  const loadOf = catalogLoadOf;
+  const loadOf = (id: string) => planExercise(id)?.loadType ?? candidateLoadOf(id);
   const exerciseIds = session.exerciseIds ?? [];
   const rows = liveEntries({
     planEntries,

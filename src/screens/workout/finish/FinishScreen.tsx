@@ -22,6 +22,8 @@ import { useSequence } from './useSequence';
 import { WeekRing } from './WeekRing';
 import { XpSection } from './XpSection';
 import styles from './Finish.module.css';
+// PLAN 5.3: the save's award with the gym rules, reached through this file's download (useFinish).
+export { awardSaved } from '../../../hooks/finishAward';
 
 /**
  * The finish screen as the celebration (PLAN M18b, docs/finish-celebration.md; SPEC 17, 21.1): about
