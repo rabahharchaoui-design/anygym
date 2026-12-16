@@ -80,6 +80,27 @@ dial (600 ms), the hint bubble's spring tail (550 ms), the form demo loops and s
 not a screen change), and lazy screens that hold the slide until drawn (at most 350 ms, then the slide
 runs regardless). None of them blocks a tap.
 
+## Headline numbers
+
+36 moments listed (25 screen changes, 11 taps and small moments); 21 changed by MP1. In the recorded
+walk (iPhone 15, same steps both builds): before, 15 of the recorded steps animated something other
+than transform or opacity (tab label colours, the top bar hairline, the app's corners behind a sheet,
+picker tick colours, the button line's height); after, 2 (the check's stroke drawing and the browser's
+own box morph of the exercise name, both written exceptions above). Pushes and pops stay 220 ms, every
+screen change's animations end inside 350 ms (the finish celebration excepted), and the History push
+now settles in 307 ms with its entrance (345 ms before, without one). Measured settle times include
+lazy screens holding their slide (Gyms 529 ms before and after: the hold, not the animation).
+
+One number in Rabah's request differs from an existing test: tab switches crossfade in 160 ms (M19e,
+`tests/motion-m19e.spec.ts` pins 160) where the request says screen changes take 220 to 320 ms. Left
+at 160 ms (a tab switch is a crossfade, not a slide); for G to decide.
+
+## Recording
+
+`reports/monolith/mp1/mp1-before.mp4`, `mp1-after.mp4`, `mp1-before-after.mp4` (side by side, before
+on the left) and `mp1-before-after.gif`: the same scripted walk of the funnel on both builds (WebKit,
+iPhone 15 profile, headless: not a phone's frame rate).
+
 ## Tests
 
 `tests/motion-mp1.spec.ts` (iPhone 15 and SE): the push token and curve, compositor only, under 350
