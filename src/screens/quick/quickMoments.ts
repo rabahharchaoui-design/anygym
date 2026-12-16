@@ -69,11 +69,19 @@ export function playGrow(snap: TitleSnap | null, title: HTMLElement | null, redu
   return stop;
 }
 
-/** 2. The muscle map fills: it scales up from QUICK.fillFrom and fades in, once, as the deck opens. */
+/**
+ * 2. The muscle map fills: it scales up from QUICK.fillFrom and fades in, once, as the deck opens,
+ * while its lit muscles (only the ones the catalog is sure of) fill in over the same time.
+ */
 export function playFill(map: HTMLElement | null, reduce: boolean): void {
   if (!canAnimate(map)) return;
-  if (reduce) map.animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK.reducedMs, easing: EASE_CSS.out });
-  else map.animate([{ opacity: 0, transform: `scale(${QUICK.fillFrom})` }, { opacity: 1, transform: 'scale(1)' }], { duration: QUICK.fillMs, easing: SPRING });
+  if (reduce) {
+    map.animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK.reducedMs, easing: EASE_CSS.out });
+    return;
+  }
+  map.animate([{ opacity: 0, transform: `scale(${QUICK.fillFrom})` }, { opacity: 1, transform: 'scale(1)' }], { duration: QUICK.fillMs, easing: SPRING });
+  const lit = new Set([...map.querySelectorAll('[data-role="primary"], [data-role="secondary"]')].map((p) => p.parentElement));
+  for (const g of lit) if (g && typeof g.animate === 'function') g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: QUICK.fillMs, easing: EASE_CSS.out });
 }
 
 /**

@@ -10,7 +10,8 @@ import { useLive } from '../hooks/useLive';
 import { EdgeSwipe } from '../ui/EdgeSwipe';
 import { hasBackStep, runBackStep } from '../ui/backStep';
 import { backTo } from '../ui/backTrail';
-import { playTabArrival, useNav } from '../ui/nav';
+import { playTabArrival, takeEntering, useNav } from '../ui/nav';
+import { playEntrance } from '../ui/entrance';
 import { TodayScreen } from '../screens/TodayScreen';
 import { PlansScreen } from '../screens/plans/PlansScreen';
 import { PlacePlans } from '../screens/plans/PlacePlans';
@@ -59,7 +60,11 @@ export function AppShell() {
   const layerRef = useRef<HTMLElement>(null);
   const parent = parentOf(pathname);
   // PLAN 3.5w: a tab switch moves only the arriving screen (never the tab bar), before its first paint.
-  useLayoutEffect(() => playTabArrival(layerRef.current), [pathname]);
+  useLayoutEffect(() => {
+    playTabArrival(layerRef.current);
+    // PLAN MP1: a pushed screen's blocks stagger in (Quick has its own choreography, Q6).
+    if (takeEntering() && pathname !== '/quick') playEntrance(layerRef.current);
+  }, [pathname]);
   const pushed = pathname === '/quick' || pathname.startsWith('/plans/') || pathname.startsWith('/history/') || pathname.startsWith('/settings/');
   // PLAN M19b: History's own pages (a workout, a run, run records) keep the tab bar, so History stays lit.
   const barHidden = pushed && !pathname.startsWith('/history/');

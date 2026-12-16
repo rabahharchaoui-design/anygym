@@ -1,0 +1,53 @@
+// PLAN MP1: the one staggered entrance. When a push (or an expand or fade) brings a new screen, its
+// blocks on screen (the headline, then the supporting text, then the rows: the screen's top level
+// children, a list's items one by one) rise ENTRANCE.risePx and fade in, ENTRANCE.stepMs apart.
+// From the fourth block on they start together, so the whole entrance ends by 320 ms however long the
+// list (under the 350 ms screen budget and the 400 ms cap). Transform and opacity only, on WAAPI (the
+// compositor), nothing left on an element afterwards, every block takes taps from the first frame.
+// Played once per arrival, never on a re-render, a pop or a tab switch. Reduce Motion: nothing (the
+// screen change itself is already the crossfade). Sticky or fixed bars and anything with its own
+// transform are left alone (headers stay put; a transform of its own would jump).
+import { ENTRANCE, EASE_CSS, prefersReducedMotion } from './motion';
+
+/** The blocks of `root` that show on screen, in reading order (at most ENTRANCE.maxItems). */
+export function entranceItems(root: Element, viewBottom: number): HTMLElement[] {
+  const items: HTMLElement[] = [];
+  const walk = (el: Element): boolean => {
+    for (const c of el.children) {
+      if (items.length >= ENTRANCE.maxItems) return false;
+      if (!(c instanceof HTMLElement)) continue;
+      const r = c.getBoundingClientRect();
+      if (!r.height || !r.width) continue;
+      if (r.top >= viewBottom) return false;
+      const cs = getComputedStyle(c);
+      if (cs.position === 'sticky' || cs.position === 'fixed' || cs.transform !== 'none' || cs.display === 'contents') continue;
+      const list = c.tagName === 'UL' || c.tagName === 'OL' || c.getAttribute('role') === 'list';
+      if (list) {
+        if (!walk(c)) return false;
+      } else items.push(c);
+    }
+    return true;
+  };
+  walk(root);
+  return items;
+}
+
+/** Plays the entrance on the screen in `layer` (the page's scroller); returns how many blocks moved. */
+export function playEntrance(layer: HTMLElement | null): number {
+  if (!layer || prefersReducedMotion()) return 0;
+  let screen = layer.firstElementChild?.firstElementChild;
+  // A screen wrapped in one box: its blocks are inside.
+  for (let n = 0; screen && screen.children.length === 1 && n < 3; n++) screen = screen.firstElementChild;
+  if (!screen) return 0;
+  const items = entranceItems(screen, layer.getBoundingClientRect().bottom);
+  items.forEach((el, i) => {
+    if (typeof el.animate !== 'function') return;
+    el.animate([{ opacity: 0, transform: `translateY(${ENTRANCE.risePx}px)` }, { opacity: 1, transform: 'translateY(0)' }], {
+      duration: ENTRANCE.itemMs,
+      delay: Math.min(i, ENTRANCE.maxSteps) * ENTRANCE.stepMs,
+      easing: EASE_CSS.out,
+      fill: 'backwards',
+    });
+  });
+  return items.length;
+}

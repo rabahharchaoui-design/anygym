@@ -95,6 +95,14 @@ export function afterLanding(fn: () => void): () => void {
 /** PLAN 3.5w: a tab switch is on its way; the arriving screen plays the rise (AppShell asks once). */
 let tabArriving = false;
 
+/** PLAN MP1: a push, expand or fade is on its way; the arriving screen plays its entrance (once). */
+let entering = false;
+export function takeEntering(): boolean {
+  const e = entering;
+  entering = false;
+  return e;
+}
+
 /**
  * M19e: tabs crossfade. The arriving tab's content fades in and rises 12 px over 160 ms on the push
  * curve (motion.ts TAB), never a horizontal slide, on the compositor and with nothing left on the
@@ -121,17 +129,22 @@ export function playTabArrival(layer: HTMLElement | null): void {
 export function playExpand(screen: HTMLElement | null, card: HTMLElement | null, from: DOMRect | null): void {
   if (!screen || typeof screen.animate !== 'function') return;
   const reduce = prefersReducedMotion();
-  screen.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? DUR.fast : DUR.base, easing: EASE_CSS.out });
+  // PLAN Q6 / MP1: under Reduce Motion every Quick moment is the one DUR.reduced fade.
+  screen.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? DUR.reduced : DUR.base, easing: EASE_CSS.out });
   if (reduce || !card || !from) return;
   const to = card.getBoundingClientRect();
   if (!to.width || !to.height) return;
-  // translate and scale are their own properties: a drag's transform on the card still applies.
+  // PLAN MP1: transform only (never the separate translate and scale properties), added on top of
+  // the card's own transform, so a drag that starts mid grow still moves the card under the finger.
+  // About the card's own transform origin (never changed here: an added origin would sum).
+  const sx = from.width / to.width;
+  const sy = from.height / to.height;
+  const [ox = 0, oy = 0] = getComputedStyle(card).transformOrigin.split(' ').map(parseFloat);
+  const dx = from.left - to.left - ox * (1 - sx);
+  const dy = from.top - to.top - oy * (1 - sy);
   card.animate(
-    [
-      { transformOrigin: '0 0', translate: `${from.left - to.left}px ${from.top - to.top}px`, scale: `${from.width / to.width} ${from.height / to.height}` },
-      { transformOrigin: '0 0', translate: '0px 0px', scale: '1 1' },
-    ],
-    { duration: DUR.base, easing: EASE_CSS.drawer },
+    [{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transform: 'translate(0px, 0px) scale(1, 1)' }],
+    { duration: DUR.base, easing: EASE_CSS.drawer, composite: 'add' },
   );
 }
 
@@ -140,6 +153,7 @@ export function withTransition(kind: NavKind, update: () => void, async = false,
     startViewTransition?: (cb: () => void | Promise<void>) => VT;
   };
   tabArriving = kind === 'tab';
+  entering = kind === 'push' || kind === 'expand' || kind === 'fade';
   if (tabArriving) {
     delete document.documentElement.dataset.navFallback;
     update();
