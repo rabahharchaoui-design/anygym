@@ -9,6 +9,12 @@ const hints: Record<(typeof SINGLE_BADGES)[number], string> = {
   'first-workout': 'Finish a workout', 'streak-3': '', 'streak-7': '', 'streak-30': '',
   'week-complete': '', 'new-pr': 'Set a new personal record', 'early-bird': 'Start a workout before 7 AM',
   'night-owl': 'Start a workout after 9 PM', 'new-city': 'Work out in a new city', comeback: 'Come back after 14 days off',
+  // PLAN 5.3: how to earn each (gymRules.ts, runRules.ts). Iron week is the strict one: every day of
+  // the plan, where Week complete counts any workout, Quick too, against the weekly goal.
+  'hotel-hero': 'Work out at a gym you added as a Hotel gym',
+  'iron-week': 'Do every day of your plan (3 days a week or more) in one week',
+  'plate-master': 'Lift 225 lb (100 kg) on a barbell',
+  '5k': 'Run 5 km in one run', '10k': 'Run 10 km in one run', 'half-marathon': 'Run a half marathon, 21.1 km',
 };
 
 const display = (value: number) => Number(formatAmount(value)).toLocaleString('en-US', { maximumFractionDigits: 2 });

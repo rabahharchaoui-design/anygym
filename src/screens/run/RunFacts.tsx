@@ -6,6 +6,7 @@ import type { DistanceUnit } from '../../lib/intake/answers';
 import { ghostResult, ghostWords, newCityMoment, recordMoments } from '../../lib/run';
 import { BigMoment, MomentCard } from '../../ui/celebrate';
 import { LoadError } from '../../components/LoadError';
+import { RunBadges } from './RunBadges';
 import styles from './Summary.module.css';
 
 type Props = { run: Run; unit: DistanceUnit; reduce: boolean };
@@ -13,7 +14,7 @@ type Props = { run: Run; unit: DistanceUnit; reduce: boolean };
 /**
  * What this run earned, read from the saved runs (PLAN 4.6, SPEC 12.9): the new personal records
  * (the biggest gets the whole screen once, the rest are cards), a stamp for a first run in a city,
- * and the ghost result when it raced one. Each shows only when the stored points can prove it; a
+ * the ghost result when it raced one, and the badges it earned (PLAN 5.3, RunBadges). Each shows only when the stored points can prove it; a
  * run that earned nothing leaves no gap and no placeholder; a failed read says so with Try again.
  */
 export function RunFacts({ run, unit, reduce }: Props) {
@@ -28,7 +29,9 @@ export function RunFacts({ run, unit, reduce }: Props) {
   const cele = useFinishCelebration(run.id, moments, true);
   // PLAN 4.6a: the saved runs could not be read, so nothing here can be proved: say so, never a silent gap.
   const failed = all.error ? <LoadError text="Could not load your run records" onRetry={all.retry} /> : null;
-  if (!cele.settled && !ghost) return failed;
+  // PLAN 5.3: the run's badges wait for the records' full screen moment to be over.
+  const badges = <RunBadges runId={run.id} reduce={reduce} hold={!cele.settled || !!cele.big} />;
+  if (!cele.settled && !ghost) return <>{failed}{badges}</>;
   return (
     <>
       {failed}
@@ -45,6 +48,7 @@ export function RunFacts({ run, unit, reduce }: Props) {
           ))}
         </ul>
       )}
+      {badges}
       {cele.big && <BigMoment moment={cele.big} reduce={reduce} onSettle={cele.onSettle} onDone={cele.onDone} />}
     </>
   );

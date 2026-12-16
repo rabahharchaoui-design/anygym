@@ -1,4 +1,4 @@
-// What the app writes for each M18 badge (PLAN M18b): its name, and for a tier the text drawn NEXT
+// What the app writes for each badge (PLAN M18b): its name, and for a tier the text drawn NEXT
 // TO the art, never on it ("10" workouts, "1k" lb: docs/finish-celebration.md, ALL 12 M18 BADGES).
 // The art has no letters; these words are the badge's name when its picture cannot show. Pure.
 import { STREAK_WEEKS, TIERS, type BadgeId } from './catalog';
@@ -17,6 +17,12 @@ const NAMES: Readonly<Record<BadgeId, string>> = {
   'night-owl': 'Night owl',
   'new-city': 'New city',
   comeback: 'Comeback',
+  'hotel-hero': 'Hotel hero',
+  'iron-week': 'Iron week',
+  'plate-master': 'Plate master',
+  '5k': '5K',
+  '10k': '10K',
+  'half-marathon': 'Half marathon',
   'workouts-t1': 'Workouts',
   'workouts-t2': 'Workouts',
   'workouts-t3': 'Workouts',

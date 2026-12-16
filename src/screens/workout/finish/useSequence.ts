@@ -14,7 +14,10 @@ export type Phase = 'pending' | 'play' | 'end';
 
 export const SEQUENCE_ID = 'finish-m18b';
 
-export function useSequence(root: RefObject<HTMLElement | null>, sessionId: string, ready: boolean, reduce: boolean): { phase: Phase; skip: () => void } {
+/** PLAN 5.3: another screen's piece of the same timeline (the run summary's badges): its own once ever claim, started at `from`. */
+export type SequenceOptions = { id?: string; from?: number };
+
+export function useSequence(root: RefObject<HTMLElement | null>, sessionId: string, ready: boolean, reduce: boolean, { id = SEQUENCE_ID, from = 0 }: SequenceOptions = {}): { phase: Phase; skip: () => void } {
   const [phase, setPhase] = useState<Phase>('pending');
   const seq = useRef<Sequence | null>(null);
   const claim = useRef<{ id: string; mine: Promise<boolean> } | null>(null);
@@ -22,7 +25,7 @@ export function useSequence(root: RefObject<HTMLElement | null>, sessionId: stri
   useEffect(() => {
     if (!ready || phase !== 'pending') return;
     // One claim per visit, also when React runs this effect twice (StrictMode).
-    if (claim.current?.id !== sessionId) claim.current = { id: sessionId, mine: claimCelebration(sessionId, SEQUENCE_ID) };
+    if (claim.current?.id !== sessionId) claim.current = { id: sessionId, mine: claimCelebration(sessionId, id) };
     let live = true;
     let stop = () => undefined as void;
     void claim.current.mine.then((mine) => {
@@ -39,18 +42,18 @@ export function useSequence(root: RefObject<HTMLElement | null>, sessionId: stri
       live = false;
       stop();
     };
-  }, [ready, phase, sessionId, reduce, root]);
+  }, [ready, phase, sessionId, reduce, root, id]);
 
   useLayoutEffect(() => {
     if (phase !== 'play' || !root.current) return;
-    const s = playSequence(root.current, () => setPhase('end'));
+    const s = playSequence(root.current, () => setPhase('end'), from);
     seq.current = s;
     return () => {
       // Leaving (Done, Back) mid sequence: nothing keeps running.
       if (seq.current === s) seq.current = null;
       s.cancel();
     };
-  }, [phase, root]);
+  }, [phase, root, from]);
 
   const skip = useCallback(() => {
     seq.current?.skip();
