@@ -25,7 +25,11 @@ let dir: string;
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'scan-'))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const run = (...args: string[]) => spawnSync('node', [SCAN, ...args], { encoding: 'utf8' });
+// Inside a pre-push hook git exports GIT_DIR (and friends) of the repo being pushed. Left in place, the
+// `git init` of the temp repos below ran against THAT repo from a linked worktree and set core.bare = true
+// in the real .git/config (Dec 17 2026). Nothing this file spawns may see them.
+const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+const run = (...args: string[]) => spawnSync('node', [SCAN, ...args], { encoding: 'utf8', env: cleanEnv });
 const dist = () => {
   mkdirSync(join(dir, 'dist', 'assets'), { recursive: true });
   return join(dir, 'dist');
@@ -101,7 +105,7 @@ describe('CLI on dist', () => {
 });
 
 describe('CLI on tracked files', () => {
-  const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
+  const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'ignore', env: cleanEnv });
   it('scans tracked files including unstaged edits, and ignores untracked ones', () => {
     git('init', '-q');
     writeFileSync(join(dir, 'a.txt'), 'clean\n');
@@ -120,7 +124,7 @@ describe('Codex review fixes (2.2f)', () => {
   const RAND = 'aB3dE5gH7jK9mN1pQ3sT5vX7zC9eF2hJ4'; // random looking, 33 chars
 
   it('the scanner and its own test, tracked in a git repo, scan clean: no path skips', () => {
-    const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
+    const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'ignore', env: cleanEnv });
     git('init', '-q');
     mkdirSync(join(dir, 'scripts', '__tests__'), { recursive: true });
     for (const file of ['scripts/secret-scan.mjs', 'scripts/__tests__/secret-scan.test.ts']) writeFileSync(join(dir, file), readFileSync(join(process.cwd(), file)));
