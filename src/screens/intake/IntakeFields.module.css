@@ -100,7 +100,6 @@
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--text-2);
-  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .bigNumber[data-touched] {
@@ -149,7 +148,6 @@
   border-radius: var(--radius-sm);
   background: var(--text-2);
   pointer-events: none;
-  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .ruler[data-touched] .needle {

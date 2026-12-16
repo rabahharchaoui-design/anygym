@@ -43,9 +43,6 @@
   background: var(--surface-1);
   border: 1px solid var(--hairline);
   text-align: left;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
 }
 
 .choice[aria-checked='true'] {

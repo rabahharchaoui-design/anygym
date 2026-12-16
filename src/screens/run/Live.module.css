@@ -233,17 +233,24 @@
 }
 
 .pageDot {
-  width: 8px;
+  /* PLAN MP1: the lit dot grows with a transform (never its width): the off dot is the 20 px dash
+     at 40% (8 px), so nothing around it moves. */
+  width: 20px;
   height: 4px;
   background: var(--text-3);
-  transition:
-    width var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
+  transform: scaleX(0.4);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .pageDot[data-on] {
-  width: 20px;
+  transform: none;
   background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageDot {
+    transition: none;
+  }
 }
 
 /* The foot: the controls, solid graphite, clear of the home indicator. */

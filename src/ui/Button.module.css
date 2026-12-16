@@ -27,8 +27,7 @@
   -webkit-user-select: none;
   transition:
     transform var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    opacity var(--dur-fast) var(--ease-out);
 }
 
 .button::after {
@@ -39,7 +38,6 @@
   bottom: 0;
   height: var(--line);
   background: var(--line-color);
-  transition: height var(--dur-fast) var(--ease-out);
   pointer-events: none;
 }
 

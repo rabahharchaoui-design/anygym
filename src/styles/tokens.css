@@ -156,6 +156,7 @@
   --dur-quick: 120ms;
   /* PLAN Q6: Quick's moments under Reduce Motion: one opacity fade (motion.ts DUR.reduced). */
   --dur-reduced: 150ms;
+  --dur-enter: 200ms;
   --dur-fast: 160ms;
   --dur-tap: 180ms;
   --dur-check: 180ms;
@@ -233,5 +234,14 @@
     --bar-fill: 1;
     --glass-blur: none;
     --card-fill: #1c1d21;
+  }
+}
+
+/* PLAN MP1: with Reduce Motion a press only dims. Every press rule scales by these, so none of them
+   (the shared one in base.css or a control's own) moves anything. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --press-scale-tab: 1;
   }
 }
