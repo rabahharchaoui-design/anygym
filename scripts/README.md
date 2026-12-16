@@ -131,3 +131,5 @@ packages. No virtualenv is needed; if `.venv/` exists the scripts use it.
 9. No personal info, tokens or topics in the repo.
 10. launchd agents with the com.anygym.tools prefix, no KeepAlive.
 11. Short scripts, a short summary, the log path last.
+
+- `python3 scripts/releases-sync.py` (Dec 16): lists master checkpoints that RELEASES.md does not name; `--write` adds the checkpoint id to the matching line, or a new line when there is none. Run it after each evening deploy.
