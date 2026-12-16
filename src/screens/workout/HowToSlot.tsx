@@ -1,4 +1,4 @@
-// PLAN HT1 (Rabah, Dec 15): the How to section at the end of the exercise view, below the sets, reached
+// PLAN HT1 (Dec 15): the How to section at the end of the exercise view, below the sets, reached
 // by scrolling past Log set. This part is in the main download and stays tiny: the section's body (the
 // loop, the cues, the muscle line, More) is its own download, fetched only when the section nears view,
 // so the logger's first paint and the main bundle do not change. A flexible gap in front of it keeps it

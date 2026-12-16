@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { infoForExercise } from '../../data/exerciseInfo';
+import { useCuesReady } from '../../hooks/useCues';
 import { beatLine } from '../../lib/progression';
 import { setLine } from '../../lib/planWorkout';
 import { setNumbers, typeOfSet, type PendingRow } from '../../lib/setTable';
@@ -31,7 +32,9 @@ export function useExerciseText(rx: ExerciseRows, picking: ReturnType<typeof use
   // SPEC 4.4: photos, muscles and cues only when the match is sure (SPEC 4.3). One object per
   // exercise and note (PLAN 2.2d), so the memoized parts below keep it between taps.
   const notesKey = JSON.stringify(notes);
-  const info = useMemo(() => infoForExercise(exerciseId, JSON.parse(notesKey) as string[]), [exerciseId, notesKey]);
+  // The cues are their own download (data/cues.ts): worked out again once they land.
+  const cuesReady = useCuesReady();
+  const info = useMemo(() => infoForExercise(exerciseId, JSON.parse(notesKey) as string[]), [exerciseId, notesKey, cuesReady]);
   const setNumber = Math.min(workDone + 1, Math.max(entry?.sets ?? 1, workDone + 1));
   const status = current ? blockedOf(current) : null;
   // The number each row shows: "W" for a warm up, working sets 1 to n (SetTable shows the same).

@@ -1,4 +1,4 @@
-// PLAN HT1 / HOW1 (Rabah, Dec 15): the How to section at the end of the in-workout exercise view.
+// PLAN HT1 / HOW1 (Dec 15): the How to section at the end of the in-workout exercise view.
 import { mkdirSync } from 'node:fs';
 import { test, expect, allowConsoleErrors, type Page } from './fixtures';
 import { dbAll, dbPut, exerciseView, loggedRows, watchErrors } from './workout-helpers';
