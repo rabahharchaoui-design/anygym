@@ -40,21 +40,17 @@
 
 /* PLAN HT1: "How to" as a small quiet chip in the label line (no new line, nothing moves), a 44 pt tap. */
 .howTo {
+  composes: link from '../../ui/link.module.css';
   flex: none;
   min-height: var(--tap);
   padding: 0 var(--space-1);
   background: none;
   border: 0;
-  color: var(--text-2);
   font-size: var(--text-mono-label);
   font-weight: 600;
   letter-spacing: var(--track-label);
   text-transform: uppercase;
   white-space: nowrap;
-  text-decoration: underline;
-  text-decoration-color: var(--line-secondary);
-  text-decoration-thickness: var(--line-hair);
-  text-underline-offset: var(--space-1);
 }
 
 /* The ⋯ alone on graphite (no box, no fill), a full 44 pt tap. */

@@ -25,12 +25,7 @@ main > .anchor {
 }
 
 .title {
-  margin: 0;
-  color: var(--text-2);
-  font-size: var(--text-mono-label);
-  font-weight: 600;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  composes: label from '../../ui/label.module.css';
 }
 
 .placeholder {
@@ -50,16 +45,11 @@ main > .anchor {
   width: 100%;
 }
 
+/* The info page's photo frame (ExerciseInfo .photo), one wide 3:2 box here. */
 .stage {
+  composes: photo from '../../components/exercise/ExerciseInfo.module.css';
   position: relative;
-  display: block;
-  width: 100%;
   aspect-ratio: 3 / 2;
-  padding: 0;
-  overflow: hidden;
-  border: var(--line-hair) solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-solid);
 }
 
 .tag {
