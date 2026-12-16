@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType 
 import type { ExerciseInfo } from '../../lib/exerciseInfo';
 import { useInView } from '../../hooks/useInView';
 import { prefersReducedMotion } from '../../ui/motion';
+import { loggerMaxTop } from './keepInView';
 import styles from './HowTo.module.css';
 
 type Props = { name: string; info: ExerciseInfo };
@@ -26,6 +27,9 @@ function Unavailable() {
 
 const scroller = (el: Element) => el.closest('main');
 
+/** How long after a finger, wheel, key or chip the page may still run on past the logger (a fling, a smooth scroll). */
+const FREE_MS = 2500;
+
 /**
  * The "How to" chip: scrolls the exercise view to the section, its title just under the pinned name
  * (smooth, but a jump with Reduce Motion).
@@ -36,7 +40,40 @@ export function scrollToHowTo(from: Element) {
   if (!main || !section) return;
   const pinned = main.querySelector<HTMLElement>('h2[data-pin]');
   const top = section.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - (pinned?.offsetHeight ?? 0);
+  main.dataset.howtoUntil = String(performance.now() + FREE_MS);
   main.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
+/**
+ * The page goes past the logger's end into How to only by the person's own doing: a finger or wheel
+ * scroll, the keyboard, focus moving into the section (VoiceOver) or the chip. Any other scroll (the
+ * browser bringing a tapped control into view) stops at the logger's end as it did before the section
+ * existed, so a set line never moves under the thumb between two taps. Returns the clean up.
+ */
+function holdAtLogger(main: HTMLElement): () => void {
+  // Past the logger's end stays allowed while the person is there; a finger's fling or the chip's
+  // smooth scroll keeps going for a moment after its last event (FREE_MS).
+  let past = false;
+  const free = () => (main.dataset.howtoUntil = String(performance.now() + FREE_MS));
+  const onScroll = () => {
+    const recent = performance.now() < Number(main.dataset.howtoUntil ?? 0);
+    if (main.scrollTop <= loggerMaxTop(main) + 1) {
+      if (!recent) past = false;
+    } else if (past || recent) past = true;
+    else main.scrollTop = loggerMaxTop(main);
+  };
+  const onFocus = (e: FocusEvent) => (e.target as Element | null)?.closest?.('[data-testid="howto"]') && free();
+  const opts = { passive: true } as const;
+  const gestures = ['touchmove', 'wheel', 'keydown'] as const;
+  for (const g of gestures) main.addEventListener(g, free, opts);
+  main.addEventListener('focusin', onFocus);
+  main.addEventListener('scroll', onScroll, opts);
+  return () => {
+    for (const g of gestures) main.removeEventListener(g, free);
+    main.removeEventListener('focusin', onFocus);
+    main.removeEventListener('scroll', onScroll);
+    delete main.dataset.howtoUntil;
+  };
 }
 
 export function HowToSlot({ name, info }: Props) {
@@ -56,9 +93,13 @@ export function HowToSlot({ name, info }: Props) {
     return () => main.removeEventListener('scroll', onScroll);
   }, [scrolled]);
   if (near && scrolled && !wanted) setWanted(true);
+  useEffect(() => {
+    const main = ref.current?.closest('main');
+    return main ? holdAtLogger(main) : undefined;
+  }, []);
   return (
     <>
-      <div className={styles.gap} aria-hidden="true" />
+      <div className={styles.gap} aria-hidden="true" data-howto-gap="" />
       <div className={styles.anchor}>
         <section ref={ref} className={styles.section} aria-labelledby={titleId} data-testid="howto">
           <h3 id={titleId} className={styles.title}>

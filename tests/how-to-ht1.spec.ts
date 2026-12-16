@@ -1,6 +1,6 @@
 // PLAN HT1 / HOW1 (Dec 15): the How to section at the end of the in-workout exercise view.
 import { mkdirSync } from 'node:fs';
-import { test, expect, allowConsoleErrors, type Page } from './fixtures';
+import { test, expect, allowConsoleErrors, type Locator, type Page } from './fixtures';
 import { dbAll, dbPut, exerciseView, loggedRows, watchErrors } from './workout-helpers';
 import { largestText } from './helpers/largeText';
 
@@ -26,6 +26,15 @@ const shot = async (page: Page, name: string, project: string) => {
   await page.screenshot({ path: `${DIR}/${project.replace(/\s+/g, '-')}-${name}.png` });
 };
 
+/**
+ * The page scrolls past the logger into How to only by the person's own doing (a finger, the chip,
+ * focus): a finger's touchmove on the view, then the scroll to the target.
+ */
+const byHand = async (view: Locator, target: Locator) => {
+  await view.dispatchEvent('touchmove');
+  await target.scrollIntoViewIfNeeded();
+};
+
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
 test('the first screen is the logger; How to waits below it and loops start and end @matrix', async ({ page }, info) => {
@@ -43,10 +52,11 @@ test('the first screen is the logger; How to waits below it and loops start and 
   const rowsBox = await view.getByTestId('table-area').boundingBox();
   await shot(page, '1-first-screen', info.project.name);
 
-  await howTo.scrollIntoViewIfNeeded();
+  // Scrolled by hand past Log set (a finger's move, then the scroll).
+  await byHand(view, howTo);
   const demo = view.getByTestId('howto-demo');
   await expect(demo).toBeVisible();
-  await demo.scrollIntoViewIfNeeded();
+  await byHand(view, demo);
   await expect(demo).toHaveAttribute('data-playing', 'true');
   // One loop of two frames: the end frame fades in and out over the start frame.
   await expect(demo.locator('[data-frame]')).toHaveCount(2);
@@ -76,10 +86,11 @@ test('Log set still logs in one tap, More opens the detail page and Back keeps t
   await expect(logSet).toBeVisible();
   await logSet.tap();
   await expect(loggedRows(view)).toHaveCount(1);
-  await view.getByTestId('howto').scrollIntoViewIfNeeded();
+  await view.getByTestId('howto-chip').tap();
   await expect(view.getByTestId('howto-demo')).toBeVisible();
-  await view.getByTestId('howto-demo').scrollIntoViewIfNeeded();
+  await byHand(view, view.getByTestId('howto-demo'));
   await shot(page, 'single-leg-glute-bridge-after', info.project.name);
+  await byHand(view, view.getByTestId('howto-more'));
   await view.getByTestId('howto-more').tap();
   const detail = page.getByTestId('exercise-info');
   await expect(detail).toBeVisible();
@@ -138,7 +149,7 @@ test('largest text: the section fits the width', async ({ page }, info) => {
   await view.getByTestId('howto-chip').tap();
   await expect(view.getByTestId('howto-body')).toBeVisible();
   await largestText(page);
-  await view.getByTestId('howto-cues').scrollIntoViewIfNeeded();
+  await byHand(view, view.getByTestId('howto-cues'));
   await noSideScroll(page);
   await shot(page, '5-largest-text', info.project.name);
 });

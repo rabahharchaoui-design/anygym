@@ -203,9 +203,6 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
         </div>
       )}
 
-      {/* PLAN HT1: the How to section, below the sets and past Log set (never in the first screen). */}
-      <HowToSlot name={name} info={info} />
-
       {kind && kind !== 'timed' && (
         <WeightSheet
           open={picking !== null}
@@ -236,6 +233,10 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
       {/* Board 02: "Log set" is the anchor of the screen, pinned at the bottom above the rest bar and
           the safe area; the set lines scroll under it. It logs the current line, as its square does. */}
       {kind && progression && current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} swipeTip={logged.length > 0 && !nudge && !allDone} />}
+
+      {/* PLAN HT1: the How to section, after the whole logger (Log set included) and past the first
+          screen: the logger is laid out exactly as without it. */}
+      <HowToSlot name={name} info={info} />
 
     </main>
   );

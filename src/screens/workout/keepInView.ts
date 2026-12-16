@@ -67,7 +67,24 @@ export function settleEdge(wrap: HTMLElement | null) {
   // Not after the view's own scroll (it lands clean already; 3.5w B3: the next ✓ never moves later).
   if (performance.now() - Number(scroller.dataset.ownScroll ?? 0) < 600) return;
   const shift = cleanEdge(scroller, pinned, row.getBoundingClientRect(), 0, footTop(scroller));
-  if (Math.abs(shift) >= 1) scroller.scrollTo({ top: scroller.scrollTop + shift, behavior: 'auto' });
+  const max = loggerMaxTop(scroller);
+  const next = shift > 0 && scroller.scrollTop <= max ? Math.min(scroller.scrollTop + shift, max) : scroller.scrollTop + shift;
+  if (Math.abs(next - scroller.scrollTop) >= 1) scroller.scrollTo({ top: next, behavior: 'auto' });
+}
+
+/**
+ * PLAN HT1: the furthest the view's own scroll may go: the end of the logger (the sets and what is
+ * under them), as if the How to section below Log set were not there. The section only adds room for
+ * a scroll by hand; the current row is placed exactly as it was without it.
+ */
+export function loggerMaxTop(scroller: HTMLElement): number {
+  const gap = scroller.querySelector<HTMLElement>('[data-howto-gap]');
+  if (!gap) return scroller.scrollHeight - scroller.clientHeight;
+  // The gap is in the page's flow right after the logger (never sticky): its top, less the page's
+  // gap between blocks, is where the logger's content ends.
+  const css = getComputedStyle(scroller);
+  const end = gap.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (parseFloat(css.rowGap) || 0);
+  return Math.max(0, Math.floor(end + (parseFloat(css.paddingBottom) || 0) - scroller.clientHeight));
 }
 
 export function keepInView(wrap: HTMLElement | null, restComing = false, tries = 0) {
@@ -122,6 +139,11 @@ export function keepInView(wrap: HTMLElement | null, restComing = false, tries =
   delta += cleanEdge(scroller, hero, t, delta, bottom);
   // PLAN M17: at once, in the frame the new row shows (3.5w B3: the next ✓ never moves under the
   // thumb after that). The giant weight above the lines makes this scroll common on short phones.
+  // PLAN HT1: never further down than the logger's own end (the How to section adds no room here).
+  const max = loggerMaxTop(scroller);
+  let next = scroller.scrollTop + delta;
+  if (delta > 0 && scroller.scrollTop <= max) next = Math.min(next, max);
+  if (Math.abs(next - scroller.scrollTop) < 1) return;
   scroller.dataset.ownScroll = String(performance.now());
-  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'auto' });
+  scroller.scrollTo({ top: next, behavior: 'auto' });
 }
