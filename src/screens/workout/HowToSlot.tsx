@@ -57,10 +57,11 @@ function holdAtLogger(main: HTMLElement): () => void {
   const free = () => (main.dataset.howtoUntil = String(performance.now() + FREE_MS));
   const onScroll = () => {
     const recent = performance.now() < Number(main.dataset.howtoUntil ?? 0);
-    if (main.scrollTop <= loggerMaxTop(main) + 1) {
+    const max = loggerMaxTop(main);
+    if (main.scrollTop <= max + 0.5) {
       if (!recent) past = false;
     } else if (past || recent) past = true;
-    else main.scrollTop = loggerMaxTop(main);
+    else main.scrollTop = max;
   };
   const onFocus = (e: FocusEvent) => (e.target as Element | null)?.closest?.('[data-testid="howto"]') && free();
   const opts = { passive: true } as const;
@@ -100,7 +101,7 @@ export function HowToSlot({ name, info }: Props) {
   return (
     <>
       <div className={styles.gap} aria-hidden="true" data-howto-gap="" />
-      <div className={styles.anchor}>
+      <div className={styles.anchor} data-howto-anchor="">
         <section ref={ref} className={styles.section} aria-labelledby={titleId} data-testid="howto">
           <h3 id={titleId} className={styles.title}>
             How to

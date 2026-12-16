@@ -78,13 +78,16 @@ export function settleEdge(wrap: HTMLElement | null) {
  * a scroll by hand; the current row is placed exactly as it was without it.
  */
 export function loggerMaxTop(scroller: HTMLElement): number {
-  const gap = scroller.querySelector<HTMLElement>('[data-howto-gap]');
-  if (!gap) return scroller.scrollHeight - scroller.clientHeight;
-  // The gap is in the page's flow right after the logger (never sticky): its top, less the page's
-  // gap between blocks, is where the logger's content ends.
-  const css = getComputedStyle(scroller);
-  const end = gap.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (parseFloat(css.rowGap) || 0);
-  return Math.max(0, Math.floor(end + (parseFloat(css.paddingBottom) || 0) - scroller.clientHeight));
+  const parts = Array.from(scroller.querySelectorAll<HTMLElement>('[data-howto-gap], [data-howto-anchor]'));
+  if (parts.length === 0) return scroller.scrollHeight - scroller.clientHeight;
+  // Measured exactly as the page would be without the section: taken out for one synchronous
+  // measure and put back in the same task (nothing is drawn in between, the scroll is kept).
+  const top = scroller.scrollTop;
+  for (const el of parts) el.style.display = 'none';
+  const max = scroller.scrollHeight - scroller.clientHeight;
+  for (const el of parts) el.style.display = '';
+  if (scroller.scrollTop !== top) scroller.scrollTop = top;
+  return Math.max(0, max);
 }
 
 export function keepInView(wrap: HTMLElement | null, restComing = false, tries = 0) {
