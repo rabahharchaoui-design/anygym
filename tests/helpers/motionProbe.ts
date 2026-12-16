@@ -39,9 +39,19 @@ export async function probe(page: Page, ms = 900): Promise<() => Promise<Probe>>
         const el = e?.target as Element | null;
         const frames = e?.getKeyframes() ?? [];
         const props = new Set<string>();
-        if ('transitionProperty' in a) props.add((a as CSSTransition).transitionProperty);
         const skip = ['offset', 'computedOffset', 'easing', 'composite'];
-        for (const k of frames) for (const p of Object.keys(k)) if (!skip.includes(p) && new Set(frames.map((f) => String((f as Record<string, unknown>)[p]))).size > 1) props.add(p.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+        // A transform's 'none' and an identity matrix are the same picture (a press under Reduce Motion).
+        const same = (p: string, v: unknown) => {
+          if (p !== 'transform') return String(v);
+          try {
+            return new DOMMatrixReadOnly(String(v) === 'none' ? undefined : String(v)).toString();
+          } catch {
+            return String(v);
+          }
+        };
+        for (const k of frames) for (const p of Object.keys(k)) if (!skip.includes(p) && new Set(frames.map((f) => same(p, (f as Record<string, unknown>)[p]))).size > 1) props.add(p.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+        // A CSS transition without readable keyframes still counts by its property.
+        if ('transitionProperty' in a && !frames.length) props.add((a as CSSTransition).transitionProperty);
         const cls = el ? String((el.className as unknown as { baseVal?: string })?.baseVal ?? el.className ?? '').split(' ')[0] : '';
         const duration = Number(t?.duration ?? 0);
         const delay = Number(t?.delay ?? 0);
