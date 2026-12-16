@@ -56,12 +56,15 @@ function holdAtLogger(main: HTMLElement): () => void {
   let past = false;
   const free = () => (main.dataset.howtoUntil = String(performance.now() + FREE_MS));
   const onScroll = () => {
-    const recent = performance.now() < Number(main.dataset.howtoUntil ?? 0);
+    // During a person's own scroll nothing is measured (taking the section out for a measure would
+    // stop a fling or the chip's smooth scroll).
+    if (performance.now() < Number(main.dataset.howtoUntil ?? 0)) {
+      past = true;
+      return;
+    }
     const max = loggerMaxTop(main);
-    if (main.scrollTop <= max + 0.5) {
-      if (!recent) past = false;
-    } else if (past || recent) past = true;
-    else main.scrollTop = max;
+    if (main.scrollTop <= max + 0.5) past = false;
+    else if (!past) main.scrollTop = max;
   };
   const onFocus = (e: FocusEvent) => (e.target as Element | null)?.closest?.('[data-testid="howto"]') && free();
   const opts = { passive: true } as const;

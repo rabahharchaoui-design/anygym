@@ -78,16 +78,22 @@ export function settleEdge(wrap: HTMLElement | null) {
  * a scroll by hand; the current row is placed exactly as it was without it.
  */
 export function loggerMaxTop(scroller: HTMLElement): number {
-  const parts = Array.from(scroller.querySelectorAll<HTMLElement>('[data-howto-gap], [data-howto-anchor]'));
-  if (parts.length === 0) return scroller.scrollHeight - scroller.clientHeight;
-  // Measured exactly as the page would be without the section: taken out for one synchronous
-  // measure and put back in the same task (nothing is drawn in between, the scroll is kept).
+  const gap = scroller.querySelector<HTMLElement>('[data-howto-gap]');
+  const anchor = scroller.querySelector<HTMLElement>('[data-howto-anchor]');
+  if (!gap || !anchor) return scroller.scrollHeight - scroller.clientHeight;
+  // Measured as the page would be without the section, in one synchronous measure (nothing is drawn
+  // in between): the gap takes no room and the section hanging below the anchor stops counting. Never
+  // display none, which would restart the demo's loop. The two empty blocks still add the page's gap
+  // between blocks twice, taken off again.
   const top = scroller.scrollTop;
-  for (const el of parts) el.style.display = 'none';
-  const max = scroller.scrollHeight - scroller.clientHeight;
-  for (const el of parts) el.style.display = '';
+  gap.style.flexGrow = '0';
+  anchor.style.overflow = 'hidden';
+  const sh = scroller.scrollHeight;
+  gap.style.flexGrow = '';
+  anchor.style.overflow = '';
   if (scroller.scrollTop !== top) scroller.scrollTop = top;
-  return Math.max(0, max);
+  const blockGap = parseFloat(getComputedStyle(scroller).rowGap) || 0;
+  return Math.max(0, sh - scroller.clientHeight - 2 * blockGap);
 }
 
 export function keepInView(wrap: HTMLElement | null, restComing = false, tries = 0) {
