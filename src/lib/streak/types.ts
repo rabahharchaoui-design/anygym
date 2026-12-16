@@ -15,6 +15,16 @@ export type WorkoutFact = {
   liftedLb: number;
   /** The town of the gym it was at (Gym.city, typed by the user), trimmed. Missing: none given. */
   city?: string;
+  /** PLAN 5.3 (hotel-hero): its gym was made from the Hotel gym preset (Gym.type 'hotel'). */
+  hotel?: true;
+  /**
+   * PLAN 5.3 (iron-week): the day of the active plan this workout was (data/planFamily
+   * familyDayIndex), only for a plan day workout (lib/finishPlan countsForPlan: a Quick workout
+   * never is). Missing: not a day of the active plan.
+   */
+  planDay?: number;
+  /** PLAN 5.3 (plate-master): it holds a sure working set of two plates on a barbell (gymRules.ts twoPlateSet). */
+  twoPlates?: true;
 };
 
 /**

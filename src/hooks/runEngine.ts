@@ -348,6 +348,8 @@ export const runEngine = {
       await queue(() => saveFreeingRoom(() => finishRunRow(run), freePhotoCache));
       runDiagLog.flush(true);
       set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false });
+      // PLAN 5.3: the run badges, stored on the save (loaded only now; the summary's read awards them again if this fails).
+      void import('../db/runEarned').then((m) => m.awardRunOnSave(run.id)).catch(() => undefined);
       const pace = rowPace(run);
       // A run with nothing to show gets no numbers, spoken or printed.
       say({ type: 'finished', summary: runVerdict(run) === 'ok' ? { meters: run.distanceM, unit: live.unit, movingSec: run.movingSec, paceSec: pace === null ? null : pace * unitMeters(live.unit) } : null }, voice);

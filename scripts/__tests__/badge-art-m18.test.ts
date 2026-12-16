@@ -15,9 +15,9 @@ function png(path: string) {
 
 describe('Monolith badge art for M18', () => {
   const m18: string[] = manifest.sets.m18;
-  const future: string[] = manifest.sets.future_run_and_gym;
+  const future: string[] = manifest.sets.run_and_gym;
 
-  it('lists the 12 M18 badges (16 slugs with tiers) and keeps the 6 run and gym badges out', () => {
+  it('lists the 12 M18 badges (16 slugs with tiers) apart from the 6 run and gym badges (PLAN 5.3)', () => {
     expect(m18).toHaveLength(16);
     expect(future).toEqual(['5k', '10k', 'half-marathon', 'hotel-hero', 'iron-week', 'plate-master']);
     expect(m18.filter((s) => future.includes(s))).toEqual([]);

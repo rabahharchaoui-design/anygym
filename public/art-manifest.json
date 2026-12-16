@@ -656,7 +656,7 @@
       "lifted-t2",
       "lifted-t3"
     ],
-    "future_run_and_gym": [
+    "run_and_gym": [
       "5k",
       "10k",
       "half-marathon",
@@ -664,6 +664,6 @@
       "iron-week",
       "plate-master"
     ],
-    "note": "Nov 26: M18 shows only the m18 set; the future set is kept for later run and gym badges. Tier art has no numerals: the app draws 10 / 50 / 100 workouts and 1k / 10k / 100k lb next to the badge."
+    "note": "Nov 26: M18 shows the m18 set. Dec 16 (PLAN 5.3): the run_and_gym set is live too (5K, 10K, half marathon from a run; hotel hero, iron week, plate master from a workout). Tier art has no numerals: the app draws 10 / 50 / 100 workouts and 1k / 10k / 100k lb next to the badge."
   }
 }
