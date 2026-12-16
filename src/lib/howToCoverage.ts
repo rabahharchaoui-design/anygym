@@ -63,7 +63,7 @@ export function coverageReport(rows: readonly CoverageRow[]): string {
     '',
     '### Honest line only, with same-name moves for G to check (not shipped)',
     '',
-    ...listOr(rows.filter((r) => r.bucket === 'nothing').map((r) => `- ${r.id} (${r.name}): ${(r.fallback ?? "").replace(/\.$/, "")}${r.candidates.length ? `. To check: ${r.candidates.join(', ')}` : ''}`)),
+    ...listOr(rows.filter((r) => r.bucket === 'nothing').map((r) => `- ${r.id} (${r.name}): ${(r.fallback ?? '').replace(/\.$/, '')}${r.candidates.length ? `. To check: ${r.candidates.join(', ')}` : ''}`)),
     '',
     '## Every exercise',
     '',
