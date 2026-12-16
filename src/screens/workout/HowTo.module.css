@@ -77,3 +77,8 @@ main > .anchor {
 .more {
   display: flex;
 }
+
+/* The slot's place in the page before the section joins it: no box, no room, no gap. */
+.mark {
+  display: contents;
+}

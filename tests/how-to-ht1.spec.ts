@@ -27,11 +27,12 @@ const shot = async (page: Page, name: string, project: string) => {
 };
 
 /**
- * The page scrolls past the logger into How to only by the person's own doing (a finger, the chip,
- * focus): a finger's touchmove on the view, then the scroll to the target.
+ * The section joins the page when the person scrolls it with a finger (or taps the chip): a finger's
+ * touchmove on the view, then the scroll to the target.
  */
 const byHand = async (view: Locator, target: Locator) => {
   await view.dispatchEvent('touchmove');
+  await expect(target).toBeAttached();
   await target.scrollIntoViewIfNeeded();
 };
 
@@ -43,16 +44,19 @@ test('the first screen is the logger; How to waits below it and loops start and 
   const logSet = page.getByTestId('log-set');
   const howTo = view.getByTestId('howto');
   await expect(logSet).toBeInViewport({ ratio: 1 });
-  await expect(view.getByRole('heading', { name: 'How to' })).not.toBeInViewport();
-  await expect(howTo).not.toBeInViewport();
-  // Nothing of the section is fetched for the first screen: no body, no photos, until the page scrolls.
-  await expect(view.getByTestId('howto-body')).toHaveCount(0);
-  await expect(howTo.locator('img')).toHaveCount(0);
+  // Nothing of the section is in the first screen's page: no box, no body, no photos, until the page scrolls.
+  await expect(howTo).toHaveCount(0);
+  await expect(view.locator('img')).toHaveCount(0);
   const logBox = await logSet.boundingBox();
   const rowsBox = await view.getByTestId('table-area').boundingBox();
   await shot(page, '1-first-screen', info.project.name);
 
-  // Scrolled by hand past Log set (a finger's move, then the scroll).
+  // A finger starts to scroll: the section joins the page, still below the first screen.
+  await view.dispatchEvent('touchmove');
+  await expect(howTo).toBeAttached();
+  await expect(view.getByRole('heading', { name: 'How to' })).not.toBeInViewport();
+  expect(await logSet.boundingBox()).toEqual(logBox);
+  // Scrolled by hand past Log set.
   await byHand(view, howTo);
   const demo = view.getByTestId('howto-demo');
   await expect(demo).toBeVisible();
