@@ -4,10 +4,8 @@
 // once ever, dated with the workout's save. A workout still going, imported or with warm ups only
 // earns nothing, and a number the app does not know (the Time of an imported workout) is null.
 import { planById } from '../data/plans';
-import { familyDayIndex, samePlanFamily } from '../data/planFamily';
-import { catalogBarOf, catalogLoadOf } from '../data/catalogLoad';
-import { earnedBy, newCity, twoPlateSet, type BadgeFacts, type EarnedBadge, type PlanWeek } from '../lib/badges';
-import { countsForPlan } from '../lib/finishPlan';
+import { samePlanFamily } from '../data/planFamily';
+import { earnedBy, newCity, type BadgeFacts, type EarnedBadge } from '../lib/badges';
 import { totalLifted } from '../lib/load';
 import { prRows, type PrRow } from '../lib/prRows';
 import { countsAsWorkout, weekCount, weeklyGoal, weekStreak, type WeekCount, type WorkoutFact } from '../lib/streak';
@@ -43,7 +41,7 @@ export type WorkoutEarned = {
   savedAt: number | null;
 };
 
-type Context = { facts: WorkoutFact[]; comparable: ComparableWorkout[]; goal: number; plan?: PlanWeek; runs: { city?: string; startedAt: number; endedAt?: number }[] };
+type Context = { facts: WorkoutFact[]; comparable: ComparableWorkout[]; goal: number; runs: { city?: string; startedAt: number; endedAt?: number }[] };
 
 /** Every saved workout as facts, the weekly goal and the runs' cities. */
 export async function badgeContext(db: AnyGymDB): Promise<Context> {
@@ -51,28 +49,17 @@ export async function badgeContext(db: AnyGymDB): Promise<Context> {
   const bySession = new Map<string, WorkoutSet[]>();
   for (const x of sets) bySession.set(x.sessionId, [...(bySession.get(x.sessionId) ?? []), x]);
   const cityOf = new Map(gyms.map((g) => [g.id, g.city?.trim() || undefined]));
-  const gymOf = new Map(gyms.map((g) => [g.id, g]));
-  const plan = planById(state?.planId);
   const facts = sessions.map((s): WorkoutFact => {
     const own = bySession.get(s.id) ?? [];
     const city = cityOf.get(s.gymId);
-    // PLAN 5.3 (gymRules.ts): the gym's preset, the active plan's day, a sure set of two plates at the set's own gym.
-    const day = plan && countsForPlan(s) ? familyDayIndex(plan, s.planId, s.dayId) : -1;
-    const twoPlates = own.some((x) => {
-      const unit = gymOf.get(x.gymId ?? s.gymId)?.unit;
-      return !!unit && twoPlateSet({ ...x, catalogLoad: catalogLoadOf(x.exerciseId), catalogBar: catalogBarOf(x.exerciseId) }, unit);
-    });
-    return {
-      id: s.id, startedAt: s.startedAt, ...(s.endedAt !== undefined ? { endedAt: s.endedAt } : {}), imported: s.imported, workSets: workSetCount(own), liftedLb: totalLifted(own.filter(isWorkSet), 'lb'), ...(city ? { city } : {}),
-      ...(gymOf.get(s.gymId)?.type === 'hotel' ? { hotel: true as const } : {}), ...(day >= 0 ? { planDay: day } : {}), ...(twoPlates ? { twoPlates: true as const } : {}),
-    };
+    return { id: s.id, startedAt: s.startedAt, ...(s.endedAt !== undefined ? { endedAt: s.endedAt } : {}), imported: s.imported, workSets: workSetCount(own), liftedLb: totalLifted(own.filter(isWorkSet), 'lb'), ...(city ? { city } : {}) };
   });
   // The same workouts as "is it the same one as last time" reads them (lib/vsLast), in lb for all.
   const comparable = sessions.map((s, i): ComparableWorkout => {
     const work = (bySession.get(s.id) ?? []).filter(isWorkSet);
     return { id: s.id, startedAt: s.startedAt, counts: countsAsWorkout(facts[i]!), ...(s.planId ? { planId: s.planId } : {}), ...(s.dayId ? { dayId: s.dayId } : {}), exercises: [...new Set(work.map((x) => x.exerciseId))], lifted: facts[i]!.liftedLb };
   });
-  return { facts, comparable, goal: weeklyGoal(plan?.daysPerWeek), ...(plan ? { plan: { daysPerWeek: plan.daysPerWeek, days: plan.days.length } } : {}), runs: runs.map((r) => ({ ...(r.city ? { city: r.city } : {}), startedAt: r.startedAt, ...(r.endedAt !== undefined ? { endedAt: r.endedAt } : {}) })) };
+  return { facts, comparable, goal: weeklyGoal(planById(state?.planId)?.daysPerWeek), runs: runs.map((r) => ({ ...(r.city ? { city: r.city } : {}), startedAt: r.startedAt, ...(r.endedAt !== undefined ? { endedAt: r.endedAt } : {}) })) };
 }
 
 /**
@@ -88,10 +75,14 @@ export async function workoutEarned(sessionId: string, nameOf: (exerciseId: stri
   const counted = countsAsWorkout(fact);
   const prs = counted ? prRows(groups) : [];
   const upTo = ctx.facts.filter((f) => f.startedAt <= session.startedAt);
-  const facts: BadgeFacts = { workout: fact, workouts: ctx.facts, runs: ctx.runs, prs: prs.length, goal: ctx.goal, ...(ctx.plan ? { plan: ctx.plan } : {}) };
+  const facts: BadgeFacts = { workout: fact, workouts: ctx.facts, runs: ctx.runs, prs: prs.length, goal: ctx.goal };
   // A badge write that fails (a full phone) never hides the saved workout: its sets and totals show,
   // and the next read (a reload, a later visit) awards the badges then (open bug: finish badge write).
-  if (counted && session.endedAt !== undefined) await awardBadges(earnedBy(facts), sessionId, session.endedAt, db).catch(() => undefined);
+  if (counted && session.endedAt !== undefined) {
+    // PLAN 5.3: Hotel hero, Iron week and Plate master, read and judged by a file loaded only now (db/gymBadges.ts).
+    const gym = await import('./gymBadges').then((m) => m.gymBadges(sessionId, ctx.facts, db)).catch(() => []);
+    await awardBadges([...earnedBy(facts), ...gym], sessionId, session.endedAt, db).catch(() => undefined);
+  }
   const mine = ctx.comparable.find((c) => c.id === sessionId)!;
   return {
     time: sessionTime(session),

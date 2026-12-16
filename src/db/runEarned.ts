@@ -4,7 +4,8 @@
 // reload and a backup carries them. Like a workout's finish (finishEarned.ts), the award happens on
 // the save and again on the summary's read (the save's write may not have landed): never twice.
 // Nothing is awarded for a run still going.
-import { runBadgesEarned, type EarnedBadge } from '../lib/badges';
+import type { EarnedBadge } from '../lib/badges/award';
+import { runBadgesEarned } from '../lib/badges/runRules';
 import { measurableRuns } from '../lib/run/records';
 import { effortsWithheld } from '../lib/run/pausedOld';
 import { awardBadges, badgesOfSession } from './badges';

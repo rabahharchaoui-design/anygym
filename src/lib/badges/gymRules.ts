@@ -16,6 +16,21 @@ import type { ExerciseLoadType } from '../loadTypeRule';
 import { reaches } from '../load';
 import { weekOf } from '../streak/week';
 import { countsAsWorkout, type WorkoutFact } from '../streak/types';
+import type { BadgeId } from './catalog';
+
+/**
+ * A saved workout with what these three rules read (db/gymBadges.ts builds it). Kept out of
+ * WorkoutFact and earnedBy on purpose: this code and its reads load only when a workout is saved
+ * or its finish screen opens, never at the app's start.
+ */
+export type GymFact = WorkoutFact & {
+  /** Its gym was made from the Hotel gym preset (Gym.type 'hotel'). */
+  hotel?: true;
+  /** The day of the active plan it was (familyDayIndex), only for a plan day workout (countsForPlan); missing otherwise. */
+  planDay?: number;
+  /** It holds a sure working set of two plates on a barbell (twoPlateSet). */
+  twoPlates?: true;
+};
 
 /** Two 45 lb plates a side on a 45 lb bar, or two 20 kg plates a side on a 20 kg bar (SPEC 17). */
 export const TWO_PLATES: Readonly<Record<Unit, number>> = { lb: 225, kg: 100 };
@@ -23,7 +38,7 @@ export const TWO_PLATES: Readonly<Record<Unit, number>> = { lb: 225, kg: 100 };
 /** Iron week needs a plan of at least this many days a week (G, Dec 16). */
 export const IRON_WEEK_MIN_DAYS = 3;
 
-export const hotelHero = (w: WorkoutFact): boolean => countsAsWorkout(w) && w.hotel === true;
+export const hotelHero = (w: GymFact): boolean => countsAsWorkout(w) && w.hotel === true;
 
 /** One saved set, as plate-master reads it, with what the catalog says about its exercise. */
 export type PlateSet = {
@@ -54,7 +69,7 @@ export type PlanWeek = { daysPerWeek: number; days: number };
  * every planned day. With a plan of more days than its days a week (a rotation), that many different
  * days and that many workouts; with fewer, every day at least once and daysPerWeek workouts.
  */
-export function ironWeek(w: WorkoutFact, workouts: readonly WorkoutFact[], plan: PlanWeek | undefined): boolean {
+export function ironWeek(w: GymFact, workouts: readonly GymFact[], plan: PlanWeek | undefined): boolean {
   // Earned by the plan day that completes the week: a Quick workout's finish never shows it.
   if (!plan || plan.daysPerWeek < IRON_WEEK_MIN_DAYS || plan.days < 1 || !countsAsWorkout(w) || w.planDay === undefined) return false;
   const { start, end } = weekOf(w.startedAt);
@@ -62,4 +77,14 @@ export function ironWeek(w: WorkoutFact, workouts: readonly WorkoutFact[], plan:
   const done = own.filter((x) => countsAsWorkout(x) && x.planDay !== undefined && x.planDay >= 0 && x.planDay < plan.days && x.startedAt >= start && x.startedAt < end && x.startedAt <= w.startedAt);
   const distinct = new Set(done.map((x) => x.planDay)).size;
   return done.length >= plan.daysPerWeek && distinct >= Math.min(plan.days, plan.daysPerWeek);
+}
+
+/** The gym badges workout `w` qualifies for at its save, in catalog order (owned ones included). */
+export function gymBadgesEarned(w: GymFact, workouts: readonly GymFact[], plan: PlanWeek | undefined): BadgeId[] {
+  if (!countsAsWorkout(w)) return [];
+  const out: BadgeId[] = [];
+  if (hotelHero(w)) out.push('hotel-hero');
+  if (ironWeek(w, workouts, plan)) out.push('iron-week');
+  if (w.twoPlates) out.push('plate-master');
+  return out;
 }

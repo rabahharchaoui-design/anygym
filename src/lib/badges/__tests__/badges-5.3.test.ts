@@ -1,9 +1,10 @@
 // PLAN 5.3: the six run and gym badges' rules at their boundaries (G's decisions, Dec 16).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { badgeName, earnedBy, finishBadges, hotelHero, ironWeek, runBadgesEarned, RUN_BADGE_METERS, twoPlateSet, type BadgeFacts, type PlateSet } from '..';
+import { badgeName, earnedBy, finishBadges, type BadgeFacts } from '..';
+import { gymBadgesEarned, hotelHero, ironWeek, twoPlateSet, type GymFact, type PlanWeek, type PlateSet } from '../gymRules';
+import { runBadgesEarned, RUN_BADGE_METERS } from '../runRules';
 import { badgeProgress } from '../progress';
 import { HALF_MARATHON_M } from '../../run/records';
-import type { WorkoutFact } from '../../streak';
 
 const ORIGINAL_TZ = process.env.TZ;
 beforeEach(() => {
@@ -17,11 +18,13 @@ afterEach(() => {
 const MIN = 60_000;
 let k = 0;
 /** A counted workout on 2026-month-day at 18:00. Dec 2026: Mon 14 to Sun 20. */
-function at(m: number, d: number, extra: Partial<WorkoutFact> = {}): WorkoutFact {
+function at(m: number, d: number, extra: Partial<GymFact> = {}): GymFact {
   const startedAt = new Date(2026, m - 1, d, 18, 0).getTime();
   return { id: `w${++k}`, startedAt, endedAt: startedAt + 50 * MIN, imported: false, workSets: 10, liftedLb: 100, ...extra };
 }
-const facts = (workouts: WorkoutFact[], more: Partial<BadgeFacts> = {}): BadgeFacts => ({ workout: workouts[workouts.length - 1]!, workouts, runs: [], prs: 0, goal: 3, ...more });
+const facts = (workouts: GymFact[]): BadgeFacts => ({ workout: workouts[workouts.length - 1]!, workouts, runs: [], prs: 0, goal: 3 });
+/** Every badge the last workout earns: the M18 rules (earnedBy) and the gym rules (gymBadgesEarned), as db/finishEarned.ts awards them. */
+const earned = (workouts: GymFact[], plan?: PlanWeek): string[] => [...earnedBy(facts(workouts)), ...gymBadgesEarned(workouts[workouts.length - 1]!, workouts, plan)];
 
 describe('5K, 10K, half marathon (a measured run)', () => {
   const run = (distanceM: number, more: Partial<Parameters<typeof runBadgesEarned>[0]> = {}) => runBadgesEarned({ measured: true, withheld: false, distanceM, ...more });
@@ -46,16 +49,16 @@ describe('5K, 10K, half marathon (a measured run)', () => {
     expect(run(Number.NaN)).toEqual([]);
   });
   it('a workout never earns a run badge', () => {
-    expect(earnedBy(facts([at(12, 14, { liftedLb: 99_999 })]))).not.toContain('5k');
+    expect(earned([at(12, 14, { liftedLb: 99_999 })])).not.toContain('5k');
   });
 });
 
 describe('hotel-hero (a gym made from the Hotel gym preset)', () => {
   it('a counted workout at a hotel preset gym earns it', () => {
-    expect(earnedBy(facts([at(12, 14, { hotel: true })]))).toContain('hotel-hero');
+    expect(earned([at(12, 14, { hotel: true })])).toContain('hotel-hero');
   });
   it('a gym merely named "Hotel" is not a hotel gym: only the stored preset counts (db test covers the name)', () => {
-    expect(earnedBy(facts([at(12, 14)]))).not.toContain('hotel-hero');
+    expect(earned([at(12, 14)])).not.toContain('hotel-hero');
   });
   it('a hotel workout that does not count earns nothing', () => {
     expect(hotelHero(at(12, 14, { hotel: true, workSets: 0 }))).toBe(false);
@@ -99,8 +102,8 @@ describe('plate-master (two plates on a barbell)', () => {
     expect(twoPlateSet(set(225, { load: undefined }), 'lb')).toBe(false);
   });
   it('earnedBy reads the workout fact', () => {
-    expect(earnedBy(facts([at(12, 14, { twoPlates: true })]))).toContain('plate-master');
-    expect(earnedBy(facts([at(12, 14, { twoPlates: true, workSets: 0 })]))).not.toContain('plate-master');
+    expect(earned([at(12, 14, { twoPlates: true })])).toContain('plate-master');
+    expect(earned([at(12, 14, { twoPlates: true, workSets: 0 })])).not.toContain('plate-master');
   });
 });
 
@@ -110,39 +113,39 @@ describe('iron-week (every planned day of the active plan in one Monday to Sunda
     const a = at(12, 14, { planDay: 0 });
     const b = at(12, 16, { planDay: 1 });
     const c = at(12, 18, { planDay: 2 });
-    expect(earnedBy(facts([a, b], { plan }))).not.toContain('iron-week');
-    expect(earnedBy(facts([a, b, c], { plan }))).toContain('iron-week');
+    expect(earned([a, b], plan)).not.toContain('iron-week');
+    expect(earned([a, b, c], plan)).toContain('iron-week');
   });
   it('a Quick workout in a plan week does not stand in for a plan day, and never earns it itself', () => {
     const a = at(12, 14, { planDay: 0 });
     const b = at(12, 16, { planDay: 1 });
     const quick = at(12, 18);
-    expect(earnedBy(facts([a, b, quick], { plan }))).not.toContain('iron-week');
+    expect(earned([a, b, quick], plan)).not.toContain('iron-week');
     // The count reaches the goal, so week-complete is earned: the two differ exactly here.
-    expect(earnedBy(facts([a, b, quick], { plan }))).toContain('week-complete');
+    expect(earned([a, b, quick], plan)).toContain('week-complete');
     const c = at(12, 19, { planDay: 2 });
-    expect(earnedBy(facts([a, b, quick, c], { plan }))).toContain('iron-week');
+    expect(earned([a, b, quick, c], plan)).toContain('iron-week');
     expect(ironWeek(at(12, 20), [a, b, c], plan)).toBe(false);
   });
   it('the same day twice is not every day', () => {
-    expect(earnedBy(facts([at(12, 14, { planDay: 0 }), at(12, 15, { planDay: 0 }), at(12, 16, { planDay: 1 })], { plan }))).not.toContain('iron-week');
+    expect(earned([at(12, 14, { planDay: 0 }), at(12, 15, { planDay: 0 }), at(12, 16, { planDay: 1 })], plan)).not.toContain('iron-week');
   });
   it('Monday to Sunday: a plan day on the Sunday before does not count', () => {
     const sunday = at(12, 13, { planDay: 0 });
-    expect(earnedBy(facts([sunday, at(12, 15, { planDay: 1 }), at(12, 17, { planDay: 2 })], { plan }))).not.toContain('iron-week');
+    expect(earned([sunday, at(12, 15, { planDay: 1 }), at(12, 17, { planDay: 2 })], plan)).not.toContain('iron-week');
   });
   it('only with an active plan of 3 days a week or more', () => {
     const two = [at(12, 14, { planDay: 0 }), at(12, 16, { planDay: 1 })];
-    expect(earnedBy(facts(two, { plan: { daysPerWeek: 2, days: 2 } }))).not.toContain('iron-week');
-    expect(earnedBy(facts([...two, at(12, 18, { planDay: 2 })]))).not.toContain('iron-week');
+    expect(earned(two, { daysPerWeek: 2, days: 2 })).not.toContain('iron-week');
+    expect(earned([...two, at(12, 18, { planDay: 2 })])).not.toContain('iron-week');
   });
   it('a plan with more days than its days a week: that many different days', () => {
     const rot = { daysPerWeek: 3, days: 4 };
-    expect(earnedBy(facts([at(12, 14, { planDay: 0 }), at(12, 16, { planDay: 1 }), at(12, 18, { planDay: 3 })], { plan: rot }))).toContain('iron-week');
-    expect(earnedBy(facts([at(12, 14, { planDay: 0 }), at(12, 16, { planDay: 1 }), at(12, 18, { planDay: 1 })], { plan: rot }))).not.toContain('iron-week');
+    expect(earned([at(12, 14, { planDay: 0 }), at(12, 16, { planDay: 1 }), at(12, 18, { planDay: 3 })], rot)).toContain('iron-week');
+    expect(earned([at(12, 14, { planDay: 0 }), at(12, 16, { planDay: 1 }), at(12, 18, { planDay: 1 })], rot)).not.toContain('iron-week');
   });
   it('workouts that do not count are not plan days done', () => {
-    expect(earnedBy(facts([at(12, 14, { planDay: 0, workSets: 0 }), at(12, 16, { planDay: 1 }), at(12, 18, { planDay: 2 })], { plan }))).not.toContain('iron-week');
+    expect(earned([at(12, 14, { planDay: 0, workSets: 0 }), at(12, 16, { planDay: 1 }), at(12, 18, { planDay: 2 })], plan)).not.toContain('iron-week');
   });
 });
 

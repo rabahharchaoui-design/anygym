@@ -5,5 +5,5 @@ export { newBadges, type EarnedBadge } from './award';
 export { badgeLabel, badgeName, tierText, type TierText } from './words';
 export { FINISH_BADGES_MAX, finishBadges, type FinishBadges } from './finishPick';
 export { artToWarm, badgeArt } from './art';
-export { hotelHero, ironWeek, IRON_WEEK_MIN_DAYS, TWO_PLATES, twoPlateSet, type PlateSet, type PlanWeek } from './gymRules';
-export { RUN_BADGE_METERS, runBadgesEarned, type RunBadgeFact } from './runRules';
+// PLAN 5.3: gymRules.ts and runRules.ts are imported directly by their lazy readers (db/gymBadges.ts,
+// db/runEarned.ts), never through here, so they stay out of the app's first download.
