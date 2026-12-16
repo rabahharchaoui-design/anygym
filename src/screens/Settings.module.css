@@ -177,3 +177,11 @@
     margin-left: calc(-1 * var(--space-2));
   }
 }
+
+/* PLAN 7.2: the default rest, its words over a full width stepper (fits 320 wide and the largest text). */
+.restRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
