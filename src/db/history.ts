@@ -269,7 +269,8 @@ export async function recentExerciseIds(limit = 8, db: AnyGymDB = defaultDb): Pr
   return out;
 }
 
-type RecordGroup = { exerciseId: string; name: string; today: Array<WorkoutSet & { load: Load }>; before: DatedSet[] };
+/** `key` (PLAN 7.1): the lift identity, load kind, Smith or free bar, and the gym for machines and Smith. */
+export type RecordGroup = { exerciseId: string; key: string; name: string; today: Array<WorkoutSet & { load: Load }>; before: DatedSet[] };
 
 /**
  * One workout's sets grouped the way records compare them (SPEC 6, PLAN 1.7f, 1.7k): per exercise,
@@ -278,7 +279,7 @@ type RecordGroup = { exerciseId: string; name: string; today: Array<WorkoutSet &
  * left out; an ambiguous legacy bar set is in no group. Works for a workout in progress too: it is
  * never its own history (getPastSessions skips unfinished workouts; later ones are cut by date).
  */
-async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB): Promise<RecordGroup[]> {
+export async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB): Promise<RecordGroup[]> {
   const out: RecordGroup[] = [];
   const ids = [...new Set(sets.map((s) => s.exerciseId))];
   for (const id of ids) {
@@ -310,7 +311,7 @@ async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameO
         for (const gymId of gyms) {
           const group = perGym ? ofKind.filter((x) => gymOfSet(x, session) === gymId) : ofKind;
           const past = (await getPastSessions(id, gymId, kind, Number.MAX_SAFE_INTEGER, { smith, defaultBar, db })).filter((p) => p.date < session.startedAt);
-          out.push({ exerciseId: id, name, today: group, before: past.flatMap((p) => p.sets.map((x) => ({ ...x, date: p.date }))) });
+          out.push({ exerciseId: id, key: `${kind}|${smith ? 'smith' : 'free'}|${perGym ? gymId : ANY_GYM}`, name, today: group, before: past.flatMap((p) => p.sets.map((x) => ({ ...x, date: p.date }))) });
         }
       }
     }
