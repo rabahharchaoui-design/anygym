@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 16: NOT MERGED, see reports/codex/review-batch-1216.md (already fixed on s4-run by 8969f843; the budget change bug is rebuilt in job TF1-carryover).
 # Codex backup build of PLAN item TF1-quickundo
 Branch: codex-build-TF1-quickundo-1215-2337 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-quickundo-1215-2337
 Changes:  8 files changed, 57 insertions(+), 17 deletions(-)
