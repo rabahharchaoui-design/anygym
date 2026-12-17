@@ -24,8 +24,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--tap-min);
-  height: var(--tap-min);
+  /* A 48 pt box (SPEC 13.3); the negative margin keeps the header's 44 pt footprint, as the Info button does. */
+  width: var(--tap);
+  height: var(--tap);
+  margin: calc((var(--tap-min) - var(--tap)) / 2);
   padding: 0;
   border: 0;
   background: transparent;
@@ -43,6 +45,13 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
+/* The weekday letters and the days bleed 12 pt into the page's side padding, so seven 48 pt columns
+   fit from 360 wide up (375: 50 pt, 393: about 50 pt). At the 320 floor seven 48 pt columns cannot
+   fit: the cells are the widest that do (about 42 pt) and the hit area below makes up the rest. */
+.week {
+  margin-inline: calc(var(--space-3) * -1);
+}
+
 .weekday {
   padding: var(--space-1) 0;
   color: var(--text-2);
@@ -58,11 +67,12 @@
   /* The clip reaches a little past the grid so the days' 48 pt hit areas (below) are not cut off at
      the edges; the negative margin keeps the grid, and the list under it, exactly where they were. */
   padding: var(--space-1);
-  margin: calc(var(--space-1) * -1);
+  margin: calc(var(--space-1) * -1) calc((var(--space-1) + var(--space-3)) * -1);
 }
 
 .cell {
-  min-height: var(--tap-min);
+  /* Six rows of 48 pt, always (a month change never moves the list). */
+  min-height: var(--tap);
 }
 
 .day {
@@ -85,9 +95,9 @@ button.day {
   color: var(--text);
 }
 
-/* SPEC 13.3: a marked day is a 48 pt target on every phone. The visible cell stays a seventh of the
-   width and 44 pt tall (six rows, so the list never moves); its hit area reaches 48 pt around its
-   middle, over the quiet edges of the days beside it, like the overlapping hit areas elsewhere. */
+/* SPEC 13.3: from 360 wide up a marked day's own box is 48 x 48 or more and this adds nothing. Only
+   at the 320 floor, where the cell is narrower, does its hit area reach 48 pt around its middle,
+   over the quiet edges of the days beside it. */
 button.day::before {
   content: '';
   position: absolute;
