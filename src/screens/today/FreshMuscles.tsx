@@ -12,7 +12,14 @@ import styles from './Fresh.module.css';
 const BANDS: readonly FreshBand[] = ['day', 'two', 'three'];
 
 // PLAN 7.3: the drawings are their own download; until they land, an empty slot of the same size.
-const FreshBody = lazy(() => import('./FreshBody').then((m) => ({ default: m.FreshBody })));
+// The app fetches them while Today is idle (App.tsx), so the card draws them in its first frame and
+// no fetch is still on the way when the page reloads or goes away.
+type Drawing = typeof import('./FreshBody').FreshBody;
+let loaded: Drawing | null = null;
+const loadBody = () => import('./FreshBody').then((m) => (loaded = m.FreshBody));
+const LazyBody = lazy(() => loadBody().then((C) => ({ default: C })));
+/** Fetches the drawings ahead (a failure is tried again when the card shows). */
+export const preloadFreshBody = (): Promise<unknown> => loadBody().catch(() => undefined);
 
 type Named = ReadonlyArray<{ name: string; band: FreshBand }>;
 
@@ -47,6 +54,11 @@ export function unmappedLine(names: readonly string[], muscles: readonly string[
   return parts.length ? `Not on the map: ${parts.join('; ')}` : null;
 }
 
+function Drawn(props: Parameters<Drawing>[0]) {
+  const Body = loaded!;
+  return <Body {...props} />;
+}
+
 export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { bands: Partial<Record<Region, FreshBand>>; named: Named; unmapped?: readonly string[]; unshaped?: readonly string[] }) {
   const body = useSyncExternalStore(bodyPref.subscribe, bodyPref.get, () => 'male' as BodyKind);
   const shaded = Object.keys(bands).length > 0;
@@ -63,9 +75,13 @@ export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { b
       <div className={styles.stage} role="img" aria-label={`Muscles you worked lately. ${shaded ? `${freshWords(named)}. ` : ''}Everything else: no logged sets we can map.`}>
         {(['front', 'back'] as const).map((view) => (
           <div key={view} className={styles.body} aria-hidden="true">
-            <Suspense fallback={<div className={styles.svg} data-testid="fresh-body-wait" />}>
-              <FreshBody body={body} view={view} bands={bands} />
-            </Suspense>
+            {loaded ? (
+              <Drawn body={body} view={view} bands={bands} />
+            ) : (
+              <Suspense fallback={<div className={styles.svg} data-testid="fresh-body-wait" />}>
+                <LazyBody body={body} view={view} bands={bands} />
+              </Suspense>
+            )}
             <span className={styles.view}>{view === 'front' ? 'Front' : 'Back'}</span>
           </div>
         ))}
