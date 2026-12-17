@@ -37,6 +37,11 @@ export const RunDetail = lazyScreen(() => import('./history/RunDetail').then((m)
 export const ExerciseHistory = lazyScreen(() => import('./history/lift/ExerciseHistory').then((m) => m.ExerciseHistory), { title: 'History and records', back: { to: '/history', label: 'Back to History' } }).Screen;
 export const RunRecords = lazyScreen(() => import('./history/RunRecords').then((m) => m.RunRecords)).Screen;
 
+// PLAN 7.3: the workout logger, its own download, fetched with the tab roots once Today has
+// settled (preloadTabs), so Start draws it in the same tap.
+const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen));
+export const WorkoutScreen = workout.Screen;
+
 // PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.
 const finish = lazyScreen(() => import('./workout/finish/FinishScreen').then((m) => m.FinishScreen));
 export const FinishScreen = finish.Screen;
@@ -51,8 +56,9 @@ export const QuickScreen = quick.Screen;
 /** The Run tab's file, fetched right after the app starts so it is there before the tab is tapped. */
 export const preloadRun = run.preload;
 
-/** The tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
+/** The workout logger's, the tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
 export function preloadTabs(): void {
+  void workout.preload();
   void quick.preload();
   void settings.preload();
   void history.preload();
