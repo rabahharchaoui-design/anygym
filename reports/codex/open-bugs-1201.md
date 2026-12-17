@@ -143,3 +143,12 @@ Format: what the user sees | where | test file (branch) | already covered?
 - (Grok feel 1215-0625, MINOR) With Reduce Motion on, pulling a sheet's grabber down does not close it (drag is off; a tap on the grabber still closes) | src/ui/Sheet.tsx:173, :200 | keep recognising the pull and close with the existing fade, without moving the sheet
 - (Grok feel 1215-0625, MINOR) With Reduce Motion on, a swipe down on a form demo photo does not close the viewer (drag false; tap or Close works) | src/components/exercise/DemoViewer.tsx:67 | keep the swipe, close with the existing fade
 - (Grok feel 1215-0625, MINOR) With Reduce Motion on, the finish screen's Exercises chevron still rotates | src/screens/workout/finish/Exercises.module.css:40 | no transition under reduced motion (use the live hook or the media rule the motion tokens use)
+
+## Dec 17 (from Grok audits 1217-0047-pwa and 1217-0504-honesty; three MAJOR, not yet confirmed by Claude; Codex job 60-TF1-grok1217 reproduces each with a test first)
+- No-equipment gym: favorites deck coach notes (about-hpush, about-squat, about-vpush, about-glutes) describe another move. data/coach-facts.json:60-74.
+- No-equipment Chest target on the Quick card shows first-chest without knowing the move. src/lib/coachFacts.ts:211.
+- An app update that took over during a run reloads at End, as the summary opens. src/hooks/useRunEngine.ts:8.
+
+## Dec 17 (found at the evening ship)
+- Reduce Motion, run summary New badge section: tests/badges-5.3.spec.ts:198 sometimes finds one animation still running (failed 1 of 3 alone on the checkpoint build; the code is live since Dec 16). Either a short fade that should not count or a real leftover: check src/screens/run summary badge section against src/ui/motion.ts.
+- Startup bundle is 568.0 KB of 568.2 after HOW1, 7.1 and 7.2 together (60 files): the next item must give room back before it adds anything.

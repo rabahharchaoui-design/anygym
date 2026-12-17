@@ -5,6 +5,9 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-17: HOW1: How to on the exercise screen during a workout: scroll down past your sets (or tap How to at the top) for one looping demo, 2 or 3 short cues, the muscles and a More link; 136 exercises show the loop and cues, 48 words only, 40 an honest note (82503ec2)
+2026-12-17: 7.1: History and records for every exercise (records with dates, charts of best weight and total lifted, a strength trend, every past workout), opened from the exercise page or a History workout; History has a month calendar with a dot on each day you trained (82503ec2)
+2026-12-17: 7.2: You, Gyms, a gym, Equipment weights: see and change the bar and machine weights you gave for that gym; Default rest on You (30 s to 5 min) for exercises with no rest of their own (82503ec2)
 2026-12-16: 5.3: six more badges you can earn: 5K, 10K and Half marathon (a measured run of that distance; shown on the run summary), Hotel hero (a workout at a gym you added as a Hotel gym), Iron week (every day of your plan in one week), Plate master (225 lb or 100 kg on a barbell); all in Badges under You with how to earn each (fa8343dc)
 2026-12-16: 5.2: XP and levels: every finished workout shows the XP it earned, your level and a bar to the next one; a level up plays once; You shows your level and total under the name (fa8343dc)
 2026-12-16: five fixes: Leg Press no longer shows a squat note; importing the same file again finds what is already saved; Undo of Hide keeps a swap you made since; the Quick builder keeps your picks when another tab has a workout open; a run's first pace is no longer too fast (fa8343dc)

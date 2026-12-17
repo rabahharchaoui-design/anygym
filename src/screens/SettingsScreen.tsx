@@ -28,6 +28,7 @@ import { db } from '../db/schema';
 import { recentGyms } from '../lib/gymPresets';
 import { phoneLocale, unitsForLocale } from '../lib/intake/region';
 import { CoachSettings } from './settings/CoachSettings';
+import { RestDefaultSetting } from './settings/RestDefaultSetting';
 import { BackupRows } from './settings/BackupRows';
 import { useRunVoice } from '../hooks/useRunVoice';
 import { getActiveSession } from '../db/workouts';
@@ -186,6 +187,7 @@ export function SettingsScreen() {
         </p>
       </section>
       <CoachSettings />
+      <RestDefaultSetting />
       <section className={styles.group} aria-labelledby="set-profile">
         <h2 id="set-profile" className={styles.groupTitle}>
           Your plan

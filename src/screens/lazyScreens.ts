@@ -11,6 +11,7 @@ export const ImportReview = lazyScreen(() => import('./settings/ImportReview').t
 export const GymsScreen = lazyScreen(() => import('./settings/GymsScreen').then((m) => m.GymsScreen)).Screen;
 export const GymDetail = lazyScreen(() => import('./settings/GymDetail').then((m) => m.GymDetail)).Screen;
 export const GymEquipment = lazyScreen(() => import('./settings/GymEquipment').then((m) => m.GymEquipment)).Screen;
+export const EquipmentWeights = lazyScreen(() => import('./settings/EquipmentWeights').then((m) => m.EquipmentWeights)).Screen;
 // The owner's move review (#/review), reached from a link only.
 export const ReviewScreen = lazyScreen(() => import('./review/ReviewScreen').then((m) => m.ReviewScreen)).Screen;
 export const CandidateReviewScreen = lazyScreen(() => import('./review/CandidateReviewScreen').then((m) => m.CandidateReviewScreen)).Screen;
@@ -21,6 +22,8 @@ export const CandidateReviewScreen = lazyScreen(() => import('./review/Candidate
 const run = lazyScreen(() => import('./run/RunScreen').then((m) => m.RunScreen));
 export const RunScreen = run.Screen;
 export const RunDetail = lazyScreen(() => import('./history/RunDetail').then((m) => m.RunDetail)).Screen;
+// PLAN 7.1: one exercise's History, Charts and Records (from exercise info and a History workout).
+export const ExerciseHistory = lazyScreen(() => import('./history/lift/ExerciseHistory').then((m) => m.ExerciseHistory), { title: 'History and records', back: { to: '/history', label: 'Back to History' } }).Screen;
 export const RunRecords = lazyScreen(() => import('./history/RunRecords').then((m) => m.RunRecords)).Screen;
 
 // PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.
