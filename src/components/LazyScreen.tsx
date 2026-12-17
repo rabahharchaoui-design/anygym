@@ -24,7 +24,16 @@ type Bar = { title: string; back: { to: string; label: string } };
  * spinner, nothing that could flash on a fast switch). A failed fetch (no signal before the app was
  * saved) shows the usual load error with Try again, never a blank screen.
  */
-export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; preload: () => Promise<unknown> } {
+/**
+ * PLAN 7.3: the workout logger's own file. A workout is open while it fails (Start made it), so the
+ * usual rule (no reload under a workout) would only ever ask again in place, which WebKit answers
+ * with the same failure for the life of the page: the logger could never open. The workout is
+ * saved as it goes and a reload brings it back exactly (golden 7), so with signal and no run
+ * active, Try again reloads; a run still blocks it.
+ */
+type Options = { reloadsUnderWorkout?: boolean };
+
+export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Screen: ComponentType; preload: () => Promise<unknown> } {
   let made: ComponentType | null = null;
   // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
   // the same commit as the tap, exactly as when it was in the first download: no wait frame.
@@ -46,7 +55,7 @@ export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; prel
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const C = useMemo(() => loaded ?? current(), [attempt]);
     return (
-      <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); })}>
+      <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
         <Suspense fallback={<Wait />}>
           <C />
         </Suspense>
@@ -107,8 +116,9 @@ class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
  * active the page is never reloaded (PLAN R1): the file is asked for again in place, as with no
  * signal, which at worst shows this error again rather than losing the run.
  */
-function retry(inPlace: () => void): void {
-  void retryLoad(navigator.onLine, appActivity, () => window.location.reload(), inPlace);
+function retry(inPlace: () => void, reloadsUnderWorkout: boolean): void {
+  const activity = reloadsUnderWorkout ? async () => ({ ...(await appActivity()), workout: false }) : appActivity;
+  void retryLoad(navigator.onLine, activity, () => window.location.reload(), inPlace);
 }
 
 

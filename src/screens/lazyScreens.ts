@@ -42,7 +42,9 @@ export const IntakeScreen = lazyScreen(() => import('./intake/IntakeScreen').the
 
 // PLAN 7.3: the workout logger, its own download, fetched with the tab roots once Today has
 // settled (preloadTabs), so Start draws it in the same tap.
-const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen));
+// If its file cannot load, the error keeps a way back to Today, and Try again reloads (the
+// workout is saved; lazyScreen's reloadsUnderWorkout).
+const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen), { title: 'Workout', back: { to: '/', label: 'Back to Today' } }, { reloadsUnderWorkout: true });
 export const WorkoutScreen = workout.Screen;
 
 // PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.

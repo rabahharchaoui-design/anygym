@@ -117,3 +117,36 @@ test('@matrix offline Run tab: says the map needs a connection, and a run still 
   }
   expect(failed, 'app files that did not load offline').toEqual([]);
 });
+
+// PLAN 7.3: the logger is its own file now. Should it fail to arrive (no signal before the app was
+// saved), the honest load error shows with a way back, and Try again brings the logger with the
+// workout (WebKit keeps a failed file for the life of the page, so Try again reloads; the workout
+// is saved). The service worker is off here so the blocked file is really blocked. As in
+// lazy-screens-pb1: Playwright's WebKit keeps the failed file for the reloaded page too, so the
+// logger itself is checked in a fresh page.
+test.describe('the logger file', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('@matrix fails once: the load error with Back to Today, Try again reloads, and the logger opens with its workout', async ({ page, context }) => {
+    allowConsoleErrors(/assets\/WorkoutScreen-[^ ]+\.js/, /ScreenLoadError/);
+    await page.goto('./');
+    const file = /\/assets\/WorkoutScreen-[^/]+\.js$/;
+    await page.route(file, (route) => route.abort('internetdisconnected'));
+    await page.getByRole('button', { name: /Quick workout/ }).tap();
+    const error = page.getByTestId('load-error');
+    await expect(error).toContainText('Could not open this screen');
+    await expect(page.getByRole('link', { name: 'Back to Today' }).or(page.getByRole('button', { name: 'Back to Today' }))).toBeVisible();
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    const url = page.url();
+    await page.unroute(file);
+    const reloaded = page.waitForEvent('load');
+    await error.getByRole('button', { name: 'Try again' }).tap();
+    await reloaded;
+    expect(page.url()).toBe(url);
+    const fresh = await context.newPage();
+    await fresh.goto(url);
+    await expect(fresh.getByTestId('workout-title')).toBeVisible();
+    await expect(fresh.getByTestId('load-error')).toHaveCount(0);
+    await fresh.close();
+  });
+});
