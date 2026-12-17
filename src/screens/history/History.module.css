@@ -47,6 +47,8 @@
 
 .item {
   border-bottom: var(--divider);
+  /* PLAN 7.1: a calendar tap lands the day's first row under the bar, not behind it. */
+  scroll-margin-top: calc(var(--safe-top) + var(--space-8));
 }
 
 .group {
