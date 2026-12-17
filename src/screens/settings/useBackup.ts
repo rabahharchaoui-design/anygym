@@ -1,6 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { exportBackup, recordBackup } from '../../db/backup';
-import { backedUpIds, backupFileName, serializeBackup } from '../../lib/backup';
+import { backedUpIds } from '../../lib/backupReminder';
 import { shareOrDownload } from '../../lib/shareFile';
 import { TAP_GUARD_MS } from '../../hooks/useTapGuard';
 import type { ToastMessage } from '../../ui/Toast';
@@ -28,6 +27,7 @@ export function useBackup(notify: (t: ToastMessage) => void): () => Promise<void
     }
     const done = outcome === 'shared' ? 'Backup ready' : 'Backup saved';
     try {
+      const { recordBackup } = await import('../../db/backup');
       await recordBackup(ids);
     } catch {
       // Open bug Dec 10: the file is out but its date could not be saved (even after freeing room), so the
@@ -45,6 +45,8 @@ export function useBackup(notify: (t: ToastMessage) => void): () => Promise<void
     lastStart.current = now;
     try {
       const now = Date.now();
+      // The backup code is its own file, kept out of the first download (Today's reminder uses this hook).
+      const { exportBackup, backupFileName, serializeBackup } = await import('../../db/backup');
       const backup = await exportBackup(undefined, now);
       const text = serializeBackup(backup);
       await deliver(new File([text], backupFileName(now), { type: 'application/json' }), backedUpIds(backup));

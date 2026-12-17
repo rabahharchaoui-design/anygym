@@ -33,8 +33,7 @@ import { useNextUpSwaps } from '../hooks/useNextUpSwaps';
 import { ChangeDaySheet } from './today/ChangeDaySheet';
 import { BackupReminder } from './today/BackupReminder';
 import { useBackup } from './settings/useBackup';
-import { snoozeBackupReminder } from '../db/backup';
-import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backup';
+import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backupReminder';
 import { TimeBudgetSheet } from './workout/TimeBudgetSheet';
 import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
 import { saveFreeingRoom } from '../lib/storageFull';
@@ -114,7 +113,11 @@ export function TodayScreen() {
     data.ready &&
     !coach.busy &&
     shouldRemind({ sessions: data.value?.finished ?? 0, lastBackupAt: data.value?.lastBackupAt, snoozeUntil: data.value?.snoozeUntil, activeWorkout: active !== null, now: Date.now() });
-  const later = () => void snoozeBackupReminder(Date.now() + SNOOZE_MS).catch(() => setToast({ id: Date.now(), text: 'Could not save that. Try again.' }));
+  // The backup code is its own file (not in the first download), precached like the rest of the app.
+  const later = () => {
+    const until = Date.now() + SNOOZE_MS;
+    void import('../db/backup').then((m) => m.snoozeBackupReminder(until)).catch(() => setToast({ id: Date.now(), text: 'Could not save that. Try again.' }));
+  };
   const planState = data.value?.planState ?? null;
   const plan = planById(planState?.planId);
 
