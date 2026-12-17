@@ -4,7 +4,7 @@
 // point reads the right value and date; one and zero workouts say so honestly; the calendar dots the
 // right days, a tap scrolls the list to the day, the month changes (at once with Reduce Motion); the
 // screens hold at the 320 floor. Shots (SHOTS_EVIDENCE=1) go to reports/monolith/7.1/.
-import { expect, test, type Locator, type Page } from './fixtures';
+import { allowConsoleErrors, expect, test, type Locator, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { isEvidenceRun } from './helpers/evidence';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -313,6 +313,34 @@ test.describe('from a History workout @matrix', () => {
 });
 
 test.describe('the History calendar @matrix', () => {
+  test('a calendar file that cannot load leaves the calendar out: History and its workouts work, no app error', async ({ page }) => {
+    // Provoked on purpose: only the browser's own lines for the two blocked calendar files.
+    allowConsoleErrors(/^(console: Failed to load resource|requestfailed: ).*\/assets\/HistoryCalendar-[\w-]+\.(js|css)/);
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    await seedSquat(page, gymId, 's71-nocal-a', noon(3), [{ reps: 5, total: 185 }]);
+    await seedSquat(page, gymId, 's71-nocal-b', noon(1), [{ reps: 5, total: 195 }]);
+    await page.route(/\/assets\/HistoryCalendar-[\w-]+\.(js|css)$/, (route) => route.abort('internetdisconnected'));
+    await page.getByTestId('tab-history').tap();
+    const rows = page.getByTestId('history-row');
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByTestId('history-calendar')).toHaveCount(0);
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    await rows.first().tap();
+    await expect(page).toHaveURL(/#\/history\/s71-nocal-b$/);
+    await expect(page.getByTestId('history-set')).toHaveCount(1);
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    // With signal back, the next visit to History still works (the app asks for the calendar again; WebKit
+    // keeps a failed module for the page's life, so there the calendar is back at the next app open).
+    await page.unroute(/\/assets\/HistoryCalendar-[\w-]+\.(js|css)$/);
+    await page.getByTestId('tab-today').tap();
+    await page.getByTestId('tab-history').tap();
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    expect(errs).toEqual([]);
+  });
+
   test('dots on the days workouts were started, a ring for a run, a tap scrolls the list, months change', async ({ page }) => {
     const errs = watchErrors(page);
     const gymId = await opened(page);
