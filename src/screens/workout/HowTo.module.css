@@ -1,0 +1,74 @@
+/* PLAN HT1: the How to section at the end of the exercise view (Monolith: flat graphite, hairlines,
+   small capital label, the cue rows of board 03). */
+
+/* The section's wrapper, in the page's flow right after the logger. */
+main > .anchor {
+  flex: none;
+}
+
+.section {
+  padding: var(--space-4) 0 var(--space-5);
+  border-top: var(--divider);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.title {
+  composes: label from '../../ui/label.module.css';
+}
+
+.placeholder {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A fixed 3:2 box: nothing shifts when the photos load. */
+.demo {
+  position: relative;
+  width: 100%;
+}
+
+/* The info page's photo frame (ExerciseInfo .photo), one wide 3:2 box here. */
+.stage {
+  composes: photo from '../../components/exercise/ExerciseInfo.module.css';
+  position: relative;
+  aspect-ratio: 3 / 2;
+}
+
+.tag {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.quiet,
+.honest {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.more {
+  display: flex;
+}
+
+/* The slot's place in the page before the section joins it: no box, no room, no gap. */
+.mark {
+  display: contents;
+}

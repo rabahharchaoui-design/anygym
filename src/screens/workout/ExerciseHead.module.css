@@ -38,6 +38,21 @@
   line-height: 1;
 }
 
+/* PLAN HT1: "How to" as a small quiet chip in the label line (no new line, nothing moves), a 44 pt tap. */
+.howTo {
+  composes: link from '../../ui/link.module.css';
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  background: none;
+  border: 0;
+  font-size: var(--text-mono-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 /* The ⋯ alone on graphite (no box, no fill), a full 44 pt tap. */
 .moreButton {
   flex: none;
