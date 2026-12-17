@@ -105,10 +105,17 @@ async function seed(page: Page, scene: Scene): Promise<string> {
 
 const main = (page: Page) => page.getByTestId('finish-screen');
 
+/**
+ * The screen is its own download with its own style sheet: measure once that has applied (the frame
+ * fixed, the summary its own scroller). Under load WebKit can draw a frame before it does.
+ */
+const styled = (page: Page) => expect.poll(() => main(page).evaluate((el) => `${getComputedStyle(el.parentElement!).position} ${getComputedStyle(el).overflowY}`)).toBe('fixed auto');
+
 async function openFinish(page: Page, id: string) {
   await page.goto(`./#/workout/${id}/done`);
   await expect(main(page)).toBeVisible();
   await expect.poll(() => main(page).getAttribute('data-phase'), { timeout: 15_000 }).toBe('end');
+  await styled(page);
   await expect.poll(() => main(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
 }
 
@@ -142,28 +149,6 @@ const firstScreen = (page: Page, ids: string[]) =>
 
 const device = () => test.info().project.name.replace(/ /g, '-');
 
-async function evidence(page: Page, scene: string) {
-  await expect(main(page)).toHaveAttribute('data-phase', 'end');
-  const s = await scrollOf(page);
-  const shown = await page.evaluate(() =>
-    ['finish-pr', 'finish-badge', 'finish-xp-reached', 'finish-streak', 'finish-vs-last'].map((t) => `${t.slice(7)}=${document.querySelectorAll(`[data-testid="${t}"]`).length}`).join(' '),
-  );
-  // How tall the content really is (scrollHeight never reads less than the box): the last piece's bottom.
-  const content = await main(page).evaluate((m) => {
-    const last = m.lastElementChild!.getBoundingClientRect().bottom - m.getBoundingClientRect().top + m.scrollTop;
-    return Math.round(last + parseFloat(getComputedStyle(m).paddingBottom));
-  });
-  const line = `FIT ${test.info().project.name} ${scene}: main ${s.mainScroll} / ${s.mainHeight} (content ${content}), document ${s.docScroll} / ${s.innerHeight} (${shown})`;
-  console.log(line);
-  if (!isEvidenceRun()) return;
-  const when = process.env.FIT_SHOT ?? 'after';
-  mkdirSync('reports/fit', { recursive: true });
-  appendFileSync(`/tmp/fit1-numbers-${when}.txt`, `${line}\n`);
-  await page.screenshot({
-    path: `reports/fit/finish-${when}-${scene}-${device()}.png`,
-  });
-}
-
 const FIRST_RICH = [
   '[data-testid="finish-hero"]',
   '[data-testid="finish-title"]',
@@ -178,6 +163,31 @@ const FIRST_RICH = [
   '[data-testid="finish-pr"]',
   '[data-testid="finish-badge"]',
 ];
+
+async function evidence(page: Page, scene: string) {
+  await expect(main(page)).toHaveAttribute('data-phase', 'end');
+  const s = await scrollOf(page);
+  const shown = await page.evaluate(() =>
+    ['finish-pr', 'finish-badge', 'finish-xp-reached', 'finish-streak', 'finish-vs-last'].map((t) => `${t.slice(7)}=${document.querySelectorAll(`[data-testid="${t}"]`).length}`).join(' '),
+  );
+  // How tall the content really is (scrollHeight never reads less than the box): the last piece's bottom.
+  const content = await main(page).evaluate((m) => {
+    const last = m.lastElementChild!.getBoundingClientRect().bottom - m.getBoundingClientRect().top + m.scrollTop;
+    return Math.round(last + parseFloat(getComputedStyle(m).paddingBottom));
+  });
+  // The lowest first screen piece against the bar's top: the room left on the first screen.
+  const room = (await firstScreen(page, FIRST_RICH)).filter((p) => p.bottom !== null).reduce((a, p) => (p.bottom! > a.bottom! ? p : a));
+  const line = `FIT ${test.info().project.name} ${scene}: main ${s.mainScroll} / ${s.mainHeight} (content ${content}), document ${s.docScroll} / ${s.innerHeight}, lowest first screen piece ${room.sel.slice(14, -2)} ends ${room.bottom}, bar top ${room.barTop} (${shown})`;
+  console.log(line);
+  if (!isEvidenceRun()) return;
+  const when = process.env.FIT_SHOT ?? 'after';
+  mkdirSync('reports/fit', { recursive: true });
+  appendFileSync(`/tmp/fit1-numbers-${when}.txt`, `${line}\n`);
+  await page.screenshot({
+    path: `reports/fit/finish-${when}-${scene}-${device()}.png`,
+  });
+}
+
 
 test.describe('FIT1: the finish screen fits one screen', () => {
   test.beforeEach(() => onlyPhones());
@@ -250,6 +260,7 @@ test.describe('FIT1: the finish screen fits one screen', () => {
     await main(page).tap();
     await expect.poll(() => main(page).getAttribute('data-phase')).toBe('end');
     await expect.poll(() => main(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
+    await styled(page);
     const s = await scrollOf(page);
     expect(s.mainScroll).toBeLessThanOrEqual(s.mainHeight);
   });

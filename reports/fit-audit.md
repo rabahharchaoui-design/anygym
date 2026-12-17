@@ -28,3 +28,27 @@ Scenes:
 
 On every phone the week ring is cut by the Done bar on the first screen, the XP section, PRs and
 badges are all below the fold, and the exercise list is open by default.
+
+### After (PLAN FIT1, branch build-fit1)
+
+| Phone | Scene | main scrollHeight / visible height | Real content height | Scrolls? | Lowest first screen piece / bar top |
+| --- | --- | --- | --- | --- | --- |
+| iPhone SE | plain | 590 / 590 | 490 | no (100 px free) | XP bar 358 / 590 |
+| iPhone SE | rich | 849 / 590 | 849 | below the fold only | first PR row 570 / 590 |
+| iPhone 15 | plain | 580 / 580 | 490 | no (90 px free) | XP bar 358 / 580 |
+| iPhone 15 | rich | 827 / 580 | 827 | below the fold only | first PR row 570 / 580 |
+| iPhone 17 Pro Max | plain | 680 / 680 | 544 | no (136 px free) | XP bar 404 / 680 |
+| iPhone 17 Pro Max | rich | 856 / 680 | 856 | below the fold only | first PR row 606 / 680 |
+
+The document never scrolls (scrollHeight = innerHeight on all three). First screen, no scroll, on
+all three phones: the workout name, "Nice work.", "Workout saved", Total lifted with "+14% vs last
+time" on its label row, Sets and Time side by side with the week ring at their right, the XP gain
+with the level ("New level" when reached) and the bar with "N XP to level M" at its end, then (rich)
+the new badge at 64 pt and the first PR row. Below the fold (rich): the second PR row, the streak,
+the XP lines ("Workout +100  6 sets +30  2 new records +100") and the exercises (closed by default).
+Largest text: the page scrolls and the last row ends above the Done bar on all three
+(reports/fit/finish-after-largest-end-*).
+
+Caveat: the scenes are Quick workouts (no "Next up" line in the bar). On a plan day the bar is
+taller by the Next up line, so a rich workout's first PR row moves below the fold on an SE; a plain
+workout still fits (90 px free).

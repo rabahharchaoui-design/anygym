@@ -35,10 +35,12 @@
   flex: none;
 }
 
-/* A short phone (the SE): the ring a little smaller, still beside Sets and Time. */
+/* A short phone (the SE): the ring a little smaller and its arc thinner (room for "this week"
+   inside), still beside Sets and Time. */
 @media (max-height: 700px) {
   .ring {
     --ring: 80px;
+    --stroke: 6px;
   }
 }
 
