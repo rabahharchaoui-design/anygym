@@ -55,8 +55,16 @@ export function HistoryCalendar({ workouts, runs, now }: Props) {
       <>
         <span className={`${styles.num} num`}>{d.day}</span>
         <span className={styles.marks} aria-hidden="true">
-          {d.workout && <span className={styles.dot} data-round="ok" data-testid="cal-workout" />}
-          {d.run && <span className={styles.ring} data-round="ok" data-testid="cal-run" />}
+          {d.workout && (
+            <svg className={styles.dot} viewBox="0 0 6 6" data-testid="cal-workout">
+              <circle cx="3" cy="3" r="3" />
+            </svg>
+          )}
+          {d.run && (
+            <svg className={styles.ring} viewBox="0 0 6 6" data-testid="cal-run">
+              <circle cx="3" cy="3" r="2.25" />
+            </svg>
+          )}
         </span>
       </>
     );

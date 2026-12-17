@@ -105,14 +105,13 @@ button.day {
 .dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--text);
+  fill: var(--text);
 }
 
 .ring {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  border: 1.5px solid var(--text-2);
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
 }

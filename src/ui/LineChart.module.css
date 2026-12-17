@@ -15,11 +15,10 @@
 }
 
 .title {
+  font: 600 var(--text-mono-label) / 1.3 var(--font-body);
   color: var(--text-2);
-  font-size: var(--text-mono-label);
-  font-weight: 600;
-  letter-spacing: var(--track-label);
   text-transform: uppercase;
+  letter-spacing: var(--track-label);
 }
 
 /* The tapped point: always one line tall, so a tap never moves the page. */
