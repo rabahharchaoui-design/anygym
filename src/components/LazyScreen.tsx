@@ -3,6 +3,7 @@ import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
 import { holdTransition, transitionRunning } from '../ui/nav';
 import { LoadError } from './LoadError';
+import { pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
 import styles from './LazyScreen.module.css';
@@ -110,14 +111,6 @@ function retry(inPlace: () => void): void {
   void retryLoad(navigator.onLine, appActivity, () => window.location.reload(), inPlace);
 }
 
-let leaving = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', () => (leaving = true));
-  window.addEventListener('pagehide', () => (leaving = true));
-  // Back from the page cache: the page is in use again.
-  window.addEventListener('pageshow', () => (leaving = false));
-}
-const pageLeaving = () => leaving;
 
 /** The screen's file could not be fetched (marked where the import fails, so no other error is mistaken for it). */
 export class ScreenLoadError extends Error {

@@ -6,6 +6,7 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import type { BodyKind, Region } from '../../lib/bodyArt';
 import { bodyPref } from '../../lib/bodyPref';
+import { pageLeaving } from '../../ui/pageLeaving';
 import { FRESH_LABELS, type FreshBand } from '../../lib/coach';
 import styles from './Fresh.module.css';
 
@@ -17,7 +18,23 @@ const BANDS: readonly FreshBand[] = ['day', 'two', 'three'];
 type Drawing = typeof import('./FreshBody').FreshBody;
 let loaded: Drawing | null = null;
 const loadBody = () => import('./FreshBody').then((m) => (loaded = m.FreshBody));
-const LazyBody = lazy(() => loadBody().then((C) => ({ default: C })));
+/** The drawings could not load (no signal before the app was saved): the slot stays empty, same size. */
+const Slot = () => <div className={styles.svg} data-testid="fresh-body-missing" />;
+// A fetch the browser cancels because the page is going away is not an error: it waits forever
+// (the page is gone a moment later). Any other failure shows the empty slot, never the app's error
+// screen, and the next time the card shows it asks again.
+const makeLazy = () =>
+  lazy(() =>
+    loadBody().then(
+      (C) => ({ default: C }),
+      () => {
+        if (pageLeaving()) return new Promise<never>(() => {});
+        LazyBody = makeLazy();
+        return { default: Slot };
+      },
+    ),
+  );
+let LazyBody = makeLazy();
 /** Fetches the drawings ahead (a failure is tried again when the card shows). */
 export const preloadFreshBody = (): Promise<unknown> => loadBody().catch(() => undefined);
 
