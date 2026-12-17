@@ -9,20 +9,23 @@ import sections from './Sections.module.css';
  * stored (db/badges.ts), one per tiered family, at most 3 then "+N more". Each springs in once its
  * picture has decoded, with one ice ring pulse behind it and one light haptic (playSequence). The tier
  * text sits next to the badge, never on it.
+ * PLAN FIT1: `compact` (the workout finish screen, a glance screen) draws the pictures at 64 pt, the
+ * Badges grid's size, so the new badge is on the first screen; the run summary keeps 96 pt.
  */
-export function FinishBadges({ earned }: { earned: readonly BadgeId[] }) {
+export function FinishBadges({ earned, compact = false }: { earned: readonly BadgeId[]; compact?: boolean }) {
+  const size = compact ? 64 : 96;
   const { shown, more } = finishBadges(earned);
   if (!shown.length) return null;
   return (
     <section className={sections.section} aria-label="New badges">
       <h2 className={sections.sectionLabel}>{shown.length + more === 1 ? 'New badge' : 'New badges'}</h2>
-      <ul className={styles.badgeList}>
+      <ul className={styles.badgeList} data-compact={compact || undefined}>
         {shown.map((id) => (
             <li key={id} className={styles.badge} data-testid="finish-badge" data-badge-id={id} aria-label={badgeLabel(id)}>
               <span className={styles.badgeArt}>
                 <span className={styles.pulse} data-round="ok" data-seq="pulse" aria-hidden="true" />
                 <span className={styles.badgeSpring} data-seq="badge" data-wait="">
-                  <BadgePicture id={id} size={96} />
+                  <BadgePicture id={id} size={size} />
                 </span>
               </span>
               <span className={styles.badgeWords} data-seq="badge-words" aria-hidden="true">

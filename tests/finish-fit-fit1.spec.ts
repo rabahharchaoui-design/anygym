@@ -21,8 +21,14 @@ const onlyPhones = () => test.skip(!PHONES.includes(test.info().project.name), `
 const MIN = 60_000;
 const DAY = 86_400_000;
 const SQUAT = 'barbell-back-squat';
-const BENCH = 'barbell-bench-press';
-const bar = (total: number) => ({ kind: 'barbell', unit: 'lb', total, barWeight: 45, perSide: [] });
+const BENCH = 'barbell-incline-bench-press';
+const bar = (total: number) => ({
+  kind: 'barbell',
+  unit: 'lb',
+  total,
+  barWeight: 45,
+  perSide: [],
+});
 
 /** Noon, `days` days after this week's Monday (negative: weeks back), phone time. */
 const weekNoon = (days: number) => {
@@ -47,9 +53,26 @@ async function seed(page: Page, scene: Scene): Promise<string> {
   const sessions: unknown[] = [];
   const sets: unknown[] = [];
   const add = (id: string, start: number, weight: number, perLift: number) => {
-    sessions.push({ id, gymId, startedAt: start, endedAt: start + 48 * MIN, imported: false, exerciseIds: [SQUAT, BENCH] });
+    sessions.push({
+      id,
+      gymId,
+      startedAt: start,
+      endedAt: start + 48 * MIN,
+      imported: false,
+      exerciseIds: [SQUAT, BENCH],
+    });
     [SQUAT, BENCH].forEach((ex, e) => {
-      for (let i = 0; i < perLift; i++) sets.push({ id: `${id}-${e}-${i}`, sessionId: id, exerciseId: ex, order: e * perLift + i, kind: 'work', uncertain: false, reps: 5, load: bar(weight) });
+      for (let i = 0; i < perLift; i++)
+        sets.push({
+          id: `${id}-${e}-${i}`,
+          sessionId: id,
+          exerciseId: ex,
+          order: e * perLift + i,
+          kind: 'work',
+          uncertain: false,
+          reps: 5,
+          load: bar(weight),
+        });
     });
   };
   const now = Date.now();
@@ -69,7 +92,11 @@ async function seed(page: Page, scene: Scene): Promise<string> {
     owned = owned.filter((id) => id !== 'new-pr');
     open = 'fit-rich';
   }
-  const badges = owned.map((id) => ({ id, earnedAt: now - 7 * DAY, sessionId: 'fit-old' }));
+  const badges = owned.map((id) => ({
+    id,
+    earnedAt: now - 7 * DAY,
+    sessionId: 'fit-old',
+  }));
   await dbPut(page, { sessions, sets, badges });
   await page.reload();
   return open;
@@ -89,7 +116,12 @@ const scrollOf = (page: Page) =>
   page.evaluate(() => {
     const m = document.querySelector<HTMLElement>('[data-testid="finish-screen"]')!;
     const d = document.scrollingElement!;
-    return { mainScroll: m.scrollHeight, mainHeight: m.clientHeight, docScroll: d.scrollHeight, innerHeight };
+    return {
+      mainScroll: m.scrollHeight,
+      mainHeight: m.clientHeight,
+      docScroll: d.scrollHeight,
+      innerHeight,
+    };
   });
 
 /** Bottom edges (in the viewport, no scroll) of the first screen pieces against the pinned bar's top. */
@@ -99,22 +131,36 @@ const firstScreen = (page: Page, ids: string[]) =>
     return list.map((sel) => {
       const el = document.querySelector<HTMLElement>(sel);
       const r = el?.getBoundingClientRect();
-      return { sel, bottom: r ? Math.round(r.bottom * 10) / 10 : null, barTop: Math.round(barTop * 10) / 10 };
+      return {
+        sel,
+        bottom: r ? Math.round(r.bottom * 10) / 10 : null,
+        barTop: Math.round(barTop * 10) / 10,
+      };
     });
   }, ids);
 
 const device = () => test.info().project.name.replace(/ /g, '-');
 
 async function evidence(page: Page, scene: string) {
+  await expect(main(page)).toHaveAttribute('data-phase', 'end');
   const s = await scrollOf(page);
-  const shown = await page.evaluate(() => ['finish-pr', 'finish-badge', 'finish-xp-reached', 'finish-streak', 'finish-vs-last'].map((t) => `${t.slice(7)}=${document.querySelectorAll(`[data-testid="${t}"]`).length}`).join(' '));
-  const line = `FIT ${test.info().project.name} ${scene}: main ${s.mainScroll} / ${s.mainHeight}, document ${s.docScroll} / ${s.innerHeight} (${shown})`;
+  const shown = await page.evaluate(() =>
+    ['finish-pr', 'finish-badge', 'finish-xp-reached', 'finish-streak', 'finish-vs-last'].map((t) => `${t.slice(7)}=${document.querySelectorAll(`[data-testid="${t}"]`).length}`).join(' '),
+  );
+  // How tall the content really is (scrollHeight never reads less than the box): the last piece's bottom.
+  const content = await main(page).evaluate((m) => {
+    const last = m.lastElementChild!.getBoundingClientRect().bottom - m.getBoundingClientRect().top + m.scrollTop;
+    return Math.round(last + parseFloat(getComputedStyle(m).paddingBottom));
+  });
+  const line = `FIT ${test.info().project.name} ${scene}: main ${s.mainScroll} / ${s.mainHeight} (content ${content}), document ${s.docScroll} / ${s.innerHeight} (${shown})`;
   console.log(line);
   if (!isEvidenceRun()) return;
   const when = process.env.FIT_SHOT ?? 'after';
   mkdirSync('reports/fit', { recursive: true });
   appendFileSync(`/tmp/fit1-numbers-${when}.txt`, `${line}\n`);
-  await page.screenshot({ path: `reports/fit/finish-${when}-${scene}-${device()}.png` });
+  await page.screenshot({
+    path: `reports/fit/finish-${when}-${scene}-${device()}.png`,
+  });
 }
 
 const FIRST_RICH = [
@@ -139,23 +185,25 @@ test.describe('FIT1: the finish screen fits one screen', () => {
   test('(a) a plain workout does not scroll at all', async ({ page }) => {
     const id = await seed(page, 'plain');
     await openFinish(page, id);
-    await evidence(page, 'plain');
     for (const none of ['finish-pr', 'finish-badge', 'finish-xp-reached', 'finish-streak', 'finish-vs-last']) await expect(page.getByTestId(none)).toHaveCount(0);
     await expect(page.getByTestId('finish-exercises-toggle')).toHaveAttribute('aria-expanded', 'false');
     const s = await scrollOf(page);
     expect(s.mainScroll, 'the summary does not scroll').toBeLessThanOrEqual(s.mainHeight);
     expect(s.docScroll, 'the document does not scroll').toBeLessThanOrEqual(s.innerHeight);
     // Every first screen piece above the bar (the plain set of them).
-    for (const p of await firstScreen(page, FIRST_RICH.filter((x) => !/vs-last|finish-pr|finish-badge/.test(x)))) {
+    for (const p of await firstScreen(
+      page,
+      FIRST_RICH.filter((x) => !/vs-last|finish-pr|finish-badge/.test(x)),
+    )) {
       expect(p.bottom, `${p.sel} drawn`).not.toBeNull();
       expect(p.bottom!, `${p.sel} above the bar`).toBeLessThanOrEqual(p.barTop);
     }
+    await evidence(page, 'plain');
   });
 
   test('(b) a rich workout: every first screen piece above the pinned bar, no scroll', async ({ page }) => {
     const id = await seed(page, 'rich');
     await openFinish(page, id);
-    await evidence(page, 'rich');
     await expect(page.getByTestId('finish-pr')).toHaveCount(2);
     await expect(page.getByTestId('finish-badge')).toHaveCount(1);
     await expect(page.getByTestId('finish-xp-reached')).toHaveCount(1);
@@ -166,6 +214,7 @@ test.describe('FIT1: the finish screen fits one screen', () => {
       expect(p.bottom, `${p.sel} drawn`).not.toBeNull();
       expect(p.bottom!, `${p.sel} above the bar`).toBeLessThanOrEqual(p.barTop);
     }
+    await evidence(page, 'rich');
   });
 
   test('(c) the largest text: scrolled to the end, nothing under the bar', async ({ page }) => {
@@ -180,10 +229,16 @@ test.describe('FIT1: the finish screen fits one screen', () => {
       const root = document.querySelector('[data-testid="finish-screen"]')!;
       const kids = Array.from(root.querySelectorAll<HTMLElement>('*')).filter((el) => el.getBoundingClientRect().height > 0);
       const last = Math.max(...kids.map((el) => el.getBoundingClientRect().bottom));
-      return { last, barTop: document.querySelector('[data-testid="finish-bar"]')!.getBoundingClientRect().top };
+      return {
+        last,
+        barTop: document.querySelector('[data-testid="finish-bar"]')!.getBoundingClientRect().top,
+      };
     });
     expect(r.last, 'the last piece ends above the bar').toBeLessThanOrEqual(r.barTop + 0.5);
-    if (isEvidenceRun()) await page.screenshot({ path: `reports/fit/finish-${process.env.FIT_SHOT ?? 'after'}-largest-end-${device()}.png` });
+    if (isEvidenceRun())
+      await page.screenshot({
+        path: `reports/fit/finish-${process.env.FIT_SHOT ?? 'after'}-largest-end-${device()}.png`,
+      });
   });
 
   test('the celebration still lands on the compact end state (a tap skips to it)', async ({ page }) => {

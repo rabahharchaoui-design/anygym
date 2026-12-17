@@ -22,6 +22,20 @@
   flex: none;
 }
 
+/* PLAN FIT1: the finish screen's compact badges, 64 pt pictures. */
+.badgeList[data-compact] {
+  gap: var(--space-2);
+}
+
+.badgeList[data-compact] .badge {
+  gap: var(--space-3);
+}
+
+.badgeList[data-compact] .badgeArt {
+  width: 64px;
+  height: 64px;
+}
+
 .badgeSpring {
   position: absolute;
   inset: 0;
