@@ -152,3 +152,7 @@ Format: what the user sees | where | test file (branch) | already covered?
 ## Dec 17 (found at the evening ship)
 - Reduce Motion, run summary New badge section: tests/badges-5.3.spec.ts:198 sometimes finds one animation still running (failed 1 of 3 alone on the checkpoint build; the code is live since Dec 16). Either a short fade that should not count or a real leftover: check src/screens/run summary badge section against src/ui/motion.ts.
 - Startup bundle is 568.0 KB of 568.2 after HOW1, 7.1 and 7.2 together (60 files): the next item must give room back before it adds anything.
+- History calendar (7.1, live): day cells are 47 x 44 pt, under the 48 pt touch minimum (tests/matrix.spec.ts:148 fails on SE and iPhone 15).
+- tests/critic-1.7e.spec.ts:367: getByRole button "My Gym" matches 2 elements (fails on s4-run).
+- History calendar (lazy chunk): tests/history-7.1.spec.ts:192 sometimes logs "Unable to preload CSS for HistoryCalendar-*.css" (2 of 16 runs on s4-run, Dec 18). Not yet understood: check whether the chunk is requested during a navigation away, and that it is in the offline precache.
+- LIVE since Dec 17, MAJOR (Grok feel audit 1217-1524): on History and records a tap on an earlier chart dot reads a later workout (overlapping per-point buttons, src/ui/LineChart.tsx). Fix on fix-chart-tap.

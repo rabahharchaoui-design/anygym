@@ -75,16 +75,39 @@
   stroke-width: 12;
 }
 
-/* A finger sized target centred on each point. */
-.hit {
+/* The one touch surface over the whole plot (120 pt tall): a tap or a sideways drag picks the nearest
+   point. Up and down still scroll the page. The pick is the larger dot, at once (no animation). */
+.surface {
   position: absolute;
-  width: var(--tap-min);
-  height: var(--tap-min);
-  margin: calc(var(--tap-min) / -2) 0 0 calc(var(--tap-min) / -2);
-  padding: 0;
-  border: 0;
-  background: transparent;
+  inset: 0;
+  touch-action: pan-y;
+  border-radius: var(--radius-sm);
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Each point's words for assistive tech, on its dot; nothing to see and never a target. */
+.points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .axis {

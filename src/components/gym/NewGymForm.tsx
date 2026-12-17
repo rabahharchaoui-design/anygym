@@ -17,7 +17,7 @@ import styles from './Gym.module.css';
  * typed) and an optional city, and its unit. The kind only sets the equipment it starts with;
  * PLAN 3.5j: right here the user taps what the place really has, and the heaviest dumbbell (in kg or
  * lb). The plates and machines are asked on first use, never guessed. PLAN G1b: the rack always
- * starts empty: with dumbbells on, Add waits for it (or "No dumbbells"); saving confirms the gym.
+ * starts empty: with dumbbells on, Add waits for the heaviest (or "No dumbbells"); saving confirms the gym.
  */
 export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { unit: Unit; busy: boolean; submitLabel: string; onSubmit: (gym: NewGym) => void }) {
   const [preset, setPreset] = useState<GymPresetId | null>(null);

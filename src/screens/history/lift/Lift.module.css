@@ -46,7 +46,9 @@
 .sessionLink {
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap-min);
+  /* A 48 pt target (SPEC 13.3); the negative margin keeps the 44 pt footprint, so nothing moves. */
+  min-height: var(--tap);
+  margin-block: calc((var(--tap-min) - var(--tap)) / 2);
   color: var(--text);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;

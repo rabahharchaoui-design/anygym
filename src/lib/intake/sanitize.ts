@@ -32,9 +32,13 @@ function units(v: unknown): UnitsAnswer | undefined {
 
 function dumbbells(v: unknown): DumbbellRange | undefined {
   if (!v || typeof v !== 'object') return undefined;
-  const { min, max, step } = v as Record<string, unknown>;
+  const o = v as Record<string, unknown>;
+  const { min, max, step } = o;
   if (!finite(min) || !finite(max) || !finite(step)) return undefined;
-  return validDumbbellRange({ min, max, step }) && min > 0 ? { min, max, step } : undefined;
+  const range: DumbbellRange = { min, max, step };
+  // Heaviest typed alone stays one dumbbell: the lightest and the step come back empty.
+  if (o.heaviestOnly === true && min === max) range.heaviestOnly = true;
+  return validDumbbellRange(range) && min > 0 ? range : undefined;
 }
 
 function bodyweight(v: unknown): Bodyweight | undefined {

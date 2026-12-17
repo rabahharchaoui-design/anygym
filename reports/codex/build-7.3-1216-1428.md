@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 17: NOT MERGED (no finished suite, 2 days behind s4-run); its approach is carried into build-7.3.
 # Codex backup build of PLAN item 7.3
 Branch: codex-build-7.3-1216-1428 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-7.3-1216-1428
 Changes:  10 files changed, 109 insertions(+), 45 deletions(-)

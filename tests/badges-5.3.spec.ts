@@ -215,6 +215,13 @@ test.describe('Reduce Motion', () => {
     await expect(section.getByTestId('finish-badge')).toHaveCount(2);
     await expect(section.getByTestId('finish-badge').nth(1)).toHaveAttribute('data-badge-id', '10k');
     expect(await page.evaluate(() => (window as unknown as { __phases: string[] }).__phases)).not.toContain('play');
+    // Dec 17: SPEC 17.2 allows one short fade under Reduce Motion (useSequence fades the section in over DUR.fast).
+    // Reading the animations inside that fade failed about 1 run in 3. Anything still running must be that
+    // opacity-only fade; once it has finished, nothing runs.
+    const running = await section.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running')
+      .map((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !['offset', 'easing', 'composite', 'computedOffset'].includes(p)))));
+    expect(running.flat().every((p) => p === 'opacity')).toBe(true);
+    await section.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     expect(await section.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
     await section.scrollIntoViewIfNeeded();
     await shot(page, 'run-summary-reduce');

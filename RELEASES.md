@@ -5,6 +5,9 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-18: fix: on History and records, a tap on a chart now reads the workout of the dot you tapped (close dots used to read a later one); drag along a chart to move through the workouts (dbd9f3d9)
+2026-12-18: fixes: every History calendar button is at least 48 pt (month arrows, days); the first History row no longer hides under the tab bar; the app starts with 8 KB less to download (History and backup load when opened) (dbd9f3d9)
+2026-12-18: four fixes approved by G (PRs 23, 24, 27, 28): Today no longer offers Pick a plan when a saved plan could not be read; the next day is right after Try again on a plan; the finish week ring stops at the goal instead of '3 of 2'; a typed heaviest dumbbell is enough to save the rack (dbd9f3d9)
 2026-12-17: HOW1: How to on the exercise screen during a workout: scroll down past your sets (or tap How to at the top) for one looping demo, 2 or 3 short cues, the muscles and a More link; 136 exercises show the loop and cues, 48 words only, 40 an honest note (82503ec2)
 2026-12-17: 7.1: History and records for every exercise (records with dates, charts of best weight and total lifted, a strength trend, every past workout), opened from the exercise page or a History workout; History has a month calendar with a dot on each day you trained (82503ec2)
 2026-12-17: 7.2: You, Gyms, a gym, Equipment weights: see and change the bar and machine weights you gave for that gym; Default rest on You (30 s to 5 min) for exercises with no rest of their own (82503ec2)

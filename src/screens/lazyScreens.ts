@@ -16,6 +16,11 @@ export const EquipmentWeights = lazyScreen(() => import('./settings/EquipmentWei
 export const ReviewScreen = lazyScreen(() => import('./review/ReviewScreen').then((m) => m.ReviewScreen)).Screen;
 export const CandidateReviewScreen = lazyScreen(() => import('./review/CandidateReviewScreen').then((m) => m.CandidateReviewScreen)).Screen;
 
+// The History tab and a workout in it (PLAN 7.1 made them big: the calendar, records, lift links).
+const history = lazyScreen(() => import('./HistoryScreen').then((m) => m.HistoryScreen));
+export const HistoryScreen = history.Screen;
+export const HistoryDetail = lazyScreen(() => import('./history/HistoryDetail').then((m) => m.HistoryDetail)).Screen;
+
 // The Run tab (PLAN 4.2), a run's detail and the records (they bring the map and the share card).
 // PLAN R1: through lazyScreen too, so a file that cannot load shows the load error in place of
 // that screen, never the app wide "Something went wrong".
@@ -44,4 +49,5 @@ export const preloadRun = run.preload;
 export function preloadTabs(): void {
   void quick.preload();
   void settings.preload();
+  void history.preload();
 }
