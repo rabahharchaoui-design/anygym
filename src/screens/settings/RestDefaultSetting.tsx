@@ -2,16 +2,13 @@
 // coach and the exercise's own rest give none. 30 s to 5 min in 30 s steps, 90 s until changed. Every
 // step saves.
 import { useEffect, useState } from 'react';
-import { useLive } from '../../hooks/useLive';
-import { getProfile } from '../../db/intake';
-import { setRestDefault } from '../../db/restDefault';
-import { REST_DEFAULT_MAX, REST_DEFAULT_MIN, REST_DEFAULT_STEP, restDefaultOf } from '../../lib/restDefault';
+import { useRestDefault } from '../../hooks/useRestDefault';
+import { REST_DEFAULT_MAX, REST_DEFAULT_MIN, REST_DEFAULT_STEP } from '../../lib/restDefault';
 import { RepsStepper } from '../workout/RepsStepper';
 import styles from '../Settings.module.css';
 
 export function RestDefaultSetting() {
-  const profile = useLive(() => getProfile(), []);
-  const saved = restDefaultOf(profile.data?.restDefaultSec);
+  const { seconds: saved, save } = useRestDefault();
   const [value, setValue] = useState(saved);
   const [error, setError] = useState(false);
   // The saved value wins once read (and after a change in another tab).
@@ -20,7 +17,7 @@ export function RestDefaultSetting() {
   const change = (seconds: number) => {
     setValue(seconds);
     setError(false);
-    setRestDefault(seconds).catch(() => setError(true));
+    save(seconds).catch(() => setError(true));
   };
 
   return (

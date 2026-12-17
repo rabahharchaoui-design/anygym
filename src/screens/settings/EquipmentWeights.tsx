@@ -3,8 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../ui/TopBar';
 import { BackButton } from '../../ui/BackButton';
 import { Skeleton } from '../../ui/Skeleton';
-import { useLive } from '../../hooks/useLive';
-import { db } from '../../db/schema';
+import { useGymById } from '../../hooks/useGymById';
 import { exerciseNameOf } from '../../data/importMatch';
 import { equipmentWeightRows, GROUP_TITLES, sidesText, type WeightGroup, type WeightRow } from '../../lib/equipmentWeights';
 import { EquipmentWeightSheet } from '../../components/load/EquipmentWeightSheet';
@@ -20,7 +19,7 @@ const GROUPS: WeightGroup[] = ['bars', 'plate_machines', 'stacks'];
  */
 export function EquipmentWeights() {
   const { gymId = '' } = useParams();
-  const gym = useLive(() => db.gyms.get(gymId), [gymId]);
+  const gym = useGymById(gymId);
   // The row last opened stays while the sheet slides away.
   const [sheet, setSheet] = useState<{ row: WeightRow; open: boolean } | null>(null);
   const g = gym.data;
