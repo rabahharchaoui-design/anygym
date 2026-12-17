@@ -82,7 +82,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
   return (
     <main className={frame.exMain} data-testid={`exercise-${exerciseId}`} aria-label={name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
-      <ExerciseHead justDone={justDone ? `${sessionId}:${exerciseId}` : null} name={name} info={info} note={note} targetText={targetText} entry={entry} position={position} rest={rest} onMenu={onMenu} />
+      <ExerciseHead exerciseId={exerciseId} justDone={justDone ? `${sessionId}:${exerciseId}` : null} name={name} info={info} note={note} targetText={targetText} entry={entry} position={position} rest={rest} onMenu={onMenu} />
 
       {kind && kind !== 'timed' && progression && current && (
         <WeightHero kind={kind} unit={gym.unit} row={current} label={rowName(current)} colorMode={gym.plateColors} onPick={(r) => setPicking({ id: idOf(r), row: r })} />
