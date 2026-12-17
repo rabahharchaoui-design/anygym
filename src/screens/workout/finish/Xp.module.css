@@ -62,6 +62,12 @@
   font-weight: 600;
 }
 
+@media (max-height: 700px) {
+  .xp {
+    gap: var(--space-1);
+  }
+}
+
 /* The bar and, at its end, "580 XP to level 4" (they wrap at the largest text). */
 .barRow {
   display: flex;

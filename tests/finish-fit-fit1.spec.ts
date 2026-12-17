@@ -13,6 +13,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { largestTextExact } from './helpers/largeText';
 import { isEvidenceRun } from './helpers/evidence';
+import { finishPlanDay } from './helpers/finishPlanDay';
 import { dbAll, dbPut } from './workout-helpers';
 import { BADGE_IDS } from '../src/lib/badges';
 
@@ -23,6 +24,8 @@ const MIN = 60_000;
 const DAY = 86_400_000;
 const SQUAT = 'barbell-back-squat';
 const BENCH = 'barbell-incline-bench-press';
+/** A long name that wraps on a PR row ("Barbell Straight Leg Romanian Deadlift"). */
+const RDL = 'barbell-straight-leg-romanian-deadlift';
 const bar = (total: number) => ({
   kind: 'barbell',
   unit: 'lb',
@@ -39,13 +42,14 @@ const weekNoon = (days: number) => {
   return d.getTime();
 };
 
-type Scene = 'plain' | 'rich';
+type Scene = 'plain' | 'rich' | 'long';
 
 /**
  * plain: three earlier workouts a week apart (no streak), the same lifts at the same weight (no PR, no
  *   percent), every badge owned: 390 XP before, 520 after, level 2 both (lib/xp: level 2 at 150, 3 at 550).
  * rich: three workouts last week (the goal of 3 reached: a 1 week streak), then squat and bench 20 lb
  *   heavier (2 PRs, +14%), every badge owned but new-pr (one new badge): 390 XP before, 620 after (level 3).
+ * long: rich with the bench swapped for a lift with a long name, so the first PR row wraps.
  */
 async function seed(page: Page, scene: Scene): Promise<string> {
   await page.goto('./');
@@ -53,6 +57,7 @@ async function seed(page: Page, scene: Scene): Promise<string> {
   const gymId = (await dbAll<{ id: string; isActive?: boolean }>(page, 'gyms')).find((g) => g.isActive)!.id;
   const sessions: unknown[] = [];
   const sets: unknown[] = [];
+  const lifts = scene === 'long' ? [RDL, SQUAT] : [SQUAT, BENCH];
   const add = (id: string, start: number, weight: number, perLift: number) => {
     sessions.push({
       id,
@@ -60,9 +65,9 @@ async function seed(page: Page, scene: Scene): Promise<string> {
       startedAt: start,
       endedAt: start + 48 * MIN,
       imported: false,
-      exerciseIds: [SQUAT, BENCH],
+      exerciseIds: lifts,
     });
-    [SQUAT, BENCH].forEach((ex, e) => {
+    lifts.forEach((ex, e) => {
       for (let i = 0; i < perLift; i++)
         sets.push({
           id: `${id}-${e}-${i}`,
@@ -113,6 +118,11 @@ const styled = (page: Page) => expect.poll(() => main(page).evaluate((el) => `${
 
 async function openFinish(page: Page, id: string) {
   await page.goto(`./#/workout/${id}/done`);
+  await settle(page);
+}
+
+/** The end state, styled, nothing running. */
+async function settle(page: Page) {
   await expect(main(page)).toBeVisible();
   await expect.poll(() => main(page).getAttribute('data-phase'), { timeout: 15_000 }).toBe('end');
   await styled(page);
@@ -146,6 +156,19 @@ const firstScreen = (page: Page, ids: string[]) =>
       };
     });
   }, ids);
+
+async function noScroll(page: Page) {
+  const s = await scrollOf(page);
+  expect(s.mainScroll, 'the summary does not scroll').toBeLessThanOrEqual(s.mainHeight);
+  expect(s.docScroll, 'the document does not scroll').toBeLessThanOrEqual(s.innerHeight);
+}
+
+async function aboveBar(page: Page, ids: string[]) {
+  for (const p of await firstScreen(page, ids)) {
+    expect(p.bottom, `${p.sel} drawn`).not.toBeNull();
+    expect(p.bottom!, `${p.sel} above the bar`).toBeLessThanOrEqual(p.barTop);
+  }
+}
 
 const device = () => test.info().project.name.replace(/ /g, '-');
 
@@ -226,6 +249,37 @@ test.describe('FIT1: the finish screen fits one screen', () => {
       expect(p.bottom!, `${p.sel} above the bar`).toBeLessThanOrEqual(p.barTop);
     }
     await evidence(page, 'rich');
+  });
+
+  // Round 2 (orchestrator, Dec 17): on a plan day the pinned bar also carries "Next up" (about 50 pt more).
+  test('(d) a plain plan day (Next up in the bar) does not scroll at all', async ({ page }) => {
+    await finishPlanDay(page, false);
+    await settle(page);
+    for (const none of ['finish-pr', 'finish-badge', 'finish-xp-reached', 'finish-streak']) await expect(page.getByTestId(none)).toHaveCount(0);
+    await noScroll(page);
+    await aboveBar(page, FIRST_RICH.filter((x) => !/vs-last|finish-pr|finish-badge/.test(x)));
+    await evidence(page, 'plan-plain');
+  });
+
+  test('(e) a rich plan day (2 PRs, a badge, a level up): every first screen piece above the bar, the first PR row too', async ({ page }) => {
+    await finishPlanDay(page, true);
+    await settle(page);
+    await expect(page.getByTestId('finish-pr')).toHaveCount(2);
+    await expect(page.getByTestId('finish-badge')).toHaveCount(1);
+    await expect(page.getByTestId('finish-xp-reached')).toHaveCount(1);
+    expect(await main(page).evaluate((el) => el.scrollTop)).toBe(0);
+    // No "+X% vs last time" here: the last time was a Quick workout, not this plan day (SPEC 17.2).
+    await evidence(page, 'plan-rich');
+    await aboveBar(page, FIRST_RICH.filter((x) => !/vs-last/.test(x)));
+  });
+
+  test('(f) a PR name that wraps to two lines still ends above the bar', async ({ page }) => {
+    const id = await seed(page, 'long');
+    await openFinish(page, id);
+    const first = page.getByTestId('finish-pr').first();
+    await expect(first).toContainText('Barbell Straight Leg Romanian Deadlift');
+    await evidence(page, 'long-pr');
+    await aboveBar(page, FIRST_RICH);
   });
 
   test('(c) the largest text: scrolled to the end, nothing under the bar', async ({ page }) => {

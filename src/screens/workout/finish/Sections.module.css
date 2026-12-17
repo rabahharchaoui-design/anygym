@@ -39,8 +39,8 @@
    inside), still beside Sets and Time. */
 @media (max-height: 700px) {
   .ring {
-    --ring: 80px;
-    --stroke: 6px;
+    --ring: 76px;
+    --stroke: 5px;
   }
 }
 
@@ -86,8 +86,8 @@
   white-space: nowrap;
 }
 
-/* PR rows (PLAN FIT1, compact): an ice bar at the left, the name with what it added under it, the
-   new set at the right in big type. */
+/* PR rows (PLAN FIT1, compact): an ice bar at the left, the name and the new set in big type at the
+   right on one line, what it added and the set's words on the full width line under them. */
 .prList {
   list-style: none;
   margin: 0;
@@ -129,7 +129,7 @@
 
 .prHero {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1;
   font-size: var(--text-mono-value);
   font-weight: var(--weight-heavy);
   letter-spacing: var(--track-heading);
@@ -139,7 +139,7 @@
 }
 
 .prMore {
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 2;
   display: flex;
   flex-wrap: wrap;
