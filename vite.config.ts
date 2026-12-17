@@ -128,7 +128,13 @@ function fontPreloadPlugin(): Plugin {
 export default defineConfig({
   base: BASE,
   // A source map would hand out the source: none ships (the secret scan fails the build on one).
-  build: { sourcemap: false },
+  build: {
+    sourcemap: false,
+    // PLAN 7.3: every module the first screen needs goes in one file (rolldown's $initial tag).
+    // Left to itself the bundler cut the startup code into about 65 small shared files, and each
+    // file is compressed on its own: one file is smaller to download (perf-budget.mjs measures it).
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'index', tags: ['$initial'] }] } } },
+  },
   define: { __APP_SHA__: JSON.stringify(shortSha()), __PHOTO_HASHES__: JSON.stringify(photoHashTable()), __DEMO_SEQUENCES__: JSON.stringify(demoSequenceTable()) },
   plugins: [
     react(),
