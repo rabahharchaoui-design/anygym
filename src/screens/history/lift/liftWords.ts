@@ -1,8 +1,9 @@
 // The words of the exercise History, Charts and Records screen (PLAN 7.1). Numbers are printed only
 // through lib/load's format helpers; nothing here does arithmetic on a weight.
-import type { Unit } from '../../../db/types';
-import { formatTotal, formatWeight, type Trend } from '../../../lib/load';
+import type { Load, Unit } from '../../../db/types';
+import { bodyweightLoad, formatTotal, formatWeight, isDumbbellPair, type Trend } from '../../../lib/load';
 import type { Metric } from '../../../lib/liftHistory';
+import { weightWords } from '../../../lib/setWords';
 
 /** "Dec 3" (with the year when it is not this year): a chart point, an axis end. */
 export function shortDate(ts: number, now = Date.now()): string {
@@ -13,9 +14,28 @@ export function shortDate(ts: number, now = Date.now()): string {
 
 export const METRIC_TITLE: Record<Metric, string> = { best: 'Best weight', strength: 'Estimated strength', lifted: 'Total lifted' };
 
-/** A metric's value in words: totals with thousands separators, weights as weights. */
-export function metricText(metric: Metric, value: number, unit: Unit): string {
-  return metric === 'lifted' ? formatTotal(value, unit) : formatWeight(value, unit);
+/**
+ * A metric's value in words, the way the workout list says the lift's weight: totals with thousands
+ * separators; weight added on bodyweight with its plus ("+45 lb", lib/setWords weightWords), never a
+ * bare "45 lb" that reads as a 45 lb lift; every other weight as a weight (one dumbbell of a pair:
+ * the chart's note says so). `kind`: how the charted lift was loaded (LiftHistory.loadKind).
+ */
+export function metricText(metric: Metric, value: number, unit: Unit, kind: Load['kind'] | null = null): string {
+  if (metric === 'lifted') return formatTotal(value, unit);
+  if (kind === 'bodyweight') return weightWords(bodyweightLoad(unit, value)) ?? formatWeight(value, unit);
+  return formatWeight(value, unit);
+}
+
+/**
+ * The line under a chart that says how a dumbbell pair is counted (lib/load isDumbbellPair): Best
+ * weight is one dumbbell, Total lifted counts both. Nothing for any other load (one held weight
+ * included), and nothing under the strength trend (its tap reads the set as the list words it).
+ */
+export function chartNote(metric: Metric, kind: Load['kind'] | null): string | null {
+  if (kind === null || !isDumbbellPair(kind)) return null;
+  if (metric === 'best') return 'Weights are one dumbbell.';
+  if (metric === 'lifted') return 'Counts both dumbbells.';
+  return null;
 }
 
 /** Why a chart with two or more workouts still has no line (honest, never a guessed number). */

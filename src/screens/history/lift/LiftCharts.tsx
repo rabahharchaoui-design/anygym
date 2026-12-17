@@ -54,9 +54,9 @@ export function LiftCharts({ h }: { h: LiftHistory }) {
                 key={m}
                 testId={`lift-chart-${m}`}
                 title={METRIC_TITLE[m]}
-                points={pts.map((p) => ({ id: p.sessionId, at: p.at, value: p.value, valueText: metricText(m, p.value, h.unit), dateText: shortDate(p.at) }))}
-                minText={metricText(m, Math.min(...values), h.unit)}
-                maxText={metricText(m, Math.max(...values), h.unit)}
+                points={pts.map((p) => ({ id: p.sessionId, at: p.at, value: p.value, valueText: metricText(m, p.value, h.unit, h.loadKind), dateText: shortDate(p.at) }))}
+                minText={metricText(m, Math.min(...values), h.unit, h.loadKind)}
+                maxText={metricText(m, Math.max(...values), h.unit, h.loadKind)}
               />
             );
           })}
