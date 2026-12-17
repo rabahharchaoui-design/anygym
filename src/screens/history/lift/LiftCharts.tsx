@@ -1,9 +1,10 @@
 // The Charts part (PLAN 7.1): best weight, estimated strength and total lifted per workout, over
-// time, in the current gym's unit. Fewer than 2 workouts: no chart, one plain line. A metric the sets
-// cannot give (no weight, no set of 1 to 12 reps) says why instead of drawing a guess.
+// time, in the current gym's unit; strength as a trend only (SPEC 6: no estimate number is shown).
+// Fewer than 2 workouts: no chart, one plain line. A metric the sets
+// cannot give (no weight, no set of 1 to 15 reps) says why instead of drawing a guess.
 import type { LiftHistory, Metric } from '../../../lib/liftHistory';
 import { LineChart } from '../../../ui/LineChart';
-import { METRIC_NONE, METRIC_TITLE, metricText, shortDate } from './liftWords';
+import { METRIC_NONE, METRIC_TITLE, metricText, shortDate, STRENGTH_EXPLAINED, trendWords } from './liftWords';
 import styles from '../History.module.css';
 import own from './Lift.module.css';
 
@@ -33,6 +34,19 @@ export function LiftCharts({ h }: { h: LiftHistory }) {
                 <p key={m} className={own.plainRow} data-testid={`lift-chart-none-${m}`}>
                   <span className={own.label}>{METRIC_TITLE[m]}</span> {METRIC_NONE[m]}
                 </p>
+              );
+            if (m === 'strength')
+              return (
+                <div key={m}>
+                  {/* SPEC 6: a trend, no estimate number: no axis values, a tap reads the date and the real set. */}
+                  <LineChart testId="lift-chart-strength" title={METRIC_TITLE[m]} points={pts.map((p) => ({ id: p.sessionId, at: p.at, value: p.value, valueText: p.set ?? '', dateText: shortDate(p.at) }))} />
+                  {h.trend && (
+                    <p className={own.trend} data-testid="lift-trend">
+                      {trendWords(h.trend.dir, h.trend.since)}
+                    </p>
+                  )}
+                  <p className={own.quiet}>{STRENGTH_EXPLAINED}</p>
+                </div>
               );
             const values = pts.map((p) => p.value);
             return (

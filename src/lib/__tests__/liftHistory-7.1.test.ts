@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barbellLoad, bodyweightLoad } from '../load';
+import { barbellLoad, bodyweightLoad, estimatedMax } from '../load';
 import { liftHistory, type LogSession } from '../liftHistory';
 import { recordSets, type DatedSet } from '../records';
 import type { Load, SetKind, WorkoutSet } from '../../db/types';
@@ -40,15 +40,17 @@ describe('liftHistory (PLAN 7.1)', () => {
   it('Charts: one point per dated workout, unsure sets and warm ups never counted, imported never charted', () => {
     expect(h.charted).toBe(3);
     expect(h.series.best.map((p) => p.value)).toEqual([185, 205, 185]);
-    // 185 × 5: 215.8 → 215; 205 × 3: 225.5 → 225; 185 × 7: 228.2 → 225
-    expect(h.series.strength.map((p) => p.value)).toEqual([215, 225, 225]);
+    // SPEC 15's estimate (coach estimatedMax), never shown: each point keeps the set behind it.
+    expect(h.series.strength.map((p) => p.value)).toEqual([estimatedMax(185, 5), estimatedMax(205, 3), estimatedMax(185, 7)]);
+    expect(h.series.strength.map((p) => p.set)).toEqual(['185 lb × 5', '205 lb × 3', '185 lb × 7']);
+    expect(h.trend).toEqual({ dir: 'up', since: T0 });
     expect(h.series.lifted.map((p) => p.value)).toEqual([1850, 185 * 6 + 205 * 3, 1295]);
     expect(h.converted).toBe(false);
   });
   it('Records: the record rule\'s sets with their dates, the first to reach a high', () => {
     expect(h.records.heaviest).toMatchObject({ text: '205 lb × 3', sessionId: 'b', at: T0 + 3 * DAY });
     expect(h.records.mostReps).toMatchObject({ text: '185 lb × 7', sessionId: 'c' });
-    expect(h.records.strength).toMatchObject({ value: 225, sessionId: 'b' });
+    expect('strength' in h.records).toBe(false);
     expect(h.records.lifted).toMatchObject({ value: 1850, sessionId: 'a' });
   });
   it('one workout: the heaviest of it, no chart', () => {

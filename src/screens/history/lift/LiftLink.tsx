@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { useNav } from '../../../ui/nav';
 import type { LiftLinkState } from './ExerciseHistory';
 import own from './Lift.module.css';
+import link from '../../../ui/link.module.css';
 
-export function LiftLink({ exerciseId, name, back }: { exerciseId: string; name: string; back: string }) {
+/** `label`: the words shown instead of the name (a workout whose title already names it). */
+export function LiftLink({ exerciseId, name, back, label }: { exerciseId: string; name: string; back: string; label?: string }) {
   const go = useNav();
   const to = `/history/exercise/${encodeURIComponent(exerciseId)}`;
   const state: LiftLinkState = { back, backLabel: 'Back to workout', name };
@@ -12,7 +14,7 @@ export function LiftLink({ exerciseId, name, back }: { exerciseId: string; name:
     <Link
       to={to}
       state={state}
-      className={`${own.sessionLink} pressable`}
+      className={`${own.sessionLink} ${label ? link.link : ''} pressable`}
       aria-label={`${name}, history and records`}
       data-testid="history-lift-link"
       onClick={(e) => {
@@ -20,7 +22,7 @@ export function LiftLink({ exerciseId, name, back }: { exerciseId: string; name:
         go(to, { state });
       }}
     >
-      {name}
+      {label ?? name}
     </Link>
   );
 }

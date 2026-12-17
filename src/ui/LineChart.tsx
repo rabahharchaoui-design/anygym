@@ -1,5 +1,5 @@
 // A Monolith line chart (PLAN 7.1): a white line on graphite, one ice mark on the highest point, the
-// axis saying the real lowest and highest values and the first and last dates. No gradient, no fill,
+// axis saying the real lowest and highest values (or none, for a trend only chart) and the first and last dates. No gradient, no fill,
 // no library. Every point is a 44 pt tap target; a tap reads its value and date in the line above the
 // chart (fixed height, so nothing moves). The geometry is lib/chartScale; the words come from the caller.
 import { useState } from 'react';
@@ -11,9 +11,9 @@ export type LinePoint = ChartInput & { id: string; /** "205 lb" */ valueText: st
 type Props = {
   title: string;
   points: readonly LinePoint[];
-  /** The axis words for the lowest and highest values ("185 lb", "225 lb"). */
-  minText: string;
-  maxText: string;
+  /** The axis words for the lowest and highest values ("185 lb", "225 lb"). Left out: a trend only chart, no value axis. */
+  minText?: string;
+  maxText?: string;
   testId?: string;
 };
 
@@ -55,10 +55,12 @@ export function LineChart({ title, points, minText, maxText, testId }: Props) {
             />
           ))}
         </div>
-        <div className={`${styles.axis} num`} aria-hidden="true">
-          <span>{maxText}</span>
-          <span>{minText}</span>
-        </div>
+        {maxText !== undefined && minText !== undefined && (
+          <div className={`${styles.axis} num`} aria-hidden="true">
+            <span>{maxText}</span>
+            <span>{minText}</span>
+          </div>
+        )}
       </div>
       <div className={`${styles.dates} num`} aria-hidden="true">
         <span>{points[0]?.dateText}</span>

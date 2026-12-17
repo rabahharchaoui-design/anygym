@@ -55,10 +55,15 @@ export function HistoryDetail() {
             groups.map((g) => (
               <section key={g.exerciseId} className={styles.exercise} aria-label={nameOf(g.exerciseId)}>
                 {/* The title already names a one exercise workout: no second time on the card. */}
-                {!(groups.length === 1 && nameOf(g.exerciseId) === workoutTitle(value.session, value.logged)) && (
+                {!(groups.length === 1 && nameOf(g.exerciseId) === workoutTitle(value.session, value.logged)) ? (
                   <h2 className={styles.exerciseName}>
                     <LiftLink exerciseId={g.exerciseId} name={nameOf(g.exerciseId)} back={`/history/${sessionId}`} />
                   </h2>
+                ) : (
+                  // PLAN 7.1: the title names the one exercise, so its way to History and records is one quiet row.
+                  <p className={styles.meta}>
+                    <LiftLink exerciseId={g.exerciseId} name={nameOf(g.exerciseId)} back={`/history/${sessionId}`} label="History and records" />
+                  </p>
                 )}
                 <ol className={styles.sets}>
                   {g.sets.map((s, i) => (

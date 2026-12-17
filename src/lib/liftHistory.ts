@@ -6,10 +6,11 @@
 //   liftStats in the current gym's unit; imported workouts never appear on a chart.
 // - Heaviest and most reps at a weight are the record rule's own sets (lib/records recordSets, as the
 //   finish screen): the latest set it named heaviest ever, else the heaviest of the lift's first
-//   workout (bestSetOf), and the latest set it named most reps at a weight. Best estimated strength
-//   and most lifted in a workout are the highest chart values. Each record keeps its workout's date.
+//   workout (bestSetOf), and the latest set it named most reps at a weight. Most lifted in a workout
+//   is the highest chart value. Each record keeps its workout's date. The strength estimate (SPEC 15)
+//   is never a record and never a shown number (SPEC 6): only its trend, and the set behind each point.
 import type { Load, SetKind, Unit, WorkoutSet } from '../db/types';
-import { liftStats, type LiftStats } from './load';
+import { liftStats, trendOf, type LiftStats, type Trend } from './load';
 import { bestSetOf, recordSetText, type SetRecord } from './records';
 
 type Lift = { key: string; today: ReadonlyArray<{ kind: SetKind; reps?: number; seconds?: number; load: Load; uncertain: boolean }>; records: readonly SetRecord[] };
@@ -17,7 +18,8 @@ export type LogSession = { session: { id: string; startedAt: number; imported: b
 
 export type HistoryEntry = { sessionId: string; at: number; imported: boolean; gymName?: string; sets: readonly WorkoutSet[] };
 export type Metric = 'best' | 'strength' | 'lifted';
-export type Point = { sessionId: string; at: number; value: number };
+/** `set` (strength only): the logged set behind the estimate, in words: what a tap shows, never the estimate. */
+export type Point = { sessionId: string; at: number; value: number; set?: string };
 export type LiftRecord = { text: string; sessionId: string; at: number; imported: boolean };
 
 export type LiftHistory = {
@@ -34,7 +36,9 @@ export type LiftHistory = {
   otherLifts: boolean;
   /** The charted lift is dumbbells: weights are one dumbbell. */
   each: boolean;
-  records: { heaviest?: LiftRecord; mostReps?: LiftRecord; strength?: Point; lifted?: Point };
+  /** The strength estimate's direction from the first charted workout to the last (2 or more estimates). */
+  trend?: { dir: Trend; since: number };
+  records: { heaviest?: LiftRecord; mostReps?: LiftRecord; lifted?: Point };
 };
 
 const entry = (s: LogSession): HistoryEntry => ({ sessionId: s.session.id, at: s.session.startedAt, imported: s.session.imported, ...(s.gymName ? { gymName: s.gymName } : {}), sets: s.sets });
@@ -57,7 +61,9 @@ export function liftHistory(sessions: readonly LogSession[], unit: Unit, assiste
     const stats: LiftStats = liftStats(ofKey(s)!.today, unit, assisted);
     for (const m of ['best', 'strength', 'lifted'] as const) {
       const value = stats[m];
-      if (value !== null) series[m].push({ sessionId: s.session.id, at: s.session.startedAt, value });
+      if (value === null) continue;
+      const set = m === 'strength' && stats.strengthSet ? { set: recordSetText(stats.strengthSet) } : {};
+      series[m].push({ sessionId: s.session.id, at: s.session.startedAt, value, ...set });
     }
   }
 
@@ -73,10 +79,10 @@ export function liftHistory(sessions: readonly LogSession[], unit: Unit, assiste
       if (r.mostReps) records.mostReps = { text: r.setText, ...at(s) };
     }
   }
-  const strength = top(series.strength);
   const lifted = top(series.lifted);
-  if (strength) records.strength = strength;
   if (lifted) records.lifted = lifted;
+  const est = series.strength;
+  const trend = est.length >= 2 ? { dir: trendOf(est[0]!.value, est[est.length - 1]!.value), since: est[0]!.at } : undefined;
 
   const loads = charted.flatMap((s) => ofKey(s)!.today.map((x) => x.load));
   return {
@@ -88,6 +94,7 @@ export function liftHistory(sessions: readonly LogSession[], unit: Unit, assiste
     converted: loads.some((l) => l.unit !== unit),
     otherLifts: dated.some((s) => s.lifts.some((l) => l.key !== key)),
     each: loads.length > 0 && loads.every((l) => l.kind === 'dumbbell_each'),
+    ...(trend ? { trend } : {}),
     records,
   };
 }
