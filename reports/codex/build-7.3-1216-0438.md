@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item 7.3
 Branch: codex-build-7.3-1216-0438 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-7.3-1216-0438
 Changes:  15 files changed, 151 insertions(+), 69 deletions(-)
@@ -39,3 +39,28 @@ Changed files are:
 `npm run build` passed. The clean Vitest run passed **6,561 tests** across 595 files; it began shortly before the final stylesheet adjustment. The latest phone batch passed **201 tests** and failed three: an offline module import error on iPhone SE, a service-worker readiness timeout in the new offline test, and a gym-sheet timing assertion on Pixel 7. Earlier phone runs were affected by concurrent builds and load; the full set of specs covering changed screens has not passed.
 
 The city list is also unfinished: it is not present in this checkout and is assigned to later item 4.7, so its lazy loading could not be verified. No commit was made.
+## Fix round (Dec 16 14:18),  2 files changed, 4 insertions(+), 4 deletions(-)
+- **Workout layout and tap targets:** Adjusted the guidance and heading margins in [ExerciseView.module.css](/Users/rabah/projects/anygym-codex-build/src/screens/workout/ExerciseView.module.css) and [ExerciseHead.module.css](/Users/rabah/projects/anygym-codex-build/src/screens/workout/ExerciseHead.module.css). The latest broad phone run passed the hit-area, overlap, dock, swipe-hint and enlarged-text checks.
+- **One-side weight and reload:** Still unresolved. The latest broad run timed out on Small Android and 320 floor; a focused rerun also timed out on other profiles. No weight logic was changed.
+- **Module-import console error:** Still unresolved. It recurred intermittently during the phone checks. Removing new background preloads did not eliminate it, so I reverted that experiment.
+- **Verification:** The production build passed, with initial JavaScript measured at 389.5 KB gzip before the final CSS-only adjustment. No tests or configuration were changed.
+### Full suite after the fix
+Vitest: Test Files  595 passed | 1 skipped (596);Tests  6561 passed | 98 expected fail | 2 skipped (6661);
+Playwright: 8251 tests: 109 failed, 1008 skipped, 7134 passed (1.7h) (102 min)
+Rerun of the 109 failed: 90 passed on a second try (flaky), 19 fail again
+Of the 19: 9 fail the same way before this change (eeb045852b6adb09772057b7f72c3a602b8cc567 at eeb04585), 10 are NEW
+Of the 10 new: 0 also fail at least once in 5 runs before this change (flaky there too), 10 are NEW for real
+RESULT: FAIL (10 new Playwright failures)
+New failures:
+  320 floor|tests/week-ring-5.1.spec.ts|no layout shift when the week arrives: Start and the rows under the ring stay put @matrix
+  iPhone 15|tests/sv3-saving.spec.ts|(c) two pages: restored then edited in one, an older Keep it deleted in the other leaves the edited set
+  iPhone 15|tests/verify-1.10c.spec.ts|1.10c verify › i Six Week day 3 Plank shows reps not a timer
+  iPhone 17 Pro Max|tests/codex-workout-regressions.spec.ts|offline edits, undo and Finish persist exact sets after offline reload
+  iPhone 17 Pro Max|tests/verify-1.10c.spec.ts|1.10c verify › i Six Week day 3 Plank shows reps not a timer
+  iPhone 17 Pro Max|tests/verify-1.7j-t.spec.ts|f2: LAST TIME 90 plate machine start 0, today start 50: 90 (20 per side) or refusal
+  iPhone 17 Pro Max|tests/verify-3.8.spec.ts|verify 3.8 › 10 layout and tap targets: coach card, sheets, Settings, effort, Fresh at all sizes @matrix
+  iPhone SE|tests/progression.spec.ts|first time: honest advice and no weight until one is picked; next workout beats the reps
+  iPhone SE|tests/sv3-saving.spec.ts|(c) two pages: restored then edited in one, an older Keep it deleted in the other leaves the edited set
+  iPhone SE|tests/verify-3.5j.spec.ts|coach at the rack top: lb rack 45, last week 40 each
+Finished Dec 16 14:18, 146 min in all
+Still failing after the one fix round: left for Claude's review, no more Codex rounds.
