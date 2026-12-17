@@ -204,6 +204,71 @@ test.describe('exercise History, Charts and Records @matrix', () => {
   });
 });
 
+// Grok honesty audit (Dec 17): a chart says the weight the way the workout list says it.
+test.describe('chart words follow the lift @matrix', () => {
+  test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and SE'));
+
+  /** A finished workout of `exerciseId` started at `start`, every set `reps` at `load`. */
+  async function seedLift(page: Page, gymId: string, id: string, exerciseId: string, start: number, sets: Array<{ reps: number; load: object }>) {
+    await dbPut(page, {
+      sessions: [{ id, gymId, startedAt: start, endedAt: start + 45 * 60_000, imported: false, exerciseIds: [exerciseId] }],
+      sets: sets.map((s, i) => ({ id: `${id}-${i}`, sessionId: id, exerciseId, order: i, kind: 'work', uncertain: false, reps: s.reps, load: s.load })),
+    });
+  }
+  const added = (lb: number) => ({ kind: 'bodyweight', unit: 'lb', total: lb, added: lb });
+
+  test('weighted bodyweight: Best weight reads "+45 lb" like the list; plain bodyweight has no weight chart', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const a = noon(6);
+    const b = noon(2);
+    await seedLift(page, gymId, 'w-pu-a', 'wide-grip-pull-up', a, [{ reps: 8, load: added(45) }]);
+    await seedLift(page, gymId, 'w-pu-b', 'wide-grip-pull-up', b, [{ reps: 8, load: added(50) }]);
+    await page.goto('./#/history/exercise/wide-grip-pull-up');
+    await expect(page.getByTestId('lift-session').last()).toContainText('+45 lb × 8');
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · +50 lb`);
+    await expect(best.locator('[class*="axis"]')).toHaveText(['+50 lb+45 lb']);
+    await expect(best.getByTestId('chart-scrub')).toHaveAttribute('aria-valuetext', `${short(b)}: +50 lb`);
+    await expect(best.getByTestId('chart-point').first()).toHaveText(`${short(a)}: +45 lb`);
+    await tapPoint(best, 0);
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(a)} · +45 lb`);
+
+    // Plain bodyweight: no weight to chart, never a 0 lb point.
+    await seedLift(page, gymId, 'pu-a', 'pull-up', a, [{ reps: 10, load: { kind: 'bodyweight', unit: 'lb', total: 0 } }]);
+    await seedLift(page, gymId, 'pu-b', 'pull-up', b, [{ reps: 12, load: { kind: 'bodyweight', unit: 'lb', total: 0 } }]);
+    await page.goto('./#/history/exercise/pull-up');
+    await expect(page.getByTestId('lift-chart-none-best')).toContainText('No weight to chart');
+    await expect(page.getByTestId('lift-chart-best')).toHaveCount(0);
+    await expect(page.getByTestId('lift-history')).not.toContainText('0 lb');
+    expect(errs).toEqual([]);
+  });
+
+  test('dumbbells: "Weights are one dumbbell." under Best weight only, Total lifted counts both; one held weight gets neither', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const pair = { kind: 'dumbbell_each', unit: 'lb', total: 100 };
+    for (const [id, d] of [['db-a', 6], ['db-b', 2]] as const) await seedLift(page, gymId, id, 'dumbbell-bench-press', noon(d), [1, 2, 3].map(() => ({ reps: 10, load: pair })));
+    await page.goto('./#/history/exercise/dumbbell-bench-press');
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toContainText('· 50 lb');
+    await expect(page.getByTestId('lift-chart-lifted').getByTestId('chart-read')).toContainText('· 3,000 lb');
+    await expect(best.locator('xpath=following-sibling::*[1]')).toHaveText('Weights are one dumbbell.');
+    await expect(page.getByTestId('lift-chart-lifted').locator('xpath=following-sibling::*[1]')).toHaveText('Counts both dumbbells.');
+    await expect(page.getByText('Weights are one dumbbell.')).toHaveCount(1);
+
+    // One held weight (a goblet squat): no dumbbell words at all.
+    const one = { kind: 'single', unit: 'lb', total: 35 };
+    for (const [id, d] of [['gs-a', 6], ['gs-b', 2]] as const) await seedLift(page, gymId, id, 'kettlebell-goblet-squat', noon(d), [{ reps: 10, load: one }]);
+    await page.goto('./#/history/exercise/kettlebell-goblet-squat');
+    await expect(page.getByTestId('lift-chart-best').getByTestId('chart-read')).toContainText('· 35 lb');
+    await expect(page.getByTestId('lift-history')).not.toContainText('dumbbell');
+    expect(errs).toEqual([]);
+  });
+});
+
 test.describe('from a History workout @matrix', () => {
   test('a workout\'s exercise name opens History and records; a one exercise workout has a quiet row', async ({ page }) => {
     const errs = watchErrors(page);
