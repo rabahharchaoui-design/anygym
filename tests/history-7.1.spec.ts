@@ -124,6 +124,7 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await shot(page, 'lift-none');
 
     await seedSquat(page, gymId, 's71-one', noon(1), [{ reps: 5, total: 185 }, { reps: 3, total: 205 }]);
+    await page.reload();
     await expect(page.getByTestId('lift-charts-none')).toHaveText('Log this lift twice to see a chart');
     await expect(page.getByTestId('chart-point')).toHaveCount(0);
     await expect(page.getByTestId('lift-record-heaviest')).toContainText('205 lb × 3');
@@ -178,12 +179,14 @@ test.describe('the History calendar @matrix', () => {
     const target = starts[11]!;
     await page.goto('./#/history');
     await showMonth(target);
+    const row = page.locator(`li[data-day="${key(target)}"]`).first();
+    await expect(row).not.toBeInViewport();
     await day(target).tap();
-    await expect(page.locator(`li[data-day="${key(target)}"]`).first()).toBeInViewport();
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await expect(row).toBeInViewport();
 
     // Months: back to the oldest month, never past it; forward to this month, never past it.
-    await page.evaluate(() => scrollTo(0, 0));
+    await page.goto('./#/history');
+    await page.reload();
     await showMonth(old);
     await expect(day(old).getByTestId('cal-workout')).toHaveCount(1);
     await expect(cal.getByTestId('cal-prev')).toBeDisabled();

@@ -29,7 +29,7 @@ export function LiftRecords({ h }: { h: LiftHistory }) {
       ) : (
         <ul className={styles.list}>
           {rows.map((x) => (
-            <li key={x.id} className={styles.record} data-testid={`lift-record-${x.id}`}>
+            <li key={x.id} className={styles.record} data-held="" data-testid={`lift-record-${x.id}`}>
               <span className={styles.rowTitle}>{x.what}</span>
               <span className={`${styles.rowCount} num`}>{x.value}</span>
               <span className={`${styles.rowSub} num`}>{x.when}</span>
