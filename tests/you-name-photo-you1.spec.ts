@@ -89,8 +89,9 @@ test.describe('YOU1 name and photo on the You tab @matrix', () => {
     await you(page);
     await expect(title(page)).toHaveText('You');
     await expect(page.getByTestId('you-circle')).toHaveCount(0);
-    // The header block holds only the title, with the attributes it always had.
-    const head = await title(page).evaluate((h) => ({ children: h.parentElement!.children.length, attrs: h.getAttributeNames().sort() }));
+    // The header block holds only the title, with the attributes it always had. Since 5.2 (Dec 15) the
+    // level line (you-level) sits under it on purpose; it is not counted here.
+    const head = await title(page).evaluate((h) => ({ children: [...h.parentElement!.children].filter((c) => c.getAttribute('data-testid') !== 'you-level').length, attrs: h.getAttributeNames().sort() }));
     expect(head).toEqual({ children: 1, attrs: ['class', 'data-giant', 'style'] });
     await expect(page.getByTestId('profile-name-value')).toHaveText('Add');
     await expect(page.getByTestId('tab-you')).toHaveText('You');

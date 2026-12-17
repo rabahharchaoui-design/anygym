@@ -46,8 +46,7 @@
 }
 
 /* The weekday letters and the days bleed 12 pt into the page's side padding, so seven 48 pt columns
-   fit from 360 wide up (375: 50 pt, 393: about 50 pt). At the 320 floor seven 48 pt columns cannot
-   fit: the cells are the widest that do (about 42 pt) and the hit area below makes up the rest. */
+   fit from 360 wide up (375: 50 pt, 393: about 53 pt). The 320 floor: see the media rule below. */
 .week {
   margin-inline: calc(var(--space-3) * -1);
 }
@@ -68,6 +67,20 @@
      the edges; the negative margin keeps the grid, and the list under it, exactly where they were. */
   padding: var(--space-1);
   margin: calc(var(--space-1) * -1) calc((var(--space-1) + var(--space-3)) * -1);
+}
+
+/* Under 360 wide (the 320 floor): seven 48 pt columns cannot fit, so the calendar reaches to 3 pt
+   from the screen edges and each day is at least 44 pt wide (320: about 44.9 pt; the hit area below
+   makes up the rest of 48). The swipe clip ends exactly at the screen edge: no sideways scroll. */
+@media (max-width: 359px) {
+  .week {
+    margin-inline: calc(3px - var(--page-pad-l, var(--space-5))) calc(3px - var(--page-pad-r, var(--space-5)));
+  }
+
+  .swipe {
+    padding: var(--space-1) 3px;
+    margin: calc(var(--space-1) * -1) calc(var(--page-pad-r, var(--space-5)) * -1) calc(var(--space-1) * -1) calc(var(--page-pad-l, var(--space-5)) * -1);
+  }
 }
 
 .cell {

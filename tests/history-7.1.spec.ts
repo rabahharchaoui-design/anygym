@@ -4,7 +4,7 @@
 // point reads the right value and date; one and zero workouts say so honestly; the calendar dots the
 // right days, a tap scrolls the list to the day, the month changes (at once with Reduce Motion); the
 // screens hold at the 320 floor. Shots (SHOTS_EVIDENCE=1) go to reports/monolith/7.1/.
-import { expect, test, type Page } from './fixtures';
+import { expect, test, type Locator, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { isEvidenceRun } from './helpers/evidence';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -65,6 +65,18 @@ async function openFromInfo(page: Page, gymId: string) {
   await expect(page.getByTestId('lift-history')).toBeVisible();
 }
 
+/**
+ * Taps a chart where its point `i` is drawn. The plot is one touch surface (the chart-scrub slider), so
+ * the tap goes to the surface at the point's spot; Playwright waits until the surface takes taps
+ * (the arrival guard after a screen change has gone).
+ */
+async function tapPoint(chart: Locator, i: number) {
+  const surface = chart.getByTestId('chart-scrub');
+  const s = (await surface.boundingBox())!;
+  const p = (await chart.getByTestId('chart-point').nth(i).boundingBox())!;
+  await surface.tap({ position: { x: p.x + p.width / 2 - s.x, y: p.y + p.height / 2 - s.y } });
+}
+
 test.describe('exercise History, Charts and Records @matrix', () => {
   test('three workouts: sessions as logged, records by the finish rule, three charts with readable points', async ({ page }) => {
     const errs = watchErrors(page);
@@ -103,13 +115,13 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     const best = page.getByTestId('lift-chart-best');
     await best.scrollIntoViewIfNeeded();
     await expect(best.getByTestId('chart-read')).toHaveText(`${short(c)} · 185 lb`);
-    await best.getByTestId('chart-point').nth(1).tap();
+    await tapPoint(best, 1);
     await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb`);
-    await expect(best.getByTestId('chart-point').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(best.getByTestId('chart-point').nth(1)).toHaveAttribute('aria-current', 'true');
     // Estimated strength: a trend only. No value axis; a tap reads the date and the real set behind it.
     const strength = page.getByTestId('lift-chart-strength');
     await expect(strength.locator('[class*="axis"]')).toHaveCount(0);
-    await strength.getByTestId('chart-point').nth(1).tap();
+    await tapPoint(strength, 1);
     await expect(strength.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb × 5`);
     await expect(page.getByTestId('lift-trend')).toHaveText(`Up since ${short(a)}`);
     // No estimate is rendered anywhere on the screen (SPEC 15's estimates of the seeded sets:
@@ -117,11 +129,58 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     const shown = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('\n'));
     expect(shown).not.toMatch(/\b(215|216|215\.8|227|228|227\.5|228\.2)(\.\d+)?\s*lb/);
     const lifted = page.getByTestId('lift-chart-lifted');
-    await lifted.getByTestId('chart-point').nth(0).tap();
+    await tapPoint(lifted, 0);
     await expect(lifted.getByTestId('chart-read')).toHaveText(`${short(a)} · 1,850 lb`);
     await shot(page, 'lift-charts');
     await checkLayout(page);
 
+    expect(errs).toEqual([]);
+  });
+
+  test('close workouts: a tap on a dot reads that workout, a tap between two picks the nearer, a drag scrubs', async ({ page }) => {
+    test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and SE');
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    // A lift done every day or two for the last two weeks, after one workout a month and a half ago (the
+    // chart's time span), so neighbouring dots sit closer than a finger.
+    const days = [45, 11, 9, 8, 6, 5, 3];
+    const runs = days.map((d, i) => ({ id: `s71-close-${i}`, at: noon(d), total: 135 + i * 10 }));
+    for (const r of runs) await seedSquat(page, gymId, r.id, r.at, [{ reps: 5, total: r.total }]);
+    await openFromInfo(page, gymId);
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    const read = best.getByTestId('chart-read');
+    // The arrival guard of the screen change is gone (raw taps below do not wait for it).
+    await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+    await expect(read).toHaveText(`${short(runs[6]!.at)} · 195 lb`);
+    // Each dot's centre on the screen, from the drawing (the box stretches to the plot).
+    const dots = await best.locator('svg').evaluate((svg) => {
+      const r = svg.getBoundingClientRect();
+      const vb = (svg as SVGSVGElement).viewBox.baseVal;
+      return [...svg.querySelectorAll('line[class*="dot"]')].map((l) => ({
+        x: r.left + (Number(l.getAttribute('x1')) / vb.width) * r.width,
+        y: r.top + (Number(l.getAttribute('y1')) / vb.height) * r.height,
+      }));
+    });
+    expect(dots).toHaveLength(runs.length);
+    // Oldest to newest and back: every dot reads its own workout.
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 3, 1]) {
+      await page.touchscreen.tap(dots[i]!.x, dots[i]!.y);
+      await expect(read, `dot ${i}`).toHaveText(`${short(runs[i]!.at)} · ${runs[i]!.total} lb`);
+    }
+    // Between two dots, nearer the earlier one: the earlier one.
+    await page.touchscreen.tap(dots[2]!.x + (dots[3]!.x - dots[2]!.x) * 0.3, dots[2]!.y);
+    await expect(read).toHaveText(`${short(runs[2]!.at)} · ${runs[2]!.total} lb`);
+    await page.touchscreen.tap(dots[2]!.x + (dots[3]!.x - dots[2]!.x) * 0.7, dots[3]!.y);
+    await expect(read).toHaveText(`${short(runs[3]!.at)} · ${runs[3]!.total} lb`);
+    // A drag along the plot scrubs: it reads whatever point is under the finger as it moves.
+    await page.mouse.move(dots[6]!.x, dots[6]!.y);
+    await page.mouse.down();
+    await page.mouse.move(dots[4]!.x, dots[6]!.y, { steps: 4 });
+    await expect(read).toHaveText(`${short(runs[4]!.at)} · ${runs[4]!.total} lb`);
+    await page.mouse.move(dots[1]!.x, dots[6]!.y, { steps: 4 });
+    await expect(read).toHaveText(`${short(runs[1]!.at)} · ${runs[1]!.total} lb`);
+    await page.mouse.up();
     expect(errs).toEqual([]);
   });
 
@@ -141,6 +200,71 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await expect(page.getByTestId('lift-record-most-reps')).toHaveCount(0);
     await shot(page, 'lift-one');
     await checkLayout(page);
+    expect(errs).toEqual([]);
+  });
+});
+
+// Grok honesty audit (Dec 17): a chart says the weight the way the workout list says it.
+test.describe('chart words follow the lift @matrix', () => {
+  test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and SE'));
+
+  /** A finished workout of `exerciseId` started at `start`, every set `reps` at `load`. */
+  async function seedLift(page: Page, gymId: string, id: string, exerciseId: string, start: number, sets: Array<{ reps: number; load: object }>) {
+    await dbPut(page, {
+      sessions: [{ id, gymId, startedAt: start, endedAt: start + 45 * 60_000, imported: false, exerciseIds: [exerciseId] }],
+      sets: sets.map((s, i) => ({ id: `${id}-${i}`, sessionId: id, exerciseId, order: i, kind: 'work', uncertain: false, reps: s.reps, load: s.load })),
+    });
+  }
+  const added = (lb: number) => ({ kind: 'bodyweight', unit: 'lb', total: lb, added: lb });
+
+  test('weighted bodyweight: Best weight reads "+45 lb" like the list; plain bodyweight has no weight chart', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const a = noon(6);
+    const b = noon(2);
+    await seedLift(page, gymId, 'w-pu-a', 'wide-grip-pull-up', a, [{ reps: 8, load: added(45) }]);
+    await seedLift(page, gymId, 'w-pu-b', 'wide-grip-pull-up', b, [{ reps: 8, load: added(50) }]);
+    await page.goto('./#/history/exercise/wide-grip-pull-up');
+    await expect(page.getByTestId('lift-session').last()).toContainText('+45 lb × 8');
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · +50 lb`);
+    await expect(best.locator('[class*="axis"]')).toHaveText(['+50 lb+45 lb']);
+    await expect(best.getByTestId('chart-scrub')).toHaveAttribute('aria-valuetext', `${short(b)}: +50 lb`);
+    await expect(best.getByTestId('chart-point').first()).toHaveText(`${short(a)}: +45 lb`);
+    await tapPoint(best, 0);
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(a)} · +45 lb`);
+
+    // Plain bodyweight: no weight to chart, never a 0 lb point.
+    await seedLift(page, gymId, 'pu-a', 'pull-up', a, [{ reps: 10, load: { kind: 'bodyweight', unit: 'lb', total: 0 } }]);
+    await seedLift(page, gymId, 'pu-b', 'pull-up', b, [{ reps: 12, load: { kind: 'bodyweight', unit: 'lb', total: 0 } }]);
+    await page.goto('./#/history/exercise/pull-up');
+    await expect(page.getByTestId('lift-chart-none-best')).toContainText('No weight to chart');
+    await expect(page.getByTestId('lift-chart-best')).toHaveCount(0);
+    await expect(page.getByTestId('lift-history')).not.toContainText('0 lb');
+    expect(errs).toEqual([]);
+  });
+
+  test('dumbbells: "Weights are one dumbbell." under Best weight only, Total lifted counts both; one held weight gets neither', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const pair = { kind: 'dumbbell_each', unit: 'lb', total: 100 };
+    for (const [id, d] of [['db-a', 6], ['db-b', 2]] as const) await seedLift(page, gymId, id, 'dumbbell-bench-press', noon(d), [1, 2, 3].map(() => ({ reps: 10, load: pair })));
+    await page.goto('./#/history/exercise/dumbbell-bench-press');
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toContainText('· 50 lb');
+    await expect(page.getByTestId('lift-chart-lifted').getByTestId('chart-read')).toContainText('· 3,000 lb');
+    await expect(best.locator('xpath=following-sibling::*[1]')).toHaveText('Weights are one dumbbell.');
+    await expect(page.getByTestId('lift-chart-lifted').locator('xpath=following-sibling::*[1]')).toHaveText('Counts both dumbbells.');
+    await expect(page.getByText('Weights are one dumbbell.')).toHaveCount(1);
+
+    // One held weight (a goblet squat): no dumbbell words at all.
+    const one = { kind: 'single', unit: 'lb', total: 35 };
+    for (const [id, d] of [['gs-a', 6], ['gs-b', 2]] as const) await seedLift(page, gymId, id, 'kettlebell-goblet-squat', noon(d), [{ reps: 10, load: one }]);
+    await page.goto('./#/history/exercise/kettlebell-goblet-squat');
+    await expect(page.getByTestId('lift-chart-best').getByTestId('chart-read')).toContainText('· 35 lb');
+    await expect(page.getByTestId('lift-history')).not.toContainText('dumbbell');
     expect(errs).toEqual([]);
   });
 });

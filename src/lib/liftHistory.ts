@@ -10,7 +10,7 @@
 //   is the highest chart value. Each record keeps its workout's date. The strength estimate (SPEC 15)
 //   is never a record and never a shown number (SPEC 6): only its trend, and the set behind each point.
 import type { Load, SetKind, Unit, WorkoutSet } from '../db/types';
-import { liftStats, trendOf, type LiftStats, type Trend } from './load';
+import { isDumbbellPair, liftStats, trendOf, type LiftStats, type Trend } from './load';
 import { bestSetOf, recordSetText, type SetRecord } from './records';
 
 type Lift = { key: string; today: ReadonlyArray<{ kind: SetKind; reps?: number; seconds?: number; load: Load; uncertain: boolean }>; records: readonly SetRecord[] };
@@ -34,8 +34,10 @@ export type LiftHistory = {
   converted: boolean;
   /** Some dated workouts lifted this another way (another bar, load kind or gym's machine): left out of charts and records. */
   otherLifts: boolean;
-  /** The charted lift is dumbbells: weights are one dumbbell. */
+  /** The charted lift is a dumbbell pair: weights are one dumbbell, totals count both. */
   each: boolean;
+  /** How the charted lift was loaded (every charted set the same kind), or null when mixed or none. */
+  loadKind: Load['kind'] | null;
   /** The strength estimate's direction from the first charted workout to the last (2 or more estimates). */
   trend?: { dir: Trend; since: number };
   records: { heaviest?: LiftRecord; mostReps?: LiftRecord; lifted?: Point };
@@ -93,7 +95,8 @@ export function liftHistory(sessions: readonly LogSession[], unit: Unit, assiste
     unit,
     converted: loads.some((l) => l.unit !== unit),
     otherLifts: dated.some((s) => s.lifts.some((l) => l.key !== key)),
-    each: loads.length > 0 && loads.every((l) => l.kind === 'dumbbell_each'),
+    each: loads.length > 0 && loads.every((l) => isDumbbellPair(l.kind)),
+    loadKind: loads.length > 0 && loads.every((l) => l.kind === loads[0]!.kind) ? loads[0]!.kind : null,
     ...(trend ? { trend } : {}),
     records,
   };
