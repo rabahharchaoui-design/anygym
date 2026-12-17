@@ -51,11 +51,11 @@ test('the first screen is the logger; How to waits below it and loops start and 
   const rowsBox = await view.getByTestId('table-area').boundingBox();
   await shot(page, '1-first-screen', info.project.name);
 
-  // A finger starts to scroll: the section joins the page, still below the first screen.
+  // A finger starts to scroll: the section joins the page after the sets; Log set and the sets stay put.
   await view.dispatchEvent('touchmove');
   await expect(howTo).toBeAttached();
-  await expect(view.getByRole('heading', { name: 'How to' })).not.toBeInViewport();
   expect(await logSet.boundingBox()).toEqual(logBox);
+  expect((await view.getByTestId('table-area').boundingBox())?.y).toBeCloseTo(rowsBox!.y, 0);
   // Scrolled by hand past Log set.
   await byHand(view, howTo);
   const demo = view.getByTestId('howto-demo');
@@ -102,6 +102,39 @@ test('Log set still logs in one tap, More opens the detail page and Back keeps t
   await expect(detail).toHaveCount(0);
   await expect(loggedRows(view)).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+/** The top of whatever is pinned over the page's foot: Log set, and the rest bar while it counts. */
+const barTop = (page: Page) =>
+  page.evaluate(() => Math.min(...Array.from(document.querySelectorAll<HTMLElement>('[data-log-dock], [data-testid="rest-timer"]')).filter((el) => el.offsetHeight > 0).map((el) => el.getBoundingClientRect().top)));
+
+/** Scrolled to the very end of the page: the whole section, its last line (More) included, sits above the pinned bar. */
+async function endClearsBar(page: Page, view: Locator) {
+  await view.getByTestId('howto-chip').tap();
+  await expect(view.getByTestId('howto-more')).toBeAttached();
+  await view.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await expect.poll(() => view.evaluate((el) => Math.round(el.scrollTop + el.clientHeight - el.scrollHeight))).toBeGreaterThanOrEqual(-1);
+  const more = (await view.getByTestId('howto-more').boundingBox())!;
+  expect(more.y + more.height).toBeLessThanOrEqual(await barTop(page));
+}
+
+test('scrolled to the end, the whole section clears the pinned Log set, with and without the rest bar @matrix', async ({ page }, info) => {
+  const view = await openExercise(page, 'Single_Leg_Glute_Bridge');
+  await endClearsBar(page, view);
+  await shot(page, 'single-leg-glute-bridge-end', info.project.name);
+  await page.getByTestId('log-set').tap();
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect(page.getByTestId('rest-timer')).toBeVisible();
+  await endClearsBar(page, view);
+  await shot(page, 'single-leg-glute-bridge-end-resting', info.project.name);
+});
+
+test('once in the page, the section sits right after the sets with a normal gap @matrix', async ({ page }) => {
+  const view = await openExercise(page, 'Single_Leg_Glute_Bridge');
+  await view.getByTestId('howto-chip').tap();
+  const sets = (await view.getByTestId('table-area').boundingBox())!;
+  const title = (await view.getByRole('heading', { name: 'How to' }).boundingBox())!;
+  expect(title.y - (sets.y + sets.height)).toBeLessThan(48);
 });
 
 test('the How to chip scrolls to the section; a demo tap opens the full screen viewer', async ({ page }) => {

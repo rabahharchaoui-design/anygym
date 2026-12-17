@@ -3,9 +3,10 @@
 // loop, the cues, the muscle line, More) is its own download.
 // The logger stays exactly as it was: the section joins the page only once the person scrolls the
 // page with a finger (or a wheel) or taps the "How to" chip. Until then nothing of it is in the page,
-// so the first screen, its scroll and every tap on a set line are untouched. Once it has joined, a
-// flexible gap in front of it keeps it below the logger's first screen, and the view's own scroll
-// (keepInView) still stops at the logger's end.
+// so the first screen, its scroll and every tap on a set line are untouched. Once it has joined it sits
+// right after the sets with the page's usual gap; the scroll area already ends at the pinned Log set's
+// measured top (--dock-h and the rest bar's --dock-lift, ExerciseView), so the whole section scrolls
+// clear of it. The view's own scroll (keepInView) still stops at the logger's end.
 import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import type { ExerciseInfo } from '../../lib/exerciseInfo';
 import { prefersReducedMotion } from '../../ui/motion';
@@ -78,7 +79,6 @@ export function HowToSlot({ name, info }: Props) {
   return (
     <>
       <span ref={mark} className={styles.mark} aria-hidden="true" />
-      <div className={styles.gap} aria-hidden="true" data-howto-gap="" />
       <div className={styles.anchor} data-howto-anchor="">
         <section ref={ref} className={styles.section} aria-labelledby={titleId} data-testid="howto">
           <h3 id={titleId} className={styles.title}>

@@ -1,23 +1,13 @@
 /* PLAN HT1: the How to section at the end of the exercise view (Monolith: flat graphite, hairlines,
    small capital label, the cue rows of board 03). */
 
-/* Takes the free room under short sets, so the section always starts below the first screen. */
-main > .gap {
-  flex: 1 0 0;
-  min-height: 0;
-}
-
-/* No height of its own: the free room above is worked out as if the section were not there, and the
-   section hangs below the scroller's end (the page scrolls on to it). */
+/* The section's wrapper, in the page's flow right after the logger. */
 main > .anchor {
   flex: none;
-  height: 0;
 }
 
 .section {
-  /* Past the page's bottom padding, so not even its top edge shows in the first screen. */
-  margin-top: calc(var(--space-4) + var(--space-3));
-  padding: var(--space-4) 0 var(--space-6);
+  padding: var(--space-4) 0 var(--space-5);
   border-top: var(--divider);
   display: flex;
   flex-direction: column;
