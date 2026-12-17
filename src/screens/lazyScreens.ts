@@ -37,6 +37,9 @@ export const RunDetail = lazyScreen(() => import('./history/RunDetail').then((m)
 export const ExerciseHistory = lazyScreen(() => import('./history/lift/ExerciseHistory').then((m) => m.ExerciseHistory), { title: 'History and records', back: { to: '/history', label: 'Back to History' } }).Screen;
 export const RunRecords = lazyScreen(() => import('./history/RunRecords').then((m) => m.RunRecords)).Screen;
 
+// PLAN 7.3: the first run questions (#/welcome), opened once by a new person.
+export const IntakeScreen = lazyScreen(() => import('./intake/IntakeScreen').then((m) => m.IntakeScreen)).Screen;
+
 // PLAN 7.3: the workout logger, its own download, fetched with the tab roots once Today has
 // settled (preloadTabs), so Start draws it in the same tap.
 const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen));

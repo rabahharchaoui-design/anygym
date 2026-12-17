@@ -8,11 +8,10 @@ import { PlansScreen } from './screens/plans/PlansScreen';
 import { PlanViewer } from './screens/plans/PlanViewer';
 import { PlacePlans } from './screens/plans/PlacePlans';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
-import { BadgesScreen, CandidateReviewScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
-import { IntakeScreen } from './screens/intake/IntakeScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
 import { useBackTrail } from './ui/backTrail';
 
