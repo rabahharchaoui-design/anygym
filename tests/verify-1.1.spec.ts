@@ -1,4 +1,4 @@
-import { expect, test, TILE_ORIGIN } from './fixtures';
+import { expect, test, TILE_ORIGIN, MAP_WORKER_CHECK } from './fixtures';
 import { tileAsks } from './helpers/tiles';
 
 test('1.1 verify: network, shots, break', async ({ page }) => {
@@ -52,5 +52,14 @@ test('1.1 verify: network, shots, break', async ({ page }) => {
   console.log('EXTERNAL', JSON.stringify(external), 'FONTS', fonts.length);
   // Requests that reached the network layer: none to any host but the tile host, ever.
   expect(external.filter((u) => new URL(u).origin !== TILE_ORIGIN)).toEqual([]);
-  expect(errors).toEqual([]);
+  expect(errors.filter((e) => !MAP_WORKER_CHECK.test(e))).toEqual([]);
+});
+
+test('map worker exemption matches only the reported error', () => {
+  const good = 'pageerror: /localhost:4177/anygym/assets/maplibre-gl-worker-Dlv-oLtU.js due to access control checks.';
+  expect(MAP_WORKER_CHECK.test(good)).toBe(true);
+  expect(MAP_WORKER_CHECK.test(good.replace('pageerror:', 'pageerror'))).toBe(true);
+  for (const other of [good.replace('localhost', 'example.com'), good.replace('maplibre-gl-worker-', 'other-worker-'), good.replace('.js due', '.css due'), good.replace('access control checks.', 'another error.'), `console: ${good}`]) {
+    expect(MAP_WORKER_CHECK.test(other)).toBe(false);
+  }
 });

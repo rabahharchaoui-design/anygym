@@ -361,8 +361,8 @@ test.describe('the History calendar @matrix', () => {
     await day(target).tap();
     await expect(row).toBeInViewport();
 
-    // Months: back to the oldest month, never past it; forward to this month, never past it.
-    await page.goto('./#/history');
+    // Months: reload the already loaded calendar before checking the bounds. A new navigation
+    // immediately followed by reload can cancel the calendar CSS preload in the old document.
     await page.reload();
     await showMonth(old);
     await expect(day(old).getByTestId('cal-workout')).toHaveCount(1);
