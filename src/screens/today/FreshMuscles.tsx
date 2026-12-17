@@ -3,13 +3,16 @@
 // the rule), amber under 24 h. Only from logged sets: nothing logged in the last 3 days, no card. An
 // exercise whose muscles are not confirmed is named under the map, never drawn on it. No recovery
 // science is claimed.
-import { useSyncExternalStore } from 'react';
-import { BODIES, type BodyKind, type Region } from '../../lib/bodyArt';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
+import type { BodyKind, Region } from '../../lib/bodyArt';
 import { bodyPref } from '../../lib/bodyPref';
 import { FRESH_LABELS, type FreshBand } from '../../lib/coach';
 import styles from './Fresh.module.css';
 
 const BANDS: readonly FreshBand[] = ['day', 'two', 'three'];
+
+// PLAN 7.3: the drawings are their own download; until they land, an empty slot of the same size.
+const FreshBody = lazy(() => import('./FreshBody').then((m) => ({ default: m.FreshBody })));
 
 type Named = ReadonlyArray<{ name: string; band: FreshBand }>;
 
@@ -58,28 +61,14 @@ export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { b
         <p className={styles.sub}>Based on your logged sets</p>
       </div>
       <div className={styles.stage} role="img" aria-label={`Muscles you worked lately. ${shaded ? `${freshWords(named)}. ` : ''}Everything else: no logged sets we can map.`}>
-        {(['front', 'back'] as const).map((view) => {
-          const art = BODIES[body][view];
-          return (
-            <div key={view} className={styles.body} aria-hidden="true">
-              <svg className={styles.svg} viewBox={art.viewBox} focusable="false" data-view={view}>
-                <path className={styles.outline} d={art.outline} />
-                {art.shapes.map((s) => {
-                  const band = s.region ? bands[s.region] : undefined;
-                  const cls = band ? styles[band] : s.tone === 'head' ? styles.skull : styles.rest;
-                  return (
-                    <g key={s.slug} className={cls}>
-                      {s.paths.map((d, i) => (
-                        <path key={i} d={d} data-region={s.region ?? undefined} data-band={band} />
-                      ))}
-                    </g>
-                  );
-                })}
-              </svg>
-              <span className={styles.view}>{view === 'front' ? 'Front' : 'Back'}</span>
-            </div>
-          );
-        })}
+        {(['front', 'back'] as const).map((view) => (
+          <div key={view} className={styles.body} aria-hidden="true">
+            <Suspense fallback={<div className={styles.svg} data-testid="fresh-body-wait" />}>
+              <FreshBody body={body} view={view} bands={bands} />
+            </Suspense>
+            <span className={styles.view}>{view === 'front' ? 'Front' : 'Back'}</span>
+          </div>
+        ))}
       </div>
       <ul className={styles.legend} aria-hidden="true">
         {used.map((b) => (
