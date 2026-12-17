@@ -5,7 +5,7 @@ import { startDb } from '../db/bootstrap';
 import { getActiveSession } from '../db/workouts';
 import { getPlanState } from '../db/planState';
 import { workSetCount } from '../lib/workSets';
-import { onlyOnPhone } from '../lib/backup';
+import { onlyOnPhone } from '../lib/backupReminder';
 
 export function useTodayData() {
   // Open the database first, outside the live query: awaiting a non Dexie promise inside it would

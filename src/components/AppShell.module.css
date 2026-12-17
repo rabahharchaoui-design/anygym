@@ -27,6 +27,9 @@
   -webkit-overflow-scrolling: touch;
   background: var(--bg-screen);
   padding: 0 var(--page-pad-r) calc(var(--tabbar-space) + var(--resume-space, 0px) + var(--space-4)) var(--page-pad-l);
+  /* Anything scrolled into view (a focused field, a row brought into sight) stops above the floating
+     bars, never under them. */
+  scroll-padding-bottom: calc(var(--tabbar-space) + var(--resume-space, 0px));
 }
 
 .content {

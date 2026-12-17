@@ -55,6 +55,10 @@
 .swipe {
   touch-action: pan-y;
   overflow: hidden;
+  /* The clip reaches a little past the grid so the days' 48 pt hit areas (below) are not cut off at
+     the edges; the negative margin keeps the grid, and the list under it, exactly where they were. */
+  padding: var(--space-1);
+  margin: calc(var(--space-1) * -1);
 }
 
 .cell {
@@ -77,7 +81,21 @@
 }
 
 button.day {
+  position: relative;
   color: var(--text);
+}
+
+/* SPEC 13.3: a marked day is a 48 pt target on every phone. The visible cell stays a seventh of the
+   width and 44 pt tall (six rows, so the list never moves); its hit area reaches 48 pt around its
+   middle, over the quiet edges of the days beside it, like the overlapping hit areas elsewhere. */
+button.day::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--tap));
+  height: max(100%, var(--tap));
+  transform: translate(-50%, -50%);
 }
 
 .day[data-today] {
