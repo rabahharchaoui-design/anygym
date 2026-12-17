@@ -29,7 +29,7 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
   const reduce = useReducedMotionLive();
   const failWords = switched ? `You're at ${gym.name} now. Could not save that it looks right. Try again.` : 'Could not save that. Try again.';
   const dumbbells = gym.equipment.includes('dumbbells');
-  // No guessed rack: with dumbbells on, it is typed (or dumbbells turned off) before Looks right.
+  // No guessed rack: with dumbbells on, the heaviest is typed (or dumbbells turned off) before Looks right.
   const rackMissing = dumbbells && !gym.dumbbellRange;
   // PLAN G1c: pushed in (220 ms) and faded in (160 ms) on the motion tokens; Reduce Motion (live) fades only.
   return (

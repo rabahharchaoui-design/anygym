@@ -71,7 +71,12 @@ export function equipmentSummary(gym: Pick<Gym, 'equipment' | 'dumbbellRange' | 
   const order = [...new Set(LIFT_FIRST)].filter((id) => on.has(id));
   const words = order.slice(0, 2).map((id, i) => {
     const label = i === 0 ? EQUIPMENT_LABEL[id] : EQUIPMENT_LABEL[id].toLowerCase();
-    if (id === 'dumbbells' && gym.dumbbellRange) return `${label} ${formatAmount(gym.dumbbellRange.min)} to ${formatAmount(gym.dumbbellRange.max)} ${gym.unit}`;
+    if (id === 'dumbbells' && gym.dumbbellRange) {
+      const r = gym.dumbbellRange;
+      // Heaviest typed alone: one dumbbell, not a span from a lightest nobody typed.
+      const weights = r.heaviestOnly ? formatAmount(r.max) : `${formatAmount(r.min)} to ${formatAmount(r.max)}`;
+      return `${label} ${weights} ${gym.unit}`;
+    }
     return label;
   });
   const more = order.length - words.length;
