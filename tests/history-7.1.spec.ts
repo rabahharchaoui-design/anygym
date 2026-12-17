@@ -103,13 +103,13 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     const best = page.getByTestId('lift-chart-best');
     await best.scrollIntoViewIfNeeded();
     await expect(best.getByTestId('chart-read')).toHaveText(`${short(c)} · 185 lb`);
-    await best.getByTestId('chart-point').nth(1).tap();
+    await best.getByTestId('chart-point').nth(1).tap({ force: true });
     await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb`);
-    await expect(best.getByTestId('chart-point').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(best.getByTestId('chart-point').nth(1)).toHaveAttribute('aria-current', 'true');
     // Estimated strength: a trend only. No value axis; a tap reads the date and the real set behind it.
     const strength = page.getByTestId('lift-chart-strength');
     await expect(strength.locator('[class*="axis"]')).toHaveCount(0);
-    await strength.getByTestId('chart-point').nth(1).tap();
+    await strength.getByTestId('chart-point').nth(1).tap({ force: true });
     await expect(strength.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb × 5`);
     await expect(page.getByTestId('lift-trend')).toHaveText(`Up since ${short(a)}`);
     // No estimate is rendered anywhere on the screen (SPEC 15's estimates of the seeded sets:
@@ -117,11 +117,56 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     const shown = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('\n'));
     expect(shown).not.toMatch(/\b(215|216|215\.8|227|228|227\.5|228\.2)(\.\d+)?\s*lb/);
     const lifted = page.getByTestId('lift-chart-lifted');
-    await lifted.getByTestId('chart-point').nth(0).tap();
+    await lifted.getByTestId('chart-point').nth(0).tap({ force: true });
     await expect(lifted.getByTestId('chart-read')).toHaveText(`${short(a)} · 1,850 lb`);
     await shot(page, 'lift-charts');
     await checkLayout(page);
 
+    expect(errs).toEqual([]);
+  });
+
+  test('close workouts: a tap on a dot reads that workout, a tap between two picks the nearer, a drag scrubs', async ({ page }) => {
+    test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and SE');
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    // A lift done every day or two for the last two weeks, after one workout a month and a half ago (the
+    // chart's time span), so neighbouring dots sit closer than a finger.
+    const days = [45, 11, 9, 8, 6, 5, 3];
+    const runs = days.map((d, i) => ({ id: `s71-close-${i}`, at: noon(d), total: 135 + i * 10 }));
+    for (const r of runs) await seedSquat(page, gymId, r.id, r.at, [{ reps: 5, total: r.total }]);
+    await openFromInfo(page, gymId);
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    const read = best.getByTestId('chart-read');
+    await expect(read).toHaveText(`${short(runs[6]!.at)} · 195 lb`);
+    // Each dot's centre on the screen, from the drawing (the box stretches to the plot).
+    const dots = await best.locator('svg').evaluate((svg) => {
+      const r = svg.getBoundingClientRect();
+      const vb = (svg as SVGSVGElement).viewBox.baseVal;
+      return [...svg.querySelectorAll('line[class*="dot"]')].map((l) => ({
+        x: r.left + (Number(l.getAttribute('x1')) / vb.width) * r.width,
+        y: r.top + (Number(l.getAttribute('y1')) / vb.height) * r.height,
+      }));
+    });
+    expect(dots).toHaveLength(runs.length);
+    // Oldest to newest and back: every dot reads its own workout.
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 3, 1]) {
+      await page.touchscreen.tap(dots[i]!.x, dots[i]!.y);
+      await expect(read, `dot ${i}`).toHaveText(`${short(runs[i]!.at)} · ${runs[i]!.total} lb`);
+    }
+    // Between two dots, nearer the earlier one: the earlier one.
+    await page.touchscreen.tap(dots[2]!.x + (dots[3]!.x - dots[2]!.x) * 0.3, dots[2]!.y);
+    await expect(read).toHaveText(`${short(runs[2]!.at)} · ${runs[2]!.total} lb`);
+    await page.touchscreen.tap(dots[2]!.x + (dots[3]!.x - dots[2]!.x) * 0.7, dots[3]!.y);
+    await expect(read).toHaveText(`${short(runs[3]!.at)} · ${runs[3]!.total} lb`);
+    // A drag along the plot scrubs: it reads whatever point is under the finger as it moves.
+    await page.mouse.move(dots[6]!.x, dots[6]!.y);
+    await page.mouse.down();
+    await page.mouse.move(dots[4]!.x, dots[6]!.y, { steps: 4 });
+    await expect(read).toHaveText(`${short(runs[4]!.at)} · ${runs[4]!.total} lb`);
+    await page.mouse.move(dots[1]!.x, dots[6]!.y, { steps: 4 });
+    await expect(read).toHaveText(`${short(runs[1]!.at)} · ${runs[1]!.total} lb`);
+    await page.mouse.up();
     expect(errs).toEqual([]);
   });
 

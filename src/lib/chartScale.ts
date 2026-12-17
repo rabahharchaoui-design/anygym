@@ -51,3 +51,21 @@ export function chartGeometry(input: readonly ChartInput[]): ChartGeometry {
   const peak = values.indexOf(max);
   return { points, path, min, max, peak };
 }
+
+/**
+ * The point a touch at `x` (in the box) selects: the one nearest in x. A touch exactly half way
+ * between two points picks the earlier one. -1 when there are no points. The chart has one touch
+ * surface over the whole plot, so a dot can never sit inside a later point's target.
+ */
+export function nearestPoint(points: readonly Pick<ChartPoint, 'x'>[], x: number): number {
+  let best = -1;
+  let bestD = Infinity;
+  points.forEach((p, i) => {
+    const d = Math.abs(p.x - x);
+    if (d < bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best;
+}
