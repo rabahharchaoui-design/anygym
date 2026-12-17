@@ -9,6 +9,7 @@ import { isReviewRow } from './candidates/review';
 import { EFFORTS } from './coach/types';
 import { BADGE_IDS } from './badges/catalog';
 import { isPhotoRow } from './profilePhoto';
+import { validRestDefault } from './restDefault';
 import { FOCUS_PICKS } from './intake/options';
 import type { TableName } from './backup';
 
@@ -150,7 +151,7 @@ const coachChange = shape({
 export const RECORD_CHECKS: Record<TableName, Check> = {
   profile: shape({
     req: { id: str, defaultUnit: unit, createdAt: num },
-    opt: { name: str, goal: str, level: str, daysPerWeek: num, lastBackupAt: num, backedUpSessionIds: listOf(str), backupSnoozeUntil: num, intakeDoneAt: num, intake, distanceUnit: oneOf('km', 'mi'), measureUnit: oneOf('cm', 'in'), dislikes: shape({ req: {}, opt: { soft: recordOf(num), never: listOf(str), lefts: recordOf(listOf(str)), asked: listOf(str) } }), coach: shape({ req: {}, opt: { autoLevelUp: bool, autoIntroAt: num } }), quickIdeas: shape({ req: {}, opt: { shown: listOf(str), prev: listOf(str), at: num } }), weeklySchedule: shape({ req: { weekKey: localWeekKey, weekdays: listOf(oneOf('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')), answeredAt: num } }), welcomeTour: oneOf('pending', 'done') },
+    opt: { name: str, goal: str, level: str, daysPerWeek: num, lastBackupAt: num, backedUpSessionIds: listOf(str), backupSnoozeUntil: num, intakeDoneAt: num, intake, distanceUnit: oneOf('km', 'mi'), measureUnit: oneOf('cm', 'in'), dislikes: shape({ req: {}, opt: { soft: recordOf(num), never: listOf(str), lefts: recordOf(listOf(str)), asked: listOf(str) } }), coach: shape({ req: {}, opt: { autoLevelUp: bool, autoIntroAt: num } }), quickIdeas: shape({ req: {}, opt: { shown: listOf(str), prev: listOf(str), at: num } }), weeklySchedule: shape({ req: { weekKey: localWeekKey, weekdays: listOf(oneOf('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')), answeredAt: num } }), welcomeTour: oneOf('pending', 'done'), restDefaultSec: validRestDefault },
   }),
   gyms: (v) => gymShape(v) && inventoryKnown(v as Rec),
   // PLAN 3.5, 3.6d: a generated plan's definition is under the row's own id with days that hold
