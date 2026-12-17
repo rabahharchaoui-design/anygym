@@ -1,0 +1,215 @@
+// PLAN 7.1: one exercise's History, Charts and Records (SPEC 21.1, 8.5) and the History calendar.
+// Seeded squat workouts → exercise info → "History and records": the workouts as logged, the records by
+// the finish screen's own rule (the same set its PR row names), three charts of N points whose tapped
+// point reads the right value and date; one and zero workouts say so honestly; the calendar dots the
+// right days, a tap scrolls the list to the day, the month changes (at once with Reduce Motion); the
+// screens hold at the 320 floor. Shots (SHOTS_EVIDENCE=1) go to reports/monolith/7.1/.
+import { expect, test, type Page } from './fixtures';
+import { shotIn } from './helpers/auditShot';
+import { isEvidenceRun } from './helpers/evidence';
+import { checkLayout, simulateSafeAreas } from './helpers/layout';
+import { runRow } from './helpers/run';
+import { dbAll, dbPut, watchErrors } from './workout-helpers';
+
+test.beforeEach(({ browserName }) => test.skip(browserName !== 'webkit', 'iPhone sizes only (WebKit)'));
+
+const SHOTS = 'reports/monolith/7.1';
+const SQUAT = 'barbell-back-squat';
+const DAY = 86_400_000;
+const shot = async (page: Page, name: string, full = false) => {
+  if (isEvidenceRun()) await shotIn(page, SHOTS, name, full);
+};
+
+/** Noon `daysAgo` days back, on the phone's clock (the test runner shares its time zone). */
+const noon = (daysAgo: number, h = 12, m = 0) => {
+  const d = new Date(Date.now() - daysAgo * DAY);
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+};
+const key = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/** As the chart prints a date: "Dec 8" (with the year when it is not this year). */
+const short = (t: number) => {
+  const d = new Date(t);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+};
+
+async function opened(page: Page): Promise<string> {
+  await simulateSafeAreas(page);
+  await page.goto('./');
+  await expect(page.getByTestId('tab-you')).toBeVisible();
+  await expect.poll(async () => (await dbAll<{ isActive: boolean }>(page, 'gyms')).some((g) => g.isActive)).toBe(true);
+  return (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!.id;
+}
+
+type S = { reps: number; total: number; kind?: 'work' | 'warmup'; uncertain?: boolean };
+const bar = (total: number) => ({ kind: 'barbell', unit: 'lb', total, barWeight: 45, barId: 'olympic', perSide: [] });
+
+/** A finished squat workout started at `start`. */
+async function seedSquat(page: Page, gymId: string, id: string, start: number, sets: S[]) {
+  await dbPut(page, {
+    sessions: [{ id, gymId, startedAt: start, endedAt: start + 45 * 60_000, imported: false, exerciseIds: [SQUAT] }],
+    sets: sets.map((s, i) => ({ id: `${id}-${i}`, sessionId: id, exerciseId: SQUAT, order: i, kind: s.kind ?? 'work', uncertain: !!s.uncertain, reps: s.reps, load: bar(s.total) })),
+  });
+}
+
+async function openFromInfo(page: Page, gymId: string) {
+  await dbPut(page, { sessions: [{ id: 'live-71', gymId, startedAt: Date.now(), imported: false, exerciseIds: [SQUAT] }] });
+  await page.goto(`./#/workout/live-71/${SQUAT}`);
+  const view = page.getByTestId(`exercise-${SQUAT}`);
+  await expect(view).toBeVisible();
+  await view.getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+  await page.getByTestId('exercise-info').getByTestId('info-lift-history').tap();
+  await expect(page.getByTestId('lift-history')).toBeVisible();
+}
+
+test.describe('exercise History, Charts and Records @matrix', () => {
+  test('three workouts: sessions as logged, records by the finish rule, three charts with readable points', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const a = noon(9);
+    const b = noon(6);
+    const c = noon(2);
+    await seedSquat(page, gymId, 's71-a', a, [{ reps: 10, total: 95, kind: 'warmup' }, { reps: 5, total: 185 }, { reps: 5, total: 185 }]);
+    await seedSquat(page, gymId, 's71-b', b, [{ reps: 5, total: 195 }, { reps: 8, total: 225, uncertain: true }]);
+    await seedSquat(page, gymId, 's71-c', c, [{ reps: 7, total: 185 }]);
+
+    // The finish screen's own PR row for the last workout names the set the records list must name.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./#/workout/s71-c/done');
+    await expect(page.getByTestId('finish-pr').first()).toContainText('185 lb × 7');
+
+    await openFromInfo(page, gymId);
+    await expect(page.getByRole('heading', { level: 1, name: 'Barbell Back Squat' })).toBeVisible();
+    // History: newest first, the sets as logged, warm up and unsure marked.
+    const sessions = page.getByTestId('lift-session');
+    await expect(sessions).toHaveCount(3);
+    await expect(sessions.nth(0)).toContainText('185 lb × 7');
+    await expect(sessions.nth(1)).toContainText('Not sure');
+    await expect(sessions.nth(2)).toContainText('Warm up');
+    // Records: the unsure 225 never counts.
+    await expect(page.getByTestId('lift-record-heaviest')).toContainText('195 lb × 5');
+    await expect(page.getByTestId('lift-record-most-reps')).toContainText('185 lb × 7');
+    // 195 × (1 + 5/30) = 227.5 → 225; 185 × (1 + 7/30) = 228.2 → 225: the first to reach it.
+    await expect(page.getByTestId('lift-record-strength')).toContainText('225 lb');
+    await expect(page.getByTestId('lift-record-lifted')).toContainText('1,850 lb');
+    await expect(page.getByTestId('lift-record-heaviest')).not.toContainText('225');
+    await shot(page, 'lift-records');
+
+    // Charts: N points each; the latest reads by default, a tapped point reads its own value and date.
+    for (const m of ['best', 'strength', 'lifted']) await expect(page.getByTestId(`lift-chart-${m}`).getByTestId('chart-point')).toHaveCount(3);
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(c)} · 185 lb`);
+    await best.getByTestId('chart-point').nth(1).tap();
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb`);
+    await expect(best.getByTestId('chart-point').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    const lifted = page.getByTestId('lift-chart-lifted');
+    await lifted.getByTestId('chart-point').nth(0).tap();
+    await expect(lifted.getByTestId('chart-read')).toHaveText(`${short(a)} · 1,850 lb`);
+    await shot(page, 'lift-charts');
+    await checkLayout(page);
+
+    expect(errs).toEqual([]);
+  });
+
+  test('one workout: the records it proves and "Log this lift twice to see a chart"; none: an honest empty state', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    await page.goto(`./#/history/exercise/${SQUAT}`);
+    await expect(page.getByText('Nothing logged yet')).toBeVisible();
+    await expect(page.getByTestId('chart-point')).toHaveCount(0);
+    await shot(page, 'lift-none');
+
+    await seedSquat(page, gymId, 's71-one', noon(1), [{ reps: 5, total: 185 }, { reps: 3, total: 205 }]);
+    await expect(page.getByTestId('lift-charts-none')).toHaveText('Log this lift twice to see a chart');
+    await expect(page.getByTestId('chart-point')).toHaveCount(0);
+    await expect(page.getByTestId('lift-record-heaviest')).toContainText('205 lb × 3');
+    await expect(page.getByTestId('lift-record-most-reps')).toHaveCount(0);
+    await shot(page, 'lift-one');
+    await checkLayout(page);
+    expect(errs).toEqual([]);
+  });
+});
+
+test.describe('the History calendar @matrix', () => {
+  test('dots on the days workouts were started, a ring for a run, a tap scrolls the list, months change', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    // Twelve workouts over twelve days, one started at 11:58 PM (it ends after midnight), a run, and
+    // a warm up only workout (not counted: no dot).
+    const starts = Array.from({ length: 12 }, (_, i) => noon(i + 1));
+    for (const [i, t] of starts.entries()) await seedSquat(page, gymId, `cal-${i}`, t, [{ reps: 5, total: 135 + i * 5 }]);
+    const late = noon(14, 23, 58);
+    await seedSquat(page, gymId, 'cal-late', late, [{ reps: 5, total: 185 }]);
+    const warmOnly = noon(16);
+    await seedSquat(page, gymId, 'cal-warm', warmOnly, [{ reps: 10, total: 95, kind: 'warmup' }]);
+    const runAt = noon(15, 7);
+    await dbPut(page, { runs: [{ ...runRow('cal-run', 5_000, runAt), autoPauses: [] }] });
+    const old = noon(45);
+    await seedSquat(page, gymId, 'cal-old', old, [{ reps: 5, total: 135 }]);
+
+    await page.goto('./#/history');
+    const cal = page.getByTestId('history-calendar');
+    await expect(cal).toBeVisible();
+    const title = cal.getByTestId('cal-title');
+    const monthName = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    await expect(title).toHaveText(monthName(Date.now()));
+    /** Goes back month by month until the month of `t` shows. */
+    const showMonth = async (t: number) => {
+      for (let i = 0; i < 3 && (await title.textContent()) !== monthName(t); i++) await cal.getByTestId('cal-prev').tap();
+      await expect(title).toHaveText(monthName(t));
+    };
+    const day = (t: number) => cal.locator(`[data-key="${key(t)}"]`);
+
+    await showMonth(late);
+    await expect(day(late).getByTestId('cal-workout')).toHaveCount(1);
+    await showMonth(runAt);
+    await expect(day(runAt).getByTestId('cal-run')).toHaveCount(1);
+    await expect(day(runAt).getByTestId('cal-workout')).toHaveCount(0);
+    await showMonth(warmOnly);
+    await expect(day(warmOnly).getByTestId('cal-workout')).toHaveCount(0);
+    await shot(page, 'calendar');
+    await checkLayout(page);
+
+    // A tap on a marked day scrolls the list to its first row.
+    const target = starts[11]!;
+    await page.goto('./#/history');
+    await showMonth(target);
+    await day(target).tap();
+    await expect(page.locator(`li[data-day="${key(target)}"]`).first()).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+
+    // Months: back to the oldest month, never past it; forward to this month, never past it.
+    await page.evaluate(() => scrollTo(0, 0));
+    await showMonth(old);
+    await expect(day(old).getByTestId('cal-workout')).toHaveCount(1);
+    await expect(cal.getByTestId('cal-prev')).toBeDisabled();
+    for (let i = 0; i < 3 && !(await cal.getByTestId('cal-next').isDisabled()); i++) await cal.getByTestId('cal-next').tap();
+    await expect(title).toHaveText(monthName(Date.now()));
+    // A sideways swipe goes back a month.
+    const grid = cal.getByTestId('cal-grid');
+    const box = (await grid.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(title).toHaveText(monthName(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).getTime()));
+    expect(errs).toEqual([]);
+  });
+
+  test('Reduce Motion: a month change lands at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const gymId = await opened(page);
+    await seedSquat(page, gymId, 'rm-old', noon(40), [{ reps: 5, total: 135 }]);
+    await seedSquat(page, gymId, 'rm-new', noon(1), [{ reps: 5, total: 135 }]);
+    await page.goto('./#/history');
+    const cal = page.getByTestId('history-calendar');
+    await cal.getByTestId('cal-prev').tap();
+    const style = await cal.getByTestId('cal-grid').evaluate((el) => ({ t: getComputedStyle(el).transform, o: getComputedStyle(el).opacity }));
+    expect(style.t === 'none' || style.t === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true);
+    expect(style.o).toBe('1');
+  });
+});
