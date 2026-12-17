@@ -17,6 +17,7 @@ import { test, type Locator, type Page } from '../fixtures';
 export const FIT_PHONES = ['iPhone SE', 'iPhone 15', 'iPhone 17 Pro Max'];
 export const fitPhone = () => test.info().project.name;
 export const fitDevice = () => fitPhone().replace(/ /g, '-');
+// G asked for these three phones only; the other projects skip with the reason naming them.
 export const onlyFitPhones = () => test.skip(!FIT_PHONES.includes(fitPhone()), `runs in ${FIT_PHONES.join(', ')}`);
 
 export type FitRead = {
