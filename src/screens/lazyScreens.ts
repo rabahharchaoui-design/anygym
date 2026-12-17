@@ -16,6 +16,12 @@ export const EquipmentWeights = lazyScreen(() => import('./settings/EquipmentWei
 export const ReviewScreen = lazyScreen(() => import('./review/ReviewScreen').then((m) => m.ReviewScreen)).Screen;
 export const CandidateReviewScreen = lazyScreen(() => import('./review/CandidateReviewScreen').then((m) => m.CandidateReviewScreen)).Screen;
 
+// PLAN 7.3: the developer pages (#/dev/...?dev), never part of the first download.
+export const PlatesDevScreen = lazyScreen(() => import('./dev/PlatesDevScreen').then((m) => m.PlatesDevScreen)).Screen;
+export const LoadsDevScreen = lazyScreen(() => import('./dev/LoadsDevScreen').then((m) => m.LoadsDevScreen)).Screen;
+export const InfoDevScreen = lazyScreen(() => import('./dev/InfoDevScreen').then((m) => m.InfoDevScreen)).Screen;
+export const UiDevScreen = lazyScreen(() => import('./dev/UiDevScreen').then((m) => m.UiDevScreen)).Screen;
+
 // The History tab and a workout in it (PLAN 7.1 made them big: the calendar, records, lift links).
 const history = lazyScreen(() => import('./HistoryScreen').then((m) => m.HistoryScreen));
 export const HistoryScreen = history.Screen;
