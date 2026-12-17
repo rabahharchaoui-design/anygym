@@ -7,11 +7,19 @@ import { TodayScreen } from './screens/TodayScreen';
 import { PlansScreen } from './screens/plans/PlansScreen';
 import { PlanViewer } from './screens/plans/PlanViewer';
 import { PlacePlans } from './screens/plans/PlacePlans';
+// PLAN 7.3: these screens' JavaScript is its own download, their styles stay here in their old
+// place and order in the first CSS file (scripts/eagerCss.ts says why).
+import 'virtual:eager-css/screens/workout/WorkoutScreen';
+import 'virtual:eager-css/screens/dev/PlatesDevScreen';
+import 'virtual:eager-css/screens/dev/LoadsDevScreen';
+import 'virtual:eager-css/screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
+import 'virtual:eager-css/screens/dev/UiDevScreen';
 import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
+import 'virtual:eager-css/screens/intake/IntakeScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
 import { useBackTrail } from './ui/backTrail';
 
