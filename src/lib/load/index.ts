@@ -31,6 +31,8 @@ export type { LoadableOptions } from './increments';
 export { loadAt, copyLoad } from './loadAt';
 export type { CopyRefusal } from './loadAt';
 export { barbellLoad, dumbbellLoad, singleLoad, heldWeightOf, stackLoad, plateMachineLoad, collarsOf, otherOf, collarsSettingOf, bodyweightLoad, timedLoad } from './loads';
+export { strengthEstimate, liftStats, trendOf } from './liftStats';
+export type { LiftStats, StatSet, Trend } from './liftStats';
 export { setLifted, totalLifted, setScore, heavierThan, beatsVolume, heavierBy, gainRatio, biggerGain, percentMore, weightChange } from './records';
 export { sleeveOf } from './setup';
 export type { LoadSetup } from './setup';

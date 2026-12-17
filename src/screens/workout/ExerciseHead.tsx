@@ -14,6 +14,8 @@ import styles from './ExerciseHead.module.css';
 
 type Props = {
   name: string;
+  /** PLAN 7.1: for exercise info's "History and records" row. */
+  exerciseId?: string;
   /** PLAN M19e: the last set just landed: an ice underline sweeps across the name once (this moment's key). */
   justDone?: string | null;
   info: Info;
@@ -27,7 +29,7 @@ type Props = {
   onMenu: () => void;
 };
 
-export function ExerciseHead({ name, justDone = null, info, note, targetText, entry, position, rest, onMenu }: Props) {
+export function ExerciseHead({ name, exerciseId, justDone = null, info, note, targetText, entry, position, rest, onMenu }: Props) {
   const [open, setOpen] = useState(false);
   const pin = usePinFits<HTMLHeadingElement>();
   return (
@@ -64,7 +66,7 @@ export function ExerciseHead({ name, justDone = null, info, note, targetText, en
           {note}
         </p>
       )}
-      <ExerciseInfo open={open} onClose={() => setOpen(false)} name={name} info={info} />
+      <ExerciseInfo open={open} onClose={() => setOpen(false)} name={name} info={info} exerciseId={exerciseId} />
     </div>
   );
 }

@@ -1,0 +1,110 @@
+/* The Monolith line chart (PLAN 7.1): a white line, hairline bounds, one ice mark. */
+.chart {
+  margin: 0;
+  padding: var(--space-4) 0;
+  border-top: var(--divider);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.title {
+  font: 600 var(--text-mono-label) / 1.3 var(--font-body);
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: var(--track-label);
+}
+
+/* The tapped point: always one line tall, so a tap never moves the page. */
+.read {
+  min-height: 1.3em;
+  color: var(--text);
+  font-size: var(--text-mono-caption);
+  font-weight: 700;
+}
+
+.plotRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 120px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dot {
+  stroke: var(--text);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.dot[data-peak] {
+  stroke: var(--accent);
+}
+
+.dot[data-picked] {
+  stroke-width: 12;
+}
+
+/* A finger sized target centred on each point. */
+.hit {
+  position: absolute;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: calc(var(--tap-min) / -2) 0 0 calc(var(--tap-min) / -2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.axis {
+  flex: none;
+  max-width: 34%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+  font-weight: 500;
+  text-align: right;
+}
+
+.dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+  font-weight: 500;
+}

@@ -22,6 +22,8 @@ export const CandidateReviewScreen = lazyScreen(() => import('./review/Candidate
 const run = lazyScreen(() => import('./run/RunScreen').then((m) => m.RunScreen));
 export const RunScreen = run.Screen;
 export const RunDetail = lazyScreen(() => import('./history/RunDetail').then((m) => m.RunDetail)).Screen;
+// PLAN 7.1: one exercise's History, Charts and Records (from exercise info and a History workout).
+export const ExerciseHistory = lazyScreen(() => import('./history/lift/ExerciseHistory').then((m) => m.ExerciseHistory), { title: 'History and records', back: { to: '/history', label: 'Back to History' } }).Screen;
 export const RunRecords = lazyScreen(() => import('./history/RunRecords').then((m) => m.RunRecords)).Screen;
 
 // PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.

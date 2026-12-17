@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import { useSheetLayer } from '../../ui/useSheetLayer';
 import { Button } from '../../ui/Button';
+import { useNav } from '../../ui/nav';
 import { EmptyState } from '../../ui/EmptyState';
 import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
@@ -23,13 +24,16 @@ type Props = {
   onClose: () => void;
   name: string;
   info: Info;
+  /** PLAN 7.1: the exercise, for the quiet "History and records" row (left out: no row). */
+  exerciseId?: string;
 };
 
 export function ExerciseInfo({ open, ...rest }: Props) {
   return createPortal(<AnimatePresence>{open && <Page key="info" {...rest} />}</AnimatePresence>, document.body);
 }
 
-function Page({ onClose, name, info }: Omit<Props, 'open'>) {
+function Page({ onClose, name, info, exerciseId }: Omit<Props, 'open'>) {
+  const go = useNav();
   const reduce = useReducedMotionLive();
   const present = useIsPresent();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -114,6 +118,21 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
           <Suspense fallback={null}>
             <InfoMuscles data={info.muscles} />
           </Suspense>
+        )}
+        {exerciseId && (
+          <div className={styles.historyRow}>
+            <Button
+              variant="link"
+              data-testid="info-lift-history"
+              onClick={() => {
+                const back = window.location.hash.replace(/^#/, '') || '/';
+                onClose();
+                go(`/history/exercise/${encodeURIComponent(exerciseId)}`, { state: { back, backLabel: 'Back to workout', name } });
+              }}
+            >
+              History and records
+            </Button>
+          </div>
         )}
         {nothing ? (
           <EmptyState title="No photos or steps yet" next="We only show form we're sure of." action={{ label: 'Back to workout', onPress: onClose }} />
