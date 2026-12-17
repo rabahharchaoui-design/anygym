@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 18: AGREE to check both MAJORs (chart words for weighted bodyweight lifts and for dumbbell totals): fix in progress on fix-chart-words; minors wait for the weekly batch.
 Grok Build honesty audit, written Dec 17 22:44 at e1319a3c. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the spec, the plan, and the newest audit reports so I only judge what's already built and don't repeat known findings.
