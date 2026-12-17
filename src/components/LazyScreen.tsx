@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
 import { holdTransition, transitionRunning } from '../ui/nav';
@@ -60,6 +60,39 @@ export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; prel
       () => undefined,
     );
   return { Screen, preload };
+}
+
+/**
+ * A part of a screen kept out of its screen's file (the History calendar). `waiting` shows while it
+ * loads. If its file cannot be fetched (no signal before the app had saved itself, a dropped
+ * connection) the part is simply left out: nothing is thrown, so the screen around it works fully,
+ * no app wide error and no crash report. The next time the screen opens, the file is asked for
+ * again; WebKit keeps a failed module for the life of the page, so on an iPhone the part comes back
+ * at the next app open. A page that is going away (a reload mid fetch) stays silent, as lazyScreen.
+ */
+export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>, waiting: ReactNode): ComponentType<P> {
+  type Made = LazyExoticComponent<ComponentType<object>>;
+  let made: Made | null = null;
+  const Left = () => null;
+  const fetchPart = () =>
+    load().then(
+      (C) => ({ default: C as ComponentType<object> }),
+      () => {
+        if (pageLeaving()) return new Promise<never>(() => {});
+        made = null;
+        return { default: Left as ComponentType<object> };
+      },
+    );
+  return function Part(props: P) {
+    // Chosen once per mount: a failed file is asked for again on the next mount, never mid screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const C = useMemo(() => (made ??= lazy(fetchPart)), []);
+    return (
+      <Suspense fallback={waiting}>
+        <C {...props} />
+      </Suspense>
+    );
+  };
 }
 
 /**

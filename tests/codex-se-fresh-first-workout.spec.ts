@@ -123,6 +123,8 @@ test('fresh SE: complete intake, log three exact squat sets offline without scro
     expect(sessions).toHaveLength(1);
     expect(sessions[0]).toMatchObject({ planId: 'five-day-split', endedAt: expect.any(Number) });
     await page.goto('./#/history');
+    // Dec 18: the reload cancelled the calendar's download; History has drawn before it reloads.
+    await expect(page.getByTestId('history-row')).toBeVisible();
     await page.reload();
     await expect(page.getByTestId('history-row')).toHaveCount(1);
     await expect(page.getByTestId('history-row')).toContainText('3 sets');
