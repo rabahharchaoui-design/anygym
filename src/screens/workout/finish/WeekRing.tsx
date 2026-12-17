@@ -1,30 +1,39 @@
-import { weekFraction, type WeekCount } from '../../../lib/streak';
+import { weekFraction, weekWords, type WeekCount } from '../../../lib/streak';
 import { WeekDial } from '../../../ui/WeekDial';
 import styles from './Sections.module.css';
 
 /**
  * The weekly ring (docs/finish-celebration.md Sequence 3): about 160 pt, ice blue over a titanium
- * track, "1 of 4 this week" inside, "Week complete." when the goal is reached. The fill is two
- * clipped half rings turned by transforms (the shared ui/WeekDial, also on Today since PLAN 5.1),
- * so it animates on the compositor; at rest each half simply holds its angle.
+ * track, "1 of 4 this week" inside, "Week complete." when the goal is reached. Past the goal the
+ * arc stays full (weekFraction) and the words come from weekWords: "3 workouts this week" and
+ * "Goal of 2 met.", never "3 of 2". The fill is two clipped half rings turned by transforms
+ * (the shared ui/WeekDial, also on Today since PLAN 5.1).
  */
 export function WeekRing({ week }: { week: WeekCount }) {
   const fraction = weekFraction(week);
-  const words = `${week.count} of ${week.goal} this week`;
+  const words = weekWords(week);
+  const aria = words.over ? words.spoken : words.done ? `${words.done}. ${words.headline}` : words.headline;
   return (
     <section className={styles.ringSection} aria-label="This week" data-testid="finish-week">
-      <div className={styles.ring} data-seq="ring" role="img" aria-label={week.complete ? `Week complete. ${words}` : words}>
+      <div className={styles.ring} data-seq="ring" role="img" aria-label={aria}>
         <WeekDial fraction={fraction} seq />
         <span className={styles.ringInner} data-seq="ring-words" aria-hidden="true">
-          <span className={`${styles.ringCount} num`} data-testid="finish-week-count">
-            {week.count} <span className={styles.ringOf}>of {week.goal}</span>
-          </span>
+          {words.over ? (
+            <>
+              <span className={`${styles.ringCount} num`} data-testid="finish-week-count">{week.count}</span>
+              <span className={styles.ringOf}>{words.beside}</span>
+            </>
+          ) : (
+            <span className={`${styles.ringCount} num`} data-testid="finish-week-count">
+              {week.count} <span className={styles.ringOf}>{words.beside}</span>
+            </span>
+          )}
           <span className={styles.ringLabel}>this week</span>
         </span>
       </div>
-      {week.complete ? (
+      {words.done ? (
         <p className={styles.weekDone} data-seq="ring-words" data-testid="finish-week-complete">
-          Week complete.
+          {words.done}.
         </p>
       ) : null}
     </section>
