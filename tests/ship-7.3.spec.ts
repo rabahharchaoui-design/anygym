@@ -4,7 +4,7 @@
 // the Run tab. Every screen here is its own file since PLAN 7.3 (the logger, the drawings on Today,
 // the questions): any file the precache missed fails its request below, and the test with it.
 import { allowConsoleErrors, expect, test, type Page } from './fixtures';
-import { offlineReady } from './helpers/offline';
+import { idleScreensLoaded, offlineReady } from './helpers/offline';
 import { openInfo, closeFormSheet } from './helpers/demo';
 import { pocketSeen, live, firstFix, PARK } from './helpers/run';
 import { checkCurrent, exerciseView, loggedRows, pickExercises, seedFinished, bar185 } from './workout-helpers';
@@ -41,6 +41,7 @@ test('@matrix offline after the first load: reload, every tab, a workout logged,
   await page.goto('./');
   await seedFinished(page, { 'barbell-incline-bench-press': [{ reps: 10, load: bar185 }] });
   await offlineReady(page);
+  await idleScreensLoaded(page);
   const failed = watchAppFiles(page);
   await context.setOffline(true);
   try {
@@ -99,6 +100,7 @@ test('@matrix offline Run tab: says the map needs a connection, and a run still 
   await context.setGeolocation({ ...PARK, accuracy: 5 });
   await page.goto('./');
   await offlineReady(page);
+  await idleScreensLoaded(page);
   const failed = watchAppFiles(page);
   await context.setOffline(true);
   try {
