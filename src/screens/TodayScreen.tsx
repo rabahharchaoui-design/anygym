@@ -120,6 +120,9 @@ export function TodayScreen() {
   };
   const planState = data.value?.planState ?? null;
   const plan = planById(planState?.planId);
+  // Issue #18 (SPEC 13.1): a plan in use the saved-plan registry has not read is a failed read,
+  // never "no plan". Same guard as the Plan tab: never "Pick a plan" while that plan is unread.
+  const planUnread = !!planState?.planId && !plan && registry.state !== 'ready';
 
   const quick = useTapGuard(async () => {
     setError(false);
@@ -279,6 +282,9 @@ export function TodayScreen() {
             swaps={swaps}
             {...(picked?.trim ? { minutes: picked.minutes, fitsIn: pick!.minutes } : {})}
           />
+        ) : planUnread ? (
+          // Still reading: the day card's skeleton. A failed read leaves this empty; the error line above is the answer.
+          registry.state === 'loading' ? <Skeleton height={248} /> : null
         ) : (
           <section className={styles.pick} aria-label="Pick a plan" data-tour="pick">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
