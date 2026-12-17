@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 17: NOT MERGED (a start only; 7.2 is built by Claude on build-7.2, PLAN 7.2 line).
 # Codex backup build of PLAN item 7.2
 Branch: codex-build-7.2-1216-0340 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-7.2-1216-0340
 Changes:  4 files changed, 91 insertions(+), 1 deletion(-)

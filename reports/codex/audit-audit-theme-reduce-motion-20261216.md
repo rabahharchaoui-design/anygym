@@ -1,0 +1,5 @@
+# Codex audit audit-theme-reduce-motion-20261216 (Dec 16 18:15, read only, from s4-run)
+
+1. **MINOR — STILL OPEN — [Exercises.module.css:40](/Users/rabah/projects/anygym-codex-build2/src/screens/workout/finish/Exercises.module.css:40).** With Reduce Motion on, finish a workout that has a logged set, then tap **Exercises** on the finish screen. The chevron rotates over time when the list closes or opens. Disable its transform transition under `prefers-reduced-motion: reduce`, and add a test that checks the chevron changes position immediately. **Existing coverage:** [finish-m18b.spec.ts:276](/Users/rabah/projects/anygym-codex-build2/tests/finish-m18b.spec.ts:276) checks that the list closes and reopens, but does not check the chevron’s motion.
+
+This finding is based on source and test inspection; I did not run the app or tests. No files were changed.
