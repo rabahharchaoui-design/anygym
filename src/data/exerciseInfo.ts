@@ -2,6 +2,7 @@
 import { decodePhotoHashes, photoVersionOf, versionedAsset } from '../lib/photoVersion';
 import catalog from '../../data/catalog.json';
 import catalogDemos from '../../data/catalog-demos.json';
+import howToMatchFile from '../../data/howto-matches.json';
 import demoHidden from './demoHidden.json';
 import { catalogInfo, eligibleDemos, exerciseInfo, type CatalogImages, type ExerciseInfo } from '../lib/exerciseInfo';
 import { cueEntry } from './cues';
@@ -118,4 +119,21 @@ export function infoForCatalog(id: string): ExerciseInfo {
 /** Owner preview (Review, SPEC 9.4 only): every catalog photo, including audit rejects, to inspect them. */
 export function ownerPreviewForCatalog(id: string): ExerciseInfo {
   return withSequence(catalogInfo('exact', CATALOG.get(id), cueEntry(id), musclesForCatalog(id)), id);
+}
+
+/**
+ * PLAN HT1: hand checked same movement, same implement matches for plan rows the map marks match none
+ * (data/howto-matches.json). Used only for the How to section and its exercise info page; the rest of
+ * the app (recovery, Quick, the coach) keeps the map's own verdict.
+ */
+export const HOW_TO_MATCHES: ReadonlyMap<string, { catalogId: string; reason: string }> = new Map(
+  (howToMatchFile as { matches: { planId: string; catalogId: string; reason: string }[] }).matches
+    .filter((m) => PLAN.get(m.planId)?.match === 'none' && CATALOG.has(m.catalogId))
+    .map((m) => [m.planId, { catalogId: m.catalogId, reason: m.reason }]),
+);
+
+/** What the How to section and the exercise info page show: infoForExercise, or a hand checked match's catalog cues. */
+export function howToInfo(id: string, notes: string[] = []): ExerciseInfo {
+  const m = HOW_TO_MATCHES.get(id);
+  return m ? infoForCatalog(m.catalogId) : infoForExercise(id, notes);
 }

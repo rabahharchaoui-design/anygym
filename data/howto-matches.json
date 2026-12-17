@@ -1,0 +1,10 @@
+{
+  "about": "PLAN HT1: plan exercises the exercise map marks match none that the How to section (and its exercise info page) may still fill from one catalog exercise: the same movement with the same implement, checked by hand against that exercise's own source instructions. Only cues and muscles come from it; its demo shows only if the catalog photos are eligible on their own (src/data/demoHidden.json stays the last word). Doubtful names stay the honest note.",
+  "matches": [
+    {
+      "planId": "elbow-plank",
+      "catalogId": "Plank",
+      "reason": "The source's Plank is the forearm plank: weight on the toes and forearms, elbows under the shoulders, body straight, held. No implement on either side. Its demo stays hidden (G's review)."
+    }
+  ]
+}

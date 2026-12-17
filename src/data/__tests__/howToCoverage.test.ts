@@ -2,11 +2,12 @@
 // an empty How to without a recorded reason; keeps reports/howto-coverage.md current.
 // Rewrite the report: npm run howto-coverage
 import { readFileSync, writeFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadCues } from '../cues';
 import catalog from '../../../data/catalog.json';
 import candidateFile from '../../../data/catalog-candidates.json';
 import hidden from '../demoHidden.json';
-import { infoForExercise } from '../exerciseInfo';
+import { HOW_TO_MATCHES, howToInfo, infoForExercise } from '../exerciseInfo';
 import { EXERCISE_MAP } from '../muscles';
 import { howToBucket, sureParts } from '../../lib/howTo';
 import { coverageProblems, coverageReport, type CoverageRow } from '../../lib/howToCoverage';
@@ -27,16 +28,18 @@ function sameName(name: string): string[] {
 function rows(): CoverageRow[] {
   const out: CoverageRow[] = [];
   for (const e of EXERCISE_MAP) {
-    const info = infoForExercise(e.planId);
+    const info = howToInfo(e.planId);
     const bucket = howToBucket(info);
-    const catalogId = e.match === 'none' ? null : e.catalogId;
+    const matched = HOW_TO_MATCHES.get(e.planId);
+    const catalogId = matched ? matched.catalogId : e.match === 'none' ? null : e.catalogId;
     out.push({
       id: e.planId,
       name: e.name,
       bucket,
       cues: sureParts(info).tips.length,
       demo: info.demo ? 'shown' : catalogId && HIDDEN.has(catalogId) ? 'hidden by review' : 'no sure match',
-      fallback: e.match === 'none' ? (e.reason ?? 'No sure catalog match.') : null,
+      fallback: e.match === 'none' && !matched ? (e.reason ?? 'No sure catalog match.') : null,
+      match: matched ? `${matched.catalogId}: ${matched.reason}` : null,
       source: catalogId ? `${catalogId} (${LICENSE})` : 'none (no sure match)',
       candidates: bucket === 'nothing' ? sameName(e.name) : [],
     });
@@ -50,6 +53,7 @@ function rows(): CoverageRow[] {
       cues: sureParts(info).tips.length,
       demo: info.demo ? 'shown' : HIDDEN.has(c.id) ? 'hidden by review' : 'no sure match',
       fallback: null,
+      match: null,
       source: LICENSE,
       candidates: [],
     });
@@ -58,7 +62,19 @@ function rows(): CoverageRow[] {
 }
 
 describe('PLAN HT1: every exercise has a How to', () => {
-  const all = rows();
+  let all: CoverageRow[] = [];
+  beforeAll(async () => {
+    await loadCues();
+    all = rows();
+  });
+  it('a hand checked match shows its catalog cues, and a hidden demo stays hidden', () => {
+    expect(HOW_TO_MATCHES.size).toBeGreaterThan(0);
+    for (const [planId, m] of HOW_TO_MATCHES) {
+      const info = howToInfo(planId);
+      expect(sureParts(info).tips.length).toBeGreaterThan(0);
+      if (HIDDEN.has(m.catalogId)) expect(info.demo).toBeNull();
+    }
+  });
   it('no exercise shows an empty How to without a recorded reason', () => {
     expect(coverageProblems(all)).toEqual([]);
   });

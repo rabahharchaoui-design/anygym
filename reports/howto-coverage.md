@@ -3,11 +3,11 @@
 Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json.
 
 - Exercises: 224
-- With a How to section that is not empty (demo, cues or muscles): 183 (82%)
-- Honest line on purpose (no sure demo, cues or muscles; the map says why): 41
+- With a How to section that is not empty (demo, cues or muscles): 184 (82%)
+- Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
 - Demo coverage: 136 of 224 (61%)
-- Cue coverage: 182 of 224 (81%)
-- Buckets: demo and cues 136, demo without cues 0, words only (cues or muscles, no demo) 47, nothing sure 41
+- Cue coverage: 183 of 224 (82%)
+- Buckets: demo and cues 136, demo without cues 0, words only (cues or muscles, no demo) 48, nothing sure 40
 
 ## Missing
 
@@ -36,7 +36,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - dumbbell-stationary-lunge (Dumbbell Stationary Lunge): no sure match, no cues
 - dumbbell-walking-lunge (Dumbbell Walking Lunge): no sure match, no cues
 - dynamic-hip-flexor-stretch (Dynamic Hip Flexor Stretch): no sure match, no cues
-- elbow-plank (Elbow Plank): no sure match, no cues
+- elbow-plank (Elbow Plank): hidden by review, 3 cues
 - forearm-finger-roll (Forearm Finger Roll): no sure match, no cues
 - front-and-lateral-plate-raise (Front and Lateral Plate Raise): no sure match, no cues
 - hip-adductor (Hip Adductor): hidden by review, 3 cues
@@ -106,6 +106,10 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Sumo_Deadlift (Sumo Deadlift): hidden by review, 3 cues
 - Thigh_Adductor (Thigh Adductor): hidden by review, 3 cues
 
+### Accepted same movement matches for match none plan rows (data/howto-matches.json)
+
+- elbow-plank (Elbow Plank) uses Plank: The source's Plank is the forearm plank: weight on the toes and forearms, elbows under the shoulders, body straight, held. No implement on either side. Its demo stays hidden (G's review).
+
 ### Honest line only, with same-name moves for G to check (not shipped)
 
 - 28-method-squat (28 Method Squat): A special 28 rep protocol, not a plain squat
@@ -123,7 +127,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - dumbbell-stationary-lunge (Dumbbell Stationary Lunge): Source has no stationary lunge
 - dumbbell-walking-lunge (Dumbbell Walking Lunge): Source has only a barbell walking lunge
 - dynamic-hip-flexor-stretch (Dynamic Hip Flexor Stretch): No dynamic hip flexor stretch in the source
-- elbow-plank (Elbow Plank): 2.5 audit: first photo is a kneeling setup, not a plank; doubt means none
 - forearm-finger-roll (Forearm Finger Roll): Implement is not known
 - front-and-lateral-plate-raise (Front and Lateral Plate Raise): Source has no combined front and lateral plate raise
 - incline-plate-press (Incline Plate Press): Unsure it is the same plate loaded machine
@@ -191,7 +194,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | dumbbell-stationary-lunge | nothing | no sure match | 0 | none (no sure match) |
 | dumbbell-walking-lunge | nothing | no sure match | 0 | none (no sure match) |
 | dynamic-hip-flexor-stretch | nothing | no sure match | 0 | none (no sure match) |
-| elbow-plank | nothing | no sure match | 0 | none (no sure match) |
+| elbow-plank | words | hidden by review | 3 | Plank (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | forearm-finger-roll | nothing | no sure match | 0 | none (no sure match) |
 | front-and-lateral-plate-raise | nothing | no sure match | 0 | none (no sure match) |
 | front-squat | animation | shown | 3 | Front_Barbell_Squat (yuhonas/free-exercise-db, Unlicense (public domain)) |

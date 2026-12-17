@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { infoForExercise } from '../../data/exerciseInfo';
+import { howToInfo } from '../../data/exerciseInfo';
 import { useCuesReady } from '../../hooks/useCues';
 import { beatLine } from '../../lib/progression';
 import { setLine } from '../../lib/planWorkout';
@@ -34,7 +34,7 @@ export function useExerciseText(rx: ExerciseRows, picking: ReturnType<typeof use
   const notesKey = JSON.stringify(notes);
   // The cues are their own download (data/cues.ts): worked out again once they land.
   const cuesReady = useCuesReady();
-  const info = useMemo(() => infoForExercise(exerciseId, JSON.parse(notesKey) as string[]), [exerciseId, notesKey, cuesReady]);
+  const info = useMemo(() => howToInfo(exerciseId, JSON.parse(notesKey) as string[]), [exerciseId, notesKey, cuesReady]);
   const setNumber = Math.min(workDone + 1, Math.max(entry?.sets ?? 1, workDone + 1));
   const status = current ? blockedOf(current) : null;
   // The number each row shows: "W" for a warm up, working sets 1 to n (SetTable shows the same).

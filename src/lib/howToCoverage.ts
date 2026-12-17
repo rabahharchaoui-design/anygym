@@ -13,6 +13,8 @@ export interface CoverageRow {
   demo: 'shown' | 'hidden by review' | 'no sure match';
   /** The exercise map's reason for match none: the honest line is on purpose. */
   fallback: string | null;
+  /** A hand checked same movement match (data/howto-matches.json) and why it was accepted. */
+  match: string | null;
   /** Where the photos and cues come from, and their license. */
   source: string;
   /** Same-name moves in the catalog or the candidates, for G to check by hand (never shipped from here). */
@@ -60,6 +62,10 @@ export function coverageReport(rows: readonly CoverageRow[]): string {
     '### No demo (G hid it, or no sure match)',
     '',
     ...listOr(rows.filter((r) => r.demo !== 'shown').map((r) => `- ${r.id} (${r.name}): ${r.demo}${r.cues ? `, ${r.cues} cues` : ', no cues'}`)),
+    '',
+    '### Accepted same movement matches for match none plan rows (data/howto-matches.json)',
+    '',
+    ...listOr(rows.filter((r) => r.match).map((r) => `- ${r.id} (${r.name}) uses ${r.match}`)),
     '',
     '### Honest line only, with same-name moves for G to check (not shipped)',
     '',
