@@ -15,6 +15,7 @@ import { planById } from '../../data/plans';
 import { dayIndexOf, estimateDayMinutes, type Plan, type PlanDay } from '../../lib/plans';
 import { quickDayOf } from '../../lib/quick';
 import { dayWorkout, doneCounts, quickEntry, repRangeOf, upNext, type DoneCounts, type WorkoutEntry } from '../../lib/planWorkout';
+import { planRestFor, restDefaultOf, withRestDefault } from '../../lib/restDefault';
 import { liveEntries, patternOf, slotOf, swapCandidates, swapOfRow, swapReason, workoutIdOf } from '../../lib/swap';
 import { SWAP_DATA, candidateBarOf, candidateLoadOf, countsEachSide } from '../../data/patterns';
 import { exerciseNameOf } from '../../data/importMatch';
@@ -160,6 +161,7 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
   const intake = profile.error ? undefined : profile.data?.intake;
   const experience = intake?.experience;
   const goal = intake ? goalsOf(intake)[0] : undefined;
+  const restDefault = restDefaultOf(profile.data?.restDefaultSec); // PLAN 7.2: You → Rest timer default
   const [extraTick, setExtraTick] = useState(0);
   const exerciseIds = useMemo(() => session.data?.exerciseIds ?? [], [session.data?.exerciseIds]);
 
@@ -208,9 +210,9 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
         sets,
         nameOf,
         eachSideOf: countsEachSide,
-      }),
+      }).map((e) => withRestDefault(e, restDefault)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [planEntries, exerciseIds, sessionId, extraTick, settings.data, gym.data, presentKey, kindKey, swaps, session.data?.suggestedRest, session.data?.targets],
+    [planEntries, exerciseIds, sessionId, extraTick, settings.data, gym.data, presentKey, kindKey, swaps, session.data?.suggestedRest, session.data?.targets, restDefault],
   );
   const entryMap = useMemo(() => new Map(entries.map((e) => [e.exerciseId, e])), [entries]);
 
@@ -315,17 +317,11 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
   // Rest timer Off (PLAN 2.2d) is a user rest of none: logging a set starts no countdown.
   const restOffOf = (id: string) => pickRestOff(list, id);
   const userRestOf = (id: string) => (restOffOf(id) ? 0 : pickRest(list, id));
-  // PLAN 3.8 (SPEC 15): with no rest from the user or stated by the plan, the coach's rest for the
-  // goal and the kind of lift; without a goal or a known lift, the plan's default as before.
-  const planRestOf = (id: string): number | undefined => {
-    const e = entryMap.get(id);
-    if (!e) return undefined;
-    if (e.statedRest !== undefined || e.warmup || e.finisher || e.mobility) return e.restSec;
-    return coachRest(goal, classOf(id)) ?? e.restSec;
-  };
-  const restOf = (id: string) => userRestOf(id) ?? planRestOf(id) ?? 90;
+  // PLAN 3.8 (SPEC 15), 7.2: the plan's stated rest, else the coach's for the goal and lift, else the default (lib/restDefault.ts).
+  const planRestOf = (id: string) => planRestFor(entryMap.get(id), coachRest(goal, classOf(id)));
+  const restOf = (id: string) => userRestOf(id) ?? planRestOf(id) ?? restDefault;
   /** The rest time to show and edit (kept while the timer is off). */
-  const restTimeOf = (id: string) => pickRest(list, id) ?? planRestOf(id) ?? 90;
+  const restTimeOf = (id: string) => pickRest(list, id) ?? planRestOf(id) ?? restDefault;
 
   const swapChoices = (id: string): SwapChoices => {
     const kit = gym.data;

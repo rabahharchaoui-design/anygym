@@ -94,6 +94,12 @@ export function GymDetail() {
                   </span>
                 </span>
               </button>
+              <button type="button" className={`${styles.linkRow} pressable`} onClick={() => go(`/settings/gyms/${g.id}/weights`, { kind: 'push' })} data-testid="equipment-weights">
+                <span className={styles.unitText}>
+                  <span className={styles.unitLabel}>Equipment weights</span>
+                  <span className={styles.unitHint}>Bar and machine weights at this gym.</span>
+                </span>
+              </button>
             </div>
             <p className={gymStyles.note}>Plates, bars and machine weights are asked the first time you use them here.</p>
           </section>

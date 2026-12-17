@@ -15,7 +15,7 @@ import { LoadsDevScreen } from './screens/dev/LoadsDevScreen';
 import { InfoDevScreen } from './screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
 import { UiDevScreen } from './screens/dev/UiDevScreen';
-import { BadgesScreen, CandidateReviewScreen, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
@@ -101,6 +101,7 @@ export function App() {
           <Route path="settings/gyms" element={<GymsScreen />} />
           <Route path="settings/gyms/:gymId" element={<GymDetail />} />
           <Route path="settings/gyms/:gymId/equipment" element={<GymEquipment />} />
+          <Route path="settings/gyms/:gymId/weights" element={<EquipmentWeights />} />
           {/* Always registered (device geometry only), reached by tapping the Today title 7 times. */}
           <Route path="dev/viewport" element={<ViewportDevScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />

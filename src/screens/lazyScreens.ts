@@ -11,6 +11,7 @@ export const ImportReview = lazyScreen(() => import('./settings/ImportReview').t
 export const GymsScreen = lazyScreen(() => import('./settings/GymsScreen').then((m) => m.GymsScreen)).Screen;
 export const GymDetail = lazyScreen(() => import('./settings/GymDetail').then((m) => m.GymDetail)).Screen;
 export const GymEquipment = lazyScreen(() => import('./settings/GymEquipment').then((m) => m.GymEquipment)).Screen;
+export const EquipmentWeights = lazyScreen(() => import('./settings/EquipmentWeights').then((m) => m.EquipmentWeights)).Screen;
 // The owner's move review (#/review), reached from a link only.
 export const ReviewScreen = lazyScreen(() => import('./review/ReviewScreen').then((m) => m.ReviewScreen)).Screen;
 export const CandidateReviewScreen = lazyScreen(() => import('./review/CandidateReviewScreen').then((m) => m.CandidateReviewScreen)).Screen;
