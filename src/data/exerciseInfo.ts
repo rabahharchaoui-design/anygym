@@ -1,17 +1,17 @@
 // Exercise sheet lookups (SPEC 4.4) over the committed catalog, plan map and cue file.
 import { decodePhotoHashes, photoVersionOf, versionedAsset } from '../lib/photoVersion';
 import catalog from '../../data/catalog.json';
-import cueFile from '../../data/exercise-cues.json';
 import catalogDemos from '../../data/catalog-demos.json';
+import howToMatchFile from '../../data/howto-matches.json';
 import demoHidden from './demoHidden.json';
-import { catalogInfo, eligibleDemos, exerciseInfo, type CatalogImages, type CueFile, type ExerciseInfo } from '../lib/exerciseInfo';
+import { catalogInfo, eligibleDemos, exerciseInfo, type CatalogImages, type ExerciseInfo } from '../lib/exerciseInfo';
+import { cueEntry } from './cues';
 import type { MatchKind } from '../lib/catalog';
 import { EXERCISE_MAP, musclesForCatalog, musclesForPlan } from './muscles';
 import { approvedCandidate, isApprovedCandidate, onApprovedChange } from './candidateGate';
 import { applyHiddenList, type HiddenList } from '../lib/demoReview';
 import { decodeSequences, demoWithSequence } from '../lib/demoSequence';
 
-const CUES = cueFile as CueFile;
 const CATALOG = new Map((catalog as { exercises: CatalogImages[] }).exercises.map((e) => [e.id, e]));
 const PLAN = new Map(EXERCISE_MAP.map((e) => [e.planId, e]));
 export const CATALOG_SHA = (catalog as { source: { sha: string } }).source.sha;
@@ -68,7 +68,7 @@ const withSequence = (info: ExerciseInfo, catalogId: string | null | undefined):
 export function infoForPlan(planId: string, notes: string[] = []): ExerciseInfo {
   const entry = PLAN.get(planId);
   const cat = entry?.catalogId ? CATALOG.get(entry.catalogId) : undefined;
-  const cues = entry?.catalogId ? CUES.exercises[entry.catalogId] : undefined;
+  const cues = entry?.catalogId ? cueEntry(entry.catalogId) : undefined;
   const info = exerciseInfo(entry, cat, cues, musclesForPlan(planId), notes);
   return info.demo && photoEligibility(entry?.catalogId) === 'none' ? { ...info, demo: null } : withSequence(info, entry?.catalogId);
 }
@@ -113,10 +113,27 @@ export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${versione
 
 /** The public sheet for a bare catalog exercise (muscle lists): photos only when eligible. */
 export function infoForCatalog(id: string): ExerciseInfo {
-  return withSequence(catalogInfo(photoEligibility(id), catalogOf(id), CUES.exercises[id], musclesForCatalog(id)), id);
+  return withSequence(catalogInfo(photoEligibility(id), catalogOf(id), cueEntry(id), musclesForCatalog(id)), id);
 }
 
 /** Owner preview (Review, SPEC 9.4 only): every catalog photo, including audit rejects, to inspect them. */
 export function ownerPreviewForCatalog(id: string): ExerciseInfo {
-  return withSequence(catalogInfo('exact', CATALOG.get(id), CUES.exercises[id], musclesForCatalog(id)), id);
+  return withSequence(catalogInfo('exact', CATALOG.get(id), cueEntry(id), musclesForCatalog(id)), id);
+}
+
+/**
+ * PLAN HT1: hand checked same movement, same implement matches for plan rows the map marks match none
+ * (data/howto-matches.json). Used only for the How to section and its exercise info page; the rest of
+ * the app (recovery, Quick, the coach) keeps the map's own verdict.
+ */
+export const HOW_TO_MATCHES: ReadonlyMap<string, { catalogId: string; reason: string }> = new Map(
+  (howToMatchFile as { matches: { planId: string; catalogId: string; reason: string }[] }).matches
+    .filter((m) => PLAN.get(m.planId)?.match === 'none' && CATALOG.has(m.catalogId))
+    .map((m) => [m.planId, { catalogId: m.catalogId, reason: m.reason }]),
+);
+
+/** What the How to section and the exercise info page show: infoForExercise, or a hand checked match's catalog cues. */
+export function howToInfo(id: string, notes: string[] = []): ExerciseInfo {
+  const m = HOW_TO_MATCHES.get(id);
+  return m ? infoForCatalog(m.catalogId) : infoForExercise(id, notes);
 }

@@ -4,17 +4,18 @@ import { useNav } from '../../ui/nav';
 import type { RowFacts } from './historyWords';
 import styles from './History.module.css';
 
-type Props = { to: string; testId: string; title: string; sub?: string; note?: ReactNode; facts: RowFacts };
+/** `day` (PLAN 7.1): the local YYYY-MM-DD it was started, so a calendar tap can scroll to it. */
+type Props = { to: string; testId: string; title: string; sub?: string; note?: ReactNode; facts: RowFacts; day?: string };
 
 /**
  * One History row (board 11): the name in bold on the left with the date small under it, the main
  * number in bold on the right with a small detail under it. No box, no icon, no chevron: the row is
  * the button. Workouts and runs share it.
  */
-export function HistoryRow({ to, testId, title, sub, note, facts }: Props) {
+export function HistoryRow({ to, testId, title, sub, note, facts, day }: Props) {
   const go = useNav();
   return (
-    <li className={styles.item}>
+    <li className={styles.item} data-day={day}>
       <Link
         to={to}
         className={`${styles.row} pressable`}

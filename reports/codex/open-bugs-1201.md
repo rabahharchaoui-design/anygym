@@ -143,3 +143,8 @@ Format: what the user sees | where | test file (branch) | already covered?
 - (Grok feel 1215-0625, MINOR) With Reduce Motion on, pulling a sheet's grabber down does not close it (drag is off; a tap on the grabber still closes) | src/ui/Sheet.tsx:173, :200 | keep recognising the pull and close with the existing fade, without moving the sheet
 - (Grok feel 1215-0625, MINOR) With Reduce Motion on, a swipe down on a form demo photo does not close the viewer (drag false; tap or Close works) | src/components/exercise/DemoViewer.tsx:67 | keep the swipe, close with the existing fade
 - (Grok feel 1215-0625, MINOR) With Reduce Motion on, the finish screen's Exercises chevron still rotates | src/screens/workout/finish/Exercises.module.css:40 | no transition under reduced motion (use the live hook or the media rule the motion tokens use)
+
+## Dec 17 (from Grok audits 1217-0047-pwa and 1217-0504-honesty; three MAJOR, not yet confirmed by Claude; Codex job 60-TF1-grok1217 reproduces each with a test first)
+- No-equipment gym: favorites deck coach notes (about-hpush, about-squat, about-vpush, about-glutes) describe another move. data/coach-facts.json:60-74.
+- No-equipment Chest target on the Quick card shows first-chest without knowing the move. src/lib/coachFacts.ts:211.
+- An app update that took over during a run reloads at End, as the summary opens. src/hooks/useRunEngine.ts:8.

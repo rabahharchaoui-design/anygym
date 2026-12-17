@@ -1,0 +1,9 @@
+/* The Monolith section label: small secondary capitals (PLAN M1). One look for every section label. */
+.label {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-mono-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
