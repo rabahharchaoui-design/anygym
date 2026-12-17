@@ -125,3 +125,6 @@ PL-a | Seven more machines in your gym's equipment | On You, Gyms, open a gym an
 5.2 | XP and levels. Finish any workout: under the week ring you should see the XP you earned, your level and a bar to the next one; open You: your level and total XP sit under the name.
 5.3 | Six more badges. Open You, then Badges: 5K, 10K, Half marathon, Hotel hero, Iron week and Plate master are there, greyed out, each with how to earn it. A measured 5 km run shows the 5K badge on its summary.
 TF1 batch five | Five fixes. Leg Press no longer shows a squat note in the coach line; in Quick, Hide an exercise, swap the new one, then Undo: your swap stays.
+HOW1 | How to in the workout. Start a workout, open an exercise and scroll down past your sets (or tap How to at the top): a looping demo, short cues, the muscles and More. Log set must still take one tap and the cues must clear the Log set bar.
+7.1 | History and records. Open an exercise's info page and tap History and records: your records, charts and every past workout of that lift. History now starts with a month calendar: a dot on each day you trained.
+7.2 | Equipment weights and Default rest. You, Gyms, your gym, Equipment weights: the bar and machine weights you gave, each can be changed. On You: Default rest, 30 s to 5 min.

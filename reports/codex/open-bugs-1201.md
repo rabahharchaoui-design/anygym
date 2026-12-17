@@ -148,3 +148,7 @@ Format: what the user sees | where | test file (branch) | already covered?
 - No-equipment gym: favorites deck coach notes (about-hpush, about-squat, about-vpush, about-glutes) describe another move. data/coach-facts.json:60-74.
 - No-equipment Chest target on the Quick card shows first-chest without knowing the move. src/lib/coachFacts.ts:211.
 - An app update that took over during a run reloads at End, as the summary opens. src/hooks/useRunEngine.ts:8.
+
+## Dec 17 (found at the evening ship)
+- Reduce Motion, run summary New badge section: tests/badges-5.3.spec.ts:198 sometimes finds one animation still running (failed 1 of 3 alone on the checkpoint build; the code is live since Dec 16). Either a short fade that should not count or a real leftover: check src/screens/run summary badge section against src/ui/motion.ts.
+- Startup bundle is 568.0 KB of 568.2 after HOW1, 7.1 and 7.2 together (60 files): the next item must give room back before it adds anything.
