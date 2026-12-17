@@ -20,6 +20,7 @@ import { useFinishShare } from './useFinishShare';
 import { useFinishXp, useLevelBig } from './useFinishXp';
 import { useSequence } from './useSequence';
 import { WeekRing } from './WeekRing';
+import { XpLines } from './XpLines';
 import { XpSection } from './XpSection';
 import styles from './Finish.module.css';
 // PLAN 5.3: the save's award with the gym rules, reached through this file's download (useFinish).
@@ -32,6 +33,10 @@ export { awardSaved } from '../../../hooks/finishAward';
  * anywhere lands on the end state. Every number is the logic's (db/finishEarned.ts): a section with
  * nothing true to say is not drawn, so a plain workout is a quiet screen. Below: the exercises
  * (collapsible). Pinned: Done (back to Today, where "Workout saved" offers Undo), Share, Next up.
+ * PLAN FIT1 (G, Dec 17): a glance screen. The first screen, with no scroll, holds the headline, Total
+ * lifted, Sets and Time beside the week ring, the XP gain with its level and bar, then the new badges
+ * and the PR rows (compact; the badges first so a second PR row is what moves below the fold); the long parts (more PR rows, the streak, the stamp, what earned the XP,
+ * the exercises, closed by default) follow on the same page. tests/finish-fit-fit1.spec.ts holds it.
  */
 export function FinishScreen() {
   const { sessionId = '' } = useParams();
@@ -78,13 +83,13 @@ export function FinishScreen() {
           !detail.error && <Skeleton height={240} />
         ) : (
           <>
-            <FinishHero session={d.session} earned={earned} progress={data.progress} started={data.started} counting={playing} burst={playing ? <Confetti width={window.innerWidth} height={window.innerHeight} /> : null} />
-            {earned.week.count > 0 ? <WeekRing week={earned.week} /> : null}
+            <FinishHero session={d.session} earned={earned} progress={data.progress} started={data.started} counting={playing} burst={playing ? <Confetti width={window.innerWidth} height={window.innerHeight} /> : null} aside={earned.week.count > 0 ? <WeekRing week={earned.week} /> : null} />
             {xp ? <XpSection sessionId={sessionId} xp={xp} counting={playing} /> : null}
+            <FinishBadges earned={earned.badges.map((b) => b.id)} compact />
             <PrRows prs={earned.prs} />
             <StreakLine weeks={earned.streakWeeks} />
-            <FinishBadges earned={earned.badges.map((b) => b.id)} />
             {city ? <CityStamp city={city} date={new Date(earned.savedAt!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()} /> : null}
+            {xp ? <XpLines xp={xp} /> : null}
             <ExerciseList session={d.session} sets={d.sets} plannedOf={data.plannedOf} />
           </>
         )}

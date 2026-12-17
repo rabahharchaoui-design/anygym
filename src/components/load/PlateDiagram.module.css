@@ -21,8 +21,8 @@
 
 /* In a sheet: Type it | total | Clear, then the bar control's row (no math line, PLAN 2.0d). An
    unknown bar adds one plain note row ('m') under the total. */
-/* Short phones (568 to 640 tall): tighter spacing in the sheet, so the tray stays above Done. */
-@media (max-height: 640px) {
+/* Short phones (568 to 700 tall, FIT2): tighter spacing in the sheet, so the tray stays above Done. */
+@media (max-height: 700px) {
   .root:not([data-compact='true']) {
     gap: var(--space-2);
   }

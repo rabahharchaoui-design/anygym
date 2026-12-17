@@ -16,7 +16,7 @@ type PocketProps = { open: boolean; onGo: () => void; onClose: () => void };
 /** Shown once, before the first run (SPEC 12.2 pocket mode). "Got it" goes on to the countdown. */
 export function PocketSheet({ open, onGo, onClose }: PocketProps) {
   return (
-    <Sheet open={open} onClose={onClose} label="Before your first run">
+    <Sheet open={open} onClose={onClose} label="Before your first run" scroll>
       <div className={styles.sheet} data-testid="pocket-sheet">
         <h2 className={styles.sheetTitle}>Before your first run</h2>
         {POCKET_LINES.map((l) => (

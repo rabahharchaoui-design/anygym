@@ -1,14 +1,26 @@
 /* PLAN 5.2: the XP section of the finish screen. Monolith: type and hairlines, ice blue only for
-   progress (as the week ring uses it), no card, box or glow. */
+   progress (as the week ring uses it), no card, box or glow. PLAN FIT1: compact, the gain and the
+   level on one row over the bar; the lines lower on the page run on together. */
 .xp {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
 }
 
 .gain {
   position: relative;
   margin: 0;
   line-height: 1;
-  font-size: var(--text-mono-heading);
+  font-size: var(--text-mono-value);
   letter-spacing: var(--track-heading);
   font-weight: var(--weight-heavy);
 }
@@ -19,10 +31,14 @@
   pointer-events: none;
 }
 
+/* "NEW LEVEL" and "Level 3 Regular" on one line when they fit, right aligned. */
 .level {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px var(--space-2);
+  text-align: right;
 }
 
 .reached {
@@ -36,7 +52,7 @@
 
 .levelName {
   color: var(--text);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: 800;
   line-height: 1.2;
 }
@@ -46,8 +62,23 @@
   font-weight: 600;
 }
 
+@media (max-height: 700px) {
+  .xp {
+    gap: var(--space-1);
+  }
+}
+
+/* The bar and, at its end, "580 XP to level 4" (they wrap at the largest text). */
+.barRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
 /* The bar: a titanium hairline track, the ice fill drawn by a transform (compositor only). */
 .track {
+  flex: 1 1 50%;
   position: relative;
   height: 4px;
   overflow: hidden;
@@ -63,28 +94,31 @@
 }
 
 .toNext {
+  flex: 0 1 auto;
   margin: 0;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: 600;
+  line-height: 1.3;
 }
 
+/* What earned what, run on ("Workout +100   15 sets +75   New PR +50"), wrapping between lines. */
 .lines {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: var(--divider);
-}
-
-.line {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: var(--divider);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: 600;
+  line-height: 1.3;
+}
+
+.line {
+  display: inline-flex;
+  gap: var(--space-1);
 }
 
 .line > span:last-child {
