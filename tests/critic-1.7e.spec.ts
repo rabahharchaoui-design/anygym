@@ -378,7 +378,7 @@ test('Settings: Units switch the gym between lb and kg; the gym name on Today is
   await expect.poll(async () => (await dbAll<{ unit: string }>(page, 'gyms'))[0]!.unit).toBe('lb');
   await page.goto('./');
   // SPEC 19 (PLAN 3.9): the gym name on Today is the gym pill, a button that opens the switch sheet.
-  const pill = page.getByRole('button', { name: /My Gym/ });
+  const pill = page.getByRole('button', { name: /^My Gym/ }) /* Dec 17: since G1b Today also has a 'Check what My Gym has' row; the pill's name starts with the gym */;
   await expect(pill).toBeVisible();
   await pill.tap();
   await expect(page.getByRole('dialog', { name: 'Gyms' })).toBeVisible();
