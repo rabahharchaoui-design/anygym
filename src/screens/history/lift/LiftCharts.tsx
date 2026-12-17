@@ -4,7 +4,7 @@
 // cannot give (no weight, no set of 1 to 15 reps) says why instead of drawing a guess.
 import type { LiftHistory, Metric } from '../../../lib/liftHistory';
 import { LineChart } from '../../../ui/LineChart';
-import { METRIC_NONE, METRIC_TITLE, metricText, shortDate, STRENGTH_EXPLAINED, trendWords } from './liftWords';
+import { chartNote, METRIC_NONE, METRIC_TITLE, metricText, shortDate, STRENGTH_EXPLAINED, trendWords } from './liftWords';
 import styles from '../History.module.css';
 import own from './Lift.module.css';
 
@@ -14,7 +14,6 @@ export function LiftCharts({ h }: { h: LiftHistory }) {
   const notes = [
     ...(h.converted ? [`Shown in ${h.unit}: workouts in the other unit are converted.`] : []),
     ...(h.otherLifts ? ['Workouts on another bar or another gym\'s machine are left out of charts and records.'] : []),
-    ...(h.each ? ['Weights are one dumbbell.'] : []),
   ];
   return (
     <section className={styles.group} aria-labelledby="lift-charts">
@@ -49,15 +48,23 @@ export function LiftCharts({ h }: { h: LiftHistory }) {
                 </div>
               );
             const values = pts.map((p) => p.value);
+            // A dumbbell pair: Best weight is one dumbbell, Total lifted counts both (said under each chart).
+            const note = chartNote(m, h.loadKind);
             return (
-              <LineChart
-                key={m}
-                testId={`lift-chart-${m}`}
-                title={METRIC_TITLE[m]}
-                points={pts.map((p) => ({ id: p.sessionId, at: p.at, value: p.value, valueText: metricText(m, p.value, h.unit), dateText: shortDate(p.at) }))}
-                minText={metricText(m, Math.min(...values), h.unit)}
-                maxText={metricText(m, Math.max(...values), h.unit)}
-              />
+              <div key={m}>
+                <LineChart
+                  testId={`lift-chart-${m}`}
+                  title={METRIC_TITLE[m]}
+                  points={pts.map((p) => ({ id: p.sessionId, at: p.at, value: p.value, valueText: metricText(m, p.value, h.unit, h.loadKind), dateText: shortDate(p.at) }))}
+                  minText={metricText(m, Math.min(...values), h.unit, h.loadKind)}
+                  maxText={metricText(m, Math.max(...values), h.unit, h.loadKind)}
+                />
+                {note && (
+                  <p className={own.quiet} data-testid={`lift-chart-note-${m}`}>
+                    {note}
+                  </p>
+                )}
+              </div>
             );
           })}
         </>
