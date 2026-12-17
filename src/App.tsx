@@ -22,7 +22,6 @@ import { IntakeGate } from './components/IntakeGate';
 import 'virtual:eager-css/screens/intake/IntakeScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
 import { useBackTrail } from './ui/backTrail';
-import { preloadFreshBody } from './screens/today/FreshMuscles';
 
 const DEV_TOOLS = devToolsEnabled();
 // Lazy, so the catalog JSON it reads stays out of the main bundle.
@@ -43,12 +42,11 @@ export function App() {
   useBackTrail();
   // PLAN 3.6k: the current plan's photos are saved for offline in the background.
   useWarmPlanPhotos();
-  // The Run tab's chunk, the other lazy tabs (PLAN PB1), Quick (PB2) and Today's muscle drawings (7.3), once the first screen has settled. A failed fetch is tried again by the tab itself.
+  // The Run tab's chunk, the other lazy tabs (PLAN PB1) and Quick (PB2), once the first screen has settled. A failed fetch is tried again by the tab itself.
   useEffect(() => {
     const t = window.setTimeout(() => {
       void preloadRun();
       preloadTabs();
-      void preloadFreshBody();
     }, 1200);
     return () => window.clearTimeout(t);
   }, []);

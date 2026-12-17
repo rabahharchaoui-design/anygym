@@ -3,40 +3,17 @@
 // the rule), amber under 24 h. Only from logged sets: nothing logged in the last 3 days, no card. An
 // exercise whose muscles are not confirmed is named under the map, never drawn on it. No recovery
 // science is claimed.
-import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { BodyKind, Region } from '../../lib/bodyArt';
 import { bodyPref } from '../../lib/bodyPref';
-import { pageLeaving } from '../../ui/pageLeaving';
+import { freshBodyState, loadFreshBody, subscribeFreshBody } from './freshBodyLoad';
 import { FRESH_LABELS, type FreshBand } from '../../lib/coach';
 import styles from './Fresh.module.css';
 
 const BANDS: readonly FreshBand[] = ['day', 'two', 'three'];
 
-// PLAN 7.3: the drawings are their own download; until they land, an empty slot of the same size.
-// The app fetches them while Today is idle (App.tsx), so the card draws them in its first frame and
-// no fetch is still on the way when the page reloads or goes away.
-type Drawing = typeof import('./FreshBody').FreshBody;
-let loaded: Drawing | null = null;
-const loadBody = () => import('./FreshBody').then((m) => (loaded = m.FreshBody));
-/** The drawings could not load (no signal before the app was saved): the slot stays empty, same size. */
-const Slot = () => <div className={styles.svg} data-testid="fresh-body-missing" />;
-// A fetch the browser cancels because the page is going away is not an error: it waits forever
-// (the page is gone a moment later). Any other failure shows the empty slot, never the app's error
-// screen, and the next time the card shows it asks again.
-const makeLazy = () =>
-  lazy(() =>
-    loadBody().then(
-      (C) => ({ default: C }),
-      () => {
-        if (pageLeaving()) return new Promise<never>(() => {});
-        LazyBody = makeLazy();
-        return { default: Slot };
-      },
-    ),
-  );
-let LazyBody = makeLazy();
-/** Fetches the drawings ahead (a failure is tried again when the card shows). */
-export const preloadFreshBody = (): Promise<unknown> => loadBody().catch(() => undefined);
+// PLAN 7.3: the drawings are their own download (freshBodyLoad.ts), asked for as the app starts.
+void loadFreshBody();
 
 type Named = ReadonlyArray<{ name: string; band: FreshBand }>;
 
@@ -71,15 +48,18 @@ export function unmappedLine(names: readonly string[], muscles: readonly string[
   return parts.length ? `Not on the map: ${parts.join('; ')}` : null;
 }
 
-function Drawn(props: Parameters<Drawing>[0]) {
-  const Body = loaded!;
-  return <Body {...props} />;
-}
-
 export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { bands: Partial<Record<Region, FreshBand>>; named: Named; unmapped?: readonly string[]; unshaped?: readonly string[] }) {
   const body = useSyncExternalStore(bodyPref.subscribe, bodyPref.get, () => 'male' as BodyKind);
+  // A static render (no browser: the unit tests) draws the card with the empty slots.
+  const Drawing = useSyncExternalStore(subscribeFreshBody, freshBodyState, () => 'failed' as const);
   const shaded = Object.keys(bands).length > 0;
-  if (!shaded && !unmapped.length && !unshaped.length) return null;
+  const shown = shaded || unmapped.length > 0 || unshaped.length > 0;
+  // A failed download is asked for again when the card is shown again.
+  useEffect(() => {
+    if (shown && Drawing === 'failed') void loadFreshBody();
+  }, [shown, Drawing]);
+  // Until the drawings are here the card waits whole (PLAN 7.3), as it did before they were a download.
+  if (!shown || Drawing === 'wait') return null;
   const off = unmappedLine(unmapped, unshaped);
   const words = shaded ? freshWords(named) : '';
   const used = BANDS.filter((b) => Object.values(bands).includes(b));
@@ -92,13 +72,7 @@ export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { b
       <div className={styles.stage} role="img" aria-label={`Muscles you worked lately. ${shaded ? `${freshWords(named)}. ` : ''}Everything else: no logged sets we can map.`}>
         {(['front', 'back'] as const).map((view) => (
           <div key={view} className={styles.body} aria-hidden="true">
-            {loaded ? (
-              <Drawn body={body} view={view} bands={bands} />
-            ) : (
-              <Suspense fallback={<div className={styles.svg} data-testid="fresh-body-wait" />}>
-                <LazyBody body={body} view={view} bands={bands} />
-              </Suspense>
-            )}
+            {Drawing === 'failed' ? <div className={styles.svg} data-testid="fresh-body-missing" /> : <Drawing body={body} view={view} bands={bands} />}
             <span className={styles.view}>{view === 'front' ? 'Front' : 'Back'}</span>
           </div>
         ))}
