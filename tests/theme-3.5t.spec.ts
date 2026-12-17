@@ -207,6 +207,9 @@ for (const scale of [100, 130]) {
     // PLAN R7 (9): the finish celebration fades its lines in (M18b); contrast is read on the settled
     // screen, not mid fade ("Workout saved" is --text-2, 7.6 to 1 once shown).
     await expect(page.getByTestId('finish-screen')).toHaveAttribute('data-phase', 'end', { timeout: 15000 });
+    // Since 5.2 (Dec 15) a first workout levels up: the full screen level up (celebrate-big) mounts after
+    // the end phase and fades in and out; contrast is read once it has gone (settled: 7.7 and 18.7 to 1).
+    await expect(page.getByTestId('celebrate-big')).toHaveCount(0, { timeout: 15000 });
     await text();
     await checkContrast(page);
   });
