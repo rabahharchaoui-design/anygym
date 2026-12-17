@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 17: AGREE on the MAJOR (chart taps pick a later workout): fix in progress on fix-chart-tap, with the 320 wide calendar MINOR; other minors wait for the weekly batch.
 Grok Build feel audit, written Dec 17 15:33 at 5d62e3e7. A second opinion, not orders: SPEC.md wins.
 
 I'll audit the built iPhone feel against SPEC 13 and 23, starting with the spec, the plan, and the newest reports so I don't repeat findings already listed.
