@@ -116,6 +116,8 @@ test.describe('5K from a run', () => {
     await expect(badge).toHaveAttribute('data-badge-id', '5k');
     await expect(badge).toHaveAttribute('aria-label', '5K');
     await expect(badge.locator('img')).toHaveAttribute('src', /badges\/badge-5k\.png$/);
+    // FIT1 (G, Dec 17): only the workout finish screen went compact (64 pt); the run summary keeps 96 pt.
+    await expect(badge.locator('img')).toHaveAttribute('width', '96');
     await expect(section).toContainText('New badge');
     expect(await stored(page, '5k')).toEqual([{ id: '5k', earnedAt: run.endedAt, sessionId: run.id }]);
     expect(await stored(page, '10k')).toEqual([]);
