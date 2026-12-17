@@ -92,8 +92,8 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     // Records: the unsure 225 never counts.
     await expect(page.getByTestId('lift-record-heaviest')).toContainText('195 lb × 5');
     await expect(page.getByTestId('lift-record-most-reps')).toContainText('185 lb × 7');
-    // 195 × (1 + 5/30) = 227.5 → 225; 185 × (1 + 7/30) = 228.2 → 225: the first to reach it.
-    await expect(page.getByTestId('lift-record-strength')).toContainText('225 lb');
+    // SPEC 6: no strength estimate among the records.
+    await expect(page.getByTestId('lift-record-strength')).toHaveCount(0);
     await expect(page.getByTestId('lift-record-lifted')).toContainText('1,850 lb');
     await expect(page.getByTestId('lift-record-heaviest')).not.toContainText('225');
     await shot(page, 'lift-records');
@@ -106,6 +106,16 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await best.getByTestId('chart-point').nth(1).tap();
     await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb`);
     await expect(best.getByTestId('chart-point').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    // Estimated strength: a trend only. No value axis; a tap reads the date and the real set behind it.
+    const strength = page.getByTestId('lift-chart-strength');
+    await expect(strength.locator('[class*="axis"]')).toHaveCount(0);
+    await strength.getByTestId('chart-point').nth(1).tap();
+    await expect(strength.getByTestId('chart-read')).toHaveText(`${short(b)} · 195 lb × 5`);
+    await expect(page.getByTestId('lift-trend')).toHaveText(`Up since ${short(a)}`);
+    // No estimate is rendered anywhere on the screen (SPEC 15's estimates of the seeded sets:
+    // 185 × 5 = 215.83, 195 × 5 = 227.5, 185 × 7 = 228.17; whole, rounded and one decimal forms).
+    const shown = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))].join('\n'));
+    expect(shown).not.toMatch(/\b(215|216|215\.8|227|228|227\.5|228\.2)(\.\d+)?\s*lb/);
     const lifted = page.getByTestId('lift-chart-lifted');
     await lifted.getByTestId('chart-point').nth(0).tap();
     await expect(lifted.getByTestId('chart-read')).toHaveText(`${short(a)} · 1,850 lb`);
@@ -130,6 +140,49 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await expect(page.getByTestId('lift-record-heaviest')).toContainText('205 lb × 3');
     await expect(page.getByTestId('lift-record-most-reps')).toHaveCount(0);
     await shot(page, 'lift-one');
+    await checkLayout(page);
+    expect(errs).toEqual([]);
+  });
+});
+
+test.describe('from a History workout @matrix', () => {
+  test('a workout\'s exercise name opens History and records; a one exercise workout has a quiet row', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const t = noon(3);
+    await dbPut(page, {
+      sessions: [{ id: 'two-ex', gymId, startedAt: t, endedAt: t + 3_600_000, imported: false, exerciseIds: [SQUAT, 'deadlift'] }],
+      sets: [
+        { id: 'two-ex-0', sessionId: 'two-ex', exerciseId: SQUAT, order: 0, kind: 'work', uncertain: false, reps: 5, load: bar(185) },
+        { id: 'two-ex-1', sessionId: 'two-ex', exerciseId: 'deadlift', order: 1, kind: 'work', uncertain: false, reps: 5, load: bar(225) },
+      ],
+    });
+    await seedSquat(page, gymId, 'one-ex', noon(1), [{ reps: 5, total: 195 }]);
+
+    await page.goto('./#/history/two-ex');
+    await page.getByTestId('history-lift-link').filter({ hasText: 'Barbell Back Squat' }).tap();
+    await expect(page.getByTestId('lift-history')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Barbell Back Squat' })).toBeVisible();
+    await expect(page.getByTestId('lift-session')).toHaveCount(2);
+    await page.getByRole('link', { name: 'Back to workout' }).tap();
+    await expect(page.getByTestId('history-meta')).toBeVisible();
+
+    // A one exercise workout titled by its time or plan still shows the name, a link.
+    await page.goto('./#/history/one-ex');
+    await expect(page.getByTestId('history-lift-link')).toHaveText('Barbell Back Squat');
+    // An imported one exercise workout is titled by the exercise: the way in is one quiet row.
+    await dbPut(page, {
+      sessions: [{ id: 'imp-one', gymId, startedAt: 1, importSeq: 1, imported: true, exerciseIds: [SQUAT] }],
+      sets: [{ id: 'imp-one-0', sessionId: 'imp-one', exerciseId: SQUAT, order: 0, kind: 'work', uncertain: false, reps: 5, load: bar(135) }],
+    });
+    await page.goto('./#/history/imp-one');
+    await page.reload();
+    const row = page.getByTestId('history-lift-link');
+    await expect(row).toHaveText('History and records');
+    await shot(page, 'detail-one-exercise');
+    await row.tap();
+    await expect(page.getByTestId('lift-record-heaviest')).toContainText('195 lb × 5');
+    await expect(page.getByTestId('lift-imported')).toContainText('135 lb × 5');
     await checkLayout(page);
     expect(errs).toEqual([]);
   });
