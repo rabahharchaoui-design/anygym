@@ -17,6 +17,7 @@ import { dbAll, dbPut } from './workout-helpers';
 import { BADGE_IDS } from '../src/lib/badges';
 
 const PHONES = ['iPhone SE', 'iPhone 15', 'iPhone 17 Pro Max'];
+// The fit is checked on the three iPhones G named; the other projects skip it (the reason names them).
 const onlyPhones = () => test.skip(!PHONES.includes(test.info().project.name), `runs in ${PHONES.join(', ')}`);
 const MIN = 60_000;
 const DAY = 86_400_000;
