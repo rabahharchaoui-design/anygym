@@ -126,7 +126,10 @@ function readFit({ primarySel, scope }: Args): FitRead {
   scroller.style.scrollBehavior = 'auto';
   scroller.scrollTop = 0;
   // The content height, at the top.
-  const pad = isDoc ? 0 : parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
+  // The scroller's bottom padding counts in full only when a bar is there to keep clear of: a pushed
+  // screen keeps the hidden tab bar's room, which is empty, so only a normal margin of it counts.
+  const padAll = isDoc ? 0 : parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
+  const pad = topBars.length ? padAll : Math.min(padAll, 16);
   const top0 = isDoc ? 0 : scRect().top;
   /** In a fixed or absolute frame inside the scroller: drawn where it is, never scrolled to. */
   const framed = (el: Element) => {
@@ -158,6 +161,10 @@ function readFit({ primarySel, scope }: Args): FitRead {
   }
   // Scrolled to the end: every piece of content must end above the bars (and inside the scroller).
   scroller.scrollTop = scroller.scrollHeight;
+  // A tall frame inside that scrolls on its own (the Run tab's controls at large text) goes to its end too.
+  const inner = [...scroller.querySelectorAll<HTMLElement>('*')].filter((e) => overflowsY(e) && e.scrollHeight > e.clientHeight + 1 && e.clientHeight >= H * 0.4);
+  const innerTops = inner.map((e) => e.scrollTop);
+  for (const e of inner) e.scrollTop = e.scrollHeight;
   const under: string[] = [];
   const limitEnd = Math.min(barTop, viewBottom);
   for (const el of content()) {
@@ -170,6 +177,7 @@ function readFit({ primarySel, scope }: Args): FitRead {
     if (c.hard < r.bottom - 4 && c.hard > r.top && c.bottom < limitEnd - 1) under.push(`${label(el)} cut off at ${r1(c.bottom)} (ends ${r1(r.bottom)})`);
     else if (c.bottom > limitEnd + 1) under.push(`${label(el)} ends ${r1(c.bottom)} > ${r1(limitEnd)}`);
   }
+  inner.forEach((e, i) => (e.scrollTop = innerTops[i]!));
   scroller.scrollTop = savedTop;
   scroller.style.scrollBehavior = savedBehavior;
   const name = isDoc ? 'document' : label(scroller).slice(0, 40);
@@ -285,7 +293,9 @@ export async function fitShot(page: Page, screen: string, failed: boolean) {
   if (process.env.SHOTS_EVIDENCE !== '1' || !process.env.FIT_SHOTS) return;
   const label = LABEL();
   const slug = screen.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-  const take = label === 'before' ? failed : FIT_PHONES.some((p) => existsSync(`reports/fit/${slug}-before-${p.replace(/ /g, '-')}.png`));
+  // FIT_SHOT_ALSO: a pattern of more screens to picture both times (the ones a shared change touched).
+  const also = !!process.env.FIT_SHOT_ALSO && new RegExp(process.env.FIT_SHOT_ALSO).test(slug);
+  const take = also || (label === 'before' ? failed : FIT_PHONES.some((p) => existsSync(`reports/fit/${slug}-before-${p.replace(/ /g, '-')}.png`)));
   if (take) await page.screenshot({ path: `reports/fit/${slug}-${label}-${fitDevice()}.png` });
 }
 

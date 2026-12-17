@@ -17,14 +17,9 @@ export async function quick(page: Page, step: Step) {
   await step(page, 'Quick target pick', 'MAY SCROLL', 'a menu of Your plan and eight targets, each with its fact line (the time chips above): a list');
   await pickTarget(page);
   await expect(card(page)).toBeVisible();
-  await step(page, 'Quick deck', 'MAY SCROLL', 'one card at a time with the review list under it by design (PLAN Q5); the card and Start on the first screen', { primary: page.getByTestId('quick-start') });
-  for (let i = 0; i < 14 && !(await page.getByTestId('review-list').or(page.getByTestId('ready-list')).first().isVisible()); i++) {
-    await page.getByTestId('deck-keep').tap({ timeout: 4000 }).catch(() => undefined);
-    await page.waitForTimeout(350);
-  }
-  const review = page.getByTestId('review-list').or(page.getByTestId('ready-list')).first();
-  if (!(await review.isVisible().catch(() => false))) return;
-  await step(page, 'Quick review', 'MAY SCROLL', 'every move of the workout in order, to reorder or remove: a list; Start is pinned', { primary: page.getByTestId('quick-start') });
+  // PLAN Q5: the review list is on the same page, under the deck (one page, scrolled).
+  await expect(page.getByTestId('review-list').or(page.getByTestId('ready-list')).first()).toBeAttached();
+  await step(page, 'Quick deck and review', 'MAY SCROLL', 'one card at a time, the review list (every move, to reorder or remove) under it by design (PLAN Q5); the card and Start on the first screen', { primary: page.getByTestId('quick-start') });
   const handle = page.getByTestId('review-handle').first();
   if (await handle.isVisible().catch(() => false)) {
     await handle.tap();

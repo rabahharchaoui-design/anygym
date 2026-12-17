@@ -86,7 +86,8 @@ sets them). For each screen and sheet:
   bottom padding) against the scroller's height. The raw scrollHeight is not used for tab pages:
   the shell pads every tab page to 100% + 32 px on purpose (the iOS rubber band), so it never reads
   below that. Content in a fixed frame (the Run tab, Quick's builder) is not scrolled to; there the
-  check is that nothing is under a bar or cut off;
+  check is that nothing is under a bar or cut off. On a pushed screen (no tab bar) the shell still
+  pads the page by the hidden tab bar's height: that empty room is counted as 16 pt, not in full;
 - P: the primary button is not fully shown on the first screen (below a pinned bar's top or the
   screen's bottom, or covered);
 - U: scrolled to the end, a word, control or picture still ends under a pinned bar (the tab bar, a

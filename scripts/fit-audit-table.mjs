@@ -65,7 +65,8 @@ for (const kind of ['MUST FIT', 'MAY SCROLL']) {
     const ra = PHONES.map((p) => A.get(`${s.screen}|${p}`));
     if (B) {
       const rb = PHONES.map((p) => B.get(`${s.screen}|${p}`));
-      out.push(`| ${s.screen} | ${ra.map(cell).join(' | ')} | ${rb.map(cell).join(' | ')} | ${verdict(ra)} | ${verdict(rb)} |`);
+      const v = (rows) => (kind === 'MUST FIT' ? verdict(rows) : '(may scroll)');
+      out.push(`| ${s.screen} | ${ra.map(cell).join(' | ')} | ${rb.map(cell).join(' | ')} | ${v(ra)} | ${v(rb)} |`);
     } else out.push(`| ${s.screen} | ${s.why} | ${ra.map(cell).join(' | ')} | ${kind === 'MUST FIT' ? verdict(ra) : '(may scroll)'} |`);
   }
   out.push('');
