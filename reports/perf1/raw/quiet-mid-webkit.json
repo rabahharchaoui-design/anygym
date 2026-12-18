@@ -1,0 +1,614 @@
+[
+ {
+  "step": "Plan tab",
+  "visit": "first",
+  "r": {
+   "contentMs": 13,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 22,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Run tab",
+  "visit": "first",
+  "r": {
+   "contentMs": 27,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 27,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "History tab",
+  "visit": "first",
+  "r": {
+   "contentMs": 65,
+   "skeletonMs": 42,
+   "blankMs": 0,
+   "longestFrameMs": 42,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "You tab",
+  "visit": "first",
+  "r": {
+   "contentMs": 16,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 26,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Today tab",
+  "visit": "first",
+  "r": {
+   "contentMs": 9,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 19,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Plan tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 14,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 19,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Run tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 10,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 31,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "History tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 49,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 38,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "You tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 11,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 24,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Today tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 20,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 23,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Plan tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 17,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 18,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Run tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 14,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 31,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "History tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 45,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 32,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "You tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 12,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 25,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Today tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 19,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 47,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Plan tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 9,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 27,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Run tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 14,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 44,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "History tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 49,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 40,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "You tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 13,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 31,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Today tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 15,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 21,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "History tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 52,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 40,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push a History workout",
+  "visit": "first",
+  "r": {
+   "contentMs": 40,
+   "skeletonMs": 17,
+   "blankMs": 0,
+   "longestFrameMs": 34,
+   "transitionMs": 272,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to History",
+  "visit": "first",
+  "r": {
+   "contentMs": 48,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 45,
+   "transitionMs": 300,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push a History workout",
+  "visit": "later",
+  "r": {
+   "contentMs": 39,
+   "skeletonMs": 16,
+   "blankMs": 0,
+   "longestFrameMs": 34,
+   "transitionMs": 265,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to History",
+  "visit": "later",
+  "r": {
+   "contentMs": 51,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 49,
+   "transitionMs": 318,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push a History workout",
+  "visit": "later",
+  "r": {
+   "contentMs": 24,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 59,
+   "transitionMs": 265,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to History",
+  "visit": "later",
+  "r": {
+   "contentMs": 61,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 52,
+   "transitionMs": 328,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push History and records (a lift)",
+  "visit": "first",
+  "r": {
+   "contentMs": 447,
+   "skeletonMs": 419,
+   "blankMs": 0,
+   "longestFrameMs": 41,
+   "transitionMs": 287,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to the workout",
+  "visit": "first",
+  "r": {
+   "contentMs": 38,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 33,
+   "transitionMs": 277,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push History and records (a lift)",
+  "visit": "later",
+  "r": {
+   "contentMs": 49,
+   "skeletonMs": 25,
+   "blankMs": 0,
+   "longestFrameMs": 40,
+   "transitionMs": 293,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to the workout",
+  "visit": "later",
+  "r": {
+   "contentMs": 25,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 33,
+   "transitionMs": 269,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "You tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 12,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 20,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push Badges",
+  "visit": "first",
+  "r": {
+   "contentMs": 47,
+   "skeletonMs": 21,
+   "blankMs": 0,
+   "longestFrameMs": 34,
+   "transitionMs": 267,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to You",
+  "visit": "first",
+  "r": {
+   "contentMs": 41,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 33,
+   "transitionMs": 291,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push Gyms",
+  "visit": "first",
+  "r": {
+   "contentMs": 23,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 26,
+   "transitionMs": 263,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push a gym",
+  "visit": "first",
+  "r": {
+   "contentMs": 28,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 36,
+   "transitionMs": 271,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to Gyms",
+  "visit": "first",
+  "r": {
+   "contentMs": 33,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 60,
+   "transitionMs": 273,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to You",
+  "visit": "later",
+  "r": {
+   "contentMs": 32,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 39,
+   "transitionMs": 275,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push Badges",
+  "visit": "later",
+  "r": {
+   "contentMs": 31,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 58,
+   "transitionMs": 271,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to You",
+  "visit": "later",
+  "r": {
+   "contentMs": 26,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 37,
+   "transitionMs": 269,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push Gyms",
+  "visit": "later",
+  "r": {
+   "contentMs": 29,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 42,
+   "transitionMs": 258,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push a gym",
+  "visit": "later",
+  "r": {
+   "contentMs": 25,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 50,
+   "transitionMs": 264,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to Gyms",
+  "visit": "later",
+  "r": {
+   "contentMs": 42,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 33,
+   "transitionMs": 272,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to You",
+  "visit": "later",
+  "r": {
+   "contentMs": 47,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 34,
+   "transitionMs": 292,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Today tab",
+  "visit": "later",
+  "r": {
+   "contentMs": 20,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 57,
+   "transitionMs": 0,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push Quick",
+  "visit": "first",
+  "r": {
+   "contentMs": 165,
+   "skeletonMs": 131,
+   "blankMs": 0,
+   "longestFrameMs": 43,
+   "transitionMs": 285,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to Today",
+  "visit": "first",
+  "r": {
+   "contentMs": 35,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 34,
+   "transitionMs": 284,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Push Quick",
+  "visit": "later",
+  "r": {
+   "contentMs": 108,
+   "skeletonMs": 43,
+   "blankMs": 0,
+   "longestFrameMs": 58,
+   "transitionMs": 301,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Pop back to Today",
+  "visit": "later",
+  "r": {
+   "contentMs": 44,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 37,
+   "transitionMs": 288,
+   "mounts": 1
+  }
+ },
+ {
+  "step": "Start workout",
+  "visit": "first",
+  "r": {
+   "contentMs": 86,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 50,
+   "transitionMs": 297,
+   "mounts": 0
+  }
+ },
+ {
+  "step": "Finish",
+  "visit": "first",
+  "r": {
+   "contentMs": -1,
+   "skeletonMs": 0,
+   "blankMs": 0,
+   "longestFrameMs": 70,
+   "transitionMs": 0,
+   "mounts": 0
+  }
+ }
+]
