@@ -3,6 +3,7 @@ import { Sheet } from '../../ui/Sheet';
 import { ActiveRunError, ActiveWorkoutError, restoreMerge, restoreReplace, type RestoreResult } from '../../db/backup';
 import { summarize, summaryLine, type Backup } from '../../lib/backup';
 import styles from './Restore.module.css';
+import { BusyLabel } from '../../ui/BusyLabel';
 
 export type RestoreMode = 'merge' | 'replace';
 
@@ -22,6 +23,8 @@ const ARM_MS = 5000;
 export function RestoreSheet({ backup, onClose, onDone }: Props) {
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // PLAN POL2: which choice is running, so its own words give way to the bar (read only, beside busy).
+  const [running, setRunning] = useState<RestoreMode | null>(null);
   const [error, setError] = useState('');
   // Keeps its words while it slides away after closing.
   const shown = useRef(backup);
@@ -43,6 +46,7 @@ export function RestoreSheet({ backup, onClose, onDone }: Props) {
   const run = async (mode: RestoreMode) => {
     if (!backup || busy) return;
     setBusy(true);
+    setRunning(mode);
     setError('');
     try {
       const result = mode === 'merge' ? await restoreMerge(backup) : await restoreReplace(backup);
@@ -52,6 +56,7 @@ export function RestoreSheet({ backup, onClose, onDone }: Props) {
       setArmed(false);
     } finally {
       setBusy(false);
+      setRunning(null);
     }
   };
 
@@ -63,8 +68,10 @@ export function RestoreSheet({ backup, onClose, onDone }: Props) {
           <p className={`${styles.summary} num`} data-testid="restore-summary">
             {summaryLine(summarize(b))}
           </p>
-          <button type="button" className={`${styles.choice} pressable`} disabled={busy} onClick={() => void run('merge')} data-testid="restore-merge">
-            <span className={styles.choiceLabel}>Merge</span>
+          <button type="button" className={`${styles.choice} pressable`} disabled={busy} aria-busy={running === 'merge' || undefined} onClick={() => void run('merge')} data-testid="restore-merge">
+            <span className={styles.choiceLabel}>
+              <BusyLabel busy={running === 'merge'}>Merge</BusyLabel>
+            </span>
             <span className={styles.choiceHint}>Adds workouts that are not on this phone. Keeps everything here.</span>
           </button>
           <button
@@ -73,6 +80,7 @@ export function RestoreSheet({ backup, onClose, onDone }: Props) {
             data-variant="danger"
             data-armed={armed || undefined}
             disabled={busy}
+            aria-busy={running === 'replace' || undefined}
             onClick={() => (armed ? void run('replace') : setArmed(true))}
             data-testid="restore-replace"
           >
@@ -82,7 +90,7 @@ export function RestoreSheet({ backup, onClose, onDone }: Props) {
                 Replace everything
               </span>
               <span className={styles.choiceLabel} aria-hidden={!armed || undefined} data-off={!armed || undefined}>
-                Replace
+                <BusyLabel busy={running === 'replace'}>Replace</BusyLabel>
               </span>
             </span>
             <span className={styles.swap}>
