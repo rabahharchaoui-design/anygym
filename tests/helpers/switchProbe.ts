@@ -19,14 +19,18 @@ export type SwitchResult = {
   transitionMs: number;
   /** Screen layers mounted by this change. */
   mounts: number;
+  /** Frames drawn after the address changed that did not show the content yet (0: it was there in the first). */
+  emptyFrames: number;
+  /** Frames after the address changed that matched the `stale` probe (old data on screen). */
+  staleFrames: number;
 };
 
 /** Installed with page.addInitScript before the app loads. */
 export function installSwitchProbe(): void {
-  type Frame = { t: number; content: boolean; skeleton: boolean; blank: boolean };
+  type Frame = { t: number; content: boolean; skeleton: boolean; blank: boolean; moved: boolean; stale: boolean };
   type Rec = { start: number; end: number };
-  const w = window as unknown as { __sw: { vts: Rec[]; mains: number; results: unknown[]; arm: (src: string, windowMs: number) => void } };
-  const p = { vts: [] as Rec[], mains: 0, results: [] as unknown[], arm: (_src: string, _ms: number) => undefined as void };
+  const w = window as unknown as { __sw: { vts: Rec[]; mains: number; results: unknown[]; arm: (src: string, windowMs: number, staleSrc?: string) => void } };
+  const p = { vts: [] as Rec[], mains: 0, results: [] as unknown[], arm: (_src: string, _ms: number, _stale?: string) => undefined as void };
   w.__sw = p;
   type Start = (cb: () => unknown) => { finished: Promise<void> };
   const doc = document as unknown as { startViewTransition?: Start };
@@ -46,15 +50,18 @@ export function installSwitchProbe(): void {
       for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement && n.matches('main[data-scroller]')) p.mains++;
     }).observe(document, { subtree: true, childList: true });
   watch();
-  p.arm = (src: string, windowMs: number) => {
+  p.arm = (src: string, windowMs: number, staleSrc = 'return false') => {
     // eslint-disable-next-line no-new-func
     const seen = new Function('main', src) as (main: Element) => boolean;
+    // eslint-disable-next-line no-new-func
+    const old = new Function('main', staleSrc) as (main: Element) => boolean;
+    const from = location.href;
     const state = (t: number): Frame => {
       // The shell's page, or the whole page for a screen drawn outside the shell (the workout, Finish).
       const main = document.querySelector('main[data-scroller]') ?? document.getElementById('root') ?? document.body;
       const wait = !!main.querySelector('[data-testid="screen-wait"]');
       const text = (main.textContent ?? '').trim().length;
-      return { t, content: !wait && seen(main), skeleton: !!main.querySelector('[data-skeleton]'), blank: wait || text === 0 };
+      return { t, content: !wait && seen(main), skeleton: !!main.querySelector('[data-skeleton]'), blank: wait || text === 0, moved: location.href !== from, stale: old(main) };
     };
     document.addEventListener(
       'pointerdown',
@@ -88,6 +95,8 @@ export function installSwitchProbe(): void {
             longestFrameMs: longest,
             transitionMs: vt ? vtEnd - vt.start : 0,
             mounts: p.mains - mains0,
+            emptyFrames: frames.slice(1, first < 0 ? undefined : first).filter((f) => f.moved).length,
+            staleFrames: frames.filter((f) => f.moved && f.stale).length,
           });
         };
         requestAnimationFrame(tick);
@@ -98,12 +107,12 @@ export function installSwitchProbe(): void {
 }
 
 /** Arms the probe, runs the tap, waits out the window and returns what the change looked like. */
-export async function measureSwitch(page: Page, act: () => Promise<void>, contentSrc: string, windowMs = 1200): Promise<SwitchResult> {
-  const before = await page.evaluate(({ src, ms }) => {
-    const sw = (window as unknown as { __sw: { results: unknown[]; arm: (s: string, m: number) => void } }).__sw;
-    sw.arm(src, ms);
+export async function measureSwitch(page: Page, act: () => Promise<void>, contentSrc: string, windowMs = 1200, staleSrc?: string): Promise<SwitchResult> {
+  const before = await page.evaluate(({ src, ms, stale }) => {
+    const sw = (window as unknown as { __sw: { results: unknown[]; arm: (s: string, m: number, o?: string) => void } }).__sw;
+    sw.arm(src, ms, stale);
     return sw.results.length;
-  }, { src: contentSrc, ms: windowMs });
+  }, { src: contentSrc, ms: windowMs, stale: staleSrc });
   await act();
   await page.waitForFunction((n) => (window as unknown as { __sw: { results: unknown[] } }).__sw.results.length > n, before, { timeout: windowMs + 15_000 });
   return page.evaluate((n) => (window as unknown as { __sw: { results: SwitchResult[] } }).__sw.results[n]!, before);
