@@ -103,11 +103,11 @@ export async function rowFacts(sessions: readonly Session[], db: AnyGymDB): Prom
   // Taken now: a write landing while this reads drops summaries, and the live query runs again anyway.
   const kept = new Map(sessions.flatMap((s) => (missing.includes(s) ? [] : [[s.id, c.bySession.get(s.id)!] as const])));
   const rows = new Map<string, WorkoutSet[]>(missing.map((s) => [s.id, []]));
-  if (missing.length >= ONE_READ_FROM) {
-    for (const set of await db.sets.toArray()) rows.get(set.sessionId)?.push(set);
-  } else {
-    await Promise.all(missing.map(async (s) => rows.set(s.id, await db.sets.where('[sessionId+order]').between([s.id, -Infinity], [s.id, Infinity]).toArray())));
-  }
+  // Walked with a cursor, as before PERF1: never an answer from Dexie's own query cache (a write that
+  // did not go through Dexie, e.g. another copy of the app's code, could leave that one behind).
+  const keep = (set: WorkoutSet) => void rows.get(set.sessionId)?.push(set);
+  if (missing.length >= ONE_READ_FROM) await db.sets.each(keep);
+  else await Promise.all(missing.map((s) => db.sets.where('[sessionId+order]').between([s.id, -Infinity], [s.id, Infinity]).each(keep)));
   const byOrder = (a: WorkoutSet, b: WorkoutSet) => a.order - b.order;
   summaryStats.fresh = missing.length;
   const fresh = new Map<string, Summary>();
