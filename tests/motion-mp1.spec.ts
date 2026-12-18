@@ -1,4 +1,4 @@
-// PLAN MP1 (Rabah, Dec 15): app-wide motion polish, with numbers. For the main screen changes the
+// PLAN MP1 (the owner's request of Dec 15): app-wide motion polish, with numbers. For the main screen changes the
 // page records every animation it starts (tests/helpers/motionProbe.ts) and checks: the motion.ts
 // token it runs, that it animates only transform and opacity, that the whole change is under 350 ms
 // and settles inside 400 ms, the entrance stagger (30 to 50 ms apart, done under 400 ms), the 0.97
@@ -103,7 +103,10 @@ test.describe('MP1 press', () => {
   async function pressScale(page: Page, target: Locator) {
     // Right after a screen change the arrival guard takes the stray second tap of a double tap (PLAN 4.4a).
     await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+    // In the middle of the screen, clear of the floating tab bar (History's charts push its rows down).
+    await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const box = (await target.boundingBox())!;
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('a, button, [role="button"]')?.getAttribute('data-testid'), [box.x + box.width / 2, box.y + box.height / 2])).toBe(await target.getAttribute('data-testid'));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     // Read on the next drawn frame (:active is applied after the pointerdown itself): the press has no
@@ -162,7 +165,10 @@ test.describe('MP1 Reduce Motion', () => {
     await page.getByRole('button', { name: /Quick workout/ }).tap();
     await expect(page).toHaveURL(/#\/workout\//);
     const sheet = page.getByRole('dialog', { name: 'Add exercise' });
-    if (!(await sheet.isVisible())) await page.getByRole('button', { name: '+ Add exercise' }).tap();
+    // A new Quick workout opens its picker by itself, a moment after the workout shows.
+    const add = page.getByRole('button', { name: '+ Add exercise' });
+    await expect(sheet.or(add).first()).toBeVisible();
+    if (!(await sheet.isVisible())) await add.tap();
     await expect(sheet).toBeVisible();
     const grabber = sheet.getByRole('button', { name: 'Close', exact: true });
     await expect(page.getByTestId('arrival-guard')).toHaveCount(0);

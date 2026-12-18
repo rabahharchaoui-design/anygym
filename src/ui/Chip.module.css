@@ -18,17 +18,13 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .chip[data-block] {
   width: 100%;
 }
 
-.chip:active {
-  transform: scale(0.96);
-  transition-duration: 0ms;
-}
+/* The press is the shared one (styles/base.css): 0.97 and a dim, a dim only with Reduce Motion. */
 
 .chip[aria-pressed='true'] {
   border-color: var(--accent);
@@ -161,10 +157,6 @@
   .tag {
     transform: none;
     transition: opacity var(--dur-fast) var(--ease-out);
-  }
-  .chip:active {
-    transform: none;
-    opacity: var(--press-dim);
   }
 }
 

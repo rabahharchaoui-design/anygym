@@ -85,7 +85,7 @@ export const EASE_LINEAR = {
 
 
 /**
- * PLAN MP1 (Rabah, Dec 15): the request's numbers, named once. Taps answer in about 120 ms; screen
+ * PLAN MP1 (the owner's request of Dec 15): its numbers, named once. Taps answer in about 120 ms; screen
  * changes run 220 to 320 ms and are done inside 350 ms from the tap; a new screen's blocks stagger in
  * 40 ms apart (30 to 50), rising 10 px (8 to 12) as they fade, and the whole entrance is over before
  * 400 ms however long the list. Presses scale to 0.97 (tokens.css --press-scale) on the first frame.
