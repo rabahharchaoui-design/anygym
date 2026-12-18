@@ -36,12 +36,13 @@ export function LineChart({ title, points, minText, maxText, testId }: Props) {
   const at = Math.min(picked, last);
   const shown = points[at];
   const reading = (p: LinePoint) => `${p.dateText}: ${p.valueText}`;
-  const surface = useRef<HTMLDivElement>(null);
+  // The drawing's own box: where the dots are on screen, whatever has or has not been styled yet.
+  const drawing = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
   const { width, height } = CHART_BOX;
 
   const pickAt = (clientX: number) => {
-    const r = surface.current?.getBoundingClientRect();
+    const r = drawing.current?.getBoundingClientRect();
     if (!r || r.width === 0) return;
     const i = nearestPoint(g.points, ((clientX - r.left) / r.width) * width);
     if (i >= 0) setPicked(i);
@@ -73,8 +74,11 @@ export function LineChart({ title, points, minText, maxText, testId }: Props) {
         </span>
       </figcaption>
       <div className={styles.plotRow}>
-        <div className={styles.plot}>
-          <svg className={styles.svg} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+        {/* The touch is taken by the whole plot (the slider over it and the drawing under it), so a tap on a
+            visible dot always picks, even in the moment before the screen's styles apply (Dec 18: WebKit
+            under load drew a just opened screen unstyled for up to 200 ms, the dots showing beside the slider). */}
+        <div className={styles.plot} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onEnd} onPointerCancel={onEnd} onLostPointerCapture={onEnd}>
+          <svg ref={drawing} className={styles.svg} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
             <line className={styles.grid} x1={0} x2={width} y1={CHART_BOX.pad} y2={CHART_BOX.pad} vectorEffect="non-scaling-stroke" />
             <line className={styles.grid} x1={0} x2={width} y1={height - CHART_BOX.pad} y2={height - CHART_BOX.pad} vectorEffect="non-scaling-stroke" />
             <path className={styles.line} d={g.path} vectorEffect="non-scaling-stroke" />
@@ -92,7 +96,6 @@ export function LineChart({ title, points, minText, maxText, testId }: Props) {
             ))}
           </ol>
           <div
-            ref={surface}
             className={styles.surface}
             role="slider"
             tabIndex={0}
@@ -103,11 +106,6 @@ export function LineChart({ title, points, minText, maxText, testId }: Props) {
             aria-valuenow={at + 1}
             aria-valuetext={shown ? reading(shown) : ''}
             data-testid="chart-scrub"
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onEnd}
-            onPointerCancel={onEnd}
-            onLostPointerCapture={onEnd}
             onKeyDown={onKey}
           />
         </div>
