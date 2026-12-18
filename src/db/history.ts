@@ -9,9 +9,9 @@ import { candidateBarOf } from '../data/patterns';
 import { exerciseNameOf } from '../data/importMatch';
 import { dayIndexOf } from '../lib/plans';
 import { dayWorkout } from '../lib/planWorkout';
-import { isWorkSet } from '../lib/workSets';
 import type { LoggedWorkout } from '../lib/recovery';
 import { provingLog } from './training';
+import { rowFacts } from './historySummary';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type BarId, type Gym, type Load, type Session, type WorkoutSet } from './types';
 
@@ -219,19 +219,18 @@ export async function lastSessionSets(exerciseId: string, gymId: string, loadKin
 /** `logged`: the proving sets, read at read time for the row's title (PLAN HT1: older workouts get it too, no schema change). */
 export type FinishedWorkout = { session: Session; sets: number; logged?: LoggedWorkout };
 
-/** Finished workouts (ended, or imported), newest first, each with its set count and its proving sets. */
+/**
+ * Finished workouts (ended, or imported), newest first, each with its set count and its proving sets.
+ * PLAN PERF1 (C): each workout's facts are worked out once and kept until one of its sets changes
+ * (db/historySummary.ts), so a run of this read only reads the sets of the workouts that changed.
+ */
 export async function listFinished(db: AnyGymDB = defaultDb): Promise<FinishedWorkout[]> {
   const sessions = (await db.sessions.orderBy('startedAt').reverse().toArray()).filter((s) => s.endedAt !== undefined || s.imported);
-  const counts = new Map<string, number>();
-  const rows = new Map<string, WorkoutSet[]>();
-  await db.sets.each((s) => {
-    if (isWorkSet(s)) counts.set(s.sessionId, (counts.get(s.sessionId) ?? 0) + 1);
-    const list = rows.get(s.sessionId);
-    if (list) list.push(s);
-    else rows.set(s.sessionId, [s]);
+  const facts = await rowFacts(sessions, db);
+  return sessions.map((session) => {
+    const f = facts.get(session.id)!;
+    return { session, sets: f.sets, logged: f.logged };
   });
-  const byOrder = (a: WorkoutSet, b: WorkoutSet) => a.order - b.order;
-  return sessions.map((session) => ({ session, sets: counts.get(session.id) ?? 0, logged: provingLog(session.startedAt, (rows.get(session.id) ?? []).sort(byOrder)) }));
 }
 
 /** One finished workout and its sets in logged order; undefined if it does not exist or is still going. */
