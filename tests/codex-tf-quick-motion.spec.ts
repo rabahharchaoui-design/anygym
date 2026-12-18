@@ -66,6 +66,8 @@ async function choose(page: Page) {
 
 test('Q6 target type grows into the matching deck title @matrix', async ({ page }) => {
   // PLAN Q6 audit: the exercise card expands, but the tapped target type does not grow into the title.
+  // Still pinned after MP1: Q6 grows a copy of the type onto the title and tests/quick-motion-q6.spec.ts
+  // requires the real title's box to stay the same on every frame, which a transform on it would break.
   test.fail();
   await choose(page);
   const title = await targetRow(page, 'push').getByTestId('concept-title').innerText();
@@ -76,16 +78,14 @@ test('Q6 target type grows into the matching deck title @matrix', async ({ page 
 });
 
 test('Q6 target muscle map fills when selected @matrix', async ({ page }) => {
-  // PLAN Q6 audit: the target mini muscle map is already still and no fill animation plays on selection.
-  test.fail();
+  // Fixed in MP1: the lit muscles fill in as the map grows in (quickMoments.ts playFill).
   await choose(page);
   const animations = await recordSelection(page);
   expect(animations.filter((a) => a.target === 'target-map' && a.properties.includes('opacity')), 'the selected target muscle map fills').not.toEqual([]);
 });
 
 test('Q6 selection animates only transform and opacity @matrix', async ({ page }) => {
-  // PLAN Q6 audit: the card expansion animates individual translate and scale properties.
-  test.fail();
+  // Fixed in MP1: the card grows on one transform (nav.ts playExpand); colours change at once.
   await choose(page);
   const animations = await recordSelection(page);
   expect(animations.some((a) => a.target === 'deck-card'), 'selection has a card animation to inspect').toBe(true);
@@ -94,8 +94,7 @@ test('Q6 selection animates only transform and opacity @matrix', async ({ page }
 });
 
 test('Q6 reduced motion uses a 150 ms fade without movement @matrix', async ({ page }) => {
-  // PLAN Q6 audit: the reduced-motion selection fade uses the 160 ms fast duration, not 150 ms.
-  test.fail();
+  // Fixed in MP1: the reduced fade is DUR.reduced (150 ms).
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await choose(page);
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);

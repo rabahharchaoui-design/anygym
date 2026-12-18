@@ -69,6 +69,8 @@ function Frame({ onClose, name, demo, onDetails }: Omit<Props, 'open'>) {
         dragElastic={{ top: 0.05, bottom: 0.9 }}
         dragSnapToOrigin
         onDragEnd={onDragEnd}
+        // Reduce Motion: the photo stays put, but the same swipe down still closes (with the fade).
+        onPanEnd={reduce ? onDragEnd : undefined}
         initial={reduce ? false : { scale: 0.94, y: 16 }}
         animate={{ scale: 1, y: 0 }}
         exit={reduce ? undefined : { scale: 0.96, y: 24 }}

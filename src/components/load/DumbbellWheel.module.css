@@ -146,8 +146,7 @@
   transform: scale(0.86);
   transition:
     transform var(--dur-nav) var(--ease-spring),
-    opacity var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    opacity var(--dur-fast) var(--ease-out);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -172,6 +171,6 @@
   .item[data-selected='true'],
   .item:active {
     transform: none;
-    transition: opacity var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
 }

@@ -58,9 +58,7 @@
   text-wrap: balance;
   overflow-wrap: normal;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 /* Full width: body size, shrinking on a narrow phone so three words keep their own columns at 320. */
