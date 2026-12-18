@@ -182,7 +182,9 @@ export default defineConfig({
         // never precached for everyone; kept once it loaded (below).
         // PLAN R4 (4): the badge (about 6 MB) and stamp pictures wait for their screens; M18c, M18d
         // and M19f cache their own art when those ship.
-        globIgnores: ['**/ex/**', '**/catalog-candidates-*.js', 'badges/**', 'stamps/**'],
+        // PLAN OG1: the link preview card is fetched by other people's phones and servers, never by
+        // the app, so it stays out of the precache (it would add its size to every install).
+        globIgnores: ['**/ex/**', '**/catalog-candidates-*.js', 'badges/**', 'stamps/**', 'og-card.png'],
         // PLAN 4.6c (6): the photo and voice caches may be emptied when the phone is out of room
         // (purgeOnQuotaError); they fill again as photos show and the Run tab saves the voice.
         runtimeCaching: [
