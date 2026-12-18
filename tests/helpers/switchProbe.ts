@@ -19,9 +19,9 @@ export type SwitchResult = {
   transitionMs: number;
   /** Screen layers mounted by this change. */
   mounts: number;
-  /** Frames drawn after the address changed that did not show the content yet (0: it was there in the first). */
+  /** Frames of the new screen that did not show the content yet (0: it was there in its first frame). */
   emptyFrames: number;
-  /** Frames after the address changed that matched the `stale` probe (old data on screen). */
+  /** Frames of the new screen that matched the `stale` probe (old data on screen). */
   staleFrames: number;
 };
 
@@ -56,18 +56,24 @@ export function installSwitchProbe(): void {
     // eslint-disable-next-line no-new-func
     const old = new Function('main', staleSrc) as (main: Element) => boolean;
     const from = location.href;
+    // A new screen: the shell drew a new page layer (or, outside the shell, the address changed). A
+    // frame between the tap and React's commit still shows the old screen: not counted as empty.
+    let layer0: Element | null = null;
     const state = (t: number): Frame => {
       // The shell's page, or the whole page for a screen drawn outside the shell (the workout, Finish).
       const main = document.querySelector('main[data-scroller]') ?? document.getElementById('root') ?? document.body;
       const wait = !!main.querySelector('[data-testid="screen-wait"]');
       const text = (main.textContent ?? '').trim().length;
-      return { t, content: !wait && seen(main), skeleton: !!main.querySelector('[data-skeleton]'), blank: wait || text === 0, moved: location.href !== from, stale: old(main) };
+      const layer = document.querySelector('main[data-scroller]');
+      const moved = layer ? layer !== layer0 : location.href !== from;
+      return { t, content: !wait && seen(main), skeleton: !!main.querySelector('[data-skeleton]'), blank: wait || text === 0, moved, stale: old(main) };
     };
     document.addEventListener(
       'pointerdown',
       () => {
         const t0 = performance.now();
         const mains0 = p.mains;
+        layer0 = document.querySelector('main[data-scroller]');
         const frames: Frame[] = [state(t0)];
         const tick = () => {
           const t = performance.now();

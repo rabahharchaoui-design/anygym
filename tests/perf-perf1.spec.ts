@@ -76,3 +76,50 @@ test('the first push into a History workout is never a blank page', async ({ pag
   // Its file was fetched ahead while idle: the slide never waits on it.
   expect(r.transitionMs, say).toBeLessThan(400);
 });
+
+/**
+ * PLAN PERF1 (F): MP1's staggered entrance reads layout once per arrival (ui/entrance.ts walks the
+ * blocks with getBoundingClientRect and getComputedStyle in a layout effect). Every such read made
+ * during a push is timed: the first one pays the layout the slide's first frame needs anyway; all of
+ * them together stay well under one frame.
+ */
+test('the entrance walk on a push reads layout in well under one frame', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __reads: { on: boolean; n: number; ms: number; first: number } };
+    w.__reads = { on: false, n: 0, ms: 0, first: -1 };
+    const time = <A extends unknown[], R>(fn: (...a: A) => R) =>
+      function (this: unknown, ...a: A): R {
+        if (!w.__reads.on) return fn.apply(this, a);
+        const t = performance.now();
+        const r = fn.apply(this, a);
+        const d = performance.now() - t;
+        if (w.__reads.first < 0) w.__reads.first = d;
+        w.__reads.n++;
+        w.__reads.ms += d;
+        return r;
+      };
+    Element.prototype.getBoundingClientRect = time(Element.prototype.getBoundingClientRect);
+    window.getComputedStyle = time(window.getComputedStyle);
+  });
+  await phone(page);
+  await tab(page, 'history')();
+  await expect(page.getByTestId('history-row').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  const reads = [];
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => Object.assign((window as unknown as { __reads: object }).__reads, { on: true, n: 0, ms: 0, first: -1 }));
+    await page.getByTestId('history-row').nth(i).tap();
+    await expect(page.getByTestId('history-set').first()).toBeVisible();
+    await page.waitForFunction(() => !document.documentElement.dataset.nav);
+    reads.push(await page.evaluate(() => {
+      const r = (window as unknown as { __reads: { on: boolean; n: number; ms: number; first: number } }).__reads;
+      r.on = false;
+      return { n: r.n, ms: r.ms, first: r.first };
+    }));
+    await page.getByRole('link', { name: 'Back to History', exact: true }).tap();
+    await expect(page.getByTestId('history-row').first()).toBeVisible();
+    await page.waitForTimeout(400);
+  }
+  console.log(`perf1 entrance reads ${test.info().project.name}: ${JSON.stringify(reads)}`);
+  for (const r of reads) expect(r.ms - Math.max(0, r.first), JSON.stringify(r)).toBeLessThan(8);
+});
