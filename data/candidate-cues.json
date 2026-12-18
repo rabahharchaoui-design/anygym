@@ -1838,6 +1838,306 @@
     }
    ],
    "goodFor": "Builds the chest."
+  },
+  "Standing_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Feet shoulder width, dumbbells at head height, elbows out.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Press both straight overhead.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then lower slowly.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "No leg drive and no leaning back.",
+    "from": [
+     1
+    ]
+   },
+   "goodFor": "Builds the front delts."
+  },
+  "Standing_Dumbbell_Reverse_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, dumbbells at arms length, palms down.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, curl with only your forearms moving.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Standing_Inner-Biceps_Curl": {
+   "cues": [
+    {
+     "text": "Dumbbells at arms length, palms facing in.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Curl out and up, turning your wrists as you lift.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Squeeze a second, then lower, turning back to neutral.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench": {
+   "cues": [
+    {
+     "text": "Chest against an incline bench back, arm over the top.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Upper arm still, curl the dumbbell up.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly, then switch arms.",
+     "from": [
+      3,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Standing_Palm-In_One-Arm_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Hold a bench for balance, dumbbell overhead, palm in.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Lower until your arm is at 90 degrees.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Pause, then press back up; switch arms.",
+     "from": [
+      4,
+      6
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Standing_Palms-In_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Feet shoulder width, palms facing in throughout.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Press up until your arms are fully extended.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower until your arms are at 90 degrees.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Triceps_Pushdown_-_V-Bar_Attachment": {
+   "cues": [
+    {
+     "text": "V-bar on a high pulley, overhand grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms at your sides, push down to your thighs.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Hold a second, then let the bar up slowly.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Tuck_Crunch": {
+   "cues": [
+    {
+     "text": "Lie back, ankles crossed, thighs straight up.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Arms crossed on your chest, lower back on the floor.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Lift your torso, then lower slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Wide-Grip_Barbell_Bench_Press": {
+   "cues": [
+    {
+     "text": "Lie on a flat bench, wide overhand grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Lower the bar slowly to your middle chest.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then press back up with your chest.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Wide-Grip_Standing_Barbell_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, wide grip, palms forward, elbows close.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, curl the bar to shoulder level.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Squeeze a second, then lower slowly.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Wide_Stance_Barbell_Squat": {
+   "cues": [
+    {
+     "text": "Bar on your back, feet wider than shoulders, toes out.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Head up, bend your knees, back straight.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Push through your heels to stand back up.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Zottman_Curl": {
+   "cues": [
+    {
+     "text": "Dumbbells at arms length, palms facing each other.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Curl up, turning your palms up, and squeeze.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Turn palms down at the top and lower slowly.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
   }
  }
 }
