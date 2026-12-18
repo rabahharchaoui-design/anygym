@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dbStarted, getActiveGym, startDb } from './bootstrap';
+import { getActiveGym, startDb } from './bootstrap';
 import { attachWarm, warmStart, type Warm } from './warmLive';
 import type { Gym } from './types';
 
@@ -24,7 +24,8 @@ export type ActiveGymRead = {
  * one on screen, and the next foreground or Try again reads again.
  */
 export function useActiveGymRead(): ActiveGymRead {
-  const [gym, setGym] = useState<Gym | undefined>(() => (dbStarted() ? (warmStart<Gym | undefined>(ACTIVE.key)?.data ?? undefined) : undefined));
+  // PLAN PERF1: a kept read exists only once the database started (it is made after startDb).
+  const [gym, setGym] = useState<Gym | undefined>(() => warmStart<Gym | undefined>(ACTIVE.key)?.data ?? undefined);
   // Bumped to run the start again after it failed (PLAN 2.0f): a few timed retries, and whenever
   // the app comes back to the front.
   const [attempt, setAttempt] = useState(0);
