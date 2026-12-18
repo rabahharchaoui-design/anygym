@@ -1,6 +1,6 @@
 // PLAN POL2 (the owner's request of Dec 18, pass 2): records the four control moments as clips, before
 // and after. Runs only when asked: PW_REC=before|after npx playwright test tests/pol2-record.spec.ts --project="iPhone 15"
-// The clips land in reports/pol2/<clip>-<before|after>.webm (tools/pol2-clips.sh joins them).
+// The clips land in reports/pol2/raw/<clip>-<before|after>.webm; ffmpeg joins them side by side (reports/pol2/*-before-after.mp4 and .gif).
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { addIdbSeams, holdNextSetWrite, releaseSetWrite } from './helpers/idb';
