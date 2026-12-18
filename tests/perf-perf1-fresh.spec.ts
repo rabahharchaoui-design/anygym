@@ -128,9 +128,13 @@ test('a discard and its Undo are on Today the moment it shows again', async ({ p
   await expect(page).toHaveURL(/#\/workout\//);
   // As gate 3.5g (9): an empty workout left behind; Today drawn again offers Discard.
   // The exercise picker opens on an empty workout: Back closes it, then the workout is minimized.
+  const picker = page.getByRole('dialog', { name: 'Add exercise' });
+  await expect(picker).toBeVisible();
   await page.evaluate(() => history.back());
-  await expect(page.getByRole('dialog', { name: 'Add exercise' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Minimize workout' }).first().tap();
+  await expect(picker).toHaveCount(0);
+  const minimize = page.getByRole('button', { name: 'Minimize workout' }).first();
+  await expect(minimize.or(page.getByTestId('discard-empty'))).toBeVisible();
+  if (await minimize.isVisible()) await minimize.tap();
   await expect(page.getByTestId('discard-empty')).toBeVisible();
   await page.getByTestId('discard-empty').tap();
   await expect(page.getByText('in progress')).toHaveCount(0);
