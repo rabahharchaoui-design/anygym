@@ -70,9 +70,29 @@ approach keeps the data, not the screens (see the PR).
 
 ## What is still slow, said plainly
 
-- Finish: about 390 ms from the tap to the finish screen on the iPhone 15 profile, mostly one long main thread
-  block while the finish screen reads what the workout earned (records, badges, XP). PERF1 halved the XP part
-  (each lift's history read once for all workouts); the rest is the record rule run per lift (db/history.ts
-  getPastSessions walks every set of a lift once per call, the same shape Codex's unmerged readscale branch fixes).
+- Finish: about 390 ms from the tap to the finish screen on the iPhone 15 profile, one long main thread block.
+  Measured on 200 seeded workouts (unit timing with fake IndexedDB): the finish screen's own reads are cheap
+  (this workout's records about 10 reads, what it earned and its badges about 17 reads, 15 to 25 ms). The time
+  is the XP line: db/xp.ts keeps every workout's PR count only while the saved history is exactly the same, so
+  the workout just finished changes it and the PR rows of EVERY counted workout are worked out again: about 860
+  reads and 200 to 650 ms of record rule work (PERF1's shared history read already removed the per workout
+  re-reads of each lift). A kept or shared read cannot remove the rest safely: an earlier workout's PR rows
+  depend on every set before it, so knowing which counts a change leaves valid is the record scaling rework
+  (the shape Codex's unmerged readscale branch starts on). Left as it is.
 - One lift's History, first open: 77 ms of skeleton remain (the read itself); later opens are at once.
 - The first History visit after the app opens still reads (about 9 to 70 ms of skeleton): nothing is kept yet.
+
+## History's list read itself (item C)
+
+listFinished changed: each workout's row facts are kept until one of its sets changes (db/historySummary.ts),
+and the first full read is one request. Measured with tests/perf1-history-read.spec.ts, before and after runs at
+the same time, iPhone 15 WebKit (tap to content / skeleton):
+
+| Workouts | First History open | Open right after a write (kept read dropped) |
+|---|---|---|
+| 127 | 79 / 66 → 32 / 13 ms | 69 / 52 → 13 / 0 ms |
+| 526 | 253 / 235 → 119 / 101 ms | 235 / 219 → 14 / 0 ms |
+
+The first open with 500+ workouts still reads every set once (about 120 ms); every later open only reads the
+workouts that changed. With 526 workouts the first frame after a write takes about 70 ms to draw (14 rows, the
+calendar and the feed over every workout), with the content in it.
