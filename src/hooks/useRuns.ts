@@ -12,5 +12,5 @@ export function useFinishedRuns(): Live<{ runs: Run[]; unit: DistanceUnit }> {
   return useLive(async () => {
     const [runs, unit] = await Promise.all([listFinishedRuns(), readRunUnit()]);
     return { runs, unit };
-  }, []);
+  }, [], { key: 'runs.finished' });
 }

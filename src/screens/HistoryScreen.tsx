@@ -28,7 +28,8 @@ const HistoryCalendar = lazyPart(
 );
 
 export function HistoryScreen() {
-  const list = useLive(() => listFinished(), []);
+  // PLAN PERF1: kept for History drawn again (a tab tapped again, Back from a workout).
+  const list = useLive(() => listFinished(), [], { key: 'history.list' });
   const go = useNav();
   const runsRead = useFinishedRuns();
   const items = list.data ?? [];

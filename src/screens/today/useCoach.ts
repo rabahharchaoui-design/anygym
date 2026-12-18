@@ -43,7 +43,8 @@ export function learnedOf(data: CoachData, now: number): Record<string, CoachLif
 }
 
 export function useCoach(enabled: boolean): CoachView {
-  const live = useLive(() => (enabled ? coachData(Date.now()) : Promise.resolve(undefined)), [enabled]);
+  // PLAN PERF1: kept for Today drawn again; read again quietly after a minute (it reads the clock).
+  const live = useLive(() => (enabled ? coachData(Date.now()) : Promise.resolve(undefined)), [enabled], enabled ? { key: 'today.coach', refreshAfterMs: 60_000 } : undefined);
   const data = live.data;
   const today = useMemo(() => {
     if (!data) return null;

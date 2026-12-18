@@ -22,7 +22,8 @@ import { ReportProblemSheet } from './settings/ReportProblemSheet';
 import { crashReports } from '../lib/reporting/preferences';
 import { gymFacts } from '../lib/reporting/feedback';
 import { useLive } from '../hooks/useLive';
-import { getProfile, setProfileUnits } from '../db/intake';
+import { setProfileUnits } from '../db/intake';
+import { useProfile } from '../hooks/useProfile';
 import { PlanAnswerRows } from './settings/PlanAnswerRows';
 import { db } from '../db/schema';
 import { recentGyms } from '../lib/gymPresets';
@@ -69,10 +70,10 @@ export function SettingsScreen() {
   const [reporting, setReporting] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
   // PLAN 3.3: the intake's answers stay changeable here (units, and the whole intake again).
-  const profile = useLive(() => getProfile(), []);
+  const profile = useProfile();
   const [profileError, setProfileError] = useState(false);
   // Board 13: the Gyms row shows every gym's name, most recent first (as the Gyms screen lists them).
-  const gyms = useLive(() => db.gyms.toArray(), []);
+  const gyms = useLive(() => db.gyms.toArray(), [], { key: 'gyms.all' });
   const gymNames = gyms.data ? recentGyms(gyms.data).map((g) => g.name).join(', ') : '';
   // The voice coach (SPEC 12.4) is kept with the run setup; the Run tab's settings sheet shows it too.
   const { voice, setVoice } = useRunVoice();

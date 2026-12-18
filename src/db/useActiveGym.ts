@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { liveQuery } from 'dexie';
-import { getActiveGym, startDb } from './bootstrap';
+import { dbStarted, getActiveGym, startDb } from './bootstrap';
+import { attachWarm, warmStart, type Warm } from './warmLive';
 import type { Gym } from './types';
+
+/** PLAN PERF1: the active gym kept for a screen drawn again (db/warmLive.ts; never after a write to the gyms). */
+const ACTIVE: Warm = { key: 'gym.active', failSeam: false };
 
 const RETRIES = 4;
 
@@ -21,7 +24,7 @@ export type ActiveGymRead = {
  * one on screen, and the next foreground or Try again reads again.
  */
 export function useActiveGymRead(): ActiveGymRead {
-  const [gym, setGym] = useState<Gym>();
+  const [gym, setGym] = useState<Gym | undefined>(() => (dbStarted() ? (warmStart<Gym | undefined>(ACTIVE.key)?.data ?? undefined) : undefined));
   // Bumped to run the start again after it failed (PLAN 2.0f): a few timed retries, and whenever
   // the app comes back to the front.
   const [attempt, setAttempt] = useState(0);
@@ -35,18 +38,20 @@ export function useActiveGymRead(): ActiveGymRead {
         if (!alive) return;
         setGym(g);
         setFailed(false);
-        let broke = false;
-        const sub = liveQuery(() => getActiveGym()).subscribe({
-          next: (next) => alive && next && setGym(next),
-          error: () => {
-            broke = true;
+        let stop: (() => void) | undefined;
+        stop = attachWarm(ACTIVE, () => getActiveGym(), (s) => {
+          if (s.error) {
+            stop?.();
+            stop = undefined;
             unsubscribe = undefined;
             if (!alive) return;
             setGym(undefined);
             setFailed(true);
-          },
+            return;
+          }
+          if (alive && s.data) setGym(s.data);
         });
-        if (!broke) unsubscribe = () => sub.unsubscribe();
+        unsubscribe = () => stop?.();
       },
       () => {
         if (!alive) return;
