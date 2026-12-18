@@ -108,6 +108,34 @@ describe('sheet history', () => {
     expect((env.history.state as Record<string, unknown>).route).toBe('next');
   });
 
+  it('a sheet closed while an asked navigation is on its way leaves its entry, so the navigation stands (Dec 18)', () => {
+    const env = fakeEnv();
+    const h = createSheetHistory(env.history, env.win);
+    const release = h.open(() => undefined);
+    const applied = h.navigating(); // go() asked; its view transition applies it a frame later
+    release(); // the sheet finishes closing first
+    env.history.pushState({ route: 'history/exercise' }); // the navigation is applied
+    applied();
+    env.run();
+    expect((env.history.state as Record<string, unknown>).route).toBe('history/exercise');
+    // Once applied, a sheet closed by hand steps back as before.
+    const again = h.open(() => undefined);
+    again();
+    env.run();
+    expect((env.history.state as Record<string, unknown>).route).toBe('history/exercise');
+  });
+
+  it('an asked navigation that never applies stops holding step backs after a moment', () => {
+    const env = fakeEnv();
+    const h = createSheetHistory(env.history, env.win);
+    h.navigating();
+    for (const fn of env.timers.splice(0)) fn(); // the time limit passes
+    const release = h.open(() => undefined);
+    release();
+    env.run();
+    expect(env.at).toBe(0);
+  });
+
   it('a sheet that closes because the app navigated away leaves history alone', () => {
     const env = fakeEnv();
     const h = createSheetHistory(env.history, env.win);

@@ -1,7 +1,8 @@
 // Fresh muscles (competitor gap 4): which muscles were worked recently, from logged sets only.
 // No recovery science is claimed: it only says how long ago a logged working set last worked a
 // muscle as a main muscle.
-import { REGION_NAMES, type Region } from '../bodyArt';
+import { REGION_NAMES } from '../bodyArt/names';
+import type { Region } from '../bodyArt';
 import { DAY_MS } from './time';
 
 export type FreshBand = 'day' | 'two' | 'three';

@@ -107,3 +107,11 @@
   margin-top: auto;
   padding-top: var(--space-6);
 }
+
+/* PLAN 7.1: the quiet way to this lift's history, charts and records. */
+.historyRow {
+  display: flex;
+  min-height: var(--tap-min);
+  align-items: center;
+  margin-top: var(--space-4);
+}

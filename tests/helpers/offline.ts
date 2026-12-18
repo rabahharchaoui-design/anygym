@@ -2,6 +2,8 @@
 // page, so the chunks it loads later (screens it warms up when idle, a sheet opened offline) come from
 // that copy, as on a phone. Going offline before that races the first load on a busy machine.
 
+import { readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { expect, type Page } from '../fixtures';
 
 export async function offlineReady(page: Page): Promise<void> {
@@ -10,4 +12,20 @@ export async function offlineReady(page: Page): Promise<void> {
   });
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+}
+
+/**
+ * PLAN 7.3: once Today settles, the app fetches the logger, Run, Quick, History and You files in the
+ * background (App.tsx). A reload while those are still on the way cancels them, and WebKit logs
+ * "Importing a module script failed" on the page being left. Before a test reloads offline it waits
+ * for them: importing the same files resolves when they (and what they import) are in, and the
+ * app's own later fetch of each is then answered without the network.
+ */
+export async function idleScreensLoaded(page: Page): Promise<void> {
+  const dist = resolve(process.env.PW_DIST ?? 'dist');
+  const files = readdirSync(join(dist, 'assets')).filter((f) => /^(WorkoutScreen|RunScreen|QuickScreen|HistoryScreen|SettingsScreen)-[\w-]+\.js$/.test(f));
+  expect(files).toHaveLength(5);
+  await page.evaluate(async (urls) => {
+    await Promise.all(urls.map((u) => import(/* @vite-ignore */ u)));
+  }, files.map((f) => `/anygym/assets/${f}`));
 }

@@ -4,22 +4,22 @@ import { AppShell } from './components/AppShell';
 import { ArrivalGuard } from './components/ArrivalGuard';
 import { LandscapeGuard } from './components/LandscapeGuard';
 import { TodayScreen } from './screens/TodayScreen';
-import { HistoryScreen } from './screens/HistoryScreen';
-import { HistoryDetail } from './screens/history/HistoryDetail';
 import { PlansScreen } from './screens/plans/PlansScreen';
 import { PlanViewer } from './screens/plans/PlanViewer';
 import { PlacePlans } from './screens/plans/PlacePlans';
-import { WorkoutScreen } from './screens/workout/WorkoutScreen';
-import { PlatesDevScreen } from './screens/dev/PlatesDevScreen';
-import { LoadsDevScreen } from './screens/dev/LoadsDevScreen';
-import { InfoDevScreen } from './screens/dev/InfoDevScreen';
+// PLAN 7.3: these screens' JavaScript is its own download, their styles stay here in their old
+// place and order in the first CSS file (scripts/eagerCss.ts says why).
+import 'virtual:eager-css/screens/workout/WorkoutScreen';
+import 'virtual:eager-css/screens/dev/PlatesDevScreen';
+import 'virtual:eager-css/screens/dev/LoadsDevScreen';
+import 'virtual:eager-css/screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
-import { UiDevScreen } from './screens/dev/UiDevScreen';
-import { BadgesScreen, CandidateReviewScreen, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import 'virtual:eager-css/screens/dev/UiDevScreen';
+import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
-import { IntakeScreen } from './screens/intake/IntakeScreen';
+import 'virtual:eager-css/screens/intake/IntakeScreen';
 import { useWarmPlanPhotos } from './hooks/useWarmPlanPhotos';
 import { useBackTrail } from './ui/backTrail';
 
@@ -88,6 +88,7 @@ export function App() {
           <Route path="history" element={<HistoryScreen />} />
           <Route path="history/runs" element={<RunRecords />} />
           <Route path="history/run/:runId" element={<RunDetail />} />
+          <Route path="history/exercise/:exerciseId" element={<ExerciseHistory />} />
           <Route path="history/:sessionId" element={<HistoryDetail />} />
           <Route path="quick" element={<QuickScreen />} />
           <Route path="plans" element={<PlansScreen />} />
@@ -100,6 +101,7 @@ export function App() {
           <Route path="settings/gyms" element={<GymsScreen />} />
           <Route path="settings/gyms/:gymId" element={<GymDetail />} />
           <Route path="settings/gyms/:gymId/equipment" element={<GymEquipment />} />
+          <Route path="settings/gyms/:gymId/weights" element={<EquipmentWeights />} />
           {/* Always registered (device geometry only), reached by tapping the Today title 7 times. */}
           <Route path="dev/viewport" element={<ViewportDevScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />

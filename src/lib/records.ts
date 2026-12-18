@@ -133,6 +133,8 @@ export type SetRecord = {
    * workouts and how much heavier ("+10 lb").
    */
   heaviest?: { weight: string; text: string; gainOverHistory: number; plus?: string };
+  /** PLAN 7.1: set when it is also the most reps at this weight, whatever `kind` names it (the Records list). */
+  mostReps?: true;
 };
 
 /** An earlier set with the date of its workout (records only). */
@@ -208,6 +210,7 @@ export function recordSets(today: readonly RecordSet[], before: readonly DatedSe
           ...(wins.some((x) => x.kind === 'heaviest')
             ? { heaviest: { weight: weightText(s.load, formatTotal), text: `${setText}, ${RECORD_WORDS.heaviest}`, gainOverHistory: overHistory('heaviest', s, top.gain), ...(heavier ? { plus: heavier } : {}) } }
             : {}),
+          ...(wins.some((x) => x.kind === 'most_reps') ? { mostReps: true as const } : {}),
         });
       }
     }

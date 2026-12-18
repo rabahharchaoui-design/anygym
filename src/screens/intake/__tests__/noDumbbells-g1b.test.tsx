@@ -26,6 +26,21 @@ describe('No dumbbells beside the heaviest', () => {
     expect(offered).not.toContain('Type the heaviest, or pick No dumbbells.');
   });
 
+  it('a heaviest typed alone shows that weight and leaves the lightest and the step empty (issue 22)', () => {
+    const html = renderToStaticMarkup(<DumbbellRangeFields range={{ min: 50, max: 50, step: 0.25, heaviestOnly: true }} unit="lb" onRange={noop} onNone={noop} />);
+    expect(html).toContain('Heaviest here: 50 lb, about 22.7 kg');
+    expect(html).not.toContain('Type the heaviest, or pick No dumbbells.');
+    expect(html).toMatch(/value="50"[^>]*data-testid="range-max"|data-testid="range-max"[^>]*value="50"/);
+    for (const k of ['min', 'step']) expect(html).toMatch(new RegExp(`value=""[^>]*data-testid="range-${k}"|data-testid="range-${k}"[^>]*value=""`));
+    expect(html).not.toContain('value="0.25"');
+  });
+
+  it('a rack typed as one weight still shows the lightest and the step', () => {
+    const html = renderToStaticMarkup(<DumbbellRangeFields range={{ min: 20, max: 20, step: 5 }} unit="lb" onRange={noop} onNone={noop} />);
+    expect(html).toContain('Heaviest here: 20 lb');
+    expect(html).toMatch(/value="5"[^>]*data-testid="range-step"|data-testid="range-step"[^>]*value="5"/);
+  });
+
   it('leaves the answer and an Undo once picked', () => {
     const html = renderToStaticMarkup(<NoDumbbellsLine onUndo={noop} />);
     expect(html).toContain('No dumbbells here.');

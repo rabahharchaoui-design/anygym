@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-readscale
 Branch: codex-build-TF1-readscale-1216-0248 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-readscale-1216-0248
 Changes:  2 files changed, 21 insertions(+), 4 deletions(-)
@@ -22,3 +22,5 @@ The run rows contain their route points, so a persistent summary store would nee
 Validation: the serial full Vitest suite passed **6,558 tests**, with 97 expected failures and 2 skipped; `npm run build` passed; the requested phone check passed 3 tests. The first full Vitest run had six unrelated timeouts, all of which passed on a serial retry.
 
 The two changed files are uncommitted. This is not ready as the requested three-bug handoff.
+## Fix round (Dec 16 14:22)
+Codex made no changes. Left for Claude's review.

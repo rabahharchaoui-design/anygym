@@ -3,6 +3,7 @@ import { TopBar } from '../ui/TopBar';
 import { Skeleton } from '../ui/Skeleton';
 import { useNav } from '../ui/nav';
 import { LoadError } from '../components/LoadError';
+import { lazyPart } from '../components/LazyScreen';
 import { listFinished } from '../db/history';
 import { useLive } from '../hooks/useLive';
 import { useFinishedRuns } from '../hooks/useRuns';
@@ -11,6 +12,7 @@ import { HistoryRow } from './history/HistoryRow';
 import { EmptyState } from '../ui/EmptyState';
 import { RunRow } from './history/RunRow';
 import { importNumbers, workoutDate, workoutFacts, workoutTitle } from './history/historyWords';
+import { dayKey } from '../lib/dayKey';
 import styles from './history/History.module.css';
 
 /**
@@ -18,6 +20,13 @@ import styles from './history/History.module.css';
  * count; tap one to see its sets. The empty state shows only when there truly are none: a failed
  * read (workouts or runs) says so with Try again and keeps the last list it had (PLAN 1.7f, 4.6a).
  */
+// PLAN 7.1: the calendar is its own download (it brings the run rules); its slot keeps its height while
+// it loads. Dec 18: a calendar file that cannot load leaves the calendar out; the list works fully.
+const HistoryCalendar = lazyPart(
+  () => import('./history/HistoryCalendar').then((m) => m.HistoryCalendar),
+  <div className={styles.calendarSlot} aria-hidden="true" />,
+);
+
 export function HistoryScreen() {
   const list = useLive(() => listFinished(), []);
   const go = useNav();
@@ -41,7 +50,7 @@ export function HistoryScreen() {
           {session.note}
         </span>
       ) : null;
-    return <HistoryRow key={session.id} to={`/history/${session.id}`} testId="history-row" title={workoutTitle(session, logged)} sub={sub} note={note} facts={workoutFacts(session, sets)} />;
+    return <HistoryRow key={session.id} to={`/history/${session.id}`} testId="history-row" title={workoutTitle(session, logged)} sub={sub} note={note} facts={workoutFacts(session, sets)} {...(session.imported ? {} : { day: dayKey(new Date(session.startedAt)) })} />;
   };
   const hasRows = feed.dated.length > 0 || imported.length > 0;
   return (
@@ -80,6 +89,9 @@ export function HistoryScreen() {
         <EmptyState title="No workouts yet" next="Your first one shows up here." action={{ label: 'Start workout', onPress: () => go('/', { kind: 'tab' }) }} />
       ) : (
         <>
+          {feed.dated.length > 0 && (
+            <HistoryCalendar workouts={items} runs={runs} now={Date.now()} />
+          )}
           {feed.dated.length > 0 && (
             <ul className={styles.list} aria-label="Finished workouts and runs">
               {feed.dated.map((d) => (d.kind === 'run' ? <RunRow key={d.run.id} run={d.run} unit={unit} /> : row(d.workout)))}

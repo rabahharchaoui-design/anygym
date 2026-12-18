@@ -53,8 +53,12 @@ export const MACHINE_EQUIPMENT_IDS = ['hack_squat', 'ab_crunch_machine', 'preach
 export const EQUIPMENT_IDS = [...CORE_EQUIPMENT_IDS, ...MACHINE_EQUIPMENT_IDS] as const;
 export type EquipmentId = (typeof EQUIPMENT_IDS)[number];
 
-/** Dumbbell range in the gym's unit. */
-export type DumbbellRange = { min: number; max: number; step: number };
+/**
+ * Dumbbell range in the gym's unit. `heaviestOnly` (PLAN G1b): the heaviest was typed and the
+ * lightest and the step were left empty, so the rack is that one dumbbell. The stored step only
+ * keeps the range valid; the fields show those two empty.
+ */
+export type DumbbellRange = { min: number; max: number; step: number; heaviestOnly?: true };
 
 /** Bar weights in the gym's unit. `null` = unknown until the user answers the first use prompt. */
 export type Bars = {

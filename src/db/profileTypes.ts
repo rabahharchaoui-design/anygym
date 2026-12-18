@@ -45,6 +45,11 @@ export type Profile = {
    */
   welcomeTour?: 'pending' | 'done';
   weeklySchedule?: import('../lib/plan/schedule').WeeklySchedule;
+  /**
+   * PLAN 7.2 (additive, not indexed): You → Rest timer default, in seconds (30 to 300, 30 s steps). The
+   * rest after a set when no plan, coach or per exercise choice gives one. Absent: 90 s, as before.
+   */
+  restDefaultSec?: number;
 };
 
 /** Where the user is in their curated plan (PLAN 1.10). One row with id 'active'. */

@@ -8,8 +8,10 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { FADE, SHEET_SPRING } from '../../ui/motion';
 import { useSheetLayer } from '../../ui/useSheetLayer';
 import { Button } from '../../ui/Button';
+import { useNav } from '../../ui/nav';
 import { EmptyState } from '../../ui/EmptyState';
 import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
+import { sureParts } from '../../lib/howTo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
 import { Picture } from './DemoPicture';
 import { FormTips } from './FormTips';
@@ -23,13 +25,16 @@ type Props = {
   onClose: () => void;
   name: string;
   info: Info;
+  /** PLAN 7.1: the exercise, for the quiet "History and records" row (left out: no row). */
+  exerciseId?: string;
 };
 
 export function ExerciseInfo({ open, ...rest }: Props) {
   return createPortal(<AnimatePresence>{open && <Page key="info" {...rest} />}</AnimatePresence>, document.body);
 }
 
-function Page({ onClose, name, info }: Omit<Props, 'open'>) {
+function Page({ onClose, name, info, exerciseId }: Omit<Props, 'open'>) {
+  const go = useNav();
   const reduce = useReducedMotionLive();
   const present = useIsPresent();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -41,13 +46,8 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
   /** The full screen demo (SPEC 4.4: a tap on a photo opens it, the photos loop there). */
   const [full, setFull] = useState(false);
   const demo = info.demo && photos.kind !== 'none' ? info.demo : null;
-  // The catalog's own cues: a sure match, or a catalog exercise whose demo is hidden (its muscles and
-  // cues are still the catalog's). A plan row with no sure match has only the plan's own note, which
-  // the exercise screen already shows under the name: never repeated here as a form cue.
-  const sure = info.match === 'exact' || info.match === 'variant';
-  const tips = sure || info.muscles ? info.cues.slice(0, 3) : [];
-  const note = sure ? info.variantNote : null;
-  const nothing = !info.demo && !info.muscles && tips.length === 0 && !note;
+  // What is sure enough to show (lib/howTo.ts, shared with the workout's How to section, PLAN HT1).
+  const { sure, tips, note, nothing } = sureParts(info);
   const last = demo ? demo.webp.length - 1 : 0;
 
   return (
@@ -114,6 +114,21 @@ function Page({ onClose, name, info }: Omit<Props, 'open'>) {
           <Suspense fallback={null}>
             <InfoMuscles data={info.muscles} />
           </Suspense>
+        )}
+        {exerciseId && (
+          <div className={styles.historyRow}>
+            <Button
+              variant="link"
+              data-testid="info-lift-history"
+              onClick={() => {
+                const back = window.location.hash.replace(/^#/, '') || '/';
+                onClose();
+                go(`/history/exercise/${encodeURIComponent(exerciseId)}`, { state: { back, backLabel: 'Back to workout', name } });
+              }}
+            >
+              History and records
+            </Button>
+          </div>
         )}
         {nothing ? (
           <EmptyState title="No photos or steps yet" next="We only show form we're sure of." action={{ label: 'Back to workout', onPress: onClose }} />

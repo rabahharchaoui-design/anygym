@@ -8,12 +8,15 @@ import type { ExerciseInfo as Info } from '../../lib/exerciseInfo';
 import type { WorkoutEntry } from '../../lib/planWorkout';
 import type { Rest } from '../../lib/rest';
 import { RestClock } from './RestClock';
+import { scrollToHowTo } from './HowToSlot';
 import { usePinFits } from './usePinFits';
 import { momentStyle } from '../../ui/momentClock';
 import styles from './ExerciseHead.module.css';
 
 type Props = {
   name: string;
+  /** PLAN 7.1: for exercise info's "History and records" row. */
+  exerciseId?: string;
   /** PLAN M19e: the last set just landed: an ice underline sweeps across the name once (this moment's key). */
   justDone?: string | null;
   info: Info;
@@ -27,7 +30,7 @@ type Props = {
   onMenu: () => void;
 };
 
-export function ExerciseHead({ name, justDone = null, info, note, targetText, entry, position, rest, onMenu }: Props) {
+export function ExerciseHead({ name, exerciseId, justDone = null, info, note, targetText, entry, position, rest, onMenu }: Props) {
   const [open, setOpen] = useState(false);
   const pin = usePinFits<HTMLHeadingElement>();
   return (
@@ -36,6 +39,10 @@ export function ExerciseHead({ name, justDone = null, info, note, targetText, en
         <p className={`${styles.position} num`} data-testid="ex-position">
           {position ? `Exercise ${position.n} of ${position.of}` : ''}
         </p>
+        {/* PLAN HT1: a quiet way to the How to section at the end of the page (the name opens exercise info). */}
+        <button type="button" className={`${styles.howTo} pressable`} onClick={(e) => scrollToHowTo(e.currentTarget)} data-testid="howto-chip">
+          How to
+        </button>
         {rest && <RestClock rest={rest} />}
         <button type="button" className={`${styles.moreButton} pressable`} onClick={onMenu} aria-label={`More for ${name}`}>
           <MoreIcon width={22} height={22} strokeWidth={2.4} aria-hidden="true" />
@@ -64,7 +71,7 @@ export function ExerciseHead({ name, justDone = null, info, note, targetText, en
           {note}
         </p>
       )}
-      <ExerciseInfo open={open} onClose={() => setOpen(false)} name={name} info={info} />
+      <ExerciseInfo open={open} onClose={() => setOpen(false)} name={name} info={info} exerciseId={exerciseId} />
     </div>
   );
 }

@@ -3,6 +3,8 @@
 // transaction over every table: if anything throws, nothing changes.
 import { version } from '../../package.json';
 import { loadPlanRegistry } from './planRegistry';
+// One file for every backup action that is loaded on demand (Today's reminder, useBackup).
+export { backupFileName, serializeBackup } from '../lib/backup';
 import { buildBackup, carries, isActiveSession, keyOf, TABLE_NAMES, type Backup, type BackupLive, type BackupTables, type TableName } from '../lib/backup';
 import { EXTRA_SETS_KEY, clearExtraSets, extraSetsValue, restoreExtraSets } from '../lib/extraSets';
 import { REST_KEY, loadRest, saveRest } from '../lib/rest';

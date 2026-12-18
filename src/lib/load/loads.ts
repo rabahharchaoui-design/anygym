@@ -29,6 +29,9 @@ export function singleLoad(weight: number, unit: Unit): Load {
   return { kind: 'single', unit, total: weight };
 }
 
+/** A dumbbell pair: its total is both dumbbells (records and totals count both); a single held weight is one. */
+export const isDumbbellPair = (kind: Load['kind']): boolean => kind === 'dumbbell_each';
+
 /** The dumbbell or held weight a dumbbell_each / single load was made from; null for any other load. */
 export function heldWeightOf(load: Load | null | undefined): number | null {
   if (load?.kind === 'dumbbell_each') return fromInt(toInt(load.total) / 2);
