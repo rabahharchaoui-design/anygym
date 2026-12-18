@@ -1,4 +1,4 @@
-// PLAN MP1 (Rabah, Dec 15): app-wide motion polish, with numbers. For the main screen changes the
+// PLAN MP1 (the owner's request of Dec 15): app-wide motion polish, with numbers. For the main screen changes the
 // page records every animation it starts (tests/helpers/motionProbe.ts) and checks: the motion.ts
 // token it runs, that it animates only transform and opacity, that the whole change is under 350 ms
 // and settles inside 400 ms, the entrance stagger (30 to 50 ms apart, done under 400 ms), the 0.97

@@ -1,11 +1,11 @@
-# Motion audit (PLAN MP1, Rabah's request 1215-2136-c185)
+# Motion audit (PLAN MP1, the owner's request of Dec 15, inbox 1215-2136-c185)
 
 What every screen change and tap in the main funnel animates, before MP1 (s4-run 2f9aba89) and after
 (branch build-mp1). Numbers come from the code and from a recorded walk of the funnel in WebKit
 (iPhone 15 profile): `tests/motion-mp1-walk.spec.ts` with the recorder `tests/helpers/motionProbe.ts`,
 raw data in `reports/monolith/mp1/walk-before.json`, `walk-before-reduced.json` (and the `after` files).
 
-Rabah's numbers, now named once in `src/ui/motion.ts` (`MOTION`, `ENTRANCE`): taps about 120 ms
+The request's numbers, now named once in `src/ui/motion.ts` (`MOTION`, `ENTRANCE`): taps about 120 ms
 (`DUR.quick`), screen changes 220 to 320 ms (`DUR.nav` 220), a whole screen change done inside 350 ms,
 content staggering in 40 ms apart (`DUR.stagger`) and done under 400 ms, a 0.97 press
 (`--press-scale`), transform and opacity only, Reduce Motion: crossfades or instant.
@@ -54,7 +54,7 @@ Reduce Motion column: what the same moment does with Reduce Motion on (read live
 | R | Rest timer | countdown line follows the 250 ms clock | 260 ms linear (`DUR.follow`) | unchanged | written exception: an SVG stroke drawing (`stroke-dashoffset`), paint only, no layout |
 | N | Numbers (timer, totals, plate total) | odometer digits roll | 220 ms (`DUR.roll`) | jump | unchanged |
 | H | Coach hint bubble | pops in on the tap spring | spring, visually settled in about 180 ms; its tail runs to 550 ms | fade | unchanged: the spring's invisible tail is over 350 ms but nothing waits on it |
-| W | Today's week dial | arcs fill | 600 ms | at once | unchanged: a data drawing on arrival, over 350 ms, never blocks a tap (listed for Rabah) |
+| W | Today's week dial | arcs fill | 600 ms | at once | unchanged: a data drawing on arrival, over 350 ms, never blocks a tap |
 | X | Finish: Exercises chevron | turns over | 160 ms | before: still turned (bug); after: at once | changed |
 | S | New screen content (new) | headline, then supporting text, then rows rise 10 px and fade in, 40 ms apart; from the fourth block on together | each 200 ms (`DUR.enter`), last starts at 120 ms: done by 320 ms | none (the screen change is the crossfade) | new: `src/ui/entrance.ts`, played once per push, expand or fade into an app shell screen; never on Back, a tab switch, a re-render, Quick (its own cascade) or the workout screens (logging untouched) |
 
@@ -91,7 +91,7 @@ screen change's animations end inside 350 ms (the finish celebration excepted), 
 now settles in 307 ms with its entrance (345 ms before, without one). Measured settle times include
 lazy screens holding their slide (Gyms 529 ms before and after: the hold, not the animation).
 
-One number in Rabah's request differs from an existing test: tab switches crossfade in 160 ms (M19e,
+One number in the request differs from an existing test: tab switches crossfade in 160 ms (M19e,
 `tests/motion-m19e.spec.ts` pins 160) where the request says screen changes take 220 to 320 ms. Left
 at 160 ms (a tab switch is a crossfade, not a slide); for G to decide.
 
