@@ -8,7 +8,7 @@ import { catalogInfo, eligibleDemos, exerciseInfo, type CatalogImages, type Exer
 import { cueEntry } from './cues';
 import type { MatchKind } from '../lib/catalog';
 import { EXERCISE_MAP, musclesForCatalog, musclesForPlan } from './muscles';
-import { approvedCandidate, isApprovedCandidate, onApprovedChange } from './candidateGate';
+import { isKnownCandidate, knownCandidate, onApprovedChange } from './candidateGate';
 import { applyHiddenList, type HiddenList } from '../lib/demoReview';
 import { decodeSequences, demoWithSequence } from '../lib/demoSequence';
 
@@ -21,7 +21,8 @@ export const CATALOG_SHA = (catalog as { source: { sha: string } }).source.sha;
  * a plan entry maps to it as exact or variant. The map already holds the audit's verdicts (the three
  * downgraded entries are match none), so a rejected or unaudited id is "none". PLAN 3.5a round 2:
  * plus catalog only swap candidates whose photos were checked by hand (data/catalog-demos.json).
- * PLAN 3.5e: plus a candidate move G approved on this phone (src/data/candidateGate.ts), never another.
+ * PLAN 3.5e: plus a candidate move G approved on this phone (src/data/candidateGate.ts), or (DECK1) one
+ * every automatic check agrees on that the decks offer: its own pair from public/exc/<id>/, never another.
  * PLAN D0: then G's hand review of the catalog demos has the last word: only the ids he hid ship
  * (src/data/demoHidden.json, written by scripts/demo-review.ts from data/reviews/). A list made for
  * another catalog sha is refused: then no catalog demo is shown at all (no bad data) and the reason
@@ -42,12 +43,12 @@ export const DEMO_REVIEW_OK = REVIEWED !== null;
 const ELIGIBLE: ReadonlyMap<string, MatchKind> = REVIEWED ?? new Map<string, MatchKind>();
 export function photoEligibility(catalogId: string | null | undefined): MatchKind {
   if (!catalogId) return 'none';
-  return ELIGIBLE.get(catalogId) ?? (isApprovedCandidate(catalogId) ? 'exact' : 'none');
+  return ELIGIBLE.get(catalogId) ?? (isKnownCandidate(catalogId) ? 'exact' : 'none');
 }
 
-/** A catalog exercise, or a candidate G approved on this phone (PLAN 3.5e). */
-const catalogOf = (id: string): CatalogImages | undefined => CATALOG.get(id) ?? approvedCandidate(id);
-const inCatalog = (id: string): boolean => CATALOG.has(id) || isApprovedCandidate(id);
+/** A catalog exercise, or a candidate G approved on this phone (PLAN 3.5e), or one the decks offer (DECK1): its own photos only. */
+const catalogOf = (id: string): CatalogImages | undefined => CATALOG.get(id) ?? knownCandidate(id);
+const inCatalog = (id: string): boolean => CATALOG.has(id) || isKnownCandidate(id);
 
 declare const __DEMO_SEQUENCES__: string | undefined;
 /**

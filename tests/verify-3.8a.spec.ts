@@ -44,11 +44,11 @@ for (const scale of [100, 130]) {
       const errors = watchErrors(page);
       await pastIntake(page, DUMBBELLS);
       await page.getByTestId('build-card').tap();
-      // PLAN Q3a1: the Pull row holds a dumbbell triceps extension here (the Arms and abs card before it).
+      // DECK1 (Rabah, Dec 18): only a one-option slot runs out now (second pass): the Legs row's calf raise here.
       await page.getByTestId('min-30').tap();
-      await pickTarget(page, 'pull');
+      await pickTarget(page, 'legs');
       const total = Number((await page.getByTestId('curate-meta').textContent())!.match(/^(\d+)/)![1]);
-      const ID = 'Lying_Dumbbell_Tricep_Extension';
+      const ID = 'Standing_Dumbbell_Calf_Raise';
       for (let i = 0; i < total; i++) {
         await expect(eyebrow(page)).toContainText(`${i + 1} of`);
         if ((await card(page).getAttribute('data-exercise')) === ID) break;

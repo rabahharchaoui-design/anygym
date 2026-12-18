@@ -4,7 +4,7 @@
 // never "no decisions", so nothing is ever written over earlier work by mistake.
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { approvedIds, isReviewRow, type CandidateReviewRow } from '../lib/candidates/review';
-import { loadCandidateFile, setApproved } from '../data/candidateGate';
+import { deckCandidatesSet, loadCandidateFile, setApproved } from '../data/candidateGate';
 
 export async function readCandidateReviews(db: AnyGymDB = defaultDb): Promise<CandidateReviewRow[]> {
   const rows = await db.candidateReviews.toArray();
@@ -27,6 +27,9 @@ export async function applyApprovals(rows: readonly CandidateReviewRow[]): Promi
     }
   }
   setApproved(ids);
+  // DECK1: a decision here wins in the decks too, once they loaded their candidates (the deck's code
+  // is its own download, so it is only fetched here when a deck already fetched it).
+  if (deckCandidatesSet()) await import('./deckCandidates').then((m) => m.refreshDeckCandidates(rows));
   return ids.length;
 }
 

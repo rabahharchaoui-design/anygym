@@ -331,11 +331,11 @@ test.describe('round 2', () => {
     const errors = watchErrors(page);
     await pastIntake(page, DUMBBELLS);
     await openQuick(page, 30);
-    // PLAN Q3a1: the Pull row holds a dumbbell triceps extension here (the Arms and abs card before it).
-    await pickTarget(page, 'pull');
+    // DECK1 (Rabah, Dec 18): a slot with other moves never runs out now (second pass): the one-option slot is the calf raise of the Legs row.
+    await pickTarget(page, 'legs');
     const total = Number((await page.getByTestId('curate-meta').textContent())!.match(/^(\d+)/)![1]);
-    // Walk to the triceps extension (not the last move).
-    const ID = 'Lying_Dumbbell_Tricep_Extension';
+    // Walk to the calf raise (not the last move).
+    const ID = 'Standing_Dumbbell_Calf_Raise';
     for (let i = 0; i < total; i++) {
       await expect(eyebrow(page)).toContainText(`${i + 1} of`);
       if ((await card(page).getAttribute('data-exercise')) === ID) break;
@@ -426,28 +426,25 @@ test.describe('round 2', () => {
     }
     const names = [(await page.getByTestId('deck-name').textContent())!];
     // 3.5f round 3 (B1): Replace's whole list now (no sure demo asked for), so more than 12 lefts may come.
+    // DECK1 (Rabah, Dec 18): the fresh options end in the second pass, not "No other option here".
     for (let i = 0; i < 30; i++) {
       const was = await card(page).getAttribute('data-exercise');
+      if (await page.getByTestId('deck-again').isVisible()) break;
       await page.getByTestId('deck-swap').tap();
-      const stopped = await expect(page.getByTestId('swap-label'))
-        .toHaveText('No other option here', { timeout: 1500 })
-        .then(() => true)
-        .catch(() => false);
-      if (stopped) break;
       await expect(card(page)).not.toHaveAttribute('data-exercise', was!);
       names.push((await page.getByTestId('deck-name').textContent())!);
     }
     console.log('squat slot options:', names.join(' > '));
     expect(new Set(names).size).toBe(names.length);
     expect(names.filter((n) => /leg press/i.test(n)).length).toBeLessThanOrEqual(1);
-    await expect(page.getByTestId('swap-label')).toHaveText('No other option here');
-    // Never on the last option: the rejected ones never come back, the slot leaves with the gap said.
+    // DECK1 (Rabah, Dec 18): then the second pass; hiding the last fresh one brings back the first skipped, never the hidden one.
+    await expect(page.getByTestId('deck-again')).toHaveText('You have seen every option. Here they are again.');
     const last = (await page.getByTestId('deck-name').textContent())!;
     await page.getByTestId('swap-label').waitFor();
     await hideTop(page);
     await expect(page.getByTestId('deck-hint')).toContainText(`${last} hidden`); // PLAN 3.8a; 3.5f round 3 (M10): the time is in the header
     await expect(page.getByTestId('deck-name')).not.toHaveText(last);
-    for (const n of names) await expect(page.getByTestId('deck-name')).not.toHaveText(n);
+    await expect(page.getByTestId('deck-name')).toHaveText(names[0]!);
     expect(errors).toEqual([]);
   });
 

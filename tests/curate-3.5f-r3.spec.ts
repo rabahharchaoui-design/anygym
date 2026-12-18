@@ -102,11 +102,15 @@ test.describe('3.5f round 3: a left drag previews the right card', () => {
     expect(await opacity(swapUnder)).toBeLessThan(0.1);
     await page.mouse.up();
     await settle(page);
-    // Left until nothing is left on this card.
-    for (let guard = 0; guard < 20 && !(await page.getByTestId('deck-end').isVisible()); guard++) {
-      await page.getByTestId('deck-swap').tap();
+    // DECK1 (Rabah, Dec 18): a slot with lefts never runs out now; the honest end lives on a one-option slot (the hotel calf raise).
+    await page.getByRole('button', { name: 'Back to the workouts' }).tap();
+    await pickTarget(page, 'legs');
+    for (let guard = 0; guard < 8 && !/Calf Raise/.test((await name(page).textContent())!); guard++) {
+      await page.getByTestId('deck-keep').tap();
       await settle(page);
     }
+    await page.getByTestId('deck-swap').tap();
+    await settle(page);
     await expect(page.getByTestId('deck-end')).toBeVisible();
     const before = (await card(page).boundingBox())!;
     await swipe(page, -220, { release: false });
