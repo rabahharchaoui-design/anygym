@@ -11,7 +11,7 @@ export type ProbeAnim = {
   target: string;
   duration: number;
   delay: number;
-  /** delay + duration: when this one is done, from its start. */
+  /** When this one is done, from its start (delay, duration and iterations; Infinity for a loop). */
   end: number;
   /** ms after the probe started that this animation was first seen. */
   seenAt: number;
@@ -62,7 +62,8 @@ export async function probe(page: Page, ms = 900): Promise<() => Promise<Probe>>
           target: el ? `${el.tagName.toLowerCase()}${el.getAttribute('data-testid') ? `[${el.getAttribute('data-testid')}]` : ''}${cls ? `.${cls.replace(/^_?([\w-]+?)_[\w-]+$/, '$1')}` : ''}` : '',
           duration,
           delay,
-          end: delay + duration,
+          // Its whole run (Infinity for a loop such as a skeleton's shimmer: never a screen change).
+          end: Number(e?.getComputedTiming().endTime ?? delay + duration),
           seenAt: Math.round(performance.now() - t0),
           easing: String(t?.easing && t.easing !== 'linear' ? t.easing : (frames[0]?.easing ?? t?.easing ?? '')),
           props: [...props],

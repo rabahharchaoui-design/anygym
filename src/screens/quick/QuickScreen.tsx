@@ -220,6 +220,8 @@ export function QuickScreen() {
     } catch {
       undoCollapse();
       setError('Could not start the workout. Try again.');
+      // The message asks for another tap: it acts, even inside the double tap window (MP1, Q6 test 5).
+      start.release();
     }
   });
 
