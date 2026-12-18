@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { tick } from './haptics';
 import styles from './Switch.module.css';
+import { useSquash } from './useSquash';
 
 type Props = {
   label: string;
@@ -15,9 +16,12 @@ type Props = {
  * M15), a real switch since PLAN M19b: the state as a word ("On" white, "Off" secondary) beside a
  * square cut switch (a hairline box, its square knob titanium on the left when off, ice blue on the
  * right when on). Still a real switch (role, aria-checked) for screen readers and specs.
+ * PLAN POL2: the knob stretches along its slide and settles square (ui/useSquash).
  */
 export function Switch({ label, hint, checked, onChange, disabled }: Props) {
   const id = useId();
+  const knob = useRef<HTMLSpanElement>(null);
+  useSquash(knob, checked);
   return (
     <label className={styles.row} htmlFor={id} data-disabled={disabled || undefined}>
       <span className={styles.text}>
@@ -41,7 +45,7 @@ export function Switch({ label, hint, checked, onChange, disabled }: Props) {
         {checked ? 'On' : 'Off'}
       </span>
       <span className={styles.track} aria-hidden="true" data-switch-track>
-        <span className={styles.knob} />
+        <span ref={knob} className={styles.knob} data-knob />
       </span>
     </label>
   );

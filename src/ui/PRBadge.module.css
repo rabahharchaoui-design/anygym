@@ -70,13 +70,18 @@
   }
 }
 
-/* One line over the chip: what it beat. */
-.pop {
+/* One line over the chip: what it beat. PLAN POL2: the place holds the popover above the badge (its own transform); the popover inside
+   grows out of the badge on scale and opacity (PRBadge.tsx, motion), never a CSS animation. */
+.place {
   position: fixed;
   z-index: 60;
   transform: translateY(calc(-100% - 10px));
   width: max-content;
   max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.pop {
   text-wrap: balance;
   padding: 10px 14px;
   border-radius: var(--radius-lg);
@@ -86,33 +91,15 @@
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.3;
-  animation: pop-in var(--dur-tap) var(--ease-out) both;
-  pointer-events: none;
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-100% - 4px)) scale(0.96);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hit[data-fresh] .badge,
-  .pop {
-    animation: pr-fade var(--dur-fast) var(--ease-out) both;
-  }
   :global([data-pr-fresh]) {
     animation: none;
   }
   .hit:active .badge {
     transform: none;
     opacity: var(--press-dim);
-  }
-}
-
-@keyframes pr-fade {
-  from {
-    opacity: 0;
   }
 }

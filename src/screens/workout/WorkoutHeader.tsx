@@ -9,6 +9,7 @@ import { workSetCount } from '../../lib/workSets';
 import type { useNav } from '../../ui/nav';
 import type { Workout } from './useWorkout';
 import styles from './WorkoutHeader.module.css';
+import { BusyLabel } from '../../ui/BusyLabel';
 
 type Props = {
   w: Workout;
@@ -17,10 +18,12 @@ type Props = {
   go: ReturnType<typeof useNav>;
   onBack: () => void;
   onFinish: () => void;
+  /** PLAN POL2: Finish is running (its checks and the save): the bar in the button after a beat. */
+  finishBusy?: boolean;
 };
 
 /** The live header: back (or minimize), the clock, the sets and Total lifted line, and Finish. */
-export function WorkoutHeader({ w, now, exerciseId, go, onBack, onFinish }: Props) {
+export function WorkoutHeader({ w, now, exerciseId, go, onBack, onFinish, finishBusy = false }: Props) {
   // The stats line drops the words "Total lifted" when the full line would wrap (round 2, P5).
   const statsRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
@@ -83,8 +86,8 @@ export function WorkoutHeader({ w, now, exerciseId, go, onBack, onFinish }: Prop
           {`${workSetCount(w.sets)} ${workSetCount(w.sets) === 1 ? 'set' : 'sets'}${lifted > 0 ? ` · Total lifted ${formatTotal(lifted, unit)}` : ''}`}
         </span>
       </div>
-      <button type="button" className={`${styles.finish} pressable`} onClick={onFinish} data-commit>
-        Finish
+      <button type="button" className={`${styles.finish} pressable`} onClick={onFinish} data-commit aria-busy={finishBusy || undefined}>
+        <BusyLabel busy={finishBusy}>Finish</BusyLabel>
       </button>
     </header>
   );

@@ -43,8 +43,7 @@
   transform-origin: 50% 0;
   transition:
     scale var(--dur-slow) var(--ease-drawer),
-    translate var(--dur-slow) var(--ease-drawer),
-    filter var(--dur-slow) var(--ease-drawer);
+    translate var(--dur-slow) var(--ease-drawer);
   padding: var(--space-2) calc(var(--space-4) + var(--safe-right)) calc(var(--space-4) + var(--safe-bottom))
     calc(var(--space-4) + var(--safe-left));
   touch-action: none;
@@ -223,8 +222,7 @@
   transform-origin: 50% 0;
   transition:
     scale var(--dur-sheet-back) var(--ease-out),
-    translate var(--dur-sheet-back) var(--ease-out),
-    border-radius var(--dur-sheet-back) var(--ease-out);
+    translate var(--dur-sheet-back) var(--ease-out);
   /* Always on (it clips nothing while the app is at rest: its screens are fixed to the viewport),
      so the rounded corners stay rounded on the way back too. */
   overflow: hidden;

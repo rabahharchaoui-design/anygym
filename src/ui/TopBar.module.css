@@ -11,7 +11,6 @@
   /* The fill is on the bar itself as well as its ::before: in WebKit a sticky bar with no
      background of its own let scrolled text paint through its pseudo layer (gate round 2 B3). */
   background: color-mix(in srgb, var(--bar-solid) calc(var(--bar-fill) * var(--bar-show) * 100%), transparent);
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 /* Near solid once anything scrolls under it (Session 2 gate B3, round 2): one layer, the fill with
