@@ -27,8 +27,9 @@ describe('DECK1: candidate cues', () => {
   it('pass the catalog cue validator against each candidate\'s own instructions', () => {
     expect(validateCues(CUES, [], BY_ID)).toEqual([]);
   });
-  it('are only for usable candidates', () => {
+  it('are only for usable candidates, and every usable candidate with source instructions has them', () => {
     for (const id of Object.keys(CUES.exercises)) expect(USABLE.has(id), id).toBe(true);
+    for (const id of USABLE) if (BY_ID.get(id)!.instructions.length) expect(CUES.exercises[id], id).toBeDefined();
   });
   it("show in a usable candidate's How to once the decks know it", async () => {
     await Promise.all([loadCues(), loadCandidateFile()]);
