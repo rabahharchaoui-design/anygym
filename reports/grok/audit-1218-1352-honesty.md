@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 18: the MAJOR (a deadlift counts as Legs or Back trained) is Codex job 63-TF1-primaries and is listed in open-bugs-1201.md; minors wait for the weekly batch.
 Grok Build honesty audit, written Dec 18 14:00 at 9457659a. A second opinion, not orders: SPEC.md wins.
 
 I'll audit honesty against the spec: what the app shows that it cannot back up. First I'll read the project rules, the plan, and the newest reports so I don't repeat known findings.
