@@ -147,7 +147,9 @@ test.describe('button to progress', () => {
   test('a slow Finish: after a beat the bar shows in a box of unchanged size, then the finish screen', async ({ page }) => {
     const view = await squat(page);
     const finish = finishButton(page);
-    const box = await finish.boundingBox();
+    // Its layout box (a screen entrance may still be scaling the header a hair).
+    const layout = () => finish.evaluate((el) => [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetTop, (el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]);
+    const box = await layout();
     await holdNextSetWrite(page);
     await checkCurrent(view).tap();
     await watchBusy(page);
@@ -155,8 +157,7 @@ test.describe('button to progress', () => {
     // Finish waits for the set still saving (PLAN SV1): the button says so and shows the bar.
     await expect(finish).toHaveAttribute('aria-busy', 'true');
     await expect(finish.locator('[data-busy-bar]')).toBeVisible();
-    const during = await finish.boundingBox();
-    expect(during).toEqual(box);
+    expect(await layout()).toEqual(box);
     const log = await busyLog(page);
     expect(log.barAt! - log.busyAt!).toBeGreaterThanOrEqual(140);
     // Only opacity and transform moved inside the button.
@@ -191,7 +192,7 @@ test.describe('button to progress', () => {
     await expect(finish).not.toHaveAttribute('aria-busy', /.*/);
     await expect(finish.locator('[data-busy-bar]')).toHaveCount(0);
     await expect(finish).toHaveText('Finish');
-    expect(await finish.locator('span').first().evaluate((el) => getComputedStyle(el.querySelector('span') ?? el).opacity)).toBe('1');
+    await expect.poll(() => finish.locator('span').first().evaluate((el) => getComputedStyle(el.querySelector('span') ?? el).opacity)).toBe('1');
     await expect(page).not.toHaveURL(/\/done$/);
   });
 
