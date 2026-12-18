@@ -350,8 +350,8 @@ export async function workoutRecords(
 export type WinGroup = { exerciseId: string; name: string; records: SetRecord[] };
 
 /** The record sets of each lift of one workout, in workout order: the one rule behind the live chip and the finish screen. */
-async function winGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB): Promise<WinGroup[]> {
-  return (await recordGroups(session, sets, nameOf, db)).map((g) => ({ exerciseId: g.exerciseId, name: g.name, records: recordSets(g.today, g.before) }));
+async function winGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB, memo?: PastMemo): Promise<WinGroup[]> {
+  return (await recordGroups(session, sets, nameOf, db, memo)).map((g) => ({ exerciseId: g.exerciseId, name: g.name, records: recordSets(g.today, g.before) }));
 }
 
 /**
@@ -362,10 +362,11 @@ export async function finishedWins(
   sessionId: string,
   nameOf: (exerciseId: string) => string,
   db: AnyGymDB = defaultDb,
+  memo?: PastMemo,
 ): Promise<{ session: Session; sets: WorkoutSet[]; groups: WinGroup[] } | undefined> {
   const detail = await finishedDetail(sessionId, db);
   if (!detail) return undefined;
-  return { ...detail, groups: await winGroups(detail.session, detail.sets, nameOf, db) };
+  return { ...detail, groups: await winGroups(detail.session, detail.sets, nameOf, db, memo) };
 }
 
 /**

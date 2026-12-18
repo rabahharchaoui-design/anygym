@@ -2,13 +2,17 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { AnyGymDB } from '../schema';
 import { readExerciseLog } from '../exerciseHistory';
-import { recordGroups, type PastMemo } from '../history';
+import { finishedWins, recordGroups, type PastMemo } from '../history';
+import { xpHistory } from '../xp';
+import { prRows } from '../../lib/prRows';
+import { countsAsWorkout } from '../../lib/streak';
 import { recordSets } from '../../lib/records';
 import type { Session } from '../types';
 import { history, LIFTS } from './perf1History';
 
-// PLAN PERF1: one exercise's History reads each lift's earlier history once per read (PastMemo), not
-// once per workout. Same bytes as reading it for every workout, on 200 seeded workouts.
+// PLAN PERF1: one exercise's History and the XP read (every workout's PR rows) read each lift's
+// earlier history once per read (PastMemo), not once per workout. Same bytes as reading it for every
+// workout, on 200 seeded workouts.
 
 let db: AnyGymDB;
 let n = 0;
@@ -40,5 +44,17 @@ it('a lift read with the shared earlier history is byte identical to one read pe
     const memo: PastMemo = new Map();
     for (const { session, sets } of log.sessions) await recordGroups(session as Session, sets, (id) => id, db, memo);
     expect(memo.size).toBeLessThan(log.sessions.length / 4);
+  }
+}, 90_000);
+
+it('the XP read counts the same PR rows per workout as reading each workout on its own', async () => {
+  const namer = () => (id: string) => id;
+  const h = await xpHistory(namer, db);
+  const counted = h.workouts.filter((w) => w.prs > 0);
+  expect(counted.length).toBeGreaterThan(5);
+  // Only workouts that count earn PR XP (db/xp.ts); the rest read 0 either way.
+  for (const w of h.workouts.filter(countsAsWorkout)) {
+    const won = await finishedWins(w.id, (id) => id, db);
+    expect(w.prs, w.id).toBe(won ? prRows(won.groups).length : 0);
   }
 }, 90_000);

@@ -90,8 +90,11 @@ export function walkFor(engine: 'webkit' | 'chromium-4x') {
     // Start a workout, log a set, Finish.
     await step('Start workout', () => page.getByTestId('quick-card').tap(), CONTENT.workout);
     await pickExercises(page, [['incline bench', 'Barbell Incline Bench Press']]);
-    await checkCurrent(page).tap();
-    await page.waitForTimeout(600);
+    // Every planned set, so Finish goes straight to the finish screen (no "sets left" question).
+    for (let i = 0; i < 6 && (await checkCurrent(page).count()); i++) {
+      await checkCurrent(page).tap();
+      await page.waitForTimeout(700);
+    }
     await page.getByRole('button', { name: 'Back to the list' }).tap();
     await page.waitForTimeout(600);
     await step('Finish', () => page.getByRole('button', { name: 'Finish', exact: true }).tap(), CONTENT.finish);
