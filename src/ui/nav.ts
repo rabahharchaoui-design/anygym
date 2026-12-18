@@ -221,6 +221,10 @@ function afterPopstate(update: () => void): Promise<void> {
 let lastGoAt = -Infinity;
 export const lastNavRequestAt = (): number => lastGoAt;
 
+/** PLAN POL1: how the last screen change was asked for, and from which path (ui/ScrollSpot restores on Back and tabs). */
+let lastMove: { kind: NavKind; from: string } | null = null;
+export const lastNavMove = (): { kind: NavKind; from: string } | null => lastMove;
+
 /**
  * PLAN 4.4a: a history step (go(-1)) still on its way. A second one asked for before the screen it
  * lands on is drawn (a double tap, or the "Nice" chip's own return as Back is tapped) is the same
@@ -257,6 +261,7 @@ export function useNav() {
       const from = window.location.hash.replace(/^#/, '') || '/';
       const target = typeof to === 'number' ? null : typeof to === 'string' ? to : (to.pathname ?? from);
       const kind = asked ?? (typeof to === 'number' ? (to < 0 ? 'pop' : 'push') : kindBetween(from.split('?')[0]!, target!.split('?')[0]!));
+      lastMove = { kind, from: from.split('?')[0]! };
       // After a sheet closed by hand has used up its history entry, never racing it.
       // Dec 18: from the moment it is asked until it is applied, a sheet closing meanwhile never steps back over it.
       sheetHistory().whenSettled(() => {

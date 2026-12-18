@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../ui/motion';
+import { useParams } from 'react-router-dom';
 import { Sheet } from '../../ui/Sheet';
+import { ScrollSpot } from '../../ui/ScrollSpot';
 import { PLAN_EXERCISES } from '../../data/planExercises';
 import type { Gym } from '../../db/types';
 import { recentExerciseIds } from '../../db/history';
@@ -33,6 +35,7 @@ export function ExercisePicker({ open, onClose, gym, added, onAdd }: Props) {
 }
 
 function PickerBody({ gym, added, onAdd }: Omit<Props, 'open' | 'onClose'>) {
+  const { sessionId = '' } = useParams();
   const [query, setQuery] = useState('');
   const [part, setPart] = useState<BodyPart | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -60,6 +63,8 @@ function PickerBody({ gym, added, onAdd }: Omit<Props, 'open' | 'onClose'>) {
 
   return (
     <div className={styles.body}>
+      {/* PLAN POL1: opened again in this workout, the full list is where it was left (a search or a body part is a list of its own, never kept). */}
+      <ScrollSpot route={`picker/${sessionId}`} restore save={!query && !part} />
       <h2 className={styles.title}>Add exercise</h2>
       <input
         type="search"
@@ -110,7 +115,7 @@ function PickerBody({ gym, added, onAdd }: Omit<Props, 'open' | 'onClose'>) {
               const label = pickerName(e);
               const on = picked.includes(e.id);
               return (
-                <li key={e.id}>
+                <li key={e.id} data-scroll-anchor={`${s.title}:${e.id}`}>
                   <button
                     type="button"
                     className={`${styles.item} pressable`}

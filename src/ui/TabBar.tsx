@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { tick } from './haptics';
 import { SPRING } from './motion';
 import { useNav } from './nav';
+import { scrollTabToTop } from './ScrollSpot';
 import { ICON_STROKE } from './icons';
 import { activeTab, TABS } from './tabs';
 import { useReducedMotionLive } from './useReducedMotionLive';
@@ -40,7 +41,8 @@ export function TabBar({ hidden = false }: { hidden?: boolean }) {
               data-testid={`tab-${id}`}
               onClick={(e) => {
                 e.preventDefault();
-                if (pathname === to) return;
+                // PLAN POL1: the same tab tapped again is a fresh visit: back to the top (iOS).
+                if (pathname === to) return scrollTabToTop(to);
                 tick();
                 go(to, { kind: 'tab' });
               }}

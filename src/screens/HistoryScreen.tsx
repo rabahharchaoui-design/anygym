@@ -4,6 +4,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { afterLanding, useNav } from '../ui/nav';
 import { LoadError } from '../components/LoadError';
 import { lazyPart } from '../components/LazyScreen';
+import { useArrivalSpot } from '../ui/ScrollSpot';
 import { listFinished } from '../db/history';
 import { useEffect, useState } from 'react';
 import { afterPaint } from '../ui/afterPaint';
@@ -42,7 +43,9 @@ export function HistoryScreen() {
   useEffect(() => preloadDetails('history'), []);
   // PLAN PERF1: the first screenful of rows is drawn with the tap; the rest (below the fold) once the
   // screen has landed and painted, so a long History never holds the switch's first frame.
-  const [whole, setWhole] = useState(false);
+  // PLAN POL1: coming back to a scrolled place draws every row at once, so it shows there in the first frame.
+  const arrival = useArrivalSpot();
+  const [whole, setWhole] = useState(() => !!arrival && arrival.top > 0);
   useEffect(() => {
     let painted = () => {};
     const landed = afterLanding(() => (painted = afterPaint(() => setWhole(true))));

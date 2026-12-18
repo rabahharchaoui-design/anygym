@@ -100,6 +100,7 @@ export function GymsScreen() {
                 onClick={() => go(`/settings/gyms/${g.id}`, { kind: 'push' })}
                 aria-current={here ? 'true' : undefined}
                 data-testid={`gyms-row-${g.id}`}
+                data-scroll-anchor={g.id}
               >
                 <span className={`${styles.unitText} ${gymStyles.grow}`}>
                   <span className={styles.unitLabel}>
