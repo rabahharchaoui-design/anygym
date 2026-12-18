@@ -7,7 +7,7 @@
 // Played once per arrival, never on a re-render, a pop or a tab switch. Reduce Motion: nothing (the
 // screen change itself is already the crossfade). Sticky or fixed bars and anything with its own
 // transform are left alone (headers stay put; a transform of its own would jump).
-import { ENTRANCE, EASE_CSS, prefersReducedMotion } from './motion';
+import { ENTRANCE, EASE_CSS, MOTION, prefersReducedMotion } from './motion';
 
 /** The blocks of `root` that show on screen, in reading order (at most ENTRANCE.maxItems). */
 export function entranceItems(root: Element, viewBottom: number): HTMLElement[] {
@@ -50,4 +50,23 @@ export function playEntrance(layer: HTMLElement | null): number {
     });
   });
   return items.length;
+}
+
+/**
+ * PLAN MP1 after 7.3: a screen whose file is still loading (LazyScreen) has nothing to stagger when it
+ * arrives. Plays at once when the blocks are there, else as soon as they are drawn, if that is within
+ * the screen budget (MOTION.screenBudgetMs); after that the screen simply shows. Returns a cancel.
+ */
+export function playEntranceWhenDrawn(layer: HTMLElement | null): () => void {
+  if (!layer || playEntrance(layer) || typeof MutationObserver === 'undefined' || prefersReducedMotion()) return () => undefined;
+  const watch = new MutationObserver(() => {
+    if (playEntrance(layer)) stop();
+  });
+  const timer = window.setTimeout(() => stop(), MOTION.screenBudgetMs);
+  const stop = () => {
+    watch.disconnect();
+    window.clearTimeout(timer);
+  };
+  watch.observe(layer, { childList: true, subtree: true });
+  return stop;
 }
