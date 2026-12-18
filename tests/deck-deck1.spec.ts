@@ -7,11 +7,11 @@ import { stillBox } from './helpers/touch';
 import { watchErrors } from './workout-helpers';
 import { EQUIPMENT_IDS } from '../src/db/types';
 
-// PLAN DECK1 (Rabah, Dec 18): a pull day's curate deck at a full gym goes deep and never dead ends.
+// PLAN DECK1 (G, Dec 18): a pull day's curate deck at a full gym goes deep and never dead ends.
 // The row slot offers at least the number reports/deck1-depth-after.md states (21 distinct moves at a
 // full gym, 60 min), then "You have seen every option. Here they are again." and the skipped moves come
 // back, least recently skipped first; a hidden one never does. A candidate move shows its own photo
-// (/exc/<its id>/); a demo Rabah hid shows the honest "No demo for this one yet". Three taps still start.
+// (/exc/<its id>/); a demo G hid shows the honest "No demo for this one yet". Three taps still start.
 // SHOTS_EVIDENCE=1: the screenshots go to reports/deck1/ (SHOTS_BEFORE=1: named before-*, from an s4-run build).
 
 const ROW_DEPTH = 21;
@@ -89,7 +89,7 @@ test.describe('DECK1: a deep pull day deck', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a hidden move never comes back; a demo Rabah hid shows the honest state', async ({ page }) => {
+  test('a hidden move never comes back; a demo G hid shows the honest state', async ({ page }) => {
     test.setTimeout(180_000);
     await pullDeck(page);
     await keepUntil(page, /Reverse Fly/);

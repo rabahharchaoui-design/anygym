@@ -1,5 +1,5 @@
 // PLAN DECK1 (A): which candidate moves (PLAN 3.5e) the swap and curate decks may offer without a
-// per phone approval. Rabah's rule (Dec 18): only a candidate whose automatic checks ALL agree:
+// per phone approval. G's rule (Dec 18): only a candidate whose automatic checks ALL agree:
 //   pattern  the source's own category, force and mechanic agree with the movement pattern it is filed
 //            under (a pull pattern is a source "pull", a compound slot a source "compound", strength only);
 //   gear     exactly what the source's equipment field and the implement words of its name give, never

@@ -1,5 +1,5 @@
 // PLAN DECK1 (D): every deck card shows its own demo where an honest one exists. A usable candidate
-// shows its own pair from public/exc/<id>/ (never another exercise's); Rabah's hidden demos stay hidden.
+// shows its own pair from public/exc/<id>/ (never another exercise's); G's hidden demos stay hidden.
 // DECK_DEMOS_OUT=<file> writes the per ladder table (cards with a demo, before and after).
 import { writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -33,7 +33,7 @@ describe('DECK1 (D): demos on deck cards', () => {
       expect(infoForExercise(id).muscles?.primary.length ?? 0).toBeGreaterThan(0);
     }
   });
-  it("Rabah's hidden demos stay hidden with the candidates set", async () => {
+  it("G's hidden demos stay hidden with the candidates set", async () => {
     await setUsableCandidates();
     for (const id of (demoHidden as { hidden: string[] }).hidden) expect(demoFor(id), id).toBeNull();
   });
