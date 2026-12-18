@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
 import { TopBar } from '../ui/TopBar';
 import { Skeleton } from '../ui/Skeleton';
-import { useNav } from '../ui/nav';
+import { afterLanding, useNav } from '../ui/nav';
 import { LoadError } from '../components/LoadError';
 import { lazyPart } from '../components/LazyScreen';
 import { listFinished } from '../db/history';
+import { useEffect, useState } from 'react';
+import { afterPaint } from '../ui/afterPaint';
 import { useLive } from '../hooks/useLive';
+import { preloadDetails } from './lazyScreens';
 import { useFinishedRuns } from '../hooks/useRuns';
 import { historyFeed, thisWeekLine } from './history/historyFeed';
 import { HistoryRow } from './history/HistoryRow';
@@ -27,11 +30,27 @@ const HistoryCalendar = lazyPart(
   <div className={styles.calendarSlot} aria-hidden="true" />,
 );
 
+/** More rows than a tall phone shows under the calendar. */
+const FIRST_ROWS = 14;
+
 export function HistoryScreen() {
   // PLAN PERF1: kept for History drawn again (a tab tapped again, Back from a workout).
   const list = useLive(() => listFinished(), [], { key: 'history.list' });
   const go = useNav();
   const runsRead = useFinishedRuns();
+  // PLAN PERF1 (D): a workout, a lift and a run of this list open without waiting for their files.
+  useEffect(() => preloadDetails('history'), []);
+  // PLAN PERF1: the first screenful of rows is drawn with the tap; the rest (below the fold) once the
+  // screen has landed and painted, so a long History never holds the switch's first frame.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    let painted = () => {};
+    const landed = afterLanding(() => (painted = afterPaint(() => setWhole(true))));
+    return () => {
+      landed();
+      painted();
+    };
+  }, []);
   const items = list.data ?? [];
   const runs = runsRead.data?.runs ?? [];
   const unit = runsRead.data?.unit ?? 'km';
@@ -95,10 +114,10 @@ export function HistoryScreen() {
           )}
           {feed.dated.length > 0 && (
             <ul className={styles.list} aria-label="Finished workouts and runs">
-              {feed.dated.map((d) => (d.kind === 'run' ? <RunRow key={d.run.id} run={d.run} unit={unit} /> : row(d.workout)))}
+              {(whole ? feed.dated : feed.dated.slice(0, FIRST_ROWS)).map((d) => (d.kind === 'run' ? <RunRow key={d.run.id} run={d.run} unit={unit} /> : row(d.workout)))}
             </ul>
           )}
-          {imported.length > 0 && (
+          {imported.length > 0 && (whole || feed.dated.length < FIRST_ROWS) && (
             <section className={styles.group} aria-label="Imported workouts">
               {/* Imported workouts have no dates (SPEC 9.3): one heading says so, once. */}
               <h2 className={styles.groupTitle}>Imported · no dates</h2>

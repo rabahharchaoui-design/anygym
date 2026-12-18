@@ -22,6 +22,7 @@ import { ReportProblemSheet } from './settings/ReportProblemSheet';
 import { crashReports } from '../lib/reporting/preferences';
 import { gymFacts } from '../lib/reporting/feedback';
 import { useLive } from '../hooks/useLive';
+import { preloadDetails } from './lazyScreens';
 import { setProfileUnits } from '../db/intake';
 import { useProfile } from '../hooks/useProfile';
 import { PlanAnswerRows } from './settings/PlanAnswerRows';
@@ -56,6 +57,8 @@ export function SettingsScreen() {
   const location = useLocation();
   // Hidden (SPEC 9.4): 5 taps on the version number open the Review screen.
   const versionTaps = useRef<number[]>([]);
+  // PLAN PERF1 (D): Badges, Gyms and a gym open without waiting for their files.
+  useEffect(() => preloadDetails('you'), []);
   const onVersionTap = () => {
     const r = registerTap(versionTaps.current, Date.now(), 5);
     versionTaps.current = r.taps;

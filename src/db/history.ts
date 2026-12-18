@@ -278,7 +278,14 @@ export type RecordGroup = { exerciseId: string; key: string; name: string; today
  * left out; an ambiguous legacy bar set is in no group. Works for a workout in progress too: it is
  * never its own history (getPastSessions skips unfinished workouts; later ones are cut by date).
  */
-export async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB): Promise<RecordGroup[]> {
+/**
+ * PLAN PERF1: one read's earlier history per lift, shared by the workouts of that read (one exercise's
+ * History reads every workout of it: the same history once, not once per workout). Only within one
+ * read: never kept past it.
+ */
+export type PastMemo = Map<string, Promise<PastSession[]>>;
+
+export async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB, memo?: PastMemo): Promise<RecordGroup[]> {
   const out: RecordGroup[] = [];
   const ids = [...new Set(sets.map((s) => s.exerciseId))];
   for (const id of ids) {
@@ -309,7 +316,10 @@ export async function recordGroups(session: Session, sets: readonly WorkoutSet[]
         const gyms = perGym ? [...new Set(ofKind.map((x) => gymOfSet(x, session)))] : [session.gymId];
         for (const gymId of gyms) {
           const group = perGym ? ofKind.filter((x) => gymOfSet(x, session) === gymId) : ofKind;
-          const past = (await getPastSessions(id, gymId, kind, Number.MAX_SAFE_INTEGER, { smith, defaultBar, db })).filter((p) => p.date < session.startedAt);
+          const read = () => getPastSessions(id, gymId, kind, Number.MAX_SAFE_INTEGER, { smith, defaultBar, db });
+          const memoKey = `${id}|${gymId}|${kind}|${smith}|${defaultBar}`;
+          if (memo && !memo.has(memoKey)) memo.set(memoKey, read());
+          const past = (await (memo ? memo.get(memoKey)! : read())).filter((p) => p.date < session.startedAt);
           out.push({ exerciseId: id, key: `${kind}|${smith ? 'smith' : 'free'}|${perGym ? gymId : ANY_GYM}`, name, today: group, before: past.flatMap((p) => p.sets.map((x) => ({ ...x, date: p.date }))) });
         }
       }
