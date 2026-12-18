@@ -1,0 +1,3629 @@
+[
+ {
+  "step": "app open: Today",
+  "settledAt": 108,
+  "longest": 120,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 1,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "tab: to Plan",
+  "settledAt": 256,
+  "longest": 160,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-plan].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 85,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-plan].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 85,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 85,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "tab: to Run",
+  "settledAt": 421,
+  "longest": 300,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-run].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 81,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-run].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 81,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 81,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "div.canvas",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 110,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "tab: to History",
+  "settledAt": 208,
+  "longest": 1460,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-history].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-history].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "shimmer",
+    "pseudo": "::after",
+    "target": "div.skeleton",
+    "duration": 1300,
+    "delay": 160,
+    "end": 1460,
+    "seenAt": 42,
+    "easing": "ease",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "tab: to You",
+  "settledAt": 214,
+  "longest": 160,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-you].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-you].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "tab: to Today",
+  "settledAt": 207,
+  "longest": 160,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-today].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-today].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 42,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "You: open Gyms (push)",
+  "settledAt": 529,
+  "longest": 240,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-you].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 44,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-you].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 44,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 44,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "span.compact",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 296,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "translate",
+    "pseudo": null,
+    "target": "span.compact",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 296,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "translate"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Gyms: Back (pop)",
+  "settledAt": -1,
+  "longest": 0,
+  "off": [],
+  "anims": [],
+  "error": "TimeoutError: locator.tap: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^Back/ }).visible().first()\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" data"
+ },
+ {
+  "step": "You: open Badges (push)",
+  "settledAt": -1,
+  "longest": 0,
+  "off": [],
+  "anims": [],
+  "error": "TimeoutError: locator.tap: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('settings-badges')\u001b[22m\n"
+ },
+ {
+  "step": "Badges: Back (pop)",
+  "settledAt": -1,
+  "longest": 0,
+  "off": [],
+  "anims": [],
+  "error": "TimeoutError: locator.tap: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^Back/ }).visible().first()\u001b[22m\n"
+ },
+ {
+  "step": "Today: Build a workout (push to Quick)",
+  "settledAt": 555,
+  "longest": 1460,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "nav.bar",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "nav.bar",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "shimmer",
+    "pseudo": "::after",
+    "target": "div.skeleton",
+    "duration": 1300,
+    "delay": 160,
+    "end": 1460,
+    "seenAt": 0,
+    "easing": "ease",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span.arc",
+    "duration": 600,
+    "delay": 0,
+    "end": 600,
+    "seenAt": 22,
+    "easing": "linear",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span.arc",
+    "duration": 600,
+    "delay": 0,
+    "end": 600,
+    "seenAt": 22,
+    "easing": "linear",
+    "props": []
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[build-card].build",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 289,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button[build-card].build",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 289,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "nav.bar",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "nav.bar",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-old",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-new",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(tabbar)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(tabbar)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 306,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   }
+  ]
+ },
+ {
+  "step": "Quick: tap a target (deck opens)",
+  "settledAt": 363,
+  "longest": 3000,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 73,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 73,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 73,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span[deck-map].deckMap",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "linear(0.00 0%, 0.04 4.17%, 0.13 8.33%, 0.24 12.5%, 0.38 16.67%, 0.51 20.83%, 0.63 25%, 0.74 29.17%, 0.83 33.33%, 0.90 37.5%, 0.96 41.67%, 1.00 45.83%, 1.03 50%, 1.05 54.17%, 1.05 58.33%, 1.06 62.5%, 1.05 66.67%, 1.05 70.83%, 1.04 75%, 1.03 79.17%, 1.03 83.33%, 1.02 87.5%, 1.01 91.67%, 1.01 95.83%, 1.00 100%)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.screen",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "article[deck-card].card",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 73,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span[grow-ghost]",
+    "duration": 280,
+    "delay": 0,
+    "end": 280,
+    "seenAt": 73,
+    "easing": "linear(0.00 0%, 0.04 4.17%, 0.13 8.33%, 0.24 12.5%, 0.38 16.67%, 0.51 20.83%, 0.63 25%, 0.74 29.17%, 0.83 33.33%, 0.90 37.5%, 0.96 41.67%, 1.00 45.83%, 1.03 50%, 1.05 54.17%, 1.05 58.33%, 1.06 62.5%, 1.05 66.67%, 1.05 70.83%, 1.04 75%, 1.03 79.17%, 1.03 83.33%, 1.02 87.5%, 1.01 91.67%, 1.01 95.83%, 1.00 100%)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span[grow-ghost]",
+    "duration": 280,
+    "delay": 0,
+    "end": 280,
+    "seenAt": 73,
+    "easing": "linear",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "h1[deck-title].deckTitle",
+    "duration": 280,
+    "delay": 0,
+    "end": 280,
+    "seenAt": 73,
+    "easing": "linear",
+    "props": [
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Quick deck: Back to the targets",
+  "settledAt": 302,
+  "longest": 3000,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 0,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 0,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 0,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.screen",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 51,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "button[target-push].row",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 51,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Quick: Back to Today (pop)",
+  "settledAt": 354,
+  "longest": 3000,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 66,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 66,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 66,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span[deck-map].deckMap",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 66,
+    "easing": "linear(0.00 0%, 0.04 4.17%, 0.13 8.33%, 0.24 12.5%, 0.38 16.67%, 0.51 20.83%, 0.63 25%, 0.74 29.17%, 0.83 33.33%, 0.90 37.5%, 0.96 41.67%, 1.00 45.83%, 1.03 50%, 1.05 54.17%, 1.05 58.33%, 1.06 62.5%, 1.05 66.67%, 1.05 70.83%, 1.04 75%, 1.03 79.17%, 1.03 83.33%, 1.02 87.5%, 1.01 91.67%, 1.01 95.83%, 1.00 100%)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 66,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 66,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 66,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "g.muscle",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.screen",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "article[deck-card].card",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 67,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span[grow-ghost]",
+    "duration": 280,
+    "delay": 0,
+    "end": 280,
+    "seenAt": 67,
+    "easing": "linear(0.00 0%, 0.04 4.17%, 0.13 8.33%, 0.24 12.5%, 0.38 16.67%, 0.51 20.83%, 0.63 25%, 0.74 29.17%, 0.83 33.33%, 0.90 37.5%, 0.96 41.67%, 1.00 45.83%, 1.03 50%, 1.05 54.17%, 1.05 58.33%, 1.06 62.5%, 1.05 66.67%, 1.05 70.83%, 1.04 75%, 1.03 79.17%, 1.03 83.33%, 1.02 87.5%, 1.01 91.67%, 1.01 95.83%, 1.00 100%)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span[grow-ghost]",
+    "duration": 280,
+    "delay": 0,
+    "end": 280,
+    "seenAt": 67,
+    "easing": "linear",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "h1[deck-title].deckTitle",
+    "duration": 280,
+    "delay": 0,
+    "end": 280,
+    "seenAt": 67,
+    "easing": "linear",
+    "props": [
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Today: Quick workout (push to the workout)",
+  "settledAt": 621,
+  "longest": 1460,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "nav.bar",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "nav.bar",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "shimmer",
+    "pseudo": "::after",
+    "target": "div.skeleton",
+    "duration": 1300,
+    "delay": 160,
+    "end": 1460,
+    "seenAt": 0,
+    "easing": "ease",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "scale",
+    "pseudo": null,
+    "target": "div",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "scale"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "translate",
+    "pseudo": null,
+    "target": "div",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "translate"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-old",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-new",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(tabbar)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div[sheet-scrim].scrim",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 310,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 321,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Workout: Add exercise sheet opens",
+  "settledAt": -1,
+  "longest": 0,
+  "off": [],
+  "anims": [],
+  "error": "TimeoutError: locator.tap: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '+ Add exercise' })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" data-size=\"md"
+ },
+ {
+  "step": "Add exercise: Add 1 (sheet closes)",
+  "settledAt": 693,
+  "longest": 547,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button.item",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button.item",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "svg",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "svg",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.34, 1.36, 0.64, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "scale",
+    "pseudo": null,
+    "target": "div",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 111,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "scale"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "translate",
+    "pseudo": null,
+    "target": "div",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 111,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "translate"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button.addButton",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 111,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button.addButton",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 111,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.scrim",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 111,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 400,
+    "delay": 0,
+    "end": 400,
+    "seenAt": 148,
+    "easing": "linear(0.00 0%, 0.02 2.564103%, 0.09 5.128205%, 0.18 7.692308%, 0.28 10.25641%, 0.38 12.820513%, 0.49 15.384615%, 0.59 17.948718%, 0.68 20.512821%, 0.76 23.076923%, 0.83 25.641026%, 0.89 28.205128%, 0.93 30.769231%, 0.97 33.333333%, 1.00 35.897436%, 1.02 38.461538%, 1.03 41.025641%, 1.04 43.589744%, 1.04 46.153846%, 1.05 48.717949%, 1.04 51.282051%, 1.04 53.846154%, 1.04 56.410256%, 1.03 58.974359%, 1.03 61.538462%, 1.02 64.102564%, 1.02 66.666667%, 1.01 69.230769%, 1.01 71.794872%, 1.01 74.358974%, 1.00 76.923077%, 1.00 79.487179%, 1.00 82.051282%, 1.00 84.615385%, 1.00 87.179487%, 1.00 89.74359%, 1.00 92.307692%, 1.00 94.871795%, 1.00 97.435897%, 1.00 100%)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 547,
+    "delay": 0,
+    "end": 547,
+    "seenAt": 148,
+    "easing": "linear",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 197,
+    "delay": 0,
+    "end": 197,
+    "seenAt": 148,
+    "easing": "linear",
+    "props": []
+   }
+  ]
+ },
+ {
+  "step": "Exercise: log a set (check, rest timer)",
+  "settledAt": 1188,
+  "longest": 550,
+  "off": [
+   "path: stroke-dashoffset"
+  ],
+  "anims": [
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[check-current].check",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 40,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button[check-current].check",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 41,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "fill",
+    "pseudo": "::before",
+    "target": "div[set-todo].row",
+    "duration": 220,
+    "delay": -1,
+    "end": 219,
+    "seenAt": 41,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "pop",
+    "pseudo": null,
+    "target": "span.checkCircle",
+    "duration": 280,
+    "delay": -1,
+    "end": 279,
+    "seenAt": 41,
+    "easing": "cubic-bezier(0.34, 1.36, 0.64, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "check-draw",
+    "pseudo": null,
+    "target": "path",
+    "duration": 240,
+    "delay": 59,
+    "end": 299,
+    "seenAt": 41,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "stroke-dashoffset"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 41,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 41,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "set-dim",
+    "pseudo": null,
+    "target": "button.loggedBody",
+    "duration": 180,
+    "delay": 0,
+    "end": 180,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "check-uncover",
+    "pseudo": "::after",
+    "target": "span.checkDone",
+    "duration": 180,
+    "delay": 0,
+    "end": 180,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "ice-out",
+    "pseudo": null,
+    "target": "svg.lucide",
+    "duration": 160,
+    "delay": 300,
+    "end": 460,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 400,
+    "delay": 0,
+    "end": 400,
+    "seenAt": 642,
+    "easing": "linear(0.00 0%, 0.02 2.564103%, 0.09 5.128205%, 0.18 7.692308%, 0.28 10.25641%, 0.38 12.820513%, 0.49 15.384615%, 0.59 17.948718%, 0.68 20.512821%, 0.76 23.076923%, 0.83 25.641026%, 0.89 28.205128%, 0.93 30.769231%, 0.97 33.333333%, 1.00 35.897436%, 1.02 38.461538%, 1.03 41.025641%, 1.04 43.589744%, 1.04 46.153846%, 1.05 48.717949%, 1.04 51.282051%, 1.04 53.846154%, 1.04 56.410256%, 1.03 58.974359%, 1.03 61.538462%, 1.02 64.102564%, 1.02 66.666667%, 1.01 69.230769%, 1.01 71.794872%, 1.01 74.358974%, 1.00 76.923077%, 1.00 79.487179%, 1.00 82.051282%, 1.00 84.615385%, 1.00 87.179487%, 1.00 89.74359%, 1.00 92.307692%, 1.00 94.871795%, 1.00 97.435897%, 1.00 100%)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 550,
+    "delay": 0,
+    "end": 550,
+    "seenAt": 642,
+    "easing": "linear",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 642,
+    "easing": "linear",
+    "props": []
+   }
+  ]
+ },
+ {
+  "step": "Exercise: Back to the list (pop)",
+  "settledAt": 326,
+  "longest": 3000,
+  "off": [
+   "::view-transition-group(ex-hero): height",
+   "::view-transition-group(ex-hero): width"
+  ],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "set-dim",
+    "pseudo": null,
+    "target": "button.loggedBody",
+    "duration": 180,
+    "delay": 0,
+    "end": 180,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "check-uncover",
+    "pseudo": "::after",
+    "target": "span.checkDone",
+    "duration": 180,
+    "delay": 0,
+    "end": 180,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "ice-out",
+    "pseudo": null,
+    "target": "svg.lucide",
+    "duration": 160,
+    "delay": 300,
+    "end": 460,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button.hit",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 43,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button.hit",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 43,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "span.face",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 43,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "span.face",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 43,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 43,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p[hint].bubble",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 43,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-pop-old",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-pop-new",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-ex-hero",
+    "pseudo": "::view-transition-group(ex-hero)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "height",
+     "width",
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(ex-hero)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(ex-hero)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-in",
+    "pseudo": "::view-transition-new(ex-hero)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-new(ex-hero)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-workout-head",
+    "pseudo": "::view-transition-group(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 77,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 93,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Day list: Finish (finish screen, celebration)",
+  "settledAt": 361,
+  "longest": 3000,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 1,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 1,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 1,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "scale",
+    "pseudo": null,
+    "target": "div",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 48,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "scale"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "translate",
+    "pseudo": null,
+    "target": "div",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 48,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": [
+     "translate"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button.finish",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 48,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button.finish",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 48,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div[sheet-scrim].scrim",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 48,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.sheet",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 48,
+    "easing": "linear(0.00 0%, 0.02 3.3333%, 0.07 6.6667%, 0.15 10%, 0.23 13.3333%, 0.32 16.6667%, 0.40 20%, 0.48 23.3333%, 0.56 26.6667%, 0.63 30%, 0.69 33.3333%, 0.75 36.6667%, 0.79 40%, 0.83 43.3333%, 0.87 46.6667%, 0.90 50%, 0.92 53.3333%, 0.94 56.6667%, 0.95 60%, 0.97 63.3333%, 0.98 66.6667%, 0.98 70%, 0.99 73.3333%, 0.99 76.6667%, 1.00 80%, 1.00 83.3333%, 1.00 86.6667%, 1.00 90%, 1.00 93.3333%, 1.00 96.6667%, 1.00 100%)",
+    "props": [
+     "transform"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "Finish: Done (to Today)",
+  "settledAt": -1,
+  "longest": 3000,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 1,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 1,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "demo-end",
+    "pseudo": null,
+    "target": "picture.frame",
+    "duration": 3000,
+    "delay": 0,
+    "end": 3000,
+    "seenAt": 1,
+    "easing": "ease-in-out",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "scale",
+    "pseudo": null,
+    "target": "div",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "scale"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "translate",
+    "pseudo": null,
+    "target": "div",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "translate"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button.logButton",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button.logButton",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 47,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.scrim",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 47,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 407,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-old",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 407,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-new",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 407,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 0,
+    "end": 1200,
+    "seenAt": 647,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 12,
+    "end": 1212,
+    "seenAt": 647,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 24,
+    "end": 1224,
+    "seenAt": 647,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 36,
+    "end": 1236,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 48,
+    "end": 1248,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 60,
+    "end": 1260,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 72,
+    "end": 1272,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 84,
+    "end": 1284,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 0,
+    "end": 1200,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 12,
+    "end": 1212,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 24,
+    "end": 1224,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 36,
+    "end": 1236,
+    "seenAt": 648,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 48,
+    "end": 1248,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 60,
+    "end": 1260,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 72,
+    "end": 1272,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 84,
+    "end": 1284,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 0,
+    "end": 1200,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 12,
+    "end": 1212,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 24,
+    "end": 1224,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 36,
+    "end": 1236,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 48,
+    "end": 1248,
+    "seenAt": 649,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 60,
+    "end": 1260,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 72,
+    "end": 1272,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 84,
+    "end": 1284,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 0,
+    "end": 1200,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 12,
+    "end": 1212,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 24,
+    "end": 1224,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 36,
+    "end": 1236,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 48,
+    "end": 1248,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 60,
+    "end": 1260,
+    "seenAt": 650,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 72,
+    "end": 1272,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 84,
+    "end": 1284,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 0,
+    "end": 1200,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 12,
+    "end": 1212,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 24,
+    "end": 1224,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 36,
+    "end": 1236,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 48,
+    "end": 1248,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 60,
+    "end": 1260,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 72,
+    "end": 1272,
+    "seenAt": 651,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "i.piece",
+    "duration": 1200,
+    "delay": 84,
+    "end": 1284,
+    "seenAt": 652,
+    "easing": "linear",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "p.kicker",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 652,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "h1[finish-hero].nice",
+    "duration": 420,
+    "delay": 60,
+    "end": 480,
+    "seenAt": 652,
+    "easing": "cubic-bezier(0.34, 1.36, 0.64, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.saved",
+    "duration": 240,
+    "delay": 200,
+    "end": 440,
+    "seenAt": 652,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.stat",
+    "duration": 360,
+    "delay": 260,
+    "end": 620,
+    "seenAt": 652,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.stat",
+    "duration": 360,
+    "delay": 380,
+    "end": 740,
+    "seenAt": 652,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "section.exercises",
+    "duration": 280,
+    "delay": 2300,
+    "end": 2580,
+    "seenAt": 652,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button.button",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 663,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "button.button",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 663,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "button[gym-pill].pill",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 681,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 681,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-fade-out",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 681,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-fade-in",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 681,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "arrive",
+    "pseudo": null,
+    "target": "div.stack",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 681,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.pinnedTitle",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 681,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.toast",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 681,
+    "easing": "linear(0.00 0%, 0.02 3.448276%, 0.08 6.896552%, 0.15 10.344828%, 0.24 13.793103%, 0.33 17.241379%, 0.42 20.689655%, 0.50 24.137931%, 0.58 27.586207%, 0.65 31.034483%, 0.71 34.482759%, 0.76 37.931034%, 0.81 41.37931%, 0.85 44.827586%, 0.88 48.275862%, 0.91 51.724138%, 0.93 55.172414%, 0.95 58.62069%, 0.96 62.068966%, 0.97 65.517241%, 0.98 68.965517%, 0.99 72.413793%, 0.99 75.862069%, 1.00 79.310345%, 1.00 82.758621%, 1.00 86.206897%, 1.00 89.655172%, 1.00 93.103448%, 1.00 96.551724%, 1.00 100%)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.toast",
+    "duration": 296,
+    "delay": 0,
+    "end": 296,
+    "seenAt": 681,
+    "easing": "linear",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.toast",
+    "duration": 246,
+    "delay": 0,
+    "end": 246,
+    "seenAt": 681,
+    "easing": "linear",
+    "props": []
+   }
+  ]
+ },
+ {
+  "step": "tab: to History",
+  "settledAt": 291,
+  "longest": 300,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-fade-out",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-fade-in",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "arrive",
+    "pseudo": null,
+    "target": "div.stack",
+    "duration": 240,
+    "delay": 0,
+    "end": 240,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.toast",
+    "duration": 300,
+    "delay": 0,
+    "end": 300,
+    "seenAt": 0,
+    "easing": "linear(0.00 0%, 0.02 3.448276%, 0.08 6.896552%, 0.15 10.344828%, 0.24 13.793103%, 0.33 17.241379%, 0.42 20.689655%, 0.50 24.137931%, 0.58 27.586207%, 0.65 31.034483%, 0.71 34.482759%, 0.76 37.931034%, 0.81 41.37931%, 0.85 44.827586%, 0.88 48.275862%, 0.91 51.724138%, 0.93 55.172414%, 0.95 58.62069%, 0.96 62.068966%, 0.97 65.517241%, 0.98 68.965517%, 0.99 72.413793%, 0.99 75.862069%, 1.00 79.310345%, 1.00 82.758621%, 1.00 86.206897%, 1.00 89.655172%, 1.00 93.103448%, 1.00 96.551724%, 1.00 100%)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.toast",
+    "duration": 296,
+    "delay": 0,
+    "end": 296,
+    "seenAt": 0,
+    "easing": "linear",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.toast",
+    "duration": 246,
+    "delay": 0,
+    "end": 246,
+    "seenAt": 0,
+    "easing": "linear",
+    "props": []
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-history].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 127,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-history].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 127,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 127,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "History: open a workout (push)",
+  "settledAt": 307,
+  "longest": 240,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[history-row].row",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[history-row].row",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 46,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-group-anim-root",
+    "pseudo": "::view-transition-group(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-old",
+    "pseudo": "::view-transition-old(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "vt-push-new",
+    "pseudo": "::view-transition-new(root)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(tabbar)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(tabbar)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "div.leading",
+    "duration": 200,
+    "delay": 0,
+    "end": 200,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "span.compact",
+    "duration": 200,
+    "delay": 40,
+    "end": 240,
+    "seenAt": 59,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ },
+ {
+  "step": "History workout: Back (pop)",
+  "settledAt": -1,
+  "longest": 0,
+  "off": [],
+  "anims": [],
+  "error": "TimeoutError: locator.tap: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /^Back/ }).visible().first()\u001b[22m\n"
+ },
+ {
+  "step": "tab: to Plan",
+  "settledAt": 248,
+  "longest": 220,
+  "off": [],
+  "anims": [
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-view-transition-fade-out",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSAnimation",
+    "name": "-ua-mix-blend-mode-plus-lighter",
+    "pseudo": "::view-transition-old(workout-head)",
+    "target": "html",
+    "duration": 220,
+    "delay": 0,
+    "end": 220,
+    "seenAt": 0,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": []
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "opacity",
+    "pseudo": null,
+    "target": "a[tab-plan].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 83,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "opacity"
+    ]
+   },
+   {
+    "kind": "CSSTransition",
+    "name": "transform",
+    "pseudo": null,
+    "target": "a[tab-plan].tab",
+    "duration": 120,
+    "delay": 0,
+    "end": 120,
+    "seenAt": 83,
+    "easing": "cubic-bezier(0.23, 1, 0.32, 1)",
+    "props": [
+     "transform"
+    ]
+   },
+   {
+    "kind": "Animation",
+    "name": "",
+    "pseudo": null,
+    "target": "main.page",
+    "duration": 160,
+    "delay": 0,
+    "end": 160,
+    "seenAt": 83,
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "props": [
+     "transform",
+     "opacity"
+    ]
+   }
+  ]
+ }
+]

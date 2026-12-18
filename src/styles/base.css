@@ -92,21 +92,24 @@ a {
   outline-offset: 2px;
 }
 
-/* Instant press feedback (SPEC 13.2): scale + slight dim on the very first frame of the press (no
-   transition going in), then an ease out on release. */
-.pressable {
+/* Instant press feedback (SPEC 13.2, PLAN MP1): the one shared press. Every button, link, row and
+   chip scales to 0.97 and dims a little on the very first frame of the press (no transition going
+   in), then eases back over the tap time (120 ms) on release. :where() keeps it at zero specificity:
+   a control with a press of its own (the tab bar's 0.94, a button's line) or a transform of its own
+   keeps it; [data-no-press] opts out (a drag surface). Reduce Motion: the dim only. */
+:where(button, [role='button'], a[href], summary, .pressable):not([data-no-press]) {
   transition:
-    transform var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
+    transform var(--dur-quick) var(--ease-out),
+    opacity var(--dur-quick) var(--ease-out);
 }
-.pressable:active {
+:where(button, [role='button'], a[href], summary, .pressable):not([data-no-press], :disabled, [aria-disabled='true']):active {
   transform: scale(var(--press-scale));
   opacity: var(--press-dim);
   transition-duration: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pressable:active {
+  :where(button, [role='button'], a[href], summary, .pressable):active {
     transform: none;
   }
 }
