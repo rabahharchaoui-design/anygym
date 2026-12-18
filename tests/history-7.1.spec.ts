@@ -150,8 +150,23 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     const best = page.getByTestId('lift-chart-best');
     await best.scrollIntoViewIfNeeded();
     const read = best.getByTestId('chart-read');
-    // The arrival guard of the screen change is gone (raw taps below do not wait for it).
-    await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+    // Raw taps at measured spots below do not wait like a locator's tap, so wait until the screen change
+    // has landed: its view transition has ended (html[data-nav] gone; while it runs it holds input on
+    // purpose, and under load it outlasts the 300 ms arrival guard, Dec 18) and the arrival guard is gone.
+    await page.waitForFunction(() => !document.documentElement.dataset.nav && !document.querySelector('[data-testid="arrival-guard"]'));
+    // And the screen's styles have applied (WebKit under load can draw a just opened screen unstyled for a
+    // moment, Dec 18): the slider lies exactly over the drawing, so the dots measured below stay put.
+    await best.evaluate((fig) =>
+      new Promise<void>((done) => {
+        const check = () => {
+          const a = fig.querySelector('svg')!.getBoundingClientRect();
+          const b = fig.querySelector('[data-testid="chart-scrub"]')!.getBoundingClientRect();
+          if (a.width > 0 && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height) done();
+          else requestAnimationFrame(check);
+        };
+        check();
+      }),
+    );
     await expect(read).toHaveText(`${short(runs[6]!.at)} · 195 lb`);
     // Each dot's centre on the screen, from the drawing (the box stretches to the plot).
     const dots = await best.locator('svg').evaluate((svg) => {
@@ -181,6 +196,18 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await page.mouse.move(dots[1]!.x, dots[6]!.y, { steps: 4 });
     await expect(read).toHaveText(`${short(runs[1]!.at)} · ${runs[1]!.total} lb`);
     await page.mouse.up();
+    // Dec 18: a dot answers a tap even while the screen is drawn without its styles (WebKit under load
+    // showed a just opened screen unstyled for a moment): the screen's stylesheet off, a tap on dot 0.
+    await page.evaluate(() => document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="ExerciseHistory"]').forEach((l) => (l.disabled = true)));
+    const bare = await best.locator('svg').evaluate((svg) => {
+      const r = svg.getBoundingClientRect();
+      const vb = (svg as SVGSVGElement).viewBox.baseVal;
+      const l = svg.querySelector('line[class*="dot"]')!;
+      return { x: r.left + (Number(l.getAttribute('x1')) / vb.width) * r.width, y: r.top + (Number(l.getAttribute('y1')) / vb.height) * r.height };
+    });
+    await page.touchscreen.tap(bare.x, bare.y);
+    await expect(read).toHaveText(`${short(runs[0]!.at)} · ${runs[0]!.total} lb`);
+    await page.evaluate(() => document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="ExerciseHistory"]').forEach((l) => (l.disabled = false)));
     expect(errs).toEqual([]);
   });
 
