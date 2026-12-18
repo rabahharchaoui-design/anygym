@@ -96,3 +96,10 @@ the same time, iPhone 15 WebKit (tap to content / skeleton):
 The first open with 500+ workouts still reads every set once (about 120 ms); every later open only reads the
 workouts that changed. With 526 workouts the first frame after a write takes about 70 ms to draw (14 rows, the
 calendar and the feed over every workout), with the content in it.
+
+## After merging the fixed build-mp1 again (Dec 18)
+
+The merge (mp1's entrance now waits for a lazy page to draw) changed no number noticeably: a post-merge walk on
+iPhone 15 WebKit (reports/perf1/raw/merged-webkit.json, on a quieter machine) gives Today on return 15 ms, History
+on return 15 ms, Back to History 48 ms, all with no skeleton; Finish 375 ms. A kept screen has its blocks in its first
+commit, so the entrance plays at once on it (it waits only when a page is still loading).
