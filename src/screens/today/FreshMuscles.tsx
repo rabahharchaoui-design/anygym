@@ -3,13 +3,17 @@
 // the rule), amber under 24 h. Only from logged sets: nothing logged in the last 3 days, no card. An
 // exercise whose muscles are not confirmed is named under the map, never drawn on it. No recovery
 // science is claimed.
-import { useSyncExternalStore } from 'react';
-import { BODIES, type BodyKind, type Region } from '../../lib/bodyArt';
+import { useEffect, useSyncExternalStore } from 'react';
+import type { BodyKind, Region } from '../../lib/bodyArt';
 import { bodyPref } from '../../lib/bodyPref';
+import { freshBodyState, loadFreshBody, subscribeFreshBody } from './freshBodyLoad';
 import { FRESH_LABELS, type FreshBand } from '../../lib/coach';
 import styles from './Fresh.module.css';
 
 const BANDS: readonly FreshBand[] = ['day', 'two', 'three'];
+
+// PLAN 7.3: the drawings are their own download (freshBodyLoad.ts), asked for as the app starts.
+void loadFreshBody();
 
 type Named = ReadonlyArray<{ name: string; band: FreshBand }>;
 
@@ -46,8 +50,16 @@ export function unmappedLine(names: readonly string[], muscles: readonly string[
 
 export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { bands: Partial<Record<Region, FreshBand>>; named: Named; unmapped?: readonly string[]; unshaped?: readonly string[] }) {
   const body = useSyncExternalStore(bodyPref.subscribe, bodyPref.get, () => 'male' as BodyKind);
+  // A static render (no browser: the unit tests) draws the card with the empty slots.
+  const Drawing = useSyncExternalStore(subscribeFreshBody, freshBodyState, () => 'failed' as const);
   const shaded = Object.keys(bands).length > 0;
-  if (!shaded && !unmapped.length && !unshaped.length) return null;
+  const shown = shaded || unmapped.length > 0 || unshaped.length > 0;
+  // A failed download is asked for again when the card is shown again.
+  useEffect(() => {
+    if (shown && Drawing === 'failed') void loadFreshBody();
+  }, [shown, Drawing]);
+  // Until the drawings are here the card waits whole (PLAN 7.3), as it did before they were a download.
+  if (!shown || Drawing === 'wait') return null;
   const off = unmappedLine(unmapped, unshaped);
   const words = shaded ? freshWords(named) : '';
   const used = BANDS.filter((b) => Object.values(bands).includes(b));
@@ -58,28 +70,12 @@ export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { b
         <p className={styles.sub}>Based on your logged sets</p>
       </div>
       <div className={styles.stage} role="img" aria-label={`Muscles you worked lately. ${shaded ? `${freshWords(named)}. ` : ''}Everything else: no logged sets we can map.`}>
-        {(['front', 'back'] as const).map((view) => {
-          const art = BODIES[body][view];
-          return (
-            <div key={view} className={styles.body} aria-hidden="true">
-              <svg className={styles.svg} viewBox={art.viewBox} focusable="false" data-view={view}>
-                <path className={styles.outline} d={art.outline} />
-                {art.shapes.map((s) => {
-                  const band = s.region ? bands[s.region] : undefined;
-                  const cls = band ? styles[band] : s.tone === 'head' ? styles.skull : styles.rest;
-                  return (
-                    <g key={s.slug} className={cls}>
-                      {s.paths.map((d, i) => (
-                        <path key={i} d={d} data-region={s.region ?? undefined} data-band={band} />
-                      ))}
-                    </g>
-                  );
-                })}
-              </svg>
-              <span className={styles.view}>{view === 'front' ? 'Front' : 'Back'}</span>
-            </div>
-          );
-        })}
+        {(['front', 'back'] as const).map((view) => (
+          <div key={view} className={styles.body} aria-hidden="true">
+            {Drawing === 'failed' ? <div className={styles.svg} data-testid="fresh-body-missing" /> : <Drawing body={body} view={view} bands={bands} />}
+            <span className={styles.view}>{view === 'front' ? 'Front' : 'Back'}</span>
+          </div>
+        ))}
       </div>
       <ul className={styles.legend} aria-hidden="true">
         {used.map((b) => (

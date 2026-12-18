@@ -36,3 +36,22 @@ export function idleAfterPaint(): Promise<void> {
     });
   });
 }
+
+/**
+ * PLAN 7.3: runs `fn` after paint once the page has finished loading (its load event), so a
+ * decoration fetched on the first screen never holds up the page's own load. The first download
+ * is one file now and the first screen can paint before the load event; a fetch started then would
+ * be waited for by it. Returns a cancel.
+ */
+export function afterLoad(fn: () => void): () => void {
+  if (typeof document === 'undefined' || document.readyState === 'complete') return afterPaint(fn);
+  let cancel = () => {};
+  const go = () => {
+    cancel = afterPaint(fn);
+  };
+  window.addEventListener('load', go, { once: true });
+  return () => {
+    window.removeEventListener('load', go);
+    cancel();
+  };
+}

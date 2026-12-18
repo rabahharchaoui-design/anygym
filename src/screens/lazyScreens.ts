@@ -16,6 +16,12 @@ export const EquipmentWeights = lazyScreen(() => import('./settings/EquipmentWei
 export const ReviewScreen = lazyScreen(() => import('./review/ReviewScreen').then((m) => m.ReviewScreen)).Screen;
 export const CandidateReviewScreen = lazyScreen(() => import('./review/CandidateReviewScreen').then((m) => m.CandidateReviewScreen)).Screen;
 
+// PLAN 7.3: the developer pages (#/dev/...?dev), never part of the first download.
+export const PlatesDevScreen = lazyScreen(() => import('./dev/PlatesDevScreen').then((m) => m.PlatesDevScreen)).Screen;
+export const LoadsDevScreen = lazyScreen(() => import('./dev/LoadsDevScreen').then((m) => m.LoadsDevScreen)).Screen;
+export const InfoDevScreen = lazyScreen(() => import('./dev/InfoDevScreen').then((m) => m.InfoDevScreen)).Screen;
+export const UiDevScreen = lazyScreen(() => import('./dev/UiDevScreen').then((m) => m.UiDevScreen)).Screen;
+
 // The History tab and a workout in it (PLAN 7.1 made them big: the calendar, records, lift links).
 const history = lazyScreen(() => import('./HistoryScreen').then((m) => m.HistoryScreen));
 export const HistoryScreen = history.Screen;
@@ -31,6 +37,16 @@ export const RunDetail = lazyScreen(() => import('./history/RunDetail').then((m)
 export const ExerciseHistory = lazyScreen(() => import('./history/lift/ExerciseHistory').then((m) => m.ExerciseHistory), { title: 'History and records', back: { to: '/history', label: 'Back to History' } }).Screen;
 export const RunRecords = lazyScreen(() => import('./history/RunRecords').then((m) => m.RunRecords)).Screen;
 
+// PLAN 7.3: the first run questions (#/welcome), opened once by a new person.
+export const IntakeScreen = lazyScreen(() => import('./intake/IntakeScreen').then((m) => m.IntakeScreen)).Screen;
+
+// PLAN 7.3: the workout logger, its own download, fetched with the tab roots once Today has
+// settled (preloadTabs), so Start draws it in the same tap.
+// If its file cannot load, the error keeps a way back to Today, and Try again reloads (the
+// workout is saved; lazyScreen's reloadsUnderWorkout).
+const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen), { title: 'Workout', back: { to: '/', label: 'Back to Today' } }, { reloadsUnderWorkout: true });
+export const WorkoutScreen = workout.Screen;
+
 // PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.
 const finish = lazyScreen(() => import('./workout/finish/FinishScreen').then((m) => m.FinishScreen));
 export const FinishScreen = finish.Screen;
@@ -45,8 +61,9 @@ export const QuickScreen = quick.Screen;
 /** The Run tab's file, fetched right after the app starts so it is there before the tab is tapped. */
 export const preloadRun = run.preload;
 
-/** The tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
+/** The workout logger's, the tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
 export function preloadTabs(): void {
+  void workout.preload();
   void quick.preload();
   void settings.preload();
   void history.preload();

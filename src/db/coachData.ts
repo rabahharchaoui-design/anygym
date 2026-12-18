@@ -6,7 +6,7 @@ import { restDayOf, scheduleStyleOf } from '../lib/plan/schedule';
 import { fixedDaysOf } from '../lib/plan/weekdays';
 import { weekKey } from '../lib/coach/time';
 import type { Region } from '../lib/bodyArt';
-import { REGION_NAMES } from '../lib/bodyArt';
+import { REGION_NAMES } from '../lib/bodyArt/names';
 import { ownRegionLabel, ownRegionLabels, type MuscleMapData } from '../lib/muscles';
 import { liftKey, type ChangeRecord, type Effort, type Lift, type LiftSession, type TrainedSet } from '../lib/coach';
 import type { RepRange } from '../lib/progression';
