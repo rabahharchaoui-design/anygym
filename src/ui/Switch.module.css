@@ -87,7 +87,7 @@
   height: var(--switch-knob);
   border-radius: var(--radius-none);
   background: var(--titanium);
-  transition: transform var(--dur-base) var(--ease-tap-spring);
+  /* PLAN POL2: the slide is ui/useSquash (WAAPI transform), not a CSS transition. */
 }
 
 .input:checked ~ .track {
