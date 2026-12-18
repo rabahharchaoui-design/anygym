@@ -58,6 +58,14 @@ Reduce Motion column: what the same moment does with Reduce Motion on (read live
 | X | Finish: Exercises chevron | turns over | 160 ms | before: still turned (bug); after: at once | changed |
 | S | New screen content (new) | headline, then supporting text, then rows rise 10 px and fade in, 40 ms apart; from the fourth block on together | each 200 ms (`DUR.enter`), last starts at 120 ms: done by 320 ms | none (the screen change is the crossfade) | new: `src/ui/entrance.ts`, played once per push, expand or fade into an app shell screen; never on Back, a tab switch, a re-render, Quick (its own cascade) or the workout screens (logging untouched) |
 
+## After the s4-run merge (Dec 18)
+
+The screens that came in with s4-run (History and records with charts, the calendar, the How to
+section, Equipment weights, the 7.3 load error) add no colour, size or filter transitions: nothing to
+remove there. They take the shared press and, when pushed, the staggered entrance. 7.3 made History's
+pages lazy, so the entrance now waits for a lazy screen's blocks to be drawn (inside the 350 ms
+budget; after that the screen simply shows). Chips dropped their own 0.96 press for the shared 0.97.
+
 ## Shared element morphs
 
 Kept (already honest, cheap and tested): the exercise row's name → the exercise screen's name
