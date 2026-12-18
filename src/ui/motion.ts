@@ -115,7 +115,7 @@ export const SQUASH = { stretch: 1.15, squeeze: 0.9, peakAt: 0.4, ms: DUR.base }
 export const BUSY = { delayMs: DUR.reduced, sweepMs: DUR.shimmer, fadeMs: DUR.quick } as const;
 
 /** PLAN POL2: a popover or menu grows from its trigger (scale and opacity); a sheet rises with a hint of it. */
-export const ORIGIN = { popScale: 0.86, sheetScale: 0.96, freshMs: DUR.celebrate } as const;
+export const ORIGIN = { popScale: 0.86, sheetScale: 0.96, freshMs: 800 } as const;
 
 /** PLAN POL2: the search icon unrolls into the field (scaleX from the icon's side, then the words fade in). */
 export const SEARCH = { ms: DUR.base, fadeMs: DUR.quick } as const;

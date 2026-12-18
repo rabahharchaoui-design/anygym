@@ -209,3 +209,83 @@ test.describe('button to progress', () => {
     await expect(page).toHaveURL(/\/done$/);
   });
 });
+
+/** Where an element grows from, in page coordinates (its box's top left plus its transform-origin). */
+const originOnPage = (l: Locator, box: 'self' | 'parent' = 'self') =>
+  l.evaluate((el, box) => {
+    const [ox, oy] = getComputedStyle(el).transformOrigin.split(' ').map(parseFloat) as [number, number];
+    const r = (box === 'parent' ? el.parentElement! : el).getBoundingClientRect();
+    return { x: r.left + ox, y: r.top + oy };
+  }, box);
+const centre = async (l: Locator) => {
+  const b = (await l.boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, top: b.y };
+};
+
+test.describe('origin-aware menus and sheets', () => {
+  async function badgeOnDevPage(page: Page) {
+    await page.goto('./?dev#/dev/ui');
+    await expect(page.getByRole('heading', { name: 'Components' })).toBeVisible();
+    await page.getByRole('button', { name: 'Log a best set' }).tap();
+    const badge = page.getByTestId('pr-badge').first();
+    await badge.scrollIntoViewIfNeeded();
+    await expect(badge).toBeVisible();
+    return badge;
+  }
+
+  test('the New best popover grows out of its badge (scale and opacity) and goes back into it', async ({ page }) => {
+    const badge = await badgeOnDevPage(page);
+    await badge.tap();
+    const pop = page.getByTestId('pr-popover');
+    await expect(pop).toBeVisible();
+    await expect.poll(() => runningCount(pop)).toBe(0);
+    const o = await originOnPage(pop, 'parent');
+    const b = await centre(badge);
+    const p = (await pop.boundingBox())!;
+    // Its own bottom edge, right over the badge, within a few points of the badge's centre line.
+    expect(Math.abs(o.x - b.x)).toBeLessThanOrEqual(4);
+    expect(Math.abs(o.y - (p.y + p.height))).toBeLessThanOrEqual(2);
+    expect(b.top - o.y).toBeLessThanOrEqual(14);
+    expect(await scaleOf(pop)).toEqual([1, 1]);
+    expect((await animatedProps(pop)).every((x) => ['opacity', 'transform', 'scale'].includes(x))).toBe(true);
+    await page.getByRole('heading', { name: 'Components' }).tap();
+    await expect(pop).toHaveCount(0);
+  });
+
+  test('a sheet opened from a button grows a little toward it (its transform-origin is on the button)', async ({ page }) => {
+    await quickWith(page, [['back squat', 'Barbell Back Squat']]);
+    await navIdle(page);
+    const more = page.getByRole('button', { name: 'More for Barbell Back Squat' });
+    // Where the button is when tapped (the app behind steps back once a sheet is open).
+    const m = await centre(more);
+    await more.tap();
+    const menu = page.getByRole('dialog', { name: 'Barbell Back Squat options' });
+    await expect(menu).toHaveAttribute('data-state', 'open');
+    const o = await originOnPage(menu);
+    const d = (await menu.boundingBox())!;
+    expect(Math.abs(o.x - m.x)).toBeLessThanOrEqual(4);
+    expect(Math.abs(o.y - (d.y + d.height))).toBeLessThanOrEqual(2);
+    await expect.poll(() => scaleOf(menu)).toEqual([1, 1]);
+    expect((await animatedProps(menu)).every((x) => ['opacity', 'transform', 'scale', 'translate'].includes(x))).toBe(true);
+    // A pull still closes it (PR 31's rule), back toward the same place.
+    await page.getByTestId('sheet-scrim').tap({ position: { x: 20, y: 60 } });
+    await expect(menu).toHaveCount(0);
+  });
+
+  test('Reduce Motion: the popover and the sheet only fade, no transform in flight', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const badge = await badgeOnDevPage(page);
+    await badge.tap();
+    const pop = page.getByTestId('pr-popover');
+    await expect(pop).toBeVisible();
+    expect(await scaleOf(pop)).toEqual([1, 1]);
+    expect((await animatedProps(pop)).filter((x) => x !== 'opacity')).toEqual([]);
+    await quickWith(page, [['back squat', 'Barbell Back Squat']]);
+    await navIdle(page);
+    await page.getByRole('button', { name: 'More for Barbell Back Squat' }).tap();
+    const menu = page.getByRole('dialog', { name: 'Barbell Back Squat options' });
+    await expect(menu).toBeVisible();
+    expect(await scaleOf(menu)).toEqual([1, 1]);
+    expect((await animatedProps(menu)).filter((x) => x !== 'opacity')).toEqual([]);
+  });
+});
