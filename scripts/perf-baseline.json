@@ -1,6 +1,7 @@
 {
-  "initialJsGzipBytes": 528915,
+  "initialJsGzipBytes": 396942,
   "allowedGrowthPercent": 10,
+  "ceilingGzipBytes": 409600,
   "files": [
     "assets/index-[hash].js"
   ]

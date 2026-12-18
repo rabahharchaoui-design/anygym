@@ -4,7 +4,7 @@
 // point reads the right value and date; one and zero workouts say so honestly; the calendar dots the
 // right days, a tap scrolls the list to the day, the month changes (at once with Reduce Motion); the
 // screens hold at the 320 floor. Shots (SHOTS_EVIDENCE=1) go to reports/monolith/7.1/.
-import { expect, test, type Locator, type Page } from './fixtures';
+import { allowConsoleErrors, expect, test, type Locator, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { isEvidenceRun } from './helpers/evidence';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -150,8 +150,23 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     const best = page.getByTestId('lift-chart-best');
     await best.scrollIntoViewIfNeeded();
     const read = best.getByTestId('chart-read');
-    // The arrival guard of the screen change is gone (raw taps below do not wait for it).
-    await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+    // Raw taps at measured spots below do not wait like a locator's tap, so wait until the screen change
+    // has landed: its view transition has ended (html[data-nav] gone; while it runs it holds input on
+    // purpose, and under load it outlasts the 300 ms arrival guard, Dec 18) and the arrival guard is gone.
+    await page.waitForFunction(() => !document.documentElement.dataset.nav && !document.querySelector('[data-testid="arrival-guard"]'));
+    // And the screen's styles have applied (WebKit under load can draw a just opened screen unstyled for a
+    // moment, Dec 18): the slider lies exactly over the drawing, so the dots measured below stay put.
+    await best.evaluate((fig) =>
+      new Promise<void>((done) => {
+        const check = () => {
+          const a = fig.querySelector('svg')!.getBoundingClientRect();
+          const b = fig.querySelector('[data-testid="chart-scrub"]')!.getBoundingClientRect();
+          if (a.width > 0 && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height) done();
+          else requestAnimationFrame(check);
+        };
+        check();
+      }),
+    );
     await expect(read).toHaveText(`${short(runs[6]!.at)} · 195 lb`);
     // Each dot's centre on the screen, from the drawing (the box stretches to the plot).
     const dots = await best.locator('svg').evaluate((svg) => {
@@ -181,6 +196,18 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await page.mouse.move(dots[1]!.x, dots[6]!.y, { steps: 4 });
     await expect(read).toHaveText(`${short(runs[1]!.at)} · ${runs[1]!.total} lb`);
     await page.mouse.up();
+    // Dec 18: a dot answers a tap even while the screen is drawn without its styles (WebKit under load
+    // showed a just opened screen unstyled for a moment): the screen's stylesheet off, a tap on dot 0.
+    await page.evaluate(() => document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="ExerciseHistory"]').forEach((l) => (l.disabled = true)));
+    const bare = await best.locator('svg').evaluate((svg) => {
+      const r = svg.getBoundingClientRect();
+      const vb = (svg as SVGSVGElement).viewBox.baseVal;
+      const l = svg.querySelector('line[class*="dot"]')!;
+      return { x: r.left + (Number(l.getAttribute('x1')) / vb.width) * r.width, y: r.top + (Number(l.getAttribute('y1')) / vb.height) * r.height };
+    });
+    await page.touchscreen.tap(bare.x, bare.y);
+    await expect(read).toHaveText(`${short(runs[0]!.at)} · ${runs[0]!.total} lb`);
+    await page.evaluate(() => document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="ExerciseHistory"]').forEach((l) => (l.disabled = false)));
     expect(errs).toEqual([]);
   });
 
@@ -200,6 +227,71 @@ test.describe('exercise History, Charts and Records @matrix', () => {
     await expect(page.getByTestId('lift-record-most-reps')).toHaveCount(0);
     await shot(page, 'lift-one');
     await checkLayout(page);
+    expect(errs).toEqual([]);
+  });
+});
+
+// Grok honesty audit (Dec 17): a chart says the weight the way the workout list says it.
+test.describe('chart words follow the lift @matrix', () => {
+  test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and SE'));
+
+  /** A finished workout of `exerciseId` started at `start`, every set `reps` at `load`. */
+  async function seedLift(page: Page, gymId: string, id: string, exerciseId: string, start: number, sets: Array<{ reps: number; load: object }>) {
+    await dbPut(page, {
+      sessions: [{ id, gymId, startedAt: start, endedAt: start + 45 * 60_000, imported: false, exerciseIds: [exerciseId] }],
+      sets: sets.map((s, i) => ({ id: `${id}-${i}`, sessionId: id, exerciseId, order: i, kind: 'work', uncertain: false, reps: s.reps, load: s.load })),
+    });
+  }
+  const added = (lb: number) => ({ kind: 'bodyweight', unit: 'lb', total: lb, added: lb });
+
+  test('weighted bodyweight: Best weight reads "+45 lb" like the list; plain bodyweight has no weight chart', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const a = noon(6);
+    const b = noon(2);
+    await seedLift(page, gymId, 'w-pu-a', 'wide-grip-pull-up', a, [{ reps: 8, load: added(45) }]);
+    await seedLift(page, gymId, 'w-pu-b', 'wide-grip-pull-up', b, [{ reps: 8, load: added(50) }]);
+    await page.goto('./#/history/exercise/wide-grip-pull-up');
+    await expect(page.getByTestId('lift-session').last()).toContainText('+45 lb × 8');
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(b)} · +50 lb`);
+    await expect(best.locator('[class*="axis"]')).toHaveText(['+50 lb+45 lb']);
+    await expect(best.getByTestId('chart-scrub')).toHaveAttribute('aria-valuetext', `${short(b)}: +50 lb`);
+    await expect(best.getByTestId('chart-point').first()).toHaveText(`${short(a)}: +45 lb`);
+    await tapPoint(best, 0);
+    await expect(best.getByTestId('chart-read')).toHaveText(`${short(a)} · +45 lb`);
+
+    // Plain bodyweight: no weight to chart, never a 0 lb point.
+    await seedLift(page, gymId, 'pu-a', 'pull-up', a, [{ reps: 10, load: { kind: 'bodyweight', unit: 'lb', total: 0 } }]);
+    await seedLift(page, gymId, 'pu-b', 'pull-up', b, [{ reps: 12, load: { kind: 'bodyweight', unit: 'lb', total: 0 } }]);
+    await page.goto('./#/history/exercise/pull-up');
+    await expect(page.getByTestId('lift-chart-none-best')).toContainText('No weight to chart');
+    await expect(page.getByTestId('lift-chart-best')).toHaveCount(0);
+    await expect(page.getByTestId('lift-history')).not.toContainText('0 lb');
+    expect(errs).toEqual([]);
+  });
+
+  test('dumbbells: "Weights are one dumbbell." under Best weight only, Total lifted counts both; one held weight gets neither', async ({ page }) => {
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    const pair = { kind: 'dumbbell_each', unit: 'lb', total: 100 };
+    for (const [id, d] of [['db-a', 6], ['db-b', 2]] as const) await seedLift(page, gymId, id, 'dumbbell-bench-press', noon(d), [1, 2, 3].map(() => ({ reps: 10, load: pair })));
+    await page.goto('./#/history/exercise/dumbbell-bench-press');
+    const best = page.getByTestId('lift-chart-best');
+    await best.scrollIntoViewIfNeeded();
+    await expect(best.getByTestId('chart-read')).toContainText('· 50 lb');
+    await expect(page.getByTestId('lift-chart-lifted').getByTestId('chart-read')).toContainText('· 3,000 lb');
+    await expect(best.locator('xpath=following-sibling::*[1]')).toHaveText('Weights are one dumbbell.');
+    await expect(page.getByTestId('lift-chart-lifted').locator('xpath=following-sibling::*[1]')).toHaveText('Counts both dumbbells.');
+    await expect(page.getByText('Weights are one dumbbell.')).toHaveCount(1);
+
+    // One held weight (a goblet squat): no dumbbell words at all.
+    const one = { kind: 'single', unit: 'lb', total: 35 };
+    for (const [id, d] of [['gs-a', 6], ['gs-b', 2]] as const) await seedLift(page, gymId, id, 'kettlebell-goblet-squat', noon(d), [{ reps: 10, load: one }]);
+    await page.goto('./#/history/exercise/kettlebell-goblet-squat');
+    await expect(page.getByTestId('lift-chart-best').getByTestId('chart-read')).toContainText('· 35 lb');
+    await expect(page.getByTestId('lift-history')).not.toContainText('dumbbell');
     expect(errs).toEqual([]);
   });
 });
@@ -248,6 +340,34 @@ test.describe('from a History workout @matrix', () => {
 });
 
 test.describe('the History calendar @matrix', () => {
+  test('a calendar file that cannot load leaves the calendar out: History and its workouts work, no app error', async ({ page }) => {
+    // Provoked on purpose: only the browser's own lines for the two blocked calendar files.
+    allowConsoleErrors(/^(console: Failed to load resource|requestfailed: ).*\/assets\/HistoryCalendar-[\w-]+\.(js|css)/);
+    const errs = watchErrors(page);
+    const gymId = await opened(page);
+    await seedSquat(page, gymId, 's71-nocal-a', noon(3), [{ reps: 5, total: 185 }]);
+    await seedSquat(page, gymId, 's71-nocal-b', noon(1), [{ reps: 5, total: 195 }]);
+    await page.route(/\/assets\/HistoryCalendar-[\w-]+\.(js|css)$/, (route) => route.abort('internetdisconnected'));
+    await page.getByTestId('tab-history').tap();
+    const rows = page.getByTestId('history-row');
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByTestId('history-calendar')).toHaveCount(0);
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    await rows.first().tap();
+    await expect(page).toHaveURL(/#\/history\/s71-nocal-b$/);
+    await expect(page.getByTestId('history-set')).toHaveCount(1);
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    // With signal back, the next visit to History still works (the app asks for the calendar again; WebKit
+    // keeps a failed module for the page's life, so there the calendar is back at the next app open).
+    await page.unroute(/\/assets\/HistoryCalendar-[\w-]+\.(js|css)$/);
+    await page.getByTestId('tab-today').tap();
+    await page.getByTestId('tab-history').tap();
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByTestId('app-error')).toHaveCount(0);
+    expect(errs).toEqual([]);
+  });
+
   test('dots on the days workouts were started, a ring for a run, a tap scrolls the list, months change', async ({ page }) => {
     const errs = watchErrors(page);
     const gymId = await opened(page);
@@ -296,8 +416,8 @@ test.describe('the History calendar @matrix', () => {
     await day(target).tap();
     await expect(row).toBeInViewport();
 
-    // Months: back to the oldest month, never past it; forward to this month, never past it.
-    await page.goto('./#/history');
+    // Months: reload the already loaded calendar before checking the bounds. A new navigation
+    // immediately followed by reload can cancel the calendar CSS preload in the old document.
     await page.reload();
     await showMonth(old);
     await expect(day(old).getByTestId('cal-workout')).toHaveCount(1);

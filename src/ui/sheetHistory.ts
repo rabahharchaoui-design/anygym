@@ -7,7 +7,10 @@
 // - While that step is in flight, new sheet entries and app navigation (`whenSettled`) wait for it,
 //   so "close the sheet, then go somewhere" never races the step back.
 // - A sheet that closes because the app navigated away leaves its entry as it is: the route already
-//   moved on, and stepping back would undo it.
+//   moved on, and stepping back would undo it. That includes a navigation asked for but not yet
+//   applied (it runs inside a view transition a frame or more later): Dec 18, "close the sheet, then
+//   go" on a loaded phone stepped back after the go was asked and before it pushed, and the step back
+//   then undid it (History and records from exercise info left the user on the workout).
 
 export type HistoryLike = {
   readonly state: unknown;
@@ -24,6 +27,8 @@ const KEY = 'anygymSheet';
 
 /** How long to wait for the step back before carrying on anyway. */
 const STEP_BACK_TIMEOUT_MS = 400;
+/** Longest an asked navigation counts as on its way (a lost view transition never blocks step backs for long). */
+const NAV_PENDING_MS = 1000;
 
 type Entry = {
   token: string;
@@ -37,6 +42,8 @@ export function createSheetHistory(history: HistoryLike, win: WindowLike) {
   let stepping = false;
   let stepId = 0;
   let waiting: Array<() => void> = [];
+  /** App navigations asked for and not yet applied. */
+  let navPending = 0;
   let seq = 0;
 
   const tokenOfState = (): string | undefined => {
@@ -104,14 +111,30 @@ export function createSheetHistory(history: HistoryLike, win: WindowLike) {
           return;
         }
         e.consumed = true;
-        // Still on this sheet's own entry: closed by hand, so use the entry up.
-        if (tokenOfState() === e.token) stepBack();
+        // Still on this sheet's own entry: closed by hand, so use the entry up; unless the app has
+        // asked to go somewhere and that is on its way (it moves on from here; a step back would undo it).
+        if (tokenOfState() === e.token && navPending === 0) stepBack();
       };
     },
     /** Runs `fn` now, or right after a step back in flight (app navigation goes through this). */
     whenSettled(fn: () => void): void {
       if (stepping) waiting.push(fn);
       else fn();
+    },
+    /**
+     * An app navigation is on its way (asked, applied a moment later): call the returned function once
+     * it has been applied. Until then a sheet closing by hand leaves its entry instead of stepping back.
+     */
+    navigating(): () => void {
+      navPending++;
+      let open = true;
+      const end = () => {
+        if (!open) return;
+        open = false;
+        navPending--;
+      };
+      win.setTimeout(end, NAV_PENDING_MS);
+      return end;
     },
     /** Open sheets that own an entry (tests). */
     depth: (): number => stack.length,

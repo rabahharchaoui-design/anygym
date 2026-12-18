@@ -35,6 +35,8 @@ test.describe('online', () => {
     await pastIntake(page);
     // pastIntake ends in a reload: this page's own preload is the one awaited.
     await page.waitForResponse(QUICK_FILE, { timeout: 8000 });
+    // A response can arrive before the module is evaluated. Wait for Today to be idle too.
+    await page.waitForLoadState('networkidle');
     const waits = await watchWait(page);
     await page.getByTestId('build-card').tap();
     await expect(openTargets(page).first()).toBeVisible();

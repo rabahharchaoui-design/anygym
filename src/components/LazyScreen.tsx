@@ -1,8 +1,9 @@
-import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
 import { holdTransition, transitionRunning } from '../ui/nav';
 import { LoadError } from './LoadError';
+import { pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
 import styles from './LazyScreen.module.css';
@@ -23,7 +24,16 @@ type Bar = { title: string; back: { to: string; label: string } };
  * spinner, nothing that could flash on a fast switch). A failed fetch (no signal before the app was
  * saved) shows the usual load error with Try again, never a blank screen.
  */
-export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; preload: () => Promise<unknown> } {
+/**
+ * PLAN 7.3: the workout logger's own file. A workout is open while it fails (Start made it), so the
+ * usual rule (no reload under a workout) would only ever ask again in place, which WebKit answers
+ * with the same failure for the life of the page: the logger could never open. The workout is
+ * saved as it goes and a reload brings it back exactly (golden 7), so with signal and no run
+ * active, Try again reloads; a run still blocks it.
+ */
+type Options = { reloadsUnderWorkout?: boolean };
+
+export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Screen: ComponentType; preload: () => Promise<unknown> } {
   let made: ComponentType | null = null;
   // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
   // the same commit as the tap, exactly as when it was in the first download: no wait frame.
@@ -45,7 +55,7 @@ export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; prel
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const C = useMemo(() => loaded ?? current(), [attempt]);
     return (
-      <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); })}>
+      <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
         <Suspense fallback={<Wait />}>
           <C />
         </Suspense>
@@ -60,6 +70,39 @@ export function lazyScreen(load: Load, bar?: Bar): { Screen: ComponentType; prel
       () => undefined,
     );
   return { Screen, preload };
+}
+
+/**
+ * A part of a screen kept out of its screen's file (the History calendar). `waiting` shows while it
+ * loads. If its file cannot be fetched (no signal before the app had saved itself, a dropped
+ * connection) the part is simply left out: nothing is thrown, so the screen around it works fully,
+ * no app wide error and no crash report. The next time the screen opens, the file is asked for
+ * again; WebKit keeps a failed module for the life of the page, so on an iPhone the part comes back
+ * at the next app open. A page that is going away (a reload mid fetch) stays silent, as lazyScreen.
+ */
+export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>, waiting: ReactNode): ComponentType<P> {
+  type Made = LazyExoticComponent<ComponentType<object>>;
+  let made: Made | null = null;
+  const Left = () => null;
+  const fetchPart = () =>
+    load().then(
+      (C) => ({ default: C as ComponentType<object> }),
+      () => {
+        if (pageLeaving()) return new Promise<never>(() => {});
+        made = null;
+        return { default: Left as ComponentType<object> };
+      },
+    );
+  return function Part(props: P) {
+    // Chosen once per mount: a failed file is asked for again on the next mount, never mid screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const C = useMemo(() => (made ??= lazy(fetchPart)), []);
+    return (
+      <Suspense fallback={waiting}>
+        <C {...props} />
+      </Suspense>
+    );
+  };
 }
 
 /**
@@ -106,18 +149,11 @@ class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
  * active the page is never reloaded (PLAN R1): the file is asked for again in place, as with no
  * signal, which at worst shows this error again rather than losing the run.
  */
-function retry(inPlace: () => void): void {
-  void retryLoad(navigator.onLine, appActivity, () => window.location.reload(), inPlace);
+function retry(inPlace: () => void, reloadsUnderWorkout: boolean): void {
+  const activity = reloadsUnderWorkout ? async () => ({ ...(await appActivity()), workout: false }) : appActivity;
+  void retryLoad(navigator.onLine, activity, () => window.location.reload(), inPlace);
 }
 
-let leaving = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', () => (leaving = true));
-  window.addEventListener('pagehide', () => (leaving = true));
-  // Back from the page cache: the page is in use again.
-  window.addEventListener('pageshow', () => (leaving = false));
-}
-const pageLeaving = () => leaving;
 
 /** The screen's file could not be fetched (marked where the import fails, so no other error is mistaken for it). */
 export class ScreenLoadError extends Error {

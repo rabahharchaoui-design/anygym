@@ -5,6 +5,9 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-18: 7.3: the app starts with about a third less to download (388 KB instead of 561 KB): the workout screen, Today's muscle drawings and the first-run questions load right after the first screen; everything still works with no signal after the first visit (9457659a)
+2026-12-18: fixes on History and records: a chart answers your first tap; a weighted pull-up reads '+45 lb' on its chart; dumbbell charts say which numbers are one dumbbell and which count both; 'History and records' always opens (it sometimes did nothing on a slow phone) (9457659a)
+2026-12-18: fix: History opens without its calendar when the calendar cannot load, instead of showing an error (9457659a)
 2026-12-18: fix: on History and records, a tap on a chart now reads the workout of the dot you tapped (close dots used to read a later one); drag along a chart to move through the workouts (dbd9f3d9)
 2026-12-18: fixes: every History calendar button is at least 48 pt (month arrows, days); the first History row no longer hides under the tab bar; the app starts with 8 KB less to download (History and backup load when opened) (dbd9f3d9)
 2026-12-18: four fixes approved by G (PRs 23, 24, 27, 28): Today no longer offers Pick a plan when a saved plan could not be read; the next day is right after Try again on a plan; the finish week ring stops at the goal instead of '3 of 2'; a typed heaviest dumbbell is enough to save the rack (dbd9f3d9)

@@ -3,7 +3,7 @@
 // while it loads (no layout shift); if the chunk cannot be read, the room stays empty: art is
 // decoration, never a reason for an error screen.
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { afterPaint } from '../afterPaint';
+import { afterLoad } from '../afterPaint';
 import type { BadgeProps } from '../badges/Badge';
 import type { AmbientProps } from '../celebrate/fx/Ambient';
 import type { FxCanvasProps } from '../celebrate/fx/FxCanvas';
@@ -63,9 +63,10 @@ export function ArtAmbient(props: AmbientProps) {
  * `className` styles that room. */
 export function ArtScene({ end, ...props }: SceneProps & { /** Push it to the end of its row. */ end?: boolean }) {
   const width = props.width ?? 120;
-  // The scene is asked for only once the screen it sits on has painted: never on the first paint path.
+  // The scene is asked for only once the screen it sits on has painted and the page has loaded:
+  // never on the first paint path, never holding up the page's load (PLAN 7.3).
   const [painted, setPainted] = useState(false);
-  useEffect(() => afterPaint(() => setPainted(true)), []);
+  useEffect(() => afterLoad(() => setPainted(true)), []);
   return (
     <span className={props.className} style={{ display: 'block', flex: 'none', width, height: width * SCENE_RATIO, ...(end ? { marginLeft: 'auto' } : null) }} aria-hidden="true" data-testid="art-scene-slot">
       {painted && (

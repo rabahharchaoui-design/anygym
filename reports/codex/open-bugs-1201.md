@@ -156,3 +156,4 @@ Format: what the user sees | where | test file (branch) | already covered?
 - tests/critic-1.7e.spec.ts:367: getByRole button "My Gym" matches 2 elements (fails on s4-run).
 - History calendar (lazy chunk): tests/history-7.1.spec.ts:192 sometimes logs "Unable to preload CSS for HistoryCalendar-*.css" (2 of 16 runs on s4-run, Dec 18). Not yet understood: check whether the chunk is requested during a navigation away, and that it is in the offline precache.
 - LIVE since Dec 17, MAJOR (Grok feel audit 1217-1524): on History and records a tap on an earlier chart dot reads a later workout (overlapping per-point buttons, src/ui/LineChart.tsx). Fix on fix-chart-tap.
+- History and records (minor, Dec 18): Total lifted for a weighted bodyweight lift counts only the added weight, and "Most lifted in a workout" for dumbbells counts both, with no note saying so. LiftHistory.each is unused.

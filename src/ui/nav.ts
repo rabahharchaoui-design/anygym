@@ -244,7 +244,23 @@ export function useNav() {
       const target = typeof to === 'number' ? null : typeof to === 'string' ? to : (to.pathname ?? from);
       const kind = asked ?? (typeof to === 'number' ? (to < 0 ? 'pop' : 'push') : kindBetween(from.split('?')[0]!, target!.split('?')[0]!));
       // After a sheet closed by hand has used up its history entry, never racing it.
-      sheetHistory().whenSettled(() => withTransition(kind, () => (typeof to === 'number' ? navigate(to) : navigate(to, rest)), typeof to === 'number', flat));
+      // Dec 18: from the moment it is asked until it is applied, a sheet closing meanwhile never steps back over it.
+      sheetHistory().whenSettled(() => {
+        const applied = sheetHistory().navigating();
+        withTransition(
+          kind,
+          () => {
+            try {
+              if (typeof to === 'number') navigate(to);
+              else navigate(to, rest);
+            } finally {
+              applied();
+            }
+          },
+          typeof to === 'number',
+          flat,
+        );
+      });
     },
     [navigate],
   );
