@@ -39,6 +39,11 @@
   flex: 1;
   min-width: 0;
   height: 120px;
+  /* The plot takes the touch (LineChart.tsx): up and down still scroll the page. */
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .svg {
@@ -80,11 +85,7 @@
 .surface {
   position: absolute;
   inset: 0;
-  touch-action: pan-y;
   border-radius: var(--radius-sm);
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 /* Each point's words for assistive tech, on its dot; nothing to see and never a target. */
