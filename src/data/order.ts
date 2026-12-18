@@ -8,7 +8,7 @@ import type { ExerciseLoadType } from '../lib/loadTypeRule';
 import { profileOf, type Implement, type Profile } from '../lib/order';
 import { PATTERNS, patternOf, requiresOf, supports, workoutIdOf, type Candidate, type Requires } from '../lib/swap';
 import type { GymKit } from '../lib/picker';
-import { SWAP_DATA, candidateLoadOf } from './patterns';
+import { DECK_SWAP_DATA, SWAP_DATA, candidateLoadOf } from './patterns';
 import { planExercise } from './planExercises';
 import { exerciseNameOf } from './importMatch';
 import { approvedCandidate, onApprovedChange } from './candidateGate';
@@ -95,12 +95,13 @@ onApprovedChange(() => CACHE.clear());
 export function profileFor(id: string, name?: string): Profile {
   const hit = CACHE.get(id);
   if (hit && (name === undefined || hit.name === name)) return hit;
-  const requires = requiresOf(SWAP_DATA, id);
+  // DECK1: the decks' ladders (the same pattern and gear as SWAP_DATA for every id it knows).
+  const requires = requiresOf(DECK_SWAP_DATA, id);
   const loadType = planExercise(id)?.loadType ?? candidateLoadOf(id);
   const implement = requires ? implementOfRequires(requires) : ((loadType && LOAD_IMPLEMENT[loadType]) ?? 'unknown');
   // PLAN 3.5j: an approved cardio move is cardio (a warm up or finisher), never a lift.
   const override = PROFILE_OVERRIDES[id] ?? (approvedCandidate(id)?.pattern === 'cardio' ? CARDIO : undefined);
-  const p = profileOf({ id, name: name ?? planExercise(id)?.name ?? exerciseNameOf(id) ?? id, pattern: patternOf(SWAP_DATA, id), implement, ...(override ? { override } : {}) });
+  const p = profileOf({ id, name: name ?? planExercise(id)?.name ?? exerciseNameOf(id) ?? id, pattern: patternOf(DECK_SWAP_DATA, id), implement, ...(override ? { override } : {}) });
   CACHE.set(id, p);
   return p;
 }

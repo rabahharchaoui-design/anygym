@@ -5,6 +5,7 @@
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { approvedIds, isReviewRow, type CandidateReviewRow } from '../lib/candidates/review';
 import { loadCandidateFile, setApproved } from '../data/candidateGate';
+import { refreshDeckCandidates } from './deckCandidates';
 
 export async function readCandidateReviews(db: AnyGymDB = defaultDb): Promise<CandidateReviewRow[]> {
   const rows = await db.candidateReviews.toArray();
@@ -27,6 +28,8 @@ export async function applyApprovals(rows: readonly CandidateReviewRow[]): Promi
     }
   }
   setApproved(ids);
+  // DECK1: a decision here wins in the decks too (once they loaded their candidates).
+  refreshDeckCandidates(rows);
   return ids.length;
 }
 
