@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 18: NOT MERGED YET. Verify PASS; app code (two History notes, one unused field), so it waits on a Grok review like the other five Codex TF1 builds. The sweep itself is incomplete by its own account.
 # Codex backup build of PLAN item TF1-openbugs
 Branch: codex-build-TF1-openbugs-1218-0503 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-openbugs-1218-0503
 Changes:  8 files changed, 106 insertions(+), 11 deletions(-)
