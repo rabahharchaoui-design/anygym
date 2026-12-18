@@ -110,15 +110,13 @@ export const SQUASH = { stretch: 1.15, squeeze: 0.9, peakAt: 0.4, ms: DUR.base }
 
 /**
  * PLAN POL2: an action button gives its label way to an inline bar only once the work has run this
- * long (fast saves never flicker); the bar's indeterminate sweep (ui/BusyLabel).
+ * long (fast saves never flicker). The bar fades in over --dur-quick and sweeps over --dur-shimmer
+ * (ui/BusyLabel.module.css).
  */
-export const BUSY = { delayMs: DUR.reduced, sweepMs: DUR.shimmer, fadeMs: DUR.quick } as const;
+export const BUSY = { delayMs: DUR.reduced } as const;
 
 /** PLAN POL2: a popover or menu grows from its trigger (scale and opacity); a sheet rises with a hint of it. */
 export const ORIGIN = { popScale: 0.86, sheetScale: 0.96, freshMs: 800 } as const;
-
-/** PLAN POL2: the search icon unrolls into the field (scaleX from the icon's side, then the words fade in). */
-export const SEARCH = { ms: DUR.base, fadeMs: DUR.quick } as const;
 
 /** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
 export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;

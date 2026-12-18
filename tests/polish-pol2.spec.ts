@@ -289,3 +289,79 @@ test.describe('origin-aware menus and sheets', () => {
     expect((await animatedProps(menu)).filter((x) => x !== 'opacity')).toEqual([]);
   });
 });
+
+test.describe('search expand', () => {
+  async function picker(page: Page) {
+    await page.goto('./');
+    await page.getByRole('button', { name: /Quick workout/ }).tap();
+    await expect(page.getByTestId('workout-title')).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Add exercise' });
+    if (!(await sheet.isVisible())) await page.getByRole('button', { name: '+ Add exercise' }).tap();
+    await expect(sheet).toHaveAttribute('data-state', 'open');
+    const search = sheet.getByRole('searchbox', { name: 'Search exercises' });
+    const row = sheet.locator('[data-search-row]');
+    const chips = sheet.getByRole('group', { name: 'Body part' });
+    // Every frame from now: where the chips under the field are, and when focus and the click came.
+    await page.evaluate(() => {
+      const w = window as unknown as { __tops: number[]; __focusAt: number; __clickAt: number };
+      w.__tops = [];
+      w.__focusAt = 0;
+      w.__clickAt = 0;
+      const chipsEl = document.querySelector('[role="group"][aria-label="Body part"]')!;
+      const input = document.querySelector('input[type="search"]')!;
+      input.addEventListener('focus', () => void (w.__focusAt = w.__focusAt || performance.now()));
+      document.addEventListener('click', () => void (w.__clickAt = w.__clickAt || performance.now()), true);
+      const loop = () => {
+        w.__tops.push(chipsEl.getBoundingClientRect().top);
+        if (w.__tops.length < 600) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    });
+    return { sheet, search, row, chips };
+  }
+  const frameState = (row: Locator) =>
+    row.locator('[data-search-frame]').evaluate((el) => ({ opacity: getComputedStyle(el).opacity, transform: getComputedStyle(el).transform }));
+
+  test('closed it is the icon; a tap focuses the field in that same tap and it unrolls with transform and opacity; the list below never moves', async ({ page }) => {
+    const { sheet, search, row, chips } = await picker(page);
+    await expect(row).not.toHaveAttribute('data-open', /.*/);
+    const closed = await frameState(row);
+    expect(closed.opacity).toBe('0');
+    expect(closed.transform).toMatch(/^matrix\(0\.\d+, 0, 0, 1, 0, 0\)$/);
+    const top = (await chips.boundingBox())!.y;
+    await search.tap();
+    await expect(search).toBeFocused();
+    const t = await page.evaluate(() => {
+      const w = window as unknown as { __focusAt: number; __clickAt: number };
+      return { focusAt: w.__focusAt, clickAt: w.__clickAt };
+    });
+    // Focus came with the tap itself (before its click), never from a timer after it.
+    expect(t.focusAt).toBeGreaterThan(0);
+    expect(t.focusAt).toBeLessThanOrEqual(t.clickAt);
+    await expect(row).toHaveAttribute('data-open', /.*/);
+    await expect.poll(async () => (await frameState(row)).transform).toBe('none');
+    expect((await frameState(row)).opacity).toBe('1');
+    const props = await animatedProps(row, true);
+    expect(props).toContain('transform');
+    expect(props.every((p) => p === 'transform' || p === 'opacity')).toBe(true);
+    await search.fill('squat');
+    await expect(sheet.getByRole('button', { name: 'Barbell Back Squat', exact: true })).toBeVisible();
+    // Emptied and left: it rolls back up to the icon.
+    await search.fill('');
+    await sheet.getByRole('heading', { name: 'Add exercise' }).tap();
+    await expect(row).not.toHaveAttribute('data-open', /.*/);
+    await expect.poll(async () => (await frameState(row)).opacity).toBe('0');
+    const tops = await page.evaluate(() => (window as unknown as { __tops: number[] }).__tops);
+    expect(new Set(tops.map((y) => Math.round(y)))).toEqual(new Set([Math.round(top)]));
+  });
+
+  test('Reduce Motion: open at once, no transform in flight, focus as today', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { search, row } = await picker(page);
+    await search.tap();
+    await expect(search).toBeFocused();
+    await expect(row).toHaveAttribute('data-open', /.*/);
+    expect((await frameState(row)).transform).toBe('none');
+    expect((await animatedProps(row, true)).filter((p) => p !== 'opacity')).toEqual([]);
+  });
+});
