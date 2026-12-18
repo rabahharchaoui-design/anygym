@@ -68,10 +68,12 @@ export const isApprovedCandidate = (id: string): boolean => approved.has(id);
 // when a deck opens; empty until then.
 let deckOnly: ReadonlySet<string> = new Set();
 let deckVersion = 0;
+let deckSet = false;
 
 /** Sets the deck's candidate ids (ids that are not candidates, or before the file loaded, are ignored). */
 export function setDeckCandidates(ids: Iterable<string>): void {
   const next = new Set([...ids].filter((id) => ALL.has(id)));
+  deckSet = true;
   if (next.size === deckOnly.size && [...next].every((id) => deckOnly.has(id))) return;
   deckOnly = next;
   deckVersion += 1;
@@ -80,6 +82,8 @@ export function setDeckCandidates(ids: Iterable<string>): void {
 
 /** Bumped whenever the deck's candidates change. */
 export const deckCandidatesVersion = (): number => deckVersion;
+/** A deck has set its candidates on this phone (since the app started). */
+export const deckCandidatesSet = (): boolean => deckSet;
 
 /** A candidate the app may show as itself (its own photos, muscles and name): approved here, or offered by the decks. */
 export function knownCandidate(id: string): CandidateRecord | undefined {
