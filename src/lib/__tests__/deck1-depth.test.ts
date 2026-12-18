@@ -10,12 +10,9 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { QUICK_DEPS, deckPrimaryOf } from '../../data/quick';
 import { DECK_SWAP_DATA, SWAP_DATA, countsEachSide } from '../../data/patterns';
-import { loadCandidateFile, setDeckCandidates } from '../../data/candidateGate';
-import catalogFile from '../../../data/catalog.json';
-import precheckFile from '../../../data/candidate-precheck.json';
-import { candidateVerdicts, deckCandidateIds, type CatalogMove } from '../candidates/usable';
-import { parsePrecheck } from '../candidates/fastReview';
 import { skip, slotOptions, type DeckContext } from '../deckPool';
+import { setDeckCandidates } from '../../data/candidateGate';
+import { setUsableCandidates } from './deckCandidatesFixture';
 import { equipmentPreset } from '../../db/gyms';
 import { presetEquipment, GYM_TYPE_OF } from '../intake/funnel';
 import type { GymKit } from '../picker';
@@ -105,16 +102,6 @@ export function afterTable(rows: readonly DepthRow[]): string {
   const out = ['| Gym | Deck | Slot (first card) | Pattern | Before | After | Then |', '| --- | --- | --- | --- | ---: | ---: | --- |'];
   for (const r of rows) out.push(`| ${r.gym} | ${r.deck} | ${r.slot} | ${r.pattern} | ${r.distinct} | ${r.after ?? ''} | ${r.slot.startsWith('(') ? '' : r.again ? 'second pass' : 'end line (one option)'} |`);
   return out.join('\n');
-}
-
-/** The usable candidates, as the deck sets them on a phone with no Review decisions. */
-export async function setUsableCandidates(): Promise<number> {
-  const file = await loadCandidateFile();
-  const pre = parsePrecheck(precheckFile);
-  const catalog = (catalogFile as { exercises: CatalogMove[] }).exercises.map(({ id, name, equipment }) => ({ id, name, equipment }));
-  const ids = deckCandidateIds(candidateVerdicts({ candidates: file.candidates, careful: new Map(pre.checkCarefully.map((id) => [id, pre.notes[id] ?? ''])), hasPhotos: () => true, catalog }), []);
-  setDeckCandidates(ids);
-  return ids.length;
 }
 
 describe('DECK1 step 0: depth of every slot', () => {
