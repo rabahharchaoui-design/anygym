@@ -12,6 +12,7 @@ import { DRAFTS_KEY, draftsValue, exportDrafts, replaceDrafts, type DraftsBlob }
 import { durableRow } from '../lib/durable';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { resetStartDb } from './bootstrap';
+import { dropHistorySummaries } from './historySummary';
 import { newId } from './ids';
 import { importedHashes } from './importHistory';
 import { db as defaultDb, type AnyGymDB } from './schema';
@@ -160,6 +161,7 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
   // Before anything can Try again or Finish (PLAN 2.0h): the backup's held changes are pending here.
   restoreHeldMutations(backup.pendingChanges ?? [], db, drafts, true);
   resetStartDb();
+  dropHistorySummaries();
   // PLAN 3.5, 3.5e, 3.6w (1): the restored approvals, then the restored generated plans, are known at
   // once. The restore itself has committed: a failure here is reported by the registry status (Today
   // shows Try again), never by undoing or repeating the restore.
@@ -233,6 +235,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
   const held = (backup.pendingChanges ?? []).filter((e) => result.added.has(e.sessionId));
   if (held.length) restoreHeldMutations(held, db, drafts);
   resetStartDb();
+  dropHistorySummaries();
   // PLAN 3.5, 3.5e, 3.6w (1): approvals first, then the merged generated plans (as after Replace).
   await loadPlanRegistry(db).catch((e: unknown) => console.warn('AnyGym plans unavailable after restore', e));
   return { workouts: result.workouts, sets: result.sets };

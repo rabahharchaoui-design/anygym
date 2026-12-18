@@ -91,3 +91,10 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Reduce Motion: the chevron flips at once (the media rule the motion tokens use). */
+@media (prefers-reduced-motion: reduce) {
+  .listChevron {
+    transition: none;
+  }
+}

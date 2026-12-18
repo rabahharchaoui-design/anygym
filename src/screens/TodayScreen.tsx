@@ -22,7 +22,6 @@ import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
 import { useDiscard } from './today/useDiscard';
-import { useLive } from '../hooks/useLive';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';
 import { finishFirst } from '../lib/finishFirst';
@@ -38,7 +37,7 @@ import { TimeBudgetSheet } from './workout/TimeBudgetSheet';
 import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { useActiveGymRead } from '../db/useActiveGym';
-import { getProfile } from '../db/intake';
+import { useProfile } from '../hooks/useProfile';
 import { rememberBudget } from '../db/timeBudget';
 import { AS_PLANNED, fitWords } from '../lib/timeBudget';
 import { canBuild, lastChip } from '../lib/quick';
@@ -138,7 +137,7 @@ export function TodayScreen() {
   // Open bug TF1-reads: a gym that could not be read is said, with Try again, never an old gym's equipment.
   const gymRead = useActiveGymRead();
   const gym = gymRead.gym;
-  const profile = useLive(() => getProfile(), []);
+  const profile = useProfile();
   const intakeAnswers = profile.data?.intake;
   const dislikes = profile.data?.dislikes;
   // PLAN Q3b: the chip last used in Quick (else the intake's), the one Quick opens on.

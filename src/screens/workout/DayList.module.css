@@ -122,7 +122,6 @@
   border-bottom: 1px solid var(--hairline);
   text-align: left;
   transition:
-    background-color var(--dur-fast) var(--ease-out),
     opacity var(--dur-fast) var(--ease-out),
     transform var(--dur-press) var(--ease-out);
 }

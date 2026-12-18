@@ -145,6 +145,10 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
     const h = dialogRef.current?.offsetHeight ?? 0;
     if (info.offset.y > h * DISMISS_FRACTION || (info.velocity.y > FLICK_VELOCITY && info.offset.y > 0)) (onDragClose ?? onClose)();
   };
+  // Reduce Motion: the sheet never follows the finger, but the same pull still closes it (with the
+  // fade). Motion's pan sees the gesture without moving anything: on the sheet, or only on the
+  // grabber when the body scrolls (a pull inside a scrolling body is a scroll).
+  const pull = { onPanStart: () => (dragged.current = true), onPanEnd: onDragEnd };
 
   return (
     <div className={styles.root} ref={rootRef} data-closing={!present || undefined} {...(present ? {} : { inert: '' })}>
@@ -178,6 +182,7 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
         dragTransition={{ bounceStiffness: 400, bounceDamping: 32 }}
         onDragStart={() => (dragged.current = true)}
         onDragEnd={onDragEnd}
+        {...(reduce && !scrolling ? pull : {})}
       >
         {header && (
           <div className={styles.header} data-testid="sheet-header">
@@ -191,9 +196,10 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
         {footer && <div ref={setSlot} className={styles.footer} />}
         {/* The grabber doubles as the labelled Close button: no extra chrome, no layout change. Last in
             the DOM (and the Tab order), drawn first (CSS order), its hit area reaching up over the scrim. */}
-        <button
+        <motion.button
           type="button"
           className={styles.grabberZone}
+          {...(reduce && scrolling ? pull : {})}
           aria-label="Close"
           onPointerDown={(e) => {
             dragged.current = false;
@@ -205,7 +211,7 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
           }}
         >
           <span className={styles.grabber} />
-        </button>
+        </motion.button>
       </motion.div>
     </div>
   );

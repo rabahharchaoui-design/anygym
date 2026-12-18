@@ -4,5 +4,6 @@ import { readExerciseLog, type ExerciseLog, type Namer } from '../db/exerciseHis
 import { useLive, type Live } from './useLive';
 
 export function useExerciseLog(exerciseId: string, namer: Namer): Live<ExerciseLog> {
-  return useLive(() => readExerciseLog(exerciseId, namer), [exerciseId]);
+  // PLAN PERF1: kept for the same lift opened again (db/warmLive.ts).
+  return useLive(() => readExerciseLog(exerciseId, namer), [exerciseId], { key: `lift|${exerciseId}` });
 }

@@ -11,7 +11,6 @@
   white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .word::after {

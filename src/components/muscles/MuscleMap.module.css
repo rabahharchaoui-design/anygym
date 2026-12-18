@@ -85,9 +85,6 @@
 .muscle,
 .rest,
 .head {
-  transition:
-    fill var(--dur-base) var(--ease-out),
-    fill-opacity var(--dur-base) var(--ease-out);
 }
 
 .muscle {
