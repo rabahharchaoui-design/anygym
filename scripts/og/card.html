@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  PLAN OG1: the link preview card (1200 x 630), drawn by scripts/og/render.mjs (npm run og:card).
+  Monolith look (SPEC 10): flat graphite, white type, one ice blue accent. Colours are the tokens in
+  src/styles/tokens.css (--bg, --text, --text-2, --accent, --surface-solid, --surface-solid-2, --titanium).
+  The font is the app's own Inter file (src/assets/fonts), with the app's fallbacks after it.
+  The variant comes from the address: card.html#a, #b or #c (scripts/og/variants.mjs holds the words).
+  Safe area: the icon and "AnyGym" stay inside the centre 630 x 630 square (x 285 to 915), where a
+  square crop (WhatsApp) cuts; render.mjs measures that and fails when it is not so.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: 'Inter';
+        src: url('../../src/assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+      :root {
+        --bg: #111214;
+        --text: #ffffff;
+        --text-2: #a3a6ab;
+        --accent: #9fd3ff;
+        --surface-solid: #16181b;
+        --surface-solid-2: #1f2125;
+        --titanium: #8a9099;
+        --font-display: 'Inter', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1200px; height: 630px; background: var(--bg); overflow: hidden; }
+      body { position: relative; font-family: var(--font-display); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+      /* The words: left aligned at x 304, so the icon and the name sit inside the centre square. */
+      .content { position: absolute; left: 304px; top: 62px; right: 40px; }
+      .icon { display: block; width: 132px; height: 132px; border-radius: 30px; box-shadow: 0 0 0 2px var(--surface-solid-2); }
+      .name {
+        margin-top: 18px;
+        font-size: 142px; font-weight: 900; letter-spacing: -0.05em; line-height: 0.9;
+        white-space: nowrap; width: max-content;
+      }
+      .slogan {
+        margin-top: 34px;
+        font-size: 64px; font-weight: 900; letter-spacing: -0.03em; line-height: 1;
+        white-space: nowrap; width: max-content;
+      }
+      /* The primary button's ice line (4 px under a 44 px word in the app), at the card's scale. */
+      .line { margin-top: 22px; width: 132px; height: 10px; background: var(--accent); }
+      .sub { margin-top: 24px; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-2); white-space: nowrap; }
+
+      .band { position: absolute; }
+
+      /* A: plates seen edge on, the icon's barbell laid flat on the left edge. */
+      [data-v='a'] .bar { left: 0; top: 309px; width: 262px; height: 12px; background: var(--accent); }
+      [data-v='a'] .p1 { left: 54px; top: 105px; width: 56px; height: 420px; border-radius: 10px; background: var(--titanium); }
+      [data-v='a'] .p2 { left: 122px; top: 155px; width: 44px; height: 320px; border-radius: 10px; background: var(--surface-solid-2); box-shadow: inset 0 0 0 2px #2e3034; }
+      [data-v='a'] .p3 { left: 178px; top: 215px; width: 32px; height: 200px; border-radius: 8px; background: var(--surface-solid-2); box-shadow: inset 0 0 0 2px #2e3034; }
+
+      /* B: three graphite steps down the left edge, the last one ice blue. */
+      [data-v='b'] .p1 { left: 0; top: 0; width: 250px; height: 630px; background: var(--surface-solid); }
+      [data-v='b'] .p2 { left: 0; top: 0; width: 170px; height: 630px; background: var(--surface-solid-2); }
+      [data-v='b'] .p3 { left: 0; top: 0; width: 90px; height: 630px; background: var(--accent); }
+
+      /* C: one ice band across the foot, a graphite step above it. */
+      [data-v='c'] .p1 { left: 0; bottom: 0; width: 1200px; height: 36px; background: var(--accent); }
+      [data-v='c'] .p2 { left: 0; bottom: 36px; width: 1200px; height: 22px; background: var(--surface-solid-2); }
+      [data-v='c'] .p3 { left: 0; top: 0; width: 250px; height: 572px; background: var(--surface-solid); }
+      [data-v='c'] .content { top: 44px; }
+    </style>
+  </head>
+  <body>
+    <div class="band bar"></div>
+    <div class="band p1"></div>
+    <div class="band p2"></div>
+    <div class="band p3"></div>
+    <div class="content">
+      <img class="icon" src="../../public/icons/icon-512.png" alt="" />
+      <div class="name">AnyGym</div>
+      <div class="slogan"></div>
+      <div class="line"></div>
+      <div class="sub"></div>
+    </div>
+  </body>
+</html>
