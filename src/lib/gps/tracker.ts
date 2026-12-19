@@ -178,11 +178,16 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
     // track; a poorer one waits until SETTLE_FIXES fixes in a row agree within their accuracies,
     // so one wild fix of a cold start never becomes the start of the line. Meanwhile the clock
     // counts (kept out of every pace) and the distance stays 0.
-    const chain = settleWith(state.settle ?? [], v.point);
-    const ms = prev ? v.point.t - prev.t : 0;
-    const timed = ms > 0 ? { ...advance(state, { distanceM: 0, ms, timed: false, gap: false }).state, heldMs: (state.heldMs ?? 0) + ms } : state;
+    // Grok run audit 1219-1511: a wait the way every other hole is counted. After a pause by hand none
+    // of it (the pause never counts; the seconds before it were counted at the tap); a hole over
+    // GAP_SEC only its first GAP_SEC, as the screen showed them (holdGap). Either way the settle chain
+    // starts again at this fix: nothing measured from a fix before the hole counts as distance.
+    const hole = state.afterPause || v.link === 'gap';
+    const chain = settleWith(hole ? [] : (state.settle ?? []), v.point);
+    const ms = !prev || state.afterPause ? 0 : v.link === 'gap' ? GAP_SEC * 1000 : v.point.t - prev.t;
+    const timed = ms <= 0 ? state : v.link === 'gap' ? holdGap(state, ms) : { ...advance(state, { distanceM: 0, ms, timed: false, gap: false }).state, heldMs: (state.heldMs ?? 0) + ms };
     const firstT = state.firstT ?? v.point.t;
-    if (v.point.accuracy > MAX_ACCURACY_M && chain.length < SETTLE_FIXES) return { state: { ...timed, lastGood: v.point, firstT, settle: chain }, event: { type: 'held', reason: 'settling' } };
+    if (v.point.accuracy > MAX_ACCURACY_M && chain.length < SETTLE_FIXES) return { state: { ...timed, lastGood: v.point, firstT, settle: chain, afterPause: false }, event: { type: 'held', reason: 'settling' } };
     let start = startEstimate(chain[0]!);
     for (const q of chain.slice(1)) {
       const s = stepEstimate(start, q);
