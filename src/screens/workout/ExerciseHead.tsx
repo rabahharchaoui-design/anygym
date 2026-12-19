@@ -10,8 +10,12 @@ import type { Rest } from '../../lib/rest';
 import { RestClock } from './RestClock';
 import { scrollToHowTo } from './HowToSlot';
 import { usePinFits } from './usePinFits';
+import { useLabelFits } from './useLabelFits';
 import { momentStyle } from '../../ui/momentClock';
 import styles from './ExerciseHead.module.css';
+
+/** The top line's one fixed height (var(--tap)). */
+const ROW_PX = 48;
 
 type Props = {
   name: string;
@@ -33,11 +37,18 @@ type Props = {
 export function ExerciseHead({ name, exerciseId, justDone = null, info, note, targetText, entry, position, rest, onMenu }: Props) {
   const [open, setOpen] = useState(false);
   const pin = usePinFits<HTMLHeadingElement>();
+  // The label stays inside its 48 pt row: "1 of 6" on screen when "Exercise 1 of 6" would spill out of it.
+  const label = useLabelFits<HTMLParagraphElement>(ROW_PX, position ? `${position.n}/${position.of}` : '');
   return (
     <div className={styles.head} data-testid="ex-head">
       <div className={styles.topLine}>
-        <p className={`${styles.position} num`} data-testid="ex-position">
-          {position ? `Exercise ${position.n} of ${position.of}` : ''}
+        <p ref={label.ref} className={`${styles.position} num`} data-testid="ex-position" data-short={label.short || undefined}>
+          {position && (
+            <>
+              <span className={styles.word}>Exercise </span>
+              {`${position.n} of ${position.of}`}
+            </>
+          )}
         </p>
         {/* PLAN HT1: a quiet way to the How to section at the end of the page (the name opens exercise info). */}
         <button type="button" className={`${styles.howTo} pressable`} onClick={(e) => scrollToHowTo(e.currentTarget)} data-testid="howto-chip">
