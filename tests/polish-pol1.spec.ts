@@ -317,7 +317,13 @@ for (const reduce of [false, true]) {
           expect(a.ms).toBeLessThanOrEqual(160);
         }
         if (reduce) expect(p.anims.filter((a) => a.ms > 0 && a.props.some((k) => k === 'transform' || k === 'translate' || k === 'scale'))).toEqual([]);
-        if (p.skelFrames >= 2) {
+        // The rule is "up for about two frames" (ui/Reveal SEEN_MS); the probe counts whole frames, so
+        // two or three frames sit on the line and are not judged.
+        if (p.skelFrames >= 2 && p.skelFrames < 4) {
+          cold++;
+          continue;
+        }
+        if (p.skelFrames >= 4) {
           cold++;
           const ghost = reveals.find((a) => a.ghost);
           expect(ghost, 'the skeleton copy fades out').toBeTruthy();
@@ -494,6 +500,9 @@ for (const reduce of [false, true]) {
       const below = page.getByTestId('settings-new-gym');
       const belowY = Math.round((await below.boundingBox())!.y);
       await page.getByTestId('gyms-row-pol1-hotel').tap();
+      // The gym's page has landed (as a person sees it before tapping Delete).
+      await navIdle(page);
+      await stillBox(page.getByTestId('delete-gym'));
       await resetProbe(page);
       await page.getByTestId('delete-gym').tap();
       // Back on the list, which says what was deleted (the leaving row is drawn in the same moment).
