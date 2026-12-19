@@ -16,6 +16,8 @@
 }
 
 .rows {
+  /* PLAN POL1: a removed row leaves the flow inside this box while it folds away. */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;

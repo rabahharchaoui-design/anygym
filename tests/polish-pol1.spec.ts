@@ -6,9 +6,10 @@
 // Every one under Reduce Motion: nothing moves.
 import { expect, test, type Locator, type Page } from './fixtures';
 import { seedRealistic } from './helpers/perf1Walk';
-import { pastIntake } from './helpers/quick';
+import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
+import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
 import { stillBox } from './helpers/touch';
-import { navIdle, quickWith, usePlan } from './workout-helpers';
+import { bar185, dbAll, dbPut, navIdle, quickWith, seedFinished, usePlan } from './workout-helpers';
 
 const ON = ['iPhone 15', 'iPhone SE'];
 const only = () => test.skip(!ON.includes(test.info().project.name), 'iPhone 15 and iPhone SE');
@@ -197,7 +198,7 @@ test.describe('POL1 1: scroll position kept', () => {
  * frame, the skeleton on screen (window.__pol1). Installed before the app loads.
  */
 function installProbe() {
-  type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number };
+  type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number; rest: boolean };
   const w = window as unknown as { __pol1: { anims: Rec[]; skelFrames: number; skelBox: [number, number, number] | null } };
   w.__pol1 = { anims: [], skelFrames: 0, skelBox: null };
   const rel = (el: Element) => {
@@ -212,11 +213,11 @@ function installProbe() {
     const ms = typeof opts === 'number' ? opts : Number(opts?.duration ?? 0);
     // In the screen's own space (a tab's rise moves the whole layer while it lands).
     const r = rel(this);
-    w.__pol1.anims.push({ props, ms, reveal: this.hasAttribute('data-revealing'), ghost: this.hasAttribute('data-reveal-ghost'), box: [Math.round(r.top), Math.round(r.left), Math.round(r.width)], t: performance.now() });
+    w.__pol1.anims.push({ props, ms, reveal: this.hasAttribute('data-revealing'), ghost: this.hasAttribute('data-reveal-ghost'), box: [Math.round(r.top), Math.round(r.left), Math.round(r.width)], t: performance.now(), rest: !!this.closest('[class*="restLine"]') });
     return animate.call(this, frames, opts);
   };
   const tick = () => {
-    const s = document.querySelector('main [data-skeleton]');
+    const s = Array.from(document.querySelectorAll('main [data-skeleton]')).find((e) => !e.closest('[data-reveal-ghost]'));
     if (s && s.getBoundingClientRect().height > 0) {
       const r = rel(s);
       w.__pol1.skelFrames++;
@@ -300,7 +301,6 @@ for (const reduce of [false, true]) {
           expect(a.ms).toBeLessThanOrEqual(160);
         }
         if (reduce) expect(p.anims.filter((a) => a.ms > 0 && a.props.some((k) => k === 'transform' || k === 'translate' || k === 'scale'))).toEqual([]);
-        console.log('POL1 open', JSON.stringify({ f: p.skelFrames, sk: p.skelBox, r: reveals }));
         if (p.skelFrames >= 2) {
           cold++;
           const ghost = reveals.find((a) => a.ghost);
@@ -342,6 +342,9 @@ for (const reduce of [false, true]) {
       }
     });
 
+    test.describe('wait page', () => {
+    // The screen's file comes from the network, held by the test (never from the service worker's copy).
+    test.use({ serviceWorkers: 'block' });
     test('the wait page of a pushed screen still loading: the screen fades in over its placeholder, its bar stays as it is', async ({ page }) => {
       only();
       test.setTimeout(120_000);
@@ -373,6 +376,176 @@ for (const reduce of [false, true]) {
       // The bar (the same as the wait page's) is never faded.
       const bar = (await page.locator('main header').first().boundingBox())!;
       expect(ins.some((a) => Math.abs(a.box[0] - Math.round(bar.y)) < 1 && a.box[2] === Math.round(bar.width))).toBe(false);
+    });
+    });
+  });
+}
+
+/** No script animation still running and no fold copy left (CSS loops such as a shimmer do not count). */
+const settled = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => {
+        // Short UI motion started by the app (the probe's record) that has not had its time yet; the rest
+        // bar's line follows its clock all the time and is never a row moving.
+        const p = (window as unknown as { __pol1: { anims: { ms: number; t: number; rest?: boolean }[] } }).__pol1;
+        const now = performance.now();
+        const busy = p.anims.filter((a) => !a.rest && a.ms > 0 && a.ms <= 1000 && now - a.t < a.ms + 60).length;
+        return busy + document.querySelectorAll('[data-collapse-ghost],[data-collapse-move]').length;
+      }),
+    )
+    .toBe(0);
+const rects = (rows: Locator) => rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+const MOVING = ['transform', 'translate', 'scale', 'rotate'];
+
+for (const reduce of [false, true]) {
+  test.describe(`POL1 3: delete collapse${reduce ? ' (Reduce Motion)' : ''}`, () => {
+    test.use({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+
+    test('a set row folds away by transform and opacity only; Undo puts every row back where it was', async ({ page }) => {
+      only();
+      test.setTimeout(120_000);
+      await usePlan(page);
+      await seedFinished(page, { 'barbell-back-squat': Array.from({ length: 4 }, () => ({ reps: 10, load: bar185 })) });
+      await page.addInitScript(installProbe);
+      await page.reload();
+      await page.getByRole('button', { name: 'Start', exact: true }).tap();
+      await page.getByTestId('row-barbell-back-squat').tap();
+      const view = page.getByTestId('exercise-barbell-back-squat');
+      for (let i = 0; i < 3; i++) {
+        if (i > 0) await page.waitForFunction((ms) => new Promise((r) => setTimeout(() => r(true), ms)), SAME_SPOT_MS + 30);
+        await view.getByTestId('check-current').tap();
+        await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
+      }
+      await settled(page);
+      const rows = view.locator('li:has([data-testid="set-row"]), li:has([data-testid="check-current"])');
+      const before = await rects(rows);
+      await view.getByTestId('set-row').first().tap();
+      const edit = page.getByRole('dialog', { name: 'Edit set' });
+      await expect(edit).toBeVisible();
+      await settled(page);
+      await resetProbe(page);
+      await edit.getByRole('button', { name: 'Delete set' }).tap();
+      await expect(view.getByTestId('set-row')).toHaveCount(2);
+      await settled(page);
+      const out = (await probe(page)).anims.filter((a) => a.ms > 0);
+      // Nothing animates a size or a place in the layout: only transform and opacity.
+      for (const a of out) expect(a.props.every((k) => k === 'opacity' || MOVING.includes(k)), a.props.join()).toBe(true);
+      const moved = out.filter((a) => a.props.some((k) => MOVING.includes(k)));
+      if (reduce) expect(moved).toEqual([]);
+      else expect(moved.length, 'the rows below glide up').toBeGreaterThan(1);
+      // At rest, the rows below are exactly where the plain layout puts them (no transform left).
+      const left = await rows.evaluateAll((els) => els.map((e) => getComputedStyle(e).transform));
+      expect(left.every((t) => t === 'none')).toBe(true);
+
+      await resetProbe(page);
+      await page.getByRole('button', { name: 'Undo', exact: true }).tap();
+      await expect(view.getByTestId('set-row')).toHaveCount(3);
+      await settled(page);
+      const back = (await probe(page)).anims.filter((a) => a.ms > 0);
+      for (const a of back) expect(a.props.every((k) => k === 'opacity' || MOVING.includes(k)), a.props.join()).toBe(true);
+      if (reduce) expect(back.filter((a) => a.props.some((k) => MOVING.includes(k)))).toEqual([]);
+      expect(await rects(rows)).toEqual(before);
+    });
+
+    test('a deleted gym row folds away on the list; Undo opens it again in its place', async ({ page }) => {
+      only();
+      test.setTimeout(120_000);
+      await pastIntake(page);
+      const gym = (await dbAll<Record<string, unknown> & { isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!;
+      await dbPut(page, {
+        gyms: [
+          { ...gym, id: 'pol1-hotel', name: 'Hotel gym', isActive: false, lastUsedAt: Date.now() - 86_400_000 },
+          { ...gym, id: 'pol1-home', name: 'Home gym', isActive: false, lastUsedAt: Date.now() - 2 * 86_400_000 },
+        ],
+      });
+      await page.addInitScript(installProbe);
+      await page.goto('./#/settings/gyms');
+      await page.reload();
+      const list = page.getByTestId('gyms-list');
+      await expect(list.locator('button')).toHaveCount(3);
+      const rows = list.locator('button');
+      const before = await rects(rows);
+      const below = page.getByTestId('settings-new-gym');
+      const belowY = Math.round((await below.boundingBox())!.y);
+      await page.getByTestId('gyms-row-pol1-hotel').tap();
+      await page.getByTestId('delete-gym').tap();
+      await resetProbe(page);
+      await expect(list).toBeVisible();
+      await expect(list.locator('button')).toHaveCount(2);
+      await expect(list.locator('[data-leaving]')).toHaveCount(0);
+      await settled(page);
+      const out = (await probe(page)).anims.filter((a) => a.ms > 0);
+      for (const a of out) expect(a.props.every((k) => k === 'opacity' || MOVING.includes(k)), a.props.join()).toBe(true);
+      if (!reduce) expect(out.filter((a) => a.props.includes('transform')).length, 'the fold and the rows below').toBeGreaterThan(1);
+      else expect(out.filter((a) => a.props.some((k) => MOVING.includes(k)) && a.box[2] < 400)).toEqual([]);
+      // The rows below sit where a plain drawing of two rows puts them.
+      expect(Math.round((await below.boundingBox())!.y)).toBeLessThan(belowY);
+      await resetProbe(page);
+      await page.getByRole('button', { name: 'Undo' }).tap();
+      await expect(list.locator('button')).toHaveCount(3);
+      await settled(page);
+      expect(await rects(rows)).toEqual(before);
+      expect(Math.round((await below.boundingBox())!.y)).toBe(belowY);
+    });
+  });
+}
+
+/** Every frame for `ms`, the review rows' computed transforms (a row moving is a transform). */
+const sampleRows = (page: Page, ms: number) =>
+  page.evaluate(
+    (ms) =>
+      new Promise<string[][]>((resolve) => {
+        const out: string[][] = [];
+        const end = performance.now() + ms;
+        const f = () => {
+          out.push(Array.from(document.querySelectorAll<HTMLElement>('[data-testid="review-list"] li')).map((e) => getComputedStyle(e).transform));
+          if (performance.now() < end) requestAnimationFrame(f);
+          else resolve(out);
+        };
+        requestAnimationFrame(f);
+      }),
+    ms,
+  );
+
+for (const reduce of [false, true]) {
+  test.describe(`POL1 3: Quick review remove${reduce ? ' (Reduce Motion)' : ''}`, () => {
+    test.use({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    test('a removed exercise folds away and the rows below glide up by transform; Undo puts it back in place', async ({ page }) => {
+      only();
+      test.setTimeout(120_000);
+      await pastIntake(page);
+      await page.goto('./#/quick?min=45');
+      await waitForTargets(page);
+      await pickTarget(page, 'chest');
+      await stillBox(card(page));
+      const rows = page.getByTestId('review-row');
+      await page.locator('[data-scroller][data-review]').evaluate((s) => (s.scrollTop = s.scrollHeight));
+      await stillBox(rows.last());
+      const before = await rects(rows);
+      const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')));
+      const sampling = sampleRows(page, 400);
+      await rows.nth(1).getByTestId('review-remove').click();
+      const frames = await sampling;
+      await expect(rows).toHaveCount(ids.length - 1);
+      const still = (t: string) => t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)';
+      const moved = frames.filter((f) => f.some((t) => !still(t)));
+      // Reduce Motion: nothing in flight. Motion's layout step may hold the old place for the one frame
+      // of the change itself (a snap, not a movement): never two frames.
+      if (reduce) expect(moved.length, JSON.stringify(moved.slice(0, 3))).toBeLessThanOrEqual(1);
+      else expect(moved.length, 'the rows below glide').toBeGreaterThan(3);
+      await stillBox(rows.last());
+      // At rest the rows below are where a plain drawing puts them: one row's room higher (the page
+      // itself may have scrolled back by as much, at its end).
+      const after = await rects(rows);
+      expect(after[1]! - after[0]!).toBe(before[1]! - before[0]!);
+      expect(await rows.evaluateAll((els) => els.every((e) => ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(e).transform)))).toBe(true);
+      await page.getByTestId('deck-hint').getByRole('button', { name: 'Undo' }).click();
+      await expect(rows).toHaveCount(ids.length);
+      await stillBox(rows.last());
+      expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')))).toEqual(ids);
+      const rel = (r: number[]) => r.map((y) => y - r[0]!);
+      expect(rel(await rects(rows))).toEqual(rel(before));
     });
   });
 }

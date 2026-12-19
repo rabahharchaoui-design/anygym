@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { Reorder, useDragControls } from 'motion/react';
+import { AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { GripVertical } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import { XIcon } from '../../ui/icons';
-import { FADE, GLIDE } from '../../ui/motion';
+import { COLLAPSE, COLLAPSE_TWEEN, GLIDE, INSTANT } from '../../ui/motion';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { blockLabel, type QuickItem } from '../../lib/quick';
 import { itemLine } from './DeckCard';
@@ -47,9 +47,13 @@ export function ReviewList({ review, done }: Props) {
         </h2>
       )}
       <Reorder.Group as="ol" axis="y" values={keys} onReorder={onReorder} className={styles.rows}>
-        {items.map((it, i) => (
-          <Row key={keyOf(it)} k={keyOf(it)} item={it} block={blockLabel(items, i)} done={done} onDragStart={() => (dragged.current = keyOf(it))} onDragEnd={() => (dragged.current = null)} onMove={() => setMoving(keyOf(it))} canRemove={review.canRemove} onRemove={() => review.remove(i)} />
-        ))}
+        {/* PLAN POL1: a removed row folds away (out of the flow at once) while the rows below glide up
+            by transform; Undo grows it back in its place. */}
+        <AnimatePresence initial={false} mode="popLayout">
+          {items.map((it, i) => (
+            <Row key={keyOf(it)} k={keyOf(it)} item={it} block={blockLabel(items, i)} done={done} onDragStart={() => (dragged.current = keyOf(it))} onDragEnd={() => (dragged.current = null)} onMove={() => setMoving(keyOf(it))} canRemove={review.canRemove} onRemove={() => review.remove(i)} />
+          ))}
+        </AnimatePresence>
       </Reorder.Group>
       <Button variant="link" className={styles.link} onClick={() => setAdding(true)} data-testid="review-add" disabled={!review.offer.length}>
         {review.offer.length ? 'Add an exercise' : 'Nothing else fits here to add'}
@@ -86,7 +90,17 @@ function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, 
   const drag = useDragControls();
   const reduce = useReducedMotionLive();
   return (
-    <Reorder.Item as="li" value={k} dragListener={false} dragControls={drag} transition={reduce ? FADE : GLIDE} onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
+    <Reorder.Item
+      as="li"
+      value={k}
+      dragListener={false}
+      dragControls={drag}
+      // PLAN POL1: Reduce Motion: rows are simply in their new places, nothing moves.
+      transition={reduce ? INSTANT : GLIDE}
+      initial={reduce ? false : { opacity: 0, scale: COLLAPSE.leaveScale }}
+      animate={{ opacity: 1, scale: 1, transition: reduce ? INSTANT : COLLAPSE_TWEEN }}
+      exit={reduce ? { opacity: 0, transition: INSTANT } : { opacity: 0, scale: COLLAPSE.leaveScale, transition: COLLAPSE_TWEEN }}
+      onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
       <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => drag.start(e)} onClick={onMove}>
         <GripVertical aria-hidden width={20} height={20} />
       </button>

@@ -103,6 +103,19 @@ export const MOTION = {
 /** PLAN MP1: the staggered entrance (ui/entrance.ts). Last block starts at maxSteps * stepMs. */
 export const ENTRANCE = { stepMs: DUR.stagger, itemMs: DUR.enter, risePx: 10, maxSteps: 3, maxItems: 8, capMs: 400 } as const;
 
+/**
+ * PLAN POL1: a deleted row folds away (it fades and shrinks to leaveScale where it was) while the rows
+ * below glide up into the gap by transform (FLIP, ui/collapse.ts), then the layout simply is; Undo is
+ * the exact reverse. Transform and opacity only, on the drawer curve.
+ */
+export const COLLAPSE = { ms: DUR.nav, leaveScale: 0.96 } as const;
+
+/** PLAN POL1: COLLAPSE as a Motion tween (Quick's review list, whose rows are Motion's). */
+export const COLLAPSE_TWEEN: Transition = { type: 'tween', duration: COLLAPSE.ms / 1000, ease: [...EASE.drawer] };
+
+/** PLAN POL1: a Quick review card picked up by its handle grows this much; its deeper shadow fades in. */
+export const LIFT = { scale: 1.03 } as const;
+
 /** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
 export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;
 
