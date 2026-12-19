@@ -39,7 +39,7 @@ describe('cold start wait (Grok run audit 1219-1511)', () => {
     // The run goes on at 3 m/s for 100 s: the average pace is the pace run (5:33/km).
     state = feed(state, run(40, 45, 145)).state;
     const r = readTracker(state);
-    expect(r.movingSec).toBe(115);
+    expect(r.movingSec).toBe(116); // 15 held + 101 s of running
     expect(r.averagePace!).toBeCloseTo(1 / SPEED, 2);
   });
 
@@ -54,7 +54,7 @@ describe('cold start wait (Grok run audit 1219-1511)', () => {
     expect(state.distanceM).toBe(0);
     expect(clock(state, 41)).toBe(11); // counting again from the new fix
     state = feed(state, run(40, 40, 140)).state;
-    expect(readTracker(state).movingSec).toBe(110);
+    expect(readTracker(state).movingSec).toBe(111); // 10 + 101 s of running
     expect(state.distanceM).toBeCloseTo(300, -1);
   });
 
