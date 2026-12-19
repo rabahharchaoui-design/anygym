@@ -232,9 +232,12 @@ function installProbe() {
     }
     const ws = document.querySelector('[data-testid="screen-wait"] [data-skeleton]');
     if (ws) {
-      const r = rel(ws);
       w.__pol1.waitFrames++;
-      w.__pol1.waitBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
+      // Its place at rest (MP1's entrance may still be lifting it in): the box the app hands over.
+      if (!ws.getAnimations().some((a) => a.playState === 'running')) {
+        const r = rel(ws);
+        w.__pol1.waitBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
+      }
     }
     requestAnimationFrame(tick);
   };
@@ -376,6 +379,8 @@ for (const reduce of [false, true]) {
       await page.getByTestId('settings-badges').tap();
       await expect(page.getByTestId('screen-wait')).toBeVisible();
       await expect.poll(async () => (await probe(page)).waitFrames).toBeGreaterThanOrEqual(3);
+      // At rest (its entrance over), so the box it hands over can be compared.
+      await expect.poll(async () => (await probe(page)).waitBox).not.toBeNull();
       release();
       await expect(page.getByTestId('screen-wait')).toHaveCount(0);
       await expect(page.locator('[data-reveal-ghost]')).toHaveCount(0);
