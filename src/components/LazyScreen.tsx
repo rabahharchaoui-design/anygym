@@ -7,7 +7,7 @@ import { pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
 import { Skeleton } from '../ui/Skeleton';
-import { boxAfter, fadeInAfter, ghostSkeleton, type Box } from '../ui/Reveal';
+import { boxAfter, fadeInAfter, ghostSkeleton, SEEN_MS, type Box } from '../ui/Reveal';
 import styles from './LazyScreen.module.css';
 
 /** Screens read what they need from the URL, so a lazy screen takes no props. */
@@ -179,8 +179,6 @@ function Arrived({ handoff }: { handoff: MutableRefObject<Handoff | null> }) {
 }
 /** PLAN POL1: the wait page's placeholder box and when it was drawn. */
 type Handoff = { box: Box; at: number };
-/** A wait page up for less than this (two frames) was never really seen: no fade over it. */
-const SEEN_MS = 34;
 
 /** The placeholder's height: the first card of a pushed screen (as History and Today's skeletons). */
 const WAIT_PLACEHOLDER = 248;

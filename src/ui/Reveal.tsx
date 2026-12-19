@@ -55,34 +55,29 @@ export function ghostSkeleton(start: HTMLElement, box: Box, node?: HTMLElement):
   a.oncancel = () => g.remove();
 }
 
+/** A skeleton up for less than this (two frames) was never really seen: its content shows at once. */
+export const SEEN_MS = 34;
+
 /**
- * Notes whether a skeleton was really painted, and its box, while `waiting`. `take()` gives the box once
- * (null when nothing was painted: the content then shows at once).
+ * Notes how long a skeleton has been up, and its box, while `waiting`. `take()` gives the box once
+ * (null when it was up for less than SEEN_MS: the content then shows at once). Time, not frames: a
+ * frame callback can be held back (a screen change waiting on its arriving page) while the page shows.
  */
 export function useSkeletonSeen(start: { readonly current: HTMLElement | null }, waiting: boolean) {
   const seen = useRef<Box | null>(null);
-  const painted = useRef(false);
+  const since = useRef<number | null>(null);
   // Its box after every drawing while it waits (the page around it may still settle).
   useLayoutEffect(() => {
     if (!waiting) return;
     const el = start.current;
     seen.current = el ? boxAfter(el) : null;
+    since.current ??= performance.now();
   });
-  // Two frames once it starts waiting: the first runs before its paint, the second after the skeleton was on screen.
-  useLayoutEffect(() => {
-    if (!waiting) return;
-    let f2 = 0;
-    const f1 = requestAnimationFrame(() => (f2 = requestAnimationFrame(() => (painted.current = true))));
-    return () => {
-      cancelAnimationFrame(f1);
-      cancelAnimationFrame(f2);
-    };
-  }, [waiting]);
   // One object for the life of the component (it is a dependency of its users' effects).
   const api = useRef({
     take(): Box | null {
-      const box = painted.current ? seen.current : null;
-      painted.current = false;
+      const box = since.current !== null && performance.now() - since.current >= SEEN_MS ? seen.current : null;
+      since.current = null;
       seen.current = null;
       return box;
     },
