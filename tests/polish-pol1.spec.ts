@@ -480,6 +480,8 @@ for (const reduce of [false, true]) {
       await page.getByTestId('gyms-row-pol1-hotel').tap();
       await resetProbe(page);
       await page.getByTestId('delete-gym').tap();
+      // Back on the list, which says what was deleted (the leaving row is drawn in the same moment).
+      await expect(page.getByTestId('toast-text')).toContainText('Deleted');
       await expect(list).toBeVisible();
       await expect(list.locator('button')).toHaveCount(2);
       await expect(list.locator('[data-leaving]')).toHaveCount(0);

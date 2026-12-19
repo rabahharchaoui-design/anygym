@@ -144,12 +144,20 @@ function Wait({ bar, handoff }: { bar?: Bar | undefined; handoff: MutableRefObje
 function Arrived({ handoff }: { handoff: MutableRefObject<Box | null> }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const box = handoff.current;
-    handoff.current = null;
-    const el = ref.current;
-    if (!box || !el) return;
-    fadeInAfter(el, (n) => n.tagName === 'HEADER' || n.hasAttribute('data-topbar-head'));
-    ghostSkeleton(el, box);
+    // After the whole commit (still before its paint): React may show the screen before it removes the
+    // wait page in the same commit, and the wait page leaves its placeholder's box only as it goes.
+    let live = true;
+    queueMicrotask(() => {
+      const box = handoff.current;
+      handoff.current = null;
+      const el = ref.current;
+      if (!live || !box || !el) return;
+      fadeInAfter(el, (n) => n.tagName === 'HEADER' || n.hasAttribute('data-topbar-head'));
+      ghostSkeleton(el, box);
+    });
+    return () => {
+      live = false;
+    };
   }, [handoff]);
   return <span ref={ref} hidden data-reveal="" />;
 }
