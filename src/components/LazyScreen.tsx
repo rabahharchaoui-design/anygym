@@ -7,7 +7,7 @@ import { pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
 import { Skeleton } from '../ui/Skeleton';
-import { fadeInAfter, ghostSkeleton, useSkeletonSeen, type Box } from '../ui/Reveal';
+import { boxAfter, fadeInAfter, ghostSkeleton, type Box } from '../ui/Reveal';
 import styles from './LazyScreen.module.css';
 
 /** Screens read what they need from the URL, so a lazy screen takes no props. */
@@ -57,7 +57,7 @@ export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Scre
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const C = useMemo(() => loaded ?? current(), [attempt]);
     // PLAN POL1: the wait page's placeholder, when it was on screen, hands over to the screen (ui/Reveal).
-    const handoff = useRef<Box | null>(null);
+    const handoff = useRef<Handoff | null>(null);
     return (
       <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
         <Suspense fallback={<Wait bar={bar} handoff={handoff} />}>
@@ -117,12 +117,25 @@ export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>
  * draws it over a placeholder of the content's place, so even a slide that waited its longest is
  * never a blank page.
  */
-function Wait({ bar, handoff }: { bar?: Bar | undefined; handoff: MutableRefObject<Box | null> }) {
+function Wait({ bar, handoff }: { bar?: Bar | undefined; handoff: MutableRefObject<Handoff | null> }) {
   useLayoutEffect(() => (transitionRunning() ? holdTransition() : undefined), []);
   const start = useRef<HTMLSpanElement>(null);
-  const seen = useSkeletonSeen(start, !!bar);
-  // Gone (the screen is here): its placeholder's box, if it was really on screen.
-  useLayoutEffect(() => () => void (handoff.current = seen.take()), [handoff, seen]);
+  // PLAN POL1: its placeholder's box and when it was drawn, left for the screen to fade in over
+  // (kept by the screen, so a wait page drawn again keeps it).
+  useLayoutEffect(() => {
+    if (!bar) return;
+    const at = performance.now();
+    let frame = 0;
+    // Its box as last drawn (the bar above it may still settle while the file arrives).
+    const note = () => {
+      const el = start.current;
+      const box = el?.isConnected ? boxAfter(el) : null;
+      if (box) handoff.current = { box, at };
+      frame = requestAnimationFrame(note);
+    };
+    note();
+    return () => cancelAnimationFrame(frame);
+  }, [bar, handoff]);
   return (
     <div className={styles.wait} aria-busy="true" data-testid="screen-wait">
       {bar && (
@@ -141,19 +154,22 @@ function Wait({ bar, handoff }: { bar?: Bar | undefined; handoff: MutableRefObje
  * PLAN POL1: drawn first with the screen. When the wait page's placeholder was on screen, the screen's
  * content (not its bar, the same as the wait page's) fades in over a copy of it in the same box.
  */
-function Arrived({ handoff }: { handoff: MutableRefObject<Box | null> }) {
+function Arrived({ handoff }: { handoff: MutableRefObject<Handoff | null> }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     // After the whole commit (still before its paint): React may show the screen before it removes the
     // wait page in the same commit, and the wait page leaves its placeholder's box only as it goes.
     let live = true;
     queueMicrotask(() => {
-      const box = handoff.current;
+      // A run of this effect that was undone in the same commit leaves the box for the one that stays.
+      if (!live) return;
+      const left = handoff.current;
       handoff.current = null;
       const el = ref.current;
-      if (!live || !box || !el) return;
+      // A wait page gone within its first frames was never really seen: the screen shows at once.
+      if (!left || !el || performance.now() - left.at < SEEN_MS) return;
       fadeInAfter(el, (n) => n.tagName === 'HEADER' || n.hasAttribute('data-topbar-head'));
-      ghostSkeleton(el, box);
+      ghostSkeleton(el, left.box);
     });
     return () => {
       live = false;
@@ -161,6 +177,11 @@ function Arrived({ handoff }: { handoff: MutableRefObject<Box | null> }) {
   }, [handoff]);
   return <span ref={ref} hidden data-reveal="" />;
 }
+/** PLAN POL1: the wait page's placeholder box and when it was drawn. */
+type Handoff = { box: Box; at: number };
+/** A wait page up for less than this (two frames) was never really seen: no fade over it. */
+const SEEN_MS = 34;
+
 /** The placeholder's height: the first card of a pushed screen (as History and Today's skeletons). */
 const WAIT_PLACEHOLDER = 248;
 

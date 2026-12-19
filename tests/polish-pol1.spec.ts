@@ -206,8 +206,8 @@ test.describe('POL1 1: scroll position kept', () => {
  */
 function installProbe() {
   type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number; rest: boolean; fold: boolean };
-  const w = window as unknown as { __pol1: { anims: Rec[]; skelFrames: number; skelBox: [number, number, number] | null } };
-  w.__pol1 = { anims: [], skelFrames: 0, skelBox: null };
+  const w = window as unknown as { __pol1: { anims: Rec[]; skelFrames: number; skelBox: [number, number, number] | null; waitFrames: number; waitBox: [number, number, number] | null } };
+  w.__pol1 = { anims: [], skelFrames: 0, skelBox: null, waitFrames: 0, waitBox: null } as typeof w.__pol1;
   const rel = (el: Element) => {
     const r = el.getBoundingClientRect();
     const m = el.closest('main')?.getBoundingClientRect();
@@ -229,6 +229,12 @@ function installProbe() {
       const r = rel(s);
       w.__pol1.skelFrames++;
       w.__pol1.skelBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
+    }
+    const ws = document.querySelector('[data-testid="screen-wait"] [data-skeleton]');
+    if (ws) {
+      const r = rel(ws);
+      w.__pol1.waitFrames++;
+      w.__pol1.waitBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
     }
     requestAnimationFrame(tick);
   };
@@ -257,7 +263,7 @@ const holdReads = (page: Page, stores: string[], ms: number) =>
     { stores, ms },
   );
 
-type Probe = { anims: { props: string[]; ms: number; reveal: boolean; ghost: boolean; fold: boolean; box: [number, number, number] }[]; skelFrames: number; skelBox: [number, number, number] | null };
+type Probe = { anims: { props: string[]; ms: number; reveal: boolean; ghost: boolean; fold: boolean; box: [number, number, number] }[]; skelFrames: number; skelBox: [number, number, number] | null; waitFrames: number; waitBox: [number, number, number] | null };
 const probe = (page: Page) => page.evaluate(() => (window as unknown as { __pol1: Probe }).__pol1);
 const resetProbe = (page: Page) =>
   page.evaluate(() => {
@@ -355,29 +361,34 @@ for (const reduce of [false, true]) {
     test('the wait page of a pushed screen still loading: the screen fades in over its placeholder, its bar stays as it is', async ({ page }) => {
       only();
       test.setTimeout(120_000);
-      await pastIntake(page);
+      // Held from the very first load: a file fetched before (the idle preload) would come from the
+      // browser's cache and never reach the route.
       let release = () => {};
       const held = new Promise<void>((r) => (release = r));
       await page.route(/\/assets\/BadgesScreen-[^/]+\.js$/, async (route) => {
         await held;
         await route.continue();
       });
+      await pastIntake(page);
       await page.addInitScript(installProbe);
       await page.reload();
       await page.getByTestId('tab-you').tap();
       await page.getByTestId('settings-badges').tap();
       await expect(page.getByTestId('screen-wait')).toBeVisible();
-      await expect.poll(async () => (await probe(page)).skelFrames).toBeGreaterThanOrEqual(2);
-      const box = (await probe(page)).skelBox;
-      await resetProbe(page);
+      await expect.poll(async () => (await probe(page)).waitFrames).toBeGreaterThanOrEqual(3);
       release();
       await expect(page.getByTestId('screen-wait')).toHaveCount(0);
       await expect(page.locator('[data-reveal-ghost]')).toHaveCount(0);
       const p = await probe(page);
       const ghost = p.anims.find((a) => a.ghost);
-      // The same box (within a pixel of rounding: the probe rounds each one separately).
+      // The rule: a wait page that was really on screen (two frames or more) hands over; one gone sooner shows the screen at once.
+      if (p.waitFrames < 2) {
+        expect(ghost).toBeUndefined();
+        return;
+      }
+      // The same box as last drawn (within a pixel of rounding).
       expect(ghost).toBeTruthy();
-      ghost!.box.forEach((v, i) => expect(Math.abs(v - box![i]!)).toBeLessThanOrEqual(1));
+      ghost!.box.forEach((v, i) => expect(Math.abs(v - p.waitBox![i]!)).toBeLessThanOrEqual(1));
       expect(ghost?.props).toEqual(['opacity']);
       const ins = p.anims.filter((a) => a.reveal);
       expect(ins.length).toBeGreaterThan(0);

@@ -12,7 +12,7 @@ import styles from './Reveal.module.css';
 export type Box = { top: number; left: number; width: number; height: number };
 
 /** The box of the elements after `start` up to the end marker (or the parent's end), in offsetParent space. */
-function boxAfter(start: HTMLElement): Box | null {
+export function boxAfter(start: HTMLElement): Box | null {
   let top = Infinity;
   let left = Infinity;
   let right = -Infinity;

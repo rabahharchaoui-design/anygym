@@ -15,7 +15,8 @@ export function entranceItems(root: Element, viewBottom: number): HTMLElement[] 
   const walk = (el: Element): boolean => {
     for (const c of el.children) {
       if (items.length >= ENTRANCE.maxItems) return false;
-      if (!(c instanceof HTMLElement)) continue;
+      // PLAN POL1: a skeleton's copy fading out over the screen stays exactly where it was.
+      if (!(c instanceof HTMLElement) || c.hasAttribute('data-reveal-ghost')) continue;
       const r = c.getBoundingClientRect();
       if (!r.height || !r.width) continue;
       if (r.top >= viewBottom) return false;
