@@ -73,12 +73,17 @@ test.describe('POL1 1: scroll position kept', () => {
     await page.reload();
     await page.getByTestId('tab-history').tap();
     await expect(page.getByTestId('history-row').nth(20)).toBeAttached();
-    const at = await scrollTo(page, 1400);
-    expect(at).toBeGreaterThan(600);
+    // The calendar is its own file and changes the page's height when it lands: scrolled after it.
+    await expect(page.getByTestId('history-calendar')).toBeVisible();
+    expect(await scrollTo(page, 1400)).toBeGreaterThan(600);
     await watchFirstFrames(page);
     const row = await visibleRow(page, page.getByTestId('history-row'));
     const href = (await row.getAttribute('href'))!.replace(/^#/, '');
+    // Where the list really was when the row was tapped (a tap may first bring its row fully into view).
+    await main(page).evaluate((s) => s.addEventListener('click', () => ((window as unknown as { __tapTop: number }).__tapTop = s.scrollTop), { capture: true, once: true }));
     await row.tap();
+    const at = await page.evaluate(() => (window as unknown as { __tapTop: number }).__tapTop);
+    expect(at).toBeGreaterThan(400);
     await expect(page.getByTestId('history-set').first()).toBeVisible();
     await navIdle(page);
     // A pushed screen is a fresh visit: its own top, never History's place.
@@ -124,6 +129,8 @@ test.describe('POL1 1: scroll position kept', () => {
     ] as const) {
       // Clear of the top bar, so the tap itself never scrolls the page.
       await page.getByTestId(open).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      // The page has stopped growing (a level line or a photo landing late) and the place is kept.
+      await stillBox(page.getByTestId(open));
       await frames(page);
       const here = await topOf(main(page));
       await page.getByTestId(open).tap();
@@ -198,7 +205,7 @@ test.describe('POL1 1: scroll position kept', () => {
  * frame, the skeleton on screen (window.__pol1). Installed before the app loads.
  */
 function installProbe() {
-  type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number; rest: boolean };
+  type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number; rest: boolean; fold: boolean };
   const w = window as unknown as { __pol1: { anims: Rec[]; skelFrames: number; skelBox: [number, number, number] | null } };
   w.__pol1 = { anims: [], skelFrames: 0, skelBox: null };
   const rel = (el: Element) => {
@@ -213,7 +220,7 @@ function installProbe() {
     const ms = typeof opts === 'number' ? opts : Number(opts?.duration ?? 0);
     // In the screen's own space (a tab's rise moves the whole layer while it lands).
     const r = rel(this);
-    w.__pol1.anims.push({ props, ms, reveal: this.hasAttribute('data-revealing'), ghost: this.hasAttribute('data-reveal-ghost'), box: [Math.round(r.top), Math.round(r.left), Math.round(r.width)], t: performance.now(), rest: !!this.closest('[class*="restLine"]') });
+    w.__pol1.anims.push({ props, ms, reveal: this.hasAttribute('data-revealing'), ghost: this.hasAttribute('data-reveal-ghost'), box: [Math.round(r.top), Math.round(r.left), Math.round(r.width)], t: performance.now(), rest: !!this.closest('[class*="restLine"]'), fold: this.hasAttribute('data-collapse-ghost') || this.hasAttribute('data-collapse-move') });
     return animate.call(this, frames, opts);
   };
   const tick = () => {
@@ -250,7 +257,7 @@ const holdReads = (page: Page, stores: string[], ms: number) =>
     { stores, ms },
   );
 
-type Probe = { anims: { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number] }[]; skelFrames: number; skelBox: [number, number, number] | null };
+type Probe = { anims: { props: string[]; ms: number; reveal: boolean; ghost: boolean; fold: boolean; box: [number, number, number] }[]; skelFrames: number; skelBox: [number, number, number] | null };
 const probe = (page: Page) => page.evaluate(() => (window as unknown as { __pol1: Probe }).__pol1);
 const resetProbe = (page: Page) =>
   page.evaluate(() => {
@@ -368,7 +375,9 @@ for (const reduce of [false, true]) {
       await expect(page.locator('[data-reveal-ghost]')).toHaveCount(0);
       const p = await probe(page);
       const ghost = p.anims.find((a) => a.ghost);
-      expect(ghost?.box).toEqual(box);
+      // The same box (within a pixel of rounding: the probe rounds each one separately).
+      expect(ghost).toBeTruthy();
+      ghost!.box.forEach((v, i) => expect(Math.abs(v - box![i]!)).toBeLessThanOrEqual(1));
       expect(ghost?.props).toEqual(['opacity']);
       const ins = p.anims.filter((a) => a.reveal);
       expect(ins.length).toBeGreaterThan(0);
@@ -469,16 +478,17 @@ for (const reduce of [false, true]) {
       const below = page.getByTestId('settings-new-gym');
       const belowY = Math.round((await below.boundingBox())!.y);
       await page.getByTestId('gyms-row-pol1-hotel').tap();
-      await page.getByTestId('delete-gym').tap();
       await resetProbe(page);
+      await page.getByTestId('delete-gym').tap();
       await expect(list).toBeVisible();
       await expect(list.locator('button')).toHaveCount(2);
       await expect(list.locator('[data-leaving]')).toHaveCount(0);
       await settled(page);
       const out = (await probe(page)).anims.filter((a) => a.ms > 0);
       for (const a of out) expect(a.props.every((k) => k === 'opacity' || MOVING.includes(k)), a.props.join()).toBe(true);
-      if (!reduce) expect(out.filter((a) => a.props.includes('transform')).length, 'the fold and the rows below').toBeGreaterThan(1);
-      else expect(out.filter((a) => a.props.some((k) => MOVING.includes(k)) && a.box[2] < 400)).toEqual([]);
+      const folds = out.filter((a) => a.fold);
+      if (!reduce) expect(folds.length, 'the fold and the rows below').toBeGreaterThan(1);
+      else expect(folds).toEqual([]);
       // The rows below sit where a plain drawing of two rows puts them.
       expect(Math.round((await below.boundingBox())!.y)).toBeLessThan(belowY);
       await resetProbe(page);

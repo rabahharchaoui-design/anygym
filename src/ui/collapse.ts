@@ -26,8 +26,8 @@ function glide(els: HTMLElement[], dys: number[]): void {
     const dy = dys[i]!;
     if (Math.abs(dy) < 1 || typeof el.animate !== 'function') return;
     playing.get(el)?.cancel();
-    const a = el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0px)' }], { duration: COLLAPSE.ms, easing: EASE_CSS.drawer });
     el.dataset.collapseMove = '';
+    const a = el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0px)' }], { duration: COLLAPSE.ms, easing: EASE_CSS.drawer });
     const done = () => {
       if (playing.get(el) === a) playing.delete(el);
       delete el.dataset.collapseMove;

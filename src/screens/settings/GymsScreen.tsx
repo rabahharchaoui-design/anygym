@@ -22,6 +22,9 @@ import { useToastTimeout } from '../../ui/useToastTimeout';
 
 let toastSeq = 0;
 
+/** PLAN POL1: how long a deleted gym's row waits to be drawn before it folds away (frames). */
+const LEAVING_WAIT_FRAMES = 30;
+
 const isDeleted = (state: unknown): state is { gymDeleted: GymDeleteReceipt } =>
   typeof state === 'object' && state !== null && 'gymDeleted' in state && typeof (state as { gymDeleted: unknown }).gymDeleted === 'object';
 
@@ -71,24 +74,25 @@ export function GymsScreen() {
 
   useToastTimeout(toast, setToast);
 
-  // Once the list has landed and been seen with the row in it, the row folds away.
+  // Once the list has landed and been drawn with the row in it, the row folds away.
   const leavingId = leaving?.id ?? null;
-  const ready = gyms.ready;
   useEffect(() => {
-    if (!leavingId || !ready) return;
+    if (!leavingId) return;
     let frame = 0;
-    const cancel = afterLanding(() => {
-      frame = requestAnimationFrame(() => {
-        const row = listRef.current?.querySelector<HTMLElement>(`[data-leaving="${CSS.escape(leavingId)}"]`);
-        if (row) collapseOut(row, () => setLeaving(null));
-        else setLeaving(null);
-      });
-    });
+    let tries = 0;
+    const look = () => {
+      const row = listRef.current?.querySelector<HTMLElement>(`[data-leaving="${CSS.escape(leavingId)}"]`);
+      if (row) return collapseOut(row, () => setLeaving(null));
+      // Not drawn yet (the list still reading): a few more frames, then it is simply gone.
+      if (++tries < LEAVING_WAIT_FRAMES) frame = requestAnimationFrame(look);
+      else setLeaving(null);
+    };
+    const cancel = afterLanding(() => (frame = requestAnimationFrame(look)));
     return () => {
       cancel();
       cancelAnimationFrame(frame);
     };
-  }, [leavingId, ready]);
+  }, [leavingId]);
   const data = gyms.data;
   useLayoutEffect(() => {
     const id = returning.current;
