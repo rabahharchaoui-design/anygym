@@ -28,6 +28,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Only when "Exercise 1 of 6" would spill out of the row (the narrowest phones at the largest text,
+   useLabelFits): the word leaves the screen, "1 of 6" stays; screen readers still read it. */
+.position[data-short] .word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .restClock {
   flex: none;
   color: var(--accent);
