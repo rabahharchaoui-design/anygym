@@ -36,7 +36,7 @@ export function ExerciseHistory() {
       </TopBar>
       {log.error ? <LoadError text="Could not load this lift's history" onRetry={log.retry} /> : null}
       {/* PLAN POL1: on a first open the records fade in over their skeleton (ui/Reveal). */}
-      <Reveal waiting={!h && !log.error} skeleton={<Skeleton height={180} />}>
+      <Reveal waiting={!h && !log.error} skeleton={<Skeleton height={180} className={styles.groupSkeleton} />}>
       {!h ? null : empty ? (
         <EmptyState title="Nothing logged yet" next="Finish a workout with this lift and its history, charts and records show here." />
       ) : (

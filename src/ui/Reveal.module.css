@@ -6,6 +6,7 @@
   margin: 0;
 }
 
+/* The copy fills the box itself: the skeleton's own margin is already in the box's place. */
 .ghost > * {
-  margin: 0;
+  margin: 0 !important;
 }
