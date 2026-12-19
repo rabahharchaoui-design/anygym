@@ -112,7 +112,7 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
           <div className={styles.trailing}>{trailing}</div>
         </div>
       </header>
-      <div className={styles.head}>
+      <div className={styles.head} data-topbar-head="">
         {above}
         {large}
         {children}

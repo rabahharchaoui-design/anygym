@@ -5,6 +5,7 @@ import { afterLanding, useNav } from '../ui/nav';
 import { LoadError } from '../components/LoadError';
 import { lazyPart } from '../components/LazyScreen';
 import { useArrivalSpot } from '../ui/ScrollSpot';
+import { Reveal } from '../ui/Reveal';
 import { listFinished } from '../db/history';
 import { useEffect, useState } from 'react';
 import { afterPaint } from '../ui/afterPaint';
@@ -54,6 +55,7 @@ export function HistoryScreen() {
       painted();
     };
   }, []);
+  const waiting = !list.ready || !runsRead.ready;
   const items = list.data ?? [];
   const runs = runsRead.data?.runs ?? [];
   const unit = runsRead.data?.unit ?? 'km';
@@ -97,7 +99,12 @@ export function HistoryScreen() {
           ) : undefined
         }
       >
-        {feed.dated.length > 0 && (
+        {/* PLAN POL1: its line is kept while the list loads (blank), so the list below never moves when it lands. */}
+        {waiting ? (
+          <p className={`${styles.week} num`} aria-hidden="true">
+            {'\u00a0'}
+          </p>
+        ) : feed.dated.length > 0 && (
           <p className={`${styles.week} num`} data-testid="history-week">
             {thisWeekLine(feed.dated, Date.now())}
           </p>
@@ -105,9 +112,9 @@ export function HistoryScreen() {
       </TopBar>
       {/* PLAN 4.6a: a failed runs read is said too, never shown as "no runs". One line, one Try again for both reads. */}
       {list.error || runsRead.error ? <LoadError text={list.error ? 'Could not load workouts' : 'Could not load runs'} onRetry={retryReads} /> : null}
-      {!list.ready || !runsRead.ready ? (
-        <Skeleton height={76} />
-      ) : (list.error || runsRead.error) && items.length === 0 && runs.length === 0 ? null : feed.dated.length === 0 && imported.length === 0 ? (
+      {/* PLAN POL1: on a first open the list fades in over its skeleton (ui/Reveal). */}
+      <Reveal waiting={waiting} skeleton={<Skeleton height={76} />}>
+      {(list.error || runsRead.error) && items.length === 0 && runs.length === 0 ? null : feed.dated.length === 0 && imported.length === 0 ? (
         // Board 12, the shared empty state (M15): no picture, the one next step over the ice blue line.
         <EmptyState title="No workouts yet" next="Your first one shows up here." action={{ label: 'Start workout', onPress: () => go('/', { kind: 'tab' }) }} />
       ) : (
@@ -129,6 +136,7 @@ export function HistoryScreen() {
           )}
         </>
       )}
+      </Reveal>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { TopBar } from '../../../ui/TopBar';
 import { BackButton } from '../../../ui/BackButton';
 import { Skeleton } from '../../../ui/Skeleton';
+import { Reveal } from '../../../ui/Reveal';
 import { EmptyState } from '../../../ui/EmptyState';
 import { LoadError } from '../../../components/LoadError';
 import { exerciseNameOf } from '../../../data/importMatch';
@@ -34,9 +35,9 @@ export function ExerciseHistory() {
         <p className={styles.meta}>History and records</p>
       </TopBar>
       {log.error ? <LoadError text="Could not load this lift's history" onRetry={log.retry} /> : null}
-      {!h ? (
-        !log.error && <Skeleton height={180} />
-      ) : empty ? (
+      {/* PLAN POL1: on a first open the records fade in over their skeleton (ui/Reveal). */}
+      <Reveal waiting={!h && !log.error} skeleton={<Skeleton height={180} />}>
+      {!h ? null : empty ? (
         <EmptyState title="Nothing logged yet" next="Finish a workout with this lift and its history, charts and records show here." />
       ) : (
         <div data-testid="lift-history">
@@ -45,6 +46,7 @@ export function ExerciseHistory() {
           <LiftSessions dated={h.dated} imported={h.imported} />
         </div>
       )}
+      </Reveal>
     </>
   );
 }

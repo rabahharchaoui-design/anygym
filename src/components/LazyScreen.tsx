@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent, type MutableRefObject, type ReactNode } from 'react';
 import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
 import { holdTransition, transitionRunning } from '../ui/nav';
@@ -7,6 +7,7 @@ import { pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
 import { Skeleton } from '../ui/Skeleton';
+import { fadeInAfter, ghostSkeleton, useSkeletonSeen, type Box } from '../ui/Reveal';
 import styles from './LazyScreen.module.css';
 
 /** Screens read what they need from the URL, so a lazy screen takes no props. */
@@ -55,9 +56,12 @@ export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Scre
     // Chosen once per attempt, so a file that lands while the screen is open never remounts it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const C = useMemo(() => loaded ?? current(), [attempt]);
+    // PLAN POL1: the wait page's placeholder, when it was on screen, hands over to the screen (ui/Reveal).
+    const handoff = useRef<Box | null>(null);
     return (
       <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
-        <Suspense fallback={<Wait bar={bar} />}>
+        <Suspense fallback={<Wait bar={bar} handoff={handoff} />}>
+          <Arrived handoff={handoff} />
           <C />
         </Suspense>
       </LoadBoundary>
@@ -113,18 +117,41 @@ export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>
  * draws it over a placeholder of the content's place, so even a slide that waited its longest is
  * never a blank page.
  */
-function Wait({ bar }: { bar?: Bar | undefined }) {
+function Wait({ bar, handoff }: { bar?: Bar | undefined; handoff: MutableRefObject<Box | null> }) {
   useLayoutEffect(() => (transitionRunning() ? holdTransition() : undefined), []);
+  const start = useRef<HTMLSpanElement>(null);
+  const seen = useSkeletonSeen(start, !!bar);
+  // Gone (the screen is here): its placeholder's box, if it was really on screen.
+  useLayoutEffect(() => () => void (handoff.current = seen.take()), [handoff, seen]);
   return (
     <div className={styles.wait} aria-busy="true" data-testid="screen-wait">
       {bar && (
         <>
           <TopBar title={bar.title} leading={<BackButton plain to={bar.back.to} label={bar.back.label} />} />
+          <span ref={start} hidden data-reveal="" />
           <Skeleton height={WAIT_PLACEHOLDER} />
+          <span hidden data-reveal-end="" />
         </>
       )}
     </div>
   );
+}
+
+/**
+ * PLAN POL1: drawn first with the screen. When the wait page's placeholder was on screen, the screen's
+ * content (not its bar, the same as the wait page's) fades in over a copy of it in the same box.
+ */
+function Arrived({ handoff }: { handoff: MutableRefObject<Box | null> }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const box = handoff.current;
+    handoff.current = null;
+    const el = ref.current;
+    if (!box || !el) return;
+    fadeInAfter(el, (n) => n.tagName === 'HEADER' || n.hasAttribute('data-topbar-head'));
+    ghostSkeleton(el, box);
+  }, [handoff]);
+  return <span ref={ref} hidden data-reveal="" />;
 }
 /** The placeholder's height: the first card of a pushed screen (as History and Today's skeletons). */
 const WAIT_PLACEHOLDER = 248;

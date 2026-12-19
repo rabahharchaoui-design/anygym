@@ -6,6 +6,7 @@
 // Every one under Reduce Motion: nothing moves.
 import { expect, test, type Locator, type Page } from './fixtures';
 import { seedRealistic } from './helpers/perf1Walk';
+import { pastIntake } from './helpers/quick';
 import { stillBox } from './helpers/touch';
 import { navIdle, quickWith, usePlan } from './workout-helpers';
 
@@ -190,3 +191,188 @@ test.describe('POL1 1: scroll position kept', () => {
     expect(Math.abs((await body.evaluate((s) => s.scrollTop)) - was)).toBeLessThanOrEqual(3);
   });
 });
+
+/**
+ * Records every WAAPI animation the page starts (what it animates, on what, how long) and, once a
+ * frame, the skeleton on screen (window.__pol1). Installed before the app loads.
+ */
+function installProbe() {
+  type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number };
+  const w = window as unknown as { __pol1: { anims: Rec[]; skelFrames: number; skelBox: [number, number, number] | null } };
+  w.__pol1 = { anims: [], skelFrames: 0, skelBox: null };
+  const rel = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    const m = el.closest('main')?.getBoundingClientRect();
+    return { top: r.top - (m?.top ?? 0), left: r.left - (m?.left ?? 0), width: r.width };
+  };
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, opts?: number | KeyframeAnimationOptions) {
+    const list = Array.isArray(frames) ? frames : frames ? [frames as Keyframe] : [];
+    const props = [...new Set(list.flatMap((f) => Object.keys(f).filter((k) => !['offset', 'easing', 'composite'].includes(k))))];
+    const ms = typeof opts === 'number' ? opts : Number(opts?.duration ?? 0);
+    // In the screen's own space (a tab's rise moves the whole layer while it lands).
+    const r = rel(this);
+    w.__pol1.anims.push({ props, ms, reveal: this.hasAttribute('data-revealing'), ghost: this.hasAttribute('data-reveal-ghost'), box: [Math.round(r.top), Math.round(r.left), Math.round(r.width)], t: performance.now() });
+    return animate.call(this, frames, opts);
+  };
+  const tick = () => {
+    const s = document.querySelector('main [data-skeleton]');
+    if (s && s.getBoundingClientRect().height > 0) {
+      const r = rel(s);
+      w.__pol1.skelFrames++;
+      w.__pol1.skelBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+/** Holds the app's reads of `stores` (every store when empty) for `ms` (a side connection's empty readwrite transaction): a cold read, for sure. */
+const holdReads = (page: Page, stores: string[], ms: number) =>
+  page.evaluate(
+    ({ stores, ms }) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('anygym');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const names = stores.length ? stores : Array.from(db.objectStoreNames);
+          const tx = db.transaction(names, 'readwrite');
+          const end = performance.now() + ms;
+          const spin = () => {
+            if (performance.now() < end) tx.objectStore(names[0]!).count().onsuccess = spin;
+          };
+          spin();
+          tx.oncomplete = () => db.close();
+          resolve();
+        };
+      }),
+    { stores, ms },
+  );
+
+type Probe = { anims: { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number] }[]; skelFrames: number; skelBox: [number, number, number] | null };
+const probe = (page: Page) => page.evaluate(() => (window as unknown as { __pol1: Probe }).__pol1);
+const resetProbe = (page: Page) =>
+  page.evaluate(() => {
+    const p = (window as unknown as { __pol1: Probe }).__pol1;
+    p.anims = [];
+    p.skelFrames = 0;
+    p.skelBox = null;
+  });
+
+for (const reduce of [false, true]) {
+  test.describe(`POL1 2: skeleton handoff${reduce ? ' (Reduce Motion)' : ''}`, () => {
+    test.use({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    test('a cold History and a lift fade in over their skeleton in its box; a warm return shows at once', async ({ page }) => {
+      only();
+      test.setTimeout(120_000);
+      await seedRealistic(page);
+      await page.addInitScript(installProbe);
+      await page.reload();
+      await expect(page.getByTestId('tab-history')).toBeVisible();
+      // History's own file is here (the idle preload), so only its read is waited for.
+      await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some((e) => /HistoryScreen-[^/]+\.js$/.test(e.name)))).toBe(true);
+      await resetProbe(page);
+      let cold = 0;
+      const READS: string[] = [];
+      for (const open of [
+        async () => {
+          await holdReads(page, READS, 500);
+          await page.getByTestId('tab-history').tap();
+        },
+        async () => {
+          await page.getByTestId('history-row').first().tap();
+          await expect(page.getByTestId('history-set').first()).toBeVisible();
+          await navIdle(page);
+          await resetProbe(page);
+          await holdReads(page, READS, 500);
+          await page.locator('a[href*="history/exercise/"]').first().tap();
+        },
+      ]) {
+        await open();
+        await expect(page.locator('main [data-skeleton]')).toHaveCount(0);
+        await expect(page.locator('[data-reveal-ghost]')).toHaveCount(0);
+        const p = await probe(page);
+        const reveals = p.anims.filter((a) => a.reveal || a.ghost);
+        // Opacity only, a token's length, never a transform.
+        for (const a of reveals) {
+          expect(a.props).toEqual(['opacity']);
+          expect(a.ms).toBeGreaterThanOrEqual(120);
+          expect(a.ms).toBeLessThanOrEqual(160);
+        }
+        if (reduce) expect(p.anims.filter((a) => a.ms > 0 && a.props.some((k) => k === 'transform' || k === 'translate' || k === 'scale'))).toEqual([]);
+        console.log('POL1 open', JSON.stringify({ f: p.skelFrames, sk: p.skelBox, r: reveals }));
+        if (p.skelFrames >= 2) {
+          cold++;
+          const ghost = reveals.find((a) => a.ghost);
+          expect(ghost, 'the skeleton copy fades out').toBeTruthy();
+          expect(reveals.some((a) => a.reveal), 'the content fades in').toBe(true);
+          // The same box: the copy sits exactly where the skeleton was, the content starts there.
+          expect(ghost!.box).toEqual(p.skelBox);
+          const first = reveals.find((a) => a.reveal)!;
+          expect(Math.abs(first.box[0] - p.skelBox![0])).toBeLessThanOrEqual(1);
+          expect(first.box[1]).toBe(p.skelBox![1]);
+        } else expect(reveals).toEqual([]);
+      }
+      // History's read was held, so its skeleton was on screen; the lift's may already be kept (PERF1).
+      expect(cold, 'History showed its skeleton').toBeGreaterThanOrEqual(1);
+
+      // Warm: History again (Back, a tab): no skeleton, no fade.
+      for (const again of [
+        async () => {
+          await page.getByTestId('tab-plan').tap();
+          await expect(page).toHaveURL(/#\/plans$/);
+          await resetProbe(page);
+          await page.getByTestId('tab-history').tap();
+        },
+        async () => {
+          await page.getByTestId('history-row').nth(1).tap();
+          await expect(page.getByTestId('history-set').first()).toBeVisible();
+          await resetProbe(page);
+          await page.getByRole('link', { name: 'Back to History', exact: true }).tap();
+        },
+      ]) {
+        await resetProbe(page);
+        await again();
+        await expect(page).toHaveURL(/#\/history/);
+        await expect(page.getByTestId('history-row').first()).toBeVisible();
+        await navIdle(page);
+        const p = await probe(page);
+        expect(p.skelFrames).toBe(0);
+        expect(p.anims.filter((a) => a.reveal || a.ghost)).toEqual([]);
+      }
+    });
+
+    test('the wait page of a pushed screen still loading: the screen fades in over its placeholder, its bar stays as it is', async ({ page }) => {
+      only();
+      test.setTimeout(120_000);
+      await pastIntake(page);
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      await page.route(/\/assets\/BadgesScreen-[^/]+\.js$/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.addInitScript(installProbe);
+      await page.reload();
+      await page.getByTestId('tab-you').tap();
+      await page.getByTestId('settings-badges').tap();
+      await expect(page.getByTestId('screen-wait')).toBeVisible();
+      await expect.poll(async () => (await probe(page)).skelFrames).toBeGreaterThanOrEqual(2);
+      const box = (await probe(page)).skelBox;
+      await resetProbe(page);
+      release();
+      await expect(page.getByTestId('screen-wait')).toHaveCount(0);
+      await expect(page.locator('[data-reveal-ghost]')).toHaveCount(0);
+      const p = await probe(page);
+      const ghost = p.anims.find((a) => a.ghost);
+      expect(ghost?.box).toEqual(box);
+      expect(ghost?.props).toEqual(['opacity']);
+      const ins = p.anims.filter((a) => a.reveal);
+      expect(ins.length).toBeGreaterThan(0);
+      for (const a of ins) expect(a.props).toEqual(['opacity']);
+      // The bar (the same as the wait page's) is never faded.
+      const bar = (await page.locator('main header').first().boundingBox())!;
+      expect(ins.some((a) => Math.abs(a.box[0] - Math.round(bar.y)) < 1 && a.box[2] === Math.round(bar.width))).toBe(false);
+    });
+  });
+}

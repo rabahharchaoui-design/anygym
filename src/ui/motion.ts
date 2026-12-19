@@ -12,6 +12,8 @@ export const DUR = {
   press: 80,
   /** A quick fade (a reduced motion crossfade's second half, a label swap). */
   quick: 120,
+  /** PLAN POL1: content fading in over the skeleton it replaces (opacity only, 120 to 160 ms). */
+  reveal: 140,
   /** PLAN Q6: every Quick moment under Reduce Motion: one plain opacity fade, no movement. */
   reduced: 150,
   /** PLAN MP1: one content block rising into place on a new screen (8 to 12 px, under the 350 ms budget). */
