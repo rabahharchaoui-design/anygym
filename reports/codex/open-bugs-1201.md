@@ -162,3 +162,4 @@ Format: what the user sees | where | test file (branch) | already covered?
 - Finish freezes about 375 ms after a workout is saved (PERF1, Dec 18): the XP line recounts every past workout PR rows (about 860 reads on 200 workouts). Needs the record rework (see Codex branch codex-build-TF1-readscale).
 - LIVE, MAJOR (Grok feel audit 1218-2159): at 320 wide and 130% text with the rest clock showing, "Exercise 1 of 6" spills out of its row and is covered by the exercise name (src/screens/workout/ExerciseHead.module.css:15). Fix on fix-head-row.
 - tests/coach-3.8.spec.ts:166 (effort tap) fails about 3 runs in 10 on Small Android on s4-run (Dec 19): not yet looked at.
+- LIVE since Dec 18, MAJOR (Grok PWA audit 1219-0504): with no signal before the muscle drawings are saved, the Worked lately card on Today appears and disappears in a loop (src/screens/today/freshBodyLoad.ts:25). Fix on fix-fresh-failed.
