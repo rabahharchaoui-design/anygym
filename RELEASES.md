@@ -5,8 +5,8 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
-2026-12-19: OG1: sending the app's link now shows a card (the icon, AnyGym, 'Train anywhere.', 'Full gym, hotel gym or no gear at all.') in iMessage, WhatsApp and X; old previews can stay cached for a while, so test with a fresh address (f2d1136b)
-2026-12-19: fix: on a 320 wide phone at the largest text, the exercise label reads '1 of 6' inside its row instead of spilling under the exercise name while the rest clock shows (f2d1136b)
+2026-12-19: OG1: sending the app's link now shows a card (the icon, AnyGym, 'Train anywhere.', 'Full gym, hotel gym or no gear at all.') in iMessage, WhatsApp and X; old previews can stay cached for a while, so test with a fresh address (f2d1136b, live in checkpoint b5ff172f)
+2026-12-19: fix: on a 320 wide phone at the largest text, the exercise label reads '1 of 6' inside its row instead of spilling under the exercise name while the rest clock shows (f2d1136b, live in checkpoint b5ff172f)
 2026-12-18: 7.3: the app starts with about a third less to download (388 KB instead of 561 KB): the workout screen, Today's muscle drawings and the first-run questions load right after the first screen; everything still works with no signal after the first visit (9457659a, live in checkpoint 3cb072f1)
 2026-12-18: fixes on History and records: a chart answers your first tap; a weighted pull-up reads '+45 lb' on its chart; dumbbell charts say which numbers are one dumbbell and which count both; 'History and records' always opens (it sometimes did nothing on a slow phone) (9457659a, live in checkpoint 3cb072f1)
 2026-12-18: fix: History opens without its calendar when the calendar cannot load, instead of showing an error (9457659a, live in checkpoint 3cb072f1)
