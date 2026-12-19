@@ -35,9 +35,11 @@ export function entranceItems(root: Element, viewBottom: number): HTMLElement[] 
 /** Plays the entrance on the screen in `layer` (the page's scroller); returns how many blocks moved. */
 export function playEntrance(layer: HTMLElement | null): number {
   if (!layer || prefersReducedMotion()) return 0;
-  let screen = layer.firstElementChild?.firstElementChild;
+  // PLAN POL1: hidden markers (a scroll place, a skeleton handoff) are never part of the screen.
+  const shown = (el: Element | null | undefined) => (el ? Array.from(el.children).filter((c) => !(c as HTMLElement).hidden) : []);
+  let screen: Element | undefined = shown(shown(layer)[0])[0];
   // A screen wrapped in one box: its blocks are inside.
-  for (let n = 0; screen && screen.children.length === 1 && n < 3; n++) screen = screen.firstElementChild;
+  for (let n = 0; screen && shown(screen).length === 1 && n < 3; n++) screen = shown(screen)[0];
   if (!screen) return 0;
   const items = entranceItems(screen, layer.getBoundingClientRect().bottom);
   items.forEach((el, i) => {

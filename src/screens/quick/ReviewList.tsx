@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AnimatePresence, Reorder, useDragControls } from 'motion/react';
+import { AnimatePresence, Reorder, useDragControls, useIsPresent } from 'motion/react';
 import { GripVertical } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
@@ -91,6 +91,8 @@ function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, 
   const reduce = useReducedMotionLive();
   // PLAN POL1: picked up: the card lifts (LIFT, its shadow layer fades in) until it settles on the drop.
   const [lifted, setLifted] = useState(false);
+  // A removed row still folding away is no part of the list any more (no test id, hidden, no taps).
+  const present = useIsPresent();
   return (
     <Reorder.Item
       as="li"
@@ -112,7 +114,11 @@ function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, 
         onDragEnd();
       }}
       data-dragging={lifted || undefined}
-      className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
+      className={styles.row}
+      data-testid={present ? 'review-row' : undefined}
+      data-exercise={present ? item.id : undefined}
+      data-block={block ?? undefined}
+      {...(present ? {} : { 'aria-hidden': true, inert: '' })}>
       <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => drag.start(e)} onClick={onMove}>
         <GripVertical aria-hidden width={20} height={20} />
       </button>
