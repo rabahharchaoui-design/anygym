@@ -32,7 +32,7 @@ describe('OG1 link preview', () => {
     expect(tag('name', 'twitter:card')).toBe('summary_large_image');
     expect(tag('name', 'twitter:title')).toBe('AnyGym');
     expect(tag('name', 'twitter:image')).toBe(imageUrl);
-    expect(tag('property', 'og:image:alt')).toMatch(/^AnyGym\. /);
+    expect(tag('property', 'og:image:alt')).toMatch(/^AnyGym: /);
     expect(tag('name', 'twitter:image:alt')).toBe(tag('property', 'og:image:alt'));
     expect(SITE).toMatch(/^https:\/\/[^/]+\/anygym\/$/);
   });
@@ -40,8 +40,8 @@ describe('OG1 link preview', () => {
   it('says the chosen card words, and the page description stays the sub-line', () => {
     expect(tag('property', 'og:description')).toBe(description(CHOSEN));
     expect(tag('name', 'twitter:description')).toBe(description(CHOSEN));
-    expect(tag('property', 'og:image:alt')).toBe(`AnyGym. ${description(CHOSEN)}`);
-    // index.html's own description is today's sentence; it equals the chosen sub-line only for card A.
+    expect(tag('property', 'og:image:alt')).toBe(`AnyGym: ${description(CHOSEN)}`);
+    // index.html's own description is the app's sentence, not the card's: it stays as it is.
     expect(tag('name', 'description')).toBe('Your training keeps working in any gym.');
     expect(Object.keys(VARIANTS)).toContain(CHOSEN);
   });

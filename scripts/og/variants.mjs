@@ -1,5 +1,5 @@
 // PLAN OG1: the words on the three link preview cards (scripts/og/card.html) the owner chooses from.
-// CHOSEN is the one copied to public/og-card.png and written in index.html's og: and twitter: tags
+// CHOSEN (the one setting; the owner picked C on Dec 19) is the one copied to public/og-card.png and written in index.html's og: and twitter: tags
 // (scripts/__tests__/og-card-og1.test.ts fails when the tags and this file disagree).
 
 export const VARIANTS = {
@@ -8,7 +8,7 @@ export const VARIANTS = {
   c: { slogan: 'Train anywhere.', sub: 'Full gym, hotel gym or no gear at all.' },
 };
 
-export const CHOSEN = 'a';
+export const CHOSEN = 'c';
 
 /** The card's public address (SPEC 1: the live URL), the path every og:image tag must name. */
 export const SITE = 'https://rabahharchaoui-design.github.io/anygym/';

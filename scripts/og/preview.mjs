@@ -76,7 +76,7 @@ function xPage(v) {
 function choosePage() {
   const cells = Object.keys(VARIANTS).map((v) => `
     <div>
-      <div class="label">${v.toUpperCase()}${v === CHOSEN ? ' (recommended)' : ''}: ${VARIANTS[v].slogan}</div>
+      <div class="label">${v.toUpperCase()}${v === CHOSEN ? ' (chosen)' : ''}: ${VARIANTS[v].slogan}</div>
       ${imessage(v, false)}
     </div>`).join('');
   return `<style>${BASE_CSS} body{background:#fff;color:#000}</style>
