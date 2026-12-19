@@ -4,7 +4,7 @@ import { GripVertical } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import { XIcon } from '../../ui/icons';
-import { COLLAPSE, COLLAPSE_TWEEN, GLIDE, INSTANT } from '../../ui/motion';
+import { COLLAPSE, COLLAPSE_TWEEN, GLIDE, INSTANT, LIFT } from '../../ui/motion';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { blockLabel, type QuickItem } from '../../lib/quick';
 import { itemLine } from './DeckCard';
@@ -89,6 +89,8 @@ type RowProps = { k: string; item: QuickItem; block: string | null; done: boolea
 function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, onRemove }: RowProps) {
   const drag = useDragControls();
   const reduce = useReducedMotionLive();
+  // PLAN POL1: picked up: the card lifts (LIFT, its shadow layer fades in) until it settles on the drop.
+  const [lifted, setLifted] = useState(false);
   return (
     <Reorder.Item
       as="li"
@@ -100,7 +102,17 @@ function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, 
       initial={reduce ? false : { opacity: 0, scale: COLLAPSE.leaveScale }}
       animate={{ opacity: 1, scale: 1, transition: reduce ? INSTANT : COLLAPSE_TWEEN }}
       exit={reduce ? { opacity: 0, transition: INSTANT } : { opacity: 0, scale: COLLAPSE.leaveScale, transition: COLLAPSE_TWEEN }}
-      onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
+      whileDrag={reduce ? undefined : { scale: LIFT.scale }}
+      onDragStart={() => {
+        setLifted(true);
+        onDragStart();
+      }}
+      onDragEnd={() => {
+        setLifted(false);
+        onDragEnd();
+      }}
+      data-dragging={lifted || undefined}
+      className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
       <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => drag.start(e)} onClick={onMove}>
         <GripVertical aria-hidden width={20} height={20} />
       </button>

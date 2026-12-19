@@ -144,3 +144,31 @@
   text-align: left;
   font: inherit;
 }
+
+/* PLAN POL1: drag lift. The picked-up card sits above its list and its deeper shadow, drawn once on
+   this layer, fades in by opacity (never an animated box-shadow); Motion grows the card (LIFT) and
+   the other rows part by transform. Reduce Motion: the shadow is there at once, nothing grows. */
+.row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-tap) var(--ease-out);
+}
+
+.row[data-dragging] {
+  z-index: 2;
+}
+
+.row[data-dragging]::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row::after {
+    transition: none;
+  }
+}

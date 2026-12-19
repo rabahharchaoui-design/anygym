@@ -136,6 +136,8 @@
   --card-sheen: 0 0 0 transparent;
   --shadow-float: 0 0 0 transparent;
   --shadow-push: -1px 0 0 rgb(255 255 255 / 0.12); /* the edge of a screen sliding over another: a hairline */
+  /* PLAN POL1: a card picked up off its list (Quick review): drawn once on a layer whose opacity changes, never animated itself. */
+  --shadow-lift: 0 14px 30px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1);
   --scrim: rgb(0 0 0 / 0.5); /* behind a sheet */
   --accent-glow: 0 0 0 transparent;
   --accent-soft: rgb(159 211 255 / 0.14);

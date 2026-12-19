@@ -549,3 +549,77 @@ for (const reduce of [false, true]) {
     });
   });
 }
+
+for (const reduce of [false, true]) {
+  test.describe(`POL1 4: drag lift${reduce ? ' (Reduce Motion)' : ''}`, () => {
+    test.use({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+    test('the picked-up card lifts, the others part by transform, it settles on the drop; the order is saved as before', async ({ page }) => {
+      only();
+      test.setTimeout(120_000);
+      await pastIntake(page);
+      await page.goto('./#/quick?min=45');
+      await waitForTargets(page);
+      await pickTarget(page, 'chest');
+      await stillBox(card(page));
+      const rows = page.getByTestId('review-row');
+      await page.locator('[data-scroller][data-review]').evaluate((s) => (s.scrollTop = s.scrollHeight));
+      await stillBox(rows.last());
+      const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')));
+      const h = (await rows.first().boundingBox())!.height;
+      const handle = rows.last().getByTestId('review-handle');
+      const hb = (await handle.boundingBox())!;
+      // Down, then a slow drag up about two rows, sampled every frame while held.
+      const seen = await handle.evaluate(
+        async (el, p) => {
+          const li = el.closest('li')!;
+          const fire = (type: string, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 43, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, button: 0 }));
+          const scaleOf = (e: Element) => {
+            const m = new DOMMatrix(getComputedStyle(e).transform);
+            return Math.hypot(m.a, m.b);
+          };
+          const out = { maxScale: 1, siblingsMoved: false, lifted: false, shadowProp: '', shadowOpacity: 0 };
+          const look = () => {
+            out.maxScale = Math.max(out.maxScale, scaleOf(li));
+            out.lifted ||= li.hasAttribute('data-dragging');
+            const after = getComputedStyle(li, '::after');
+            out.shadowProp = after.transitionProperty;
+            out.shadowOpacity = Math.max(out.shadowOpacity, Number(after.opacity));
+            for (const s of Array.from(li.parentElement!.children)) {
+              if (s === li) continue;
+              const t = getComputedStyle(s).transform;
+              if (t !== 'none' && Math.abs(new DOMMatrix(t).f) >= 1) out.siblingsMoved = true;
+            }
+          };
+          fire('pointerdown', p.y);
+          for (let i = 1; i <= 30; i++) {
+            await new Promise((r) => requestAnimationFrame(r));
+            fire('pointermove', p.y + (p.dy * i) / 30);
+            look();
+          }
+          for (let i = 0; i < 20; i++) {
+            await new Promise((r) => requestAnimationFrame(r));
+            look();
+          }
+          fire('pointerup', p.y + p.dy);
+          return out;
+        },
+        { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, dy: -h * 2.2 },
+      );
+      expect(seen.lifted).toBe(true);
+      // The shadow is a layer whose opacity changes (never an animated box-shadow).
+      expect(seen.shadowProp).toBe(reduce ? 'none' : 'opacity');
+      expect(seen.shadowOpacity).toBeGreaterThan(0.9);
+      if (reduce) expect(seen.maxScale).toBeCloseTo(1, 3);
+      else {
+        expect(seen.maxScale).toBeGreaterThan(1.02);
+        expect(seen.maxScale).toBeLessThanOrEqual(1.031);
+        expect(seen.siblingsMoved, 'the other rows part by transform').toBe(true);
+      }
+      // Settled: back to its size, no lift left, the order moved and kept (as before this pass).
+      await stillBox(rows.last());
+      await expect(page.locator('[data-dragging]')).toHaveCount(0);
+      await expect.poll(() => rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')))).not.toEqual(ids);
+      expect(await rows.evaluateAll((els) => els.every((e) => Math.abs(Math.hypot(new DOMMatrix(getComputedStyle(e).transform).a, new DOMMatrix(getComputedStyle(e).transform).b) - 1) < 0.001))).toBe(true);
+    });
+  });
+}
