@@ -4,7 +4,7 @@ import { useNav } from '../../ui/nav';
 import { PLANS, basePlanOf, isGeneratedId, planById } from '../../data/plans';
 import { PLACE_TILES } from '../../data/places';
 import { getPlanState } from '../../db/planState';
-import { getProfile } from '../../db/intake';
+import { useProfile } from '../../hooks/useProfile';
 import { useLive } from '../../hooks/useLive';
 import { useSchedule } from '../../hooks/useSchedule';
 import { registryWords, usePlanRegistry } from '../../hooks/usePlanRegistry';
@@ -23,8 +23,8 @@ const count = (n: number) => `${n} ${n === 1 ? 'plan' : 'plans'}`;
  * where you train and every curated plan, as plain rows. With no plan in use, the lists alone.
  */
 export function PlansScreen() {
-  const state = useLive(() => getPlanState(), []);
-  const profile = useLive(() => getProfile(), []);
+  const state = useLive(() => getPlanState(), [], { key: 'planState' });
+  const profile = useProfile();
   const schedule = useSchedule(true);
   const activeId = state.data?.planId;
   const go = useNav();

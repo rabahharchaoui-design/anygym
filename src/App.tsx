@@ -15,7 +15,7 @@ import 'virtual:eager-css/screens/dev/LoadsDevScreen';
 import 'virtual:eager-css/screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
 import 'virtual:eager-css/screens/dev/UiDevScreen';
-import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadDetails, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
@@ -47,6 +47,8 @@ export function App() {
     const t = window.setTimeout(() => {
       void preloadRun();
       preloadTabs();
+      // PLAN PERF1 (D): then the pushed screens' files, one at a time while idle.
+      preloadDetails();
     }, 1200);
     return () => window.clearTimeout(t);
   }, []);

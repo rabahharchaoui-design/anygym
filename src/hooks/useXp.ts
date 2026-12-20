@@ -12,4 +12,4 @@ export const useWorkoutXp = (sessionId: string, namer: Namer) => useLive(() => w
 
 /** All XP so far (You). */
 // eslint-disable-next-line react-hooks/exhaustive-deps
-export const useTotalXp = (namer: Namer) => useLive(() => totalXp(namer), []);
+export const useTotalXp = (namer: Namer) => useLive(() => totalXp(namer), [], { key: 'you.xp' });

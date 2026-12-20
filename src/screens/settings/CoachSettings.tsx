@@ -6,7 +6,7 @@ import { Sheet } from '../../ui/Sheet';
 import { Switch } from '../../ui/Switch';
 import { Button } from '../../ui/Button';
 import { useLive } from '../../hooks/useLive';
-import { getProfile } from '../../db/intake';
+import { useProfile } from '../../hooks/useProfile';
 import { setAutoLevelUp } from '../../db/coach';
 import { coachData } from '../../db/coachData';
 import { AUTO_LEVEL_UP_HINT, autoExample, toWeight, weightWords } from '../../lib/coach';
@@ -15,7 +15,7 @@ import settings from '../Settings.module.css';
 import styles from './AutoLevelUp.module.css';
 
 export function CoachSettings() {
-  const profile = useLive(() => getProfile(), []);
+  const profile = useProfile();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState(false);
   const on = profile.data?.coach?.autoLevelUp === true;

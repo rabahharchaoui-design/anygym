@@ -7,7 +7,7 @@
 import { recordSets, type SetRecord } from '../lib/records';
 import { sameExerciseIds } from '../lib/picker';
 import { getActiveGym } from './bootstrap';
-import { recordGroups, type RecordGroup } from './history';
+import { recordGroups, type PastMemo, type RecordGroup } from './history';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Gym, Session, Unit, WorkoutSet } from './types';
 
@@ -38,9 +38,10 @@ export async function readExerciseLog(exerciseId: string, namer: Namer, db: AnyG
   const gyms = new Map((await db.gyms.bulkGet([...new Set(sessions.map((s) => s.gymId))])).filter((g): g is Gym => !!g).map((g) => [g.id, g]));
   sessions.sort((a, b) => (a.importSeq ?? a.startedAt) - (b.importSeq ?? b.startedAt));
   const out: ExerciseSession[] = [];
+  const memo: PastMemo = new Map();
   for (const session of sessions) {
     const own = sets.filter((s) => s.sessionId === session.id).sort((a, b) => a.order - b.order);
-    const groups = await recordGroups(session, own, namer(session), db);
+    const groups = await recordGroups(session, own, namer(session), db, memo);
     const gymName = gyms.get(session.gymId)?.name?.trim();
     out.push({
       session,
