@@ -132,3 +132,4 @@ Dec 18 fixes | Open an exercise's History and records and tap dots on a chart: e
 7.3 | The app starts lighter. Close it fully and open it: Today should appear as fast or faster; tap Start right away: the workout opens (a plain loading page may show for a moment on the very first open). Turn on Airplane mode and open the app: every tab, a workout and History still work.
 Dec 18 afternoon fixes | History and records: tap a chart dot right after the screen opens: it reads that workout. A weighted pull-up shows +45 lb on its chart.
 OG1 | Link card. Send the app's link to yourself in iMessage with ?v=2 added at the end (old previews stay cached): a dark card with the icon, AnyGym and Train anywhere. should show instead of a plain blue link.
+Dec 20 fixes | Runs: start a run indoors and walk out: the clock should not jump ahead when GPS finds you. A stretch or plank row on a small phone shows its full time and Tap to start.
