@@ -22,7 +22,6 @@ import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
 import { useDiscard } from './today/useDiscard';
-import { useLive } from '../hooks/useLive';
 import { usePending } from '../hooks/usePending';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';

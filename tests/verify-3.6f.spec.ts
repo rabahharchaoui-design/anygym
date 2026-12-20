@@ -467,6 +467,8 @@ test('round 3 (critic 15): the finish screen at 130% text breaks no exercise nam
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
   // PLAN M19a: lifts are left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
   await expect(page.getByTestId('finish-ask')).toHaveCount(0);
+  // FIT1 (G, Dec 17): the exercise list starts closed; open it before its rows are used.
+  await page.getByTestId('finish-exercises-toggle').tap();
   await expect(page.getByTestId('finish-exercise').first()).toBeVisible(); await page.waitForTimeout(900);
   // Both days were just trained, so the next one waits: "After a rest, ready … morning", the last three words on one line.
   const rest = page.getByTestId('finish-next-rest');
@@ -495,6 +497,8 @@ test('truth pass (critic r3 13): on an SE at 130% text the finish row keeps the 
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
   // PLAN M19a: lifts are left, so Finish asks; Finish anyway is tapped for this spec (tests/fixtures.ts finishAsk).
   await expect(page.getByTestId('finish-ask')).toHaveCount(0);
+  // FIT1 (G, Dec 17): the exercise list starts closed; open it before its rows are used.
+  await page.getByTestId('finish-exercises-toggle').tap();
   const row = page.getByTestId('finish-exercise').first(); await expect(row).toBeVisible(); await page.waitForTimeout(900);
   const name = row.getByTestId('finish-exercise-name');
   await expect(name).toHaveText(/\w+ \w+/);

@@ -163,7 +163,8 @@ async function finishTime(page: Page, id: string, words: string, opts: { large: 
   // The Time never runs into the Sets tile beside it.
   const time = (await value.boundingBox())!;
   const sets = (await page.getByTestId('finish-sets').boundingBox())!;
-  expect(time.x + time.width <= sets.x + 0.5 || time.y + time.height <= sets.y + 0.5 || sets.y + sets.height <= time.y + 0.5, `${words} overlaps Sets`).toBe(true);
+  // FIT1 (G, Dec 17): Sets and Time share a row, so Time fully to the right of Sets is also clear.
+  expect(time.x + time.width <= sets.x + 0.5 || sets.x + sets.width <= time.x + 0.5 || time.y + time.height <= sets.y + 0.5 || sets.y + sets.height <= time.y + 0.5, `${words} overlaps Sets`).toBe(true);
 }
 
 /** The same words in History: the row's main number and the workout's header, whole (no ellipsis, inside the screen). */

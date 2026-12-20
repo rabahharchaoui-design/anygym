@@ -193,7 +193,8 @@ test.describe('the finish screen and its share image @matrix', () => {
     await expect(badges.nth(1)).toHaveAttribute('data-badge-id', 'plate-master');
     await expect(badges.nth(2)).toHaveAttribute('data-badge-id', 'lifted-t2');
     await expect(badges.nth(2).locator('img')).toHaveAttribute('src', /badges\/badge-lifted-t2\.png$/);
-    await expect(badges.nth(2).locator('img')).toHaveAttribute('width', '96');
+    // FIT1 (G, Dec 17): the workout finish screen's compact badges are 64 pt (the run summary keeps 96, badges-5.3).
+    await expect(badges.nth(2).locator('img')).toHaveAttribute('width', '64');
     await expect(badges.nth(2)).toHaveAttribute('aria-label', 'Lifted 10k lb');
     await expect(badges.nth(2).locator('.num')).toHaveText('10k lb');
     await allDecoded(page, '[data-testid="finish-badge"] img');

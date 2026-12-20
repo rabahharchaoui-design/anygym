@@ -3,11 +3,13 @@ import { WeekDial } from '../../../ui/WeekDial';
 import styles from './Sections.module.css';
 
 /**
- * The weekly ring (docs/finish-celebration.md Sequence 3): about 160 pt, ice blue over a titanium
- * track, "1 of 4 this week" inside, "Week complete." when the goal is reached. Past the goal the
- * arc stays full (weekFraction) and the words come from weekWords: "3 workouts this week" and
- * "Goal of 2 met.", never "3 of 2". The fill is two clipped half rings turned by transforms
- * (the shared ui/WeekDial, also on Today since PLAN 5.1).
+ * The weekly ring (docs/finish-celebration.md Sequence 3): ice blue over a titanium track, "1 of 4
+ * this week" inside, "Week complete." under it when the goal is reached. Past the goal the arc
+ * stays full (weekFraction) and the words come from weekWords: "3 workouts this week" and
+ * "Goal of 2 met.", never "3 of 2". PLAN FIT1: 96 pt at the right of Sets and Time (FinishHero's
+ * aside), so the ring is on the first screen of every phone. The fill is two clipped half rings
+ * turned by transforms (the shared ui/WeekDial, also on Today since PLAN 5.1), so it animates on
+ * the compositor; at rest each half simply holds its angle.
  */
 export function WeekRing({ week }: { week: WeekCount }) {
   const fraction = weekFraction(week);
