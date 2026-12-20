@@ -71,6 +71,16 @@ const NAME_WORDS: ReadonlyArray<[RegExp, readonly EquipmentId[]]> = [
 
 const words = (id: string) => id.replace(/_/g, ' ');
 
+/** The gear each implement word of the name asks for (any of), in NAME_WORDS order (PLAN DECK1). */
+export function nameWordGear(id: string): Array<readonly EquipmentId[]> {
+  const out: Array<readonly EquipmentId[]> = [];
+  for (const [re, gear] of NAME_WORDS) {
+    if (re.source.includes('hang') && /\bclean\b/i.test(words(id))) continue;
+    if (re.test(words(id))) out.push(gear);
+  }
+  return out;
+}
+
 /** Gear problems, or the plain words of how it was checked. */
 export function checkGear(s: SourceExercise, requires: EquipmentId[][]): { ok: true; how: string } | { ok: false; problem: string } {
   const all = new Set(requires.flat());

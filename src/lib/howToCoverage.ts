@@ -44,7 +44,7 @@ export function coverageReport(rows: readonly CoverageRow[]): string {
   const lines = [
     '# How to coverage (PLAN HT1 / HOW1)',
     '',
-    'Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json.',
+    'Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json, and (PLAN DECK1) every candidate move the swap and curate decks offer.',
     '',
     `- Exercises: ${n}`,
     `- With a How to section that is not empty (demo, cues or muscles): ${n - count('nothing')} (${pct(n - count('nothing'), n)})`,

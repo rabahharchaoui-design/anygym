@@ -61,10 +61,50 @@ export function approvedCandidate(id: string): CandidateRecord | undefined {
 
 export const isApprovedCandidate = (id: string): boolean => approved.has(id);
 
+// PLAN DECK1 (A): the candidates the swap and curate decks offer without an approval on this phone
+// (lib/candidates/usable.ts: every automatic check agrees, and not marked Wrong or Fix here). They
+// join the decks' pool only (deckLadder, data/patterns.ts DECK_SWAP_DATA): never a generated plan,
+// a quick build, Up next or a focus pick, which keep asking approvedLadder. Set by db/deckCandidates.ts
+// when a deck opens; empty until then.
+let deckOnly: ReadonlySet<string> = new Set();
+let deckVersion = 0;
+let deckSet = false;
+
+/** Sets the deck's candidate ids (ids that are not candidates, or before the file loaded, are ignored). */
+export function setDeckCandidates(ids: Iterable<string>): void {
+  const next = new Set([...ids].filter((id) => ALL.has(id)));
+  deckSet = true;
+  if (next.size === deckOnly.size && [...next].every((id) => deckOnly.has(id))) return;
+  deckOnly = next;
+  deckVersion += 1;
+  for (const fn of listeners) fn();
+}
+
+/** Bumped whenever the deck's candidates change. */
+export const deckCandidatesVersion = (): number => deckVersion;
+/** A deck has set its candidates on this phone (since the app started). */
+export const deckCandidatesSet = (): boolean => deckSet;
+
+/** A candidate the app may show as itself (its own photos, muscles and name): approved here, or offered by the decks. */
+export function knownCandidate(id: string): CandidateRecord | undefined {
+  return approved.has(id) || deckOnly.has(id) ? ALL.get(id) : undefined;
+}
+
+export const isKnownCandidate = (id: string): boolean => approved.has(id) || deckOnly.has(id);
+
+/** The deck only candidates of one swap ladder, in id order (approved ones are in the ladders already). */
+export function deckLadder(pattern: Pattern): Candidate[] {
+  return ladderOf([...deckOnly].filter((id) => !approved.has(id)).sort(), pattern);
+}
+
 /** The approved candidates of one swap ladder, as ladder candidates, in id order (they join the ladder last). */
 export function approvedLadder(pattern: Pattern): Candidate[] {
+  return ladderOf([...approved].sort(), pattern);
+}
+
+function ladderOf(ids: readonly string[], pattern: Pattern): Candidate[] {
   const out: Candidate[] = [];
-  for (const id of [...approved].sort()) {
+  for (const id of ids) {
     const c = ALL.get(id)!;
     if (!c.ladder || c.pattern !== pattern) continue;
     out.push({ id: c.id, requires: c.requires.map((g) => [...g]), load: c.load, ...(c.bar ? { bar: c.bar } : {}), ...(c.eachSide ? { eachSide: true } : {}), ...(c.timed ? { timed: true } : {}) });

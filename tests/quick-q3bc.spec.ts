@@ -238,9 +238,15 @@ for (const large of [false, true]) {
     await pastIntake(page, DUMBBELLS);
     await page.goto('./#/quick?min=45');
     await waitForTargets(page);
-    await pickTarget(page, 'push');
+    // DECK1 (Rabah, Dec 18): only a one-option slot runs out now: the Legs row's calf raise here.
+    await pickTarget(page, 'legs');
     if (large) await largestText(page);
     await page.waitForTimeout(400);
+    for (let i = 0; i < 8 && !/Calf Raise/.test((await page.getByTestId('deck-name').textContent())!); i++) {
+      const was = await card(page).getAttribute('data-exercise');
+      await page.getByTestId('deck-keep').tap();
+      await expect(card(page)).not.toHaveAttribute('data-exercise', was!);
+    }
     // Swap until nothing else fits: Swap says so for a moment, inside its own button.
     for (let i = 0; i < 12 && (await page.getByTestId('swap-label').textContent()) === 'Swap'; i++) {
       const before = await card(page).getAttribute('data-exercise');
@@ -252,6 +258,9 @@ for (const large of [false, true]) {
     await shotIn(page, SHOTS, `note-swap${large ? '-largest' : ''}`);
     // Every move but one removed: Remove says the last one stays, inside its own button.
     await expect(page.getByTestId('swap-label')).toHaveText('Swap', { timeout: 4000 });
+    // DECK1 (Rabah, Dec 18): from the deck's first card again (Remove walks the deck from its top).
+    await page.getByRole('button', { name: 'Back to the workouts' }).tap();
+    await pickTarget(page, 'legs');
     for (let i = 0; i < 12 && (await deckItems(page)).length > 1; i++) {
       const n = (await deckItems(page)).length;
       await page.getByTestId('deck-remove').tap();
