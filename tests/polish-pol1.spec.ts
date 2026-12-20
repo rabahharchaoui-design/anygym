@@ -9,6 +9,7 @@ import { seedRealistic } from './helpers/perf1Walk';
 import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 import { SAME_SPOT_MS } from '../src/lib/warmUpFold';
 import { stillBox } from './helpers/touch';
+import { holdReads, installProbe, probe, resetProbe } from './helpers/pol1Probe';
 import { bar185, dbAll, dbPut, navIdle, quickWith, seedFinished, usePlan } from './workout-helpers';
 
 const ON = ['iPhone 15', 'iPhone SE'];
@@ -199,82 +200,6 @@ test.describe('POL1 1: scroll position kept', () => {
     expect(Math.abs((await body.evaluate((s) => s.scrollTop)) - was)).toBeLessThanOrEqual(3);
   });
 });
-
-/**
- * Records every WAAPI animation the page starts (what it animates, on what, how long) and, once a
- * frame, the skeleton on screen (window.__pol1). Installed before the app loads.
- */
-function installProbe() {
-  type Rec = { props: string[]; ms: number; reveal: boolean; ghost: boolean; box: [number, number, number]; t: number; rest: boolean; fold: boolean };
-  const w = window as unknown as { __pol1: { anims: Rec[]; skelFrames: number; skelBox: [number, number, number] | null; waitFrames: number; waitBox: [number, number, number] | null } };
-  w.__pol1 = { anims: [], skelFrames: 0, skelBox: null, waitFrames: 0, waitBox: null } as typeof w.__pol1;
-  const rel = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    const m = el.closest('main')?.getBoundingClientRect();
-    return { top: r.top - (m?.top ?? 0), left: r.left - (m?.left ?? 0), width: r.width };
-  };
-  const animate = Element.prototype.animate;
-  Element.prototype.animate = function (this: Element, frames: Keyframe[] | PropertyIndexedKeyframes | null, opts?: number | KeyframeAnimationOptions) {
-    const list = Array.isArray(frames) ? frames : frames ? [frames as Keyframe] : [];
-    const props = [...new Set(list.flatMap((f) => Object.keys(f).filter((k) => !['offset', 'easing', 'composite'].includes(k))))];
-    const ms = typeof opts === 'number' ? opts : Number(opts?.duration ?? 0);
-    // In the screen's own space (a tab's rise moves the whole layer while it lands).
-    const r = rel(this);
-    w.__pol1.anims.push({ props, ms, reveal: this.hasAttribute('data-revealing'), ghost: this.hasAttribute('data-reveal-ghost'), box: [Math.round(r.top), Math.round(r.left), Math.round(r.width)], t: performance.now(), rest: !!this.closest('[class*="restLine"]'), fold: this.hasAttribute('data-collapse-ghost') || this.hasAttribute('data-collapse-move') });
-    return animate.call(this, frames, opts);
-  };
-  const tick = () => {
-    const s = Array.from(document.querySelectorAll('main [data-skeleton]')).find((e) => !e.closest('[data-reveal-ghost]'));
-    if (s && s.getBoundingClientRect().height > 0) {
-      const r = rel(s);
-      w.__pol1.skelFrames++;
-      w.__pol1.skelBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
-    }
-    const ws = document.querySelector('[data-testid="screen-wait"] [data-skeleton]');
-    if (ws) {
-      w.__pol1.waitFrames++;
-      // Its place at rest (MP1's entrance may still be lifting it in): the box the app hands over.
-      if (!ws.getAnimations().some((a) => a.playState === 'running')) {
-        const r = rel(ws);
-        w.__pol1.waitBox = [Math.round(r.top), Math.round(r.left), Math.round(r.width)];
-      }
-    }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-/** Holds the app's reads of `stores` (every store when empty) for `ms` (a side connection's empty readwrite transaction): a cold read, for sure. */
-const holdReads = (page: Page, stores: string[], ms: number) =>
-  page.evaluate(
-    ({ stores, ms }) =>
-      new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('anygym');
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
-          const db = req.result;
-          const names = stores.length ? stores : Array.from(db.objectStoreNames);
-          const tx = db.transaction(names, 'readwrite');
-          const end = performance.now() + ms;
-          const spin = () => {
-            if (performance.now() < end) tx.objectStore(names[0]!).count().onsuccess = spin;
-          };
-          spin();
-          tx.oncomplete = () => db.close();
-          resolve();
-        };
-      }),
-    { stores, ms },
-  );
-
-type Probe = { anims: { props: string[]; ms: number; reveal: boolean; ghost: boolean; fold: boolean; box: [number, number, number] }[]; skelFrames: number; skelBox: [number, number, number] | null; waitFrames: number; waitBox: [number, number, number] | null };
-const probe = (page: Page) => page.evaluate(() => (window as unknown as { __pol1: Probe }).__pol1);
-const resetProbe = (page: Page) =>
-  page.evaluate(() => {
-    const p = (window as unknown as { __pol1: Probe }).__pol1;
-    p.anims = [];
-    p.skelFrames = 0;
-    p.skelBox = null;
-  });
 
 for (const reduce of [false, true]) {
   test.describe(`POL1 2: skeleton handoff${reduce ? ' (Reduce Motion)' : ''}`, () => {
@@ -469,9 +394,14 @@ for (const reduce of [false, true]) {
       const left = await rows.evaluateAll((els) => els.map((e) => getComputedStyle(e).transform));
       expect(left.every((t) => t === 'none')).toBe(true);
 
+      // The Undo toast is up and the set is gone from what is saved; Undo brings both back.
+      const saved = async () => (await dbAll<{ id: string }>(page, 'sets')).filter((x) => !x.id.startsWith('seed-')).length;
+      await expect.poll(saved).toBe(2);
+      await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
       await resetProbe(page);
       await page.getByRole('button', { name: 'Undo', exact: true }).tap();
       await expect(view.getByTestId('set-row')).toHaveCount(3);
+      await expect.poll(saved).toBe(3);
       await settled(page);
       const back = (await probe(page)).anims.filter((a) => a.ms > 0);
       for (const a of back) expect(a.props.every((k) => k === 'opacity' || MOVING.includes(k)), a.props.join()).toBe(true);
@@ -519,8 +449,11 @@ for (const reduce of [false, true]) {
       // The rows below sit where a plain drawing of two rows puts them.
       expect(Math.round((await below.boundingBox())!.y)).toBeLessThan(belowY);
       await resetProbe(page);
+      expect((await dbAll<{ id: string }>(page, 'gyms')).some((g) => g.id === 'pol1-hotel')).toBe(false);
+      await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
       await page.getByRole('button', { name: 'Undo' }).tap();
       await expect(list.locator('button')).toHaveCount(3);
+      await expect.poll(async () => (await dbAll<{ id: string }>(page, 'gyms')).some((g) => g.id === 'pol1-hotel')).toBe(true);
       await settled(page);
       expect(await rects(rows)).toEqual(before);
       expect(Math.round((await below.boundingBox())!.y)).toBe(belowY);
@@ -577,6 +510,7 @@ for (const reduce of [false, true]) {
       const after = await rects(rows);
       expect(after[1]! - after[0]!).toBe(before[1]! - before[0]!);
       expect(await rows.evaluateAll((els) => els.every((e) => ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(e).transform)))).toBe(true);
+      await expect(page.getByTestId('deck-hint').getByRole('button', { name: 'Undo' })).toBeVisible();
       await page.getByTestId('deck-hint').getByRole('button', { name: 'Undo' }).click();
       await expect(rows).toHaveCount(ids.length);
       await stillBox(rows.last());
