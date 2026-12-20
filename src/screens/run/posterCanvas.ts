@@ -30,6 +30,8 @@ const L = {
   statSize: 84,
   statTrack: -0.03,
   statGap: 72,
+  heldY: 1252, // the held seconds line, between the numbers and the foot
+  heldSize: 28,
   footY: 1296,
   footSize: 32,
   markTrack: 0.14,
@@ -88,6 +90,13 @@ export function drawPoster(canvas: HTMLCanvasElement, poster: Poster): void {
   const timeEnd = numberWithUnit(ctx, c, family, poster.time, L.pad, L.statY, L.statSize, L.statSize * 0.45, L.statTrack);
   numberWithUnit(ctx, c, family, poster.pace, timeEnd + L.statGap, L.statY, L.statSize, L.statSize * 0.45, L.statTrack);
 
+  if (poster.held) {
+    ctx.font = `500 ${L.heldSize}px ${family}`;
+    ctx.fillStyle = c.text2;
+    track(ctx, 0, L.heldSize);
+    ctx.textAlign = 'left';
+    ctx.fillText(poster.held, L.pad, L.heldY, width);
+  }
   ctx.font = `600 ${L.footSize}px ${family}`;
   if (poster.note && poster.lines.length > 0) {
     ctx.fillStyle = c.text2;
