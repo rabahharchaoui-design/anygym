@@ -163,3 +163,5 @@ Format: what the user sees | where | test file (branch) | already covered?
 - LIVE, MAJOR (Grok feel audit 1218-2159): at 320 wide and 130% text with the rest clock showing, "Exercise 1 of 6" spills out of its row and is covered by the exercise name (src/screens/workout/ExerciseHead.module.css:15). Fix on fix-head-row.
 - tests/coach-3.8.spec.ts:166 (effort tap) fails about 3 runs in 10 on Small Android on s4-run (Dec 19): not yet looked at.
 - LIVE since Dec 18, MAJOR (Grok PWA audit 1219-0504): with no signal before the muscle drawings are saved, the Worked lately card on Today appears and disappears in a loop (src/screens/today/freshBodyLoad.ts:25). Fix on fix-fresh-failed.
+- LIVE, MAJOR (Grok feel audit 1219-1929): at 320 wide a timed exercise row clips "45 s" and "Tap to start" (a leftover four-column override, src/screens/workout/SetTable.module.css:199). Fix on fix-timed-row.
+- LIVE, MAJOR (Grok run audit 1219-1511): on a run cold start, the wait for the first good fix (and a pause during it) is counted as moving time and stays in average pace (src/lib/gps/tracker.ts:182). Fix on fix-run-coldwait.

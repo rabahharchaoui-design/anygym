@@ -6,7 +6,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { BodyKind, Region } from '../../lib/bodyArt';
 import { bodyPref } from '../../lib/bodyPref';
-import { freshBodyState, loadFreshBody, subscribeFreshBody } from './freshBodyLoad';
+import { freshBodyState, loadFreshBody, retryFreshBody, subscribeFreshBody } from './freshBodyLoad';
 import { FRESH_LABELS, type FreshBand } from '../../lib/coach';
 import styles from './Fresh.module.css';
 
@@ -54,10 +54,11 @@ export function FreshMuscles({ bands, named, unmapped = [], unshaped = [] }: { b
   const Drawing = useSyncExternalStore(subscribeFreshBody, freshBodyState, () => 'failed' as const);
   const shaded = Object.keys(bands).length > 0;
   const shown = shaded || unmapped.length > 0 || unshaped.length > 0;
-  // A failed download is asked for again when the card is shown again.
+  // A failed download is asked for again, quietly, each time Today shows the card (not on every
+  // render: freshBodyLoad.ts never leaves 'failed' for a retry, so the card stays up).
   useEffect(() => {
-    if (shown && Drawing === 'failed') void loadFreshBody();
-  }, [shown, Drawing]);
+    if (shown) retryFreshBody();
+  }, [shown]);
   // Until the drawings are here the card waits whole (PLAN 7.3), as it did before they were a download.
   if (!shown || Drawing === 'wait') return null;
   const off = unmappedLine(unmapped, unshaped);
