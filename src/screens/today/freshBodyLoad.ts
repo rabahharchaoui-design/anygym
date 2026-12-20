@@ -11,7 +11,7 @@
 // keeps a failed module failed for the life of the page, so there a retry may only succeed after the
 // next launch: it then stays quiet, never spinning.
 import type { FreshBody } from './FreshBody';
-import { pageLeaving } from '../../ui/pageLeaving';
+import { onPageReturn, pageLeaving } from '../../ui/pageLeaving';
 
 export type FreshDrawing = typeof FreshBody;
 export type FreshBodyState = FreshDrawing | 'wait' | 'failed';
@@ -40,6 +40,13 @@ export function loadFreshBody(): Promise<unknown> {
 export function retryFreshBody(): void {
   if (state === 'failed') void loadFreshBody();
 }
+
+// A failure swallowed while the page was away (locked phone, app in the background: Grok PWA audit
+// Dec 20) left the state on 'wait', which hides the card: asked again once when the page is back,
+// so it ends loaded or 'failed' (words and empty slots), never waiting for good.
+onPageReturn(() => {
+  if (typeof state !== 'function' && !asking) void loadFreshBody();
+});
 
 if (typeof window !== 'undefined') {
   window.addEventListener('online', retryFreshBody);
