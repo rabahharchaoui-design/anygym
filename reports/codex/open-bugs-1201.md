@@ -165,3 +165,4 @@ Format: what the user sees | where | test file (branch) | already covered?
 - LIVE since Dec 18, MAJOR (Grok PWA audit 1219-0504): with no signal before the muscle drawings are saved, the Worked lately card on Today appears and disappears in a loop (src/screens/today/freshBodyLoad.ts:25). Fix on fix-fresh-failed.
 - LIVE, MAJOR (Grok feel audit 1219-1929): at 320 wide a timed exercise row clips "45 s" and "Tap to start" (a leftover four-column override, src/screens/workout/SetTable.module.css:199). Fix on fix-timed-row.
 - LIVE, MAJOR (Grok run audit 1219-1511): on a run cold start, the wait for the first good fix (and a pause during it) is counted as moving time and stays in average pace (src/lib/gps/tracker.ts:182). Fix on fix-run-coldwait.
+- LIVE, MAJOR (Grok run audit 1220-1124): after a cold start wait over 15 s the first kilometre is stored with a gap flag (no split time, never the best split). Settled by RUN15 (build-run15).
