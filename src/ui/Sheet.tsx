@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useIsPresent, type PanInfo } from 'motion/react';
-import { FADE, SHEET_SPRING } from './motion';
+import { FADE, ORIGIN, SHEET_SPRING } from './motion';
+import { originIn } from './origin';
+import { freshTrigger } from './triggerOrigin';
 import { observeSizeNextFrame } from './observeSize';
 import { focusables } from './sheetStack';
 import { useSheetLayer } from './useSheetLayer';
@@ -81,6 +83,10 @@ const SETTLE_FALLBACK_MS = 600;
 
 function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, header, clearTop, fill }: Omit<Props, 'open'> & { scroll: boolean }) {
   const reduce = useReducedMotionLive();
+  // PLAN POL2: the control that opened it (pressed just now): the sheet still rises from the bottom,
+  // with a hint of growing out of that control's side (scale from its x), and closes back toward it.
+  const [trigger] = useState(freshTrigger);
+  const grow = !reduce && trigger !== null;
   const controls = useDragControls();
   // While it slides away, a closing sheet is no longer a dialog and takes no taps.
   const present = useIsPresent();
@@ -120,6 +126,13 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
     // Measured on the next frame, never in the observer's own callback (PLAN FL1: no resize loop).
     return observeSizeNextFrame(sheet, check);
   }, []);
+  useLayoutEffect(() => {
+    const d = dialogRef.current;
+    if (!d || !trigger) return;
+    const o = originIn(trigger, { left: d.offsetLeft, top: d.offsetTop, width: d.offsetWidth, height: d.offsetHeight });
+    d.style.transformOrigin = `${o.x}px 100%`;
+    d.dataset.originX = String(Math.round(o.x));
+  }, [trigger]);
   useEffect(() => {
     const t = window.setTimeout(() => setSettled(true), SETTLE_FALLBACK_MS);
     return () => window.clearTimeout(t);
@@ -168,11 +181,11 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
         data-state={settled ? 'open' : 'opening'}
         onAnimationComplete={() => setSettled(true)}
         onKeyDown={trapTab}
-        initial={reduce ? { opacity: 0 } : { y: '100%' }}
-        animate={reduce ? { opacity: 1 } : { y: 0 }}
+        initial={reduce ? { opacity: 0 } : grow ? { y: '100%', scale: ORIGIN.sheetScale } : { y: '100%' }}
+        animate={reduce ? { opacity: 1 } : grow ? { y: 0, scale: 1 } : { y: 0 }}
         // Closing uses the opening spring without its overshoot, and goes far enough that the shadow
         // above the sheet never lingers as a strip at the bottom edge.
-        exit={reduce ? { opacity: 0 } : { y: (dialogRef.current?.offsetHeight ?? 800) + SHADOW_CLEARANCE, transition: SHEET_CLOSE }}
+        exit={reduce ? { opacity: 0 } : { y: (dialogRef.current?.offsetHeight ?? 800) + SHADOW_CLEARANCE, ...(grow ? { scale: ORIGIN.sheetScale } : {}), transition: SHEET_CLOSE }}
         transition={reduce ? FADE : SHEET_SPRING}
         drag={reduce ? false : 'y'}
         dragListener={!scrolling}
