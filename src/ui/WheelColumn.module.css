@@ -17,7 +17,6 @@
   background: var(--surface-2);
   border: 1px solid var(--hairline);
   pointer-events: none;
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .wrap[data-picked] .band {
@@ -69,9 +68,7 @@
   opacity: 0.5;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition:
-    opacity var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .row[data-centered] {

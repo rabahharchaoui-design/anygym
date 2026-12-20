@@ -31,7 +31,6 @@
   font-size: var(--text-base);
   line-height: 1.4;
   resize: none;
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .text::placeholder {
