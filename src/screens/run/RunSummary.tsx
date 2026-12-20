@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { FinishedRun } from '../../hooks/runEngine';
-import { DASHED_NOTE, RUN_TYPES, VERDICT_WORDS, drawRunRoute, runVerdict, summaryOf, type RunVerdict } from '../../lib/run';
+import { RUN_TYPES, VERDICT_WORDS, drawRunRoute, runNote, runVerdict, summaryOf, type RunVerdict } from '../../lib/run';
 import { Button } from '../../ui/Button';
 import { DrawnCheck } from '../../ui/celebrate';
 import { RouteMap } from './RouteMap';
@@ -49,6 +49,8 @@ function Saved({ finished, reduceMotion, onDone }: Omit<Props, 'onDiscard' | 'di
   const { run, unit } = finished;
   const summary = useMemo(() => summaryOf(run, unit), [run, unit]);
   const route = useMemo(() => drawRunRoute(run), [run]);
+  // Time, distance and pace never disagree without a word (lib/run/runNote.ts).
+  const note = runNote(run, route.dashed.length > 0);
   const type = RUN_TYPES.find((t) => t.value === run.type)?.label ?? 'Run';
   const share = useRunShare({ run, unit });
   return (
@@ -66,7 +68,11 @@ function Saved({ finished, reduceMotion, onDone }: Omit<Props, 'onDiscard' | 'di
         </header>
         <RouteMap route={route} reduceMotion={reduceMotion} resize="ok" hero />
         <RunStats summary={summary} unit={unit} ids="summary" />
-        {route.dashed.length > 0 && <p className={styles.quiet}>{DASHED_NOTE}</p>}
+        {note.line && (
+          <p className={styles.quiet} data-testid="run-note">
+            {note.line}
+          </p>
+        )}
         <RunFacts run={run} unit={unit} reduce={reduceMotion} />
         <RunSplits run={run} unit={unit} />
         <div className={styles.more}>{share.gpxButton}</div>

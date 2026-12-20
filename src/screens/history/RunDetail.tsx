@@ -6,7 +6,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { LoadError } from '../../components/LoadError';
 import { useFinishedRuns } from '../../hooks/useRuns';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
-import { DASHED_NOTE, VERDICT_WORDS, drawRunRoute, ghostResult, ghostWords, summaryOf, titlesHeldBy, runVerdict } from '../../lib/run';
+import { VERDICT_WORDS, drawRunRoute, runNote, ghostResult, ghostWords, summaryOf, titlesHeldBy, runVerdict } from '../../lib/run';
 import { RouteMap } from '../run/RouteMap';
 import { RunShare } from '../run/RunShare';
 import { RunSplits } from '../run/RunSplits';
@@ -28,6 +28,8 @@ export function RunDetail() {
   const row = data?.runs.find((r) => r.id === runId);
   const unit = data?.unit ?? 'km';
   const route = useMemo(() => (row ? drawRunRoute(row) : null), [row]);
+  // Time, distance and pace never disagree without a word (lib/run/runNote.ts).
+  const note = row && route ? runNote(row, route.dashed.length > 0) : null;
   if (all.ready && !all.error && !row) return <Navigate to="/history" replace />;
   const verdict = row ? runVerdict(row) : null;
   const summary = row ? summaryOf(row, unit) : null;
@@ -49,7 +51,11 @@ export function RunDetail() {
         <div data-testid="run-detail">
           <RouteMap route={route} reduceMotion={reduce} hero />
           <RunStats summary={summary} unit={unit} ids="detail" />
-          {route.dashed.length > 0 && <p className={run.quiet}>{DASHED_NOTE}</p>}
+          {note?.line && (
+            <p className={run.quiet} data-testid="run-note">
+              {note.line}
+            </p>
+          )}
           {held.length > 0 && (
             <p className={run.ghost} data-testid="detail-records">
               Your record: {held.join(', ')}

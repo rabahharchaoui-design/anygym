@@ -4,6 +4,13 @@
 import type { DistanceUnit } from '../intake/answers';
 import { pacePerUnit } from '../gps/pace';
 import { unitMeters } from '../gps/units';
+import { formatElapsed } from '../timer';
+
+/** A short span in words: "15 s" under a minute, else the clock ("1:05"). Whole seconds. */
+export function shortClock(seconds: number): string {
+  const n = Math.round(Math.abs(seconds));
+  return n < 60 ? `${n} s` : formatElapsed(n);
+}
 
 /** What stands where a pace is not known (yet). */
 export const NO_PACE = '--';

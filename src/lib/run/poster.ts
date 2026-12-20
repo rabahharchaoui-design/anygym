@@ -6,6 +6,7 @@ import { EARTH_RADIUS_M, dashedGaps, fromRunPoint, toSegments, type GpsPoint } f
 import { formatElapsed } from '../timer';
 import { distanceWithUnit, formatPace, paceUnit } from './format';
 import { trimPrivacy } from './privacy';
+import { runNote } from './runNote';
 import { rowPace } from './summary';
 
 /** A point of the line, in a square from 0 to 1. North is up (smaller y). */
@@ -23,6 +24,8 @@ export type Poster = {
   pace: string;
   /** A short note about the line, or null. */
   note: string | null;
+  /** Grok honesty audit 1220-0522: held seconds are in the time and not in the pace; the card says so (runNote). */
+  held: string | null;
   mark: 'AnyGym';
 };
 
@@ -79,6 +82,7 @@ export function posterOf(run: Run, unit: DistanceUnit, privacy: boolean): Poster
     time: formatElapsed(run.movingSec),
     pace: `${pace} ${paceUnit(unit)}`,
     note: trimmed.hidden ? 'Route hidden' : privacy && lines.length > 0 ? 'Start and end hidden' : null,
+    held: runNote(run, gaps.length > 0).card,
     mark: 'AnyGym',
   };
 }
@@ -90,5 +94,5 @@ export function posterOf(run: Run, unit: DistanceUnit, privacy: boolean): Poster
 export function posterLabel(poster: Poster): string {
   const what = poster.lines.length > 0 ? 'Share card with your route' : 'Share card';
   const stats = [poster.distance, poster.time, poster.pace, ...(poster.city ? [poster.city] : [])].join(', ');
-  return `${what}: ${stats}${poster.note ? `. ${poster.note}` : ''}`;
+  return `${what}: ${stats}${poster.note ? `. ${poster.note}` : ''}${poster.held ? `. ${poster.held}` : ''}`;
 }
