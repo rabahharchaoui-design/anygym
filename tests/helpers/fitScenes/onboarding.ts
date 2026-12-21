@@ -70,7 +70,8 @@ export async function onboarding(page: Page, step: Step) {
   await page.getByTestId('skip').tap();
   await at(page, 'reveal');
   const looks = page.getByTestId('reveal-cta').getByRole('button', { name: 'Looks good', exact: true });
-  await step(page, 'Plan reveal', 'MUST FIT', 'the plan\'s summary and one decision: Looks good', { primary: looks });
+  // The owner, Dec 20: the reveal may scroll; the plan's summary and Looks good stay on the first screen.
+  await step(page, 'Plan reveal', 'MAY SCROLL', 'the owner\'s decision of Dec 20: it may scroll (the curated plans to pick instead are a list under it); the plan\'s name and summary and Looks good on the first screen', { primary: looks, first: [page.getByTestId('reveal-plan-name'), page.getByTestId('reveal-summary').or(page.getByTestId('reveal-reason')).first(), looks] });
   await looks.tap();
   await expect(page).toHaveURL(/#\/$/);
   const tour = page.getByTestId('welcome-tour');

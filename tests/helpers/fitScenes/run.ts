@@ -56,9 +56,16 @@ export async function run(page: Page, context: BrowserContext, step: Step) {
 
 export async function runSummary(page: Page, step: Step) {
   await page.goto('./');
-  await dbPut(page, { runs: [runRow('fit-run', 5200, Date.now() - 3_600_000)] });
+  // A 5.2 km run, its first 12 s waiting for GPS (the one line note) and a new badge (5K) on its summary.
+  await dbPut(page, { runs: [{ ...runRow('fit-run', 5200, Date.now() - 3_600_000), heldSec: 12, autoPauses: [] }] });
   await page.goto('./?dev#/dev/run-summary/fit-run');
   await expect(page.getByTestId('run-summary')).toBeVisible();
   await expect(page.getByTestId('celebrate-big')).toHaveCount(0, { timeout: 10_000 });
-  await step(page, 'Run summary', 'MUST FIT', 'the run\'s summary: a glance (the splits below may scroll)', { primary: page.getByTestId('summary-done') });
+  await expect(page.getByTestId('run-note')).toBeVisible();
+  await expect(page.getByTestId('summary-badges')).toBeVisible({ timeout: 15_000 });
+  // The owner, Dec 20: it stays as it is and may scroll; the route, the stats, the first record and Done on the first screen.
+  await step(page, 'Run summary', 'MAY SCROLL', 'the owner\'s decision of Dec 20: kept as it is (more records, the note, new badges, splits and Export GPX below); the route, the stats, the first record and Done on the first screen', {
+    primary: page.getByTestId('summary-done'),
+    first: [page.getByTestId('summary-map'), page.getByTestId('summary-stats'), page.getByTestId('summary-win'), page.getByTestId('summary-done')],
+  });
 }

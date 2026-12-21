@@ -4,6 +4,8 @@ import { expect, type Page } from '../../fixtures';
 import { card, pastIntake, pickTarget, waitForTargets } from '../quick';
 import { openBuilder, pickMinutes } from '../builder';
 import { usePlan } from '../../workout-helpers';
+import { stillBox } from '../touch';
+import { EQUIPMENT_IDS } from '../../../src/db/types';
 import { closeSheet } from './today';
 import type { Step } from './types';
 
@@ -50,4 +52,28 @@ export async function builder(page: Page, step: Step) {
   await step(page, 'Builder minutes', 'MUST FIT', 'one decision: how long');
   await pickMinutes(page, 30);
   await step(page, 'Builder deck', 'MUST FIT', 'one card at a time: add or skip, the time meter, Start', { primary: page.getByTestId('builder-start') });
+}
+
+/**
+ * DECK1's second pass: a full gym pull day at 60 min, Swap until "You have seen every option. Here they
+ * are again." shows above the card; the card's buttons and Start must stay on the first screen (SE too).
+ */
+export async function deckAgain(page: Page, step: Step) {
+  await pastIntake(page, [...EQUIPMENT_IDS]);
+  await page.goto('./#/quick?min=60');
+  await waitForTargets(page);
+  await pickTarget(page, 'pull');
+  const name = page.getByTestId('deck-name');
+  const again = page.getByTestId('deck-again');
+  for (let i = 0; i < 60 && !(await again.isVisible()); i++) {
+    const before = (await name.textContent()) ?? '';
+    await page.getByTestId('deck-swap').tap();
+    await expect.poll(async () => (await name.textContent()) ?? '').not.toBe(before);
+    await stillBox(card(page));
+  }
+  await expect(again).toBeVisible();
+  await step(page, 'Quick deck (second pass line)', 'MAY SCROLL', 'DECK1\'s "You have seen every option" line over the card, the review list under it by design; the card\'s Swap and Keep and Start on the first screen', {
+    primary: page.getByTestId('quick-start'),
+    first: [again, page.getByTestId('deck-swap'), page.getByTestId('deck-keep'), page.getByTestId('quick-start')],
+  });
 }

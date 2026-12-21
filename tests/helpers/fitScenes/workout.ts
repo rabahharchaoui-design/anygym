@@ -28,7 +28,7 @@ export async function workout(page: Page, step: Step) {
   await page.getByTestId(`row-${SQUAT}`).tap();
   const view = exerciseView(page, SQUAT);
   await expect(view.getByTestId('check-current')).toBeEnabled();
-  await step(page, 'Exercise screen (first view)', 'MAY SCROLL', 'the logger: name, weight, the current set and Log set on the first screen; the set rows grow with the plan and How to sits below (G: fine to scroll)', { primary: page.getByTestId('log-set') });
+  await step(page, 'Exercise screen (first view)', 'MAY SCROLL', 'the logger: name, weight, the current set and Log set on the first screen; the set rows grow with the plan and How to sits below (the owner: fine to scroll)', { primary: page.getByTestId('log-set') });
   await view.getByTestId('weight-cell').first().tap();
   const weight = page.getByRole('dialog', { name: 'Pick the weight' });
   await expect(weight).toBeVisible();

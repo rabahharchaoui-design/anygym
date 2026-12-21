@@ -33,6 +33,7 @@ function cell(row) {
   let s = `${r.content} / ${r.clientHeight}${over > 1 ? ` (+${over})` : ''}`;
   if (r.primary && !r.primary.shown) s += ' P';
   if (r.under.length) s += ' U';
+  if (r.first?.some((f) => !f.shown)) s += ' F';
   if (row.largest && row.largest.under.length) s += ' L';
   return s;
 }
@@ -46,8 +47,8 @@ const verdict = (rows) => {
 const A = load(a);
 const B = b ? load(b) : null;
 const screens = [];
-for (const r of A.values()) if (!screens.some((s) => s.screen === r.screen)) screens.push({ screen: r.screen, kind: r.kind, why: r.why });
-if (B) for (const r of B.values()) if (!screens.some((s) => s.screen === r.screen)) screens.push({ screen: r.screen, kind: r.kind, why: r.why });
+// The newer reading's kind wins (a screen reclassified since, PLAN FIT2b).
+for (const r of [...(B ? B.values() : []), ...A.values()]) if (!screens.some((s) => s.screen === r.screen)) screens.push({ screen: r.screen, kind: r.kind, why: r.why });
 
 const out = [];
 for (const kind of ['MUST FIT', 'MAY SCROLL']) {
@@ -79,6 +80,7 @@ for (const [label, rows] of B ? [[a, A], [b, B]] : [[a, A]]) {
       notes.push(`- ${label}, ${r.phone}, ${r.screen}: not measured (${r.note})`);
       continue;
     }
+    for (const f of r.read.first ?? []) if (!f.shown) notes.push(`- ${label}, ${r.phone}, ${r.screen}: F, ${f.label} not on the first screen (ends ${f.bottom}, room to ${f.limit})`);
     if (r.kind !== 'MUST FIT') continue;
     const p = r.read.primary;
     if (p && !p.shown) notes.push(`- ${label}, ${r.phone}, ${r.screen}: P, the primary ${p.label} ${p.why}`);

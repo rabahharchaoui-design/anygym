@@ -1,6 +1,6 @@
 # Fit audit: what fits on one screen
 
-Started by PLAN FIT1 (FIN-FIT, G Dec 17). A later item (FIT-ALL) extends this file to every screen.
+Started by PLAN FIT1 (FIN-FIT, the owner Dec 17). A later item (FIT-ALL) extends this file to every screen.
 
 How it is measured: Playwright WebKit with the iPhone SE (375 x 667), iPhone 15 and iPhone 17 Pro Max
 profiles (their browser viewports: 375 x 667, 393 x 659, 440 x 763; the Home Screen app has more room,
@@ -70,7 +70,7 @@ Short screens (height up to 700 pt: the SE, and the iPhone 15 browser viewport) 
 
 ## Every screen (PLAN FIT2, FIT-ALL)
 
-G, Dec 17 1:15 and 1:17 AM: every glance or one decision screen (summaries, confirmations, onboarding
+the owner, Dec 17 1:15 and 1:17 AM: every glance or one decision screen (summaries, confirmations, onboarding
 and setup steps, short forms, sheets) fits with no scroll on iPhone SE, iPhone 15 and iPhone 17 Pro
 Max, the primary button visible and nothing under a pinned bar; long lists and the How to section
 scroll. Scrolling beats extra buttons, taps and pages: no screen is split, no "more" button added.
@@ -101,7 +101,7 @@ and audit-after.jsonl; the tables are written by `node scripts/fit-audit-table.m
 
 85 screens and sheets measured on each of the three phones (255 readings), 57 MUST FIT, 28 MAY SCROLL.
 Before: 20 MUST FIT screens failed on at least one phone (scroll, primary hidden, or under a bar,
-counting the largest text). After: 9, of which 6 wait for G (below) and 3 are the live run at the
+counting the largest text). After: 9, of which 6 wait for the owner (below) and 3 are the live run at the
 largest text on the 17 Pro Max only (see "Unsure").
 
 Screens changed (before and after pictures in reports/fit/<screen>-before|after-<phone>.png):
@@ -129,17 +129,174 @@ empty state, the gym switch, Restore, Report a problem, Auto level up).
 MAY SCROLL, and why (each row's reason is in the table): lists and references that grow with the
 data (History, the exercise picker, the plan viewer, You, Badges, the equipment checklists, the
 import review, Quick's target menu), and pages whose first screen holds the decision while the rest
-is a feed under it, which G's 1:17 AM note keeps on one scrollable page: Today (the day card and
+is a feed under it, which the owner's 1:17 AM note keeps on one scrollable page: Today (the day card and
 Start on the first screen; the week, coach notes and Quick under it), the workout day list (Start
 next pinned), the exercise screen (the current set and Log set on the first screen; more set rows
 and How to below), and Quick's deck with its review list under it (PLAN Q5). For these the primary
 button is still checked on the first screen, and it shows on every phone.
 
-### For G: over one screen, and fitting would cut content (not cut; your call)
+### The owner's decisions of Dec 20 (FIT2b, branch build-fit2b on the Dec 21 integration)
+
+The owner approved FIT2 and decided the screens left for him:
+
+1. About you: side by side. The screen holds Name, Height and Age (the bodyweight question is a
+   hidden step, so there is no weight field here): Height's wheels and Age now sit side by side under
+   the height unit (Centimeters | Feet and inches stays a full row, so its words are never cut). Each
+   keeps its label; Age's six ranges stay two across in their half (48 pt rows). Rule: two columns
+   when the row holds two of 10 em (every phone from the SE up at normal text); at 320 wide or the
+   largest text the pair stacks again. On short screens (up to 700 pt) the groups and the name sit a
+   step closer and the name's line is the 48 pt tap.
+   Content / visible: SE 693 / 479 -> 466 / 479, iPhone 15 695 / 470 -> 467 / 470, 17 Pro Max
+   688 / 569 -> 520 / 569. Fits on all three; nothing under a bar at the largest text.
+2. Plan reveal: may scroll (the owner's decision of Dec 20). MAY SCROLL in this file and in
+   tests/fit-fit2.spec.ts, which checks the plan's name, its summary line and Looks good on the first
+   screen on all three phones (they are).
+3. New gym: the five kinds of place as a 2 x 3 grid (two columns, 56 pt cells, a label on up to two
+   lines, never cut), the picked kind's hint on a line under the grid (its two line room kept, so
+   nothing moves when it appears; each kind's button still carries its hint for a screen reader),
+   Name and City side by side. Still one choice group ("What kind of place", toggle buttons).
+   Rule: two columns when the row holds two of 9.5 em; at 320 wide or the largest text the kinds
+   (and Name and City) stack in one column. Both entry points:
+   from You, Gyms: SE 687 / 497 -> 430 / 430, iPhone 15 689 / 487 -> 431 / 431, 17 Pro Max 671 / 587 -> 431 / 431;
+   from the gym sheet: SE 687 / 457 -> 430 / 430, iPhone 15 689 / 447 -> 431 / 431, 17 Pro Max 671 / 547 -> 431 / 431.
+   Fits on all three (the sheet is as tall as its content).
+4. Run summary: kept as it is, may scroll (the owner's decision of Dec 20). MAY SCROLL here and in
+   the fit spec, which checks the route, the stats, the first record and Done on the first screen with
+   a seeded run that has both the GPS wait note and a new badge (5K). Finding: with the note (two
+   lines under the stats) the first record ends under Done: by 64 pt on an SE (ends 658, room to
+   594), 73 on an iPhone 15, 27 on a 17 Pro Max. Not changed (the owner kept the screen as it is);
+   the check is marked as an expected failure until the owner decides. Proposal: the note under the
+   first record, or the route hero 64 pt shorter on screens up to 700 pt tall.
+
+Pictures: reports/fit/onboarding-about-you-fit2b-before|after-<phone>.png,
+new-gym-sheet-fit2b-before|after-<phone>.png and new-gym-sheet-from-the-switch--fit2b-before|after-<phone>.png
+(before: the integration with FIT2 merged, a0dc934c; after: build-fit2b).
+
+Re-walk of every screen on build-fit2b (on top of MP1, PERF1, POL2, FIT1, DECK1 and the link
+card): 86 screens on the three phones (the 85 of FIT2 plus Quick's deck at DECK1's second pass).
+No MUST FIT screen that fit on build-fit2 fails here: the sheets with POL2's scale, the toggles,
+the search field and the finish screen measure as before. DECK1's line "You have seen every
+option. Here they are again." keeps the card's Swap and Keep and Start on the first screen on all
+three phones, the SE too. Only flags left: the run summary's first record with the GPS note (above)
+and the live run's pace unit at the largest text on the 17 Pro Max (Unsure, below).
+Data: reports/fit/audit-pre2b.jsonl (a0dc934c) and audit-integ.jsonl (build-fit2b).
+
+#### build-fit2 (after) against build-fit2b (integ)
+
+#### MUST FIT (55)
+
+| Screen | iPhone SE after | iPhone 15 after | iPhone 17 Pro Max after | iPhone SE integ | iPhone 15 integ | iPhone 17 Pro Max integ | after | integ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Onboarding: goal | 479 / 479 | 470 / 470 | 547 / 569 | 479 / 479 | 470 / 470 | 547 / 569 | fits | fits |
+| Onboarding: goal (picked) | 479 / 479 | 470 / 470 | 553 / 569 | 479 / 479 | 470 / 470 | 553 / 569 | fits | fits |
+| Discard workout? sheet | 234 / 241 | 236 / 243 | 238 / 245 | 234 / 241 | 236 / 243 | 238 / 245 | fits | fits |
+| Onboarding: units | 479 / 479 | 470 / 470 | 553 / 569 | 479 / 479 | 470 / 470 | 553 / 569 | fits | fits |
+| Onboarding: focus | 445 / 479 | 448 / 470 | 480 / 569 | 445 / 479 | 448 / 470 | 480 / 569 | fits | fits |
+| Time budget sheet (workout) | 269 / 277 | 272 / 280 | 276 / 284 | 269 / 277 | 272 / 280 | 276 / 284 | fits | fits |
+| Finish (FIT1, a rich plan day) | 717 / 542 (+175) | 698 / 532 (+166) | 815 / 632 (+183) | 717 / 542 (+175) | 698 / 532 (+166) | 815 / 632 (+183) | no | no |
+| Focus parts sheet | 314 / 330 | 316 / 332 | 319 / 335 | 314 / 330 | 316 / 332 | 319 / 335 | fits | fits |
+| Onboarding: focus (picked) | 445 / 479 | 448 / 470 | 480 / 569 | 445 / 479 | 448 / 470 | 480 / 569 | fits | fits |
+| Time budget sheet (Today) | 269 / 277 | 272 / 280 | 276 / 284 | 269 / 277 | 272 / 280 | 276 / 284 | fits | fits |
+| Weight picker sheet | 375 / 391 | 381 / 397 | 408 / 424 | 375 / 391 | 381 / 397 | 408 / 424 | fits | fits |
+| Onboarding: experience | 566 / 569 | 558 / 561 | 646 / 665 | 566 / 569 | 558 / 561 | 646 / 665 | fits | fits |
+| Move sheet (review) | 308 / 308 | 312 / 312 | 320 / 320 | 308 / 308 | 312 / 312 | 320 / 320 | fits | fits |
+| Change day sheet | 379 / 387 | 380 / 388 | 383 / 391 | 379 / 387 | 380 / 388 | 383 / 391 | fits | fits |
+| Edit set sheet | 453 / 461 | 459 / 461 | 486 / 494 | 453 / 461 | 459 / 461 | 486 / 494 | fits | fits |
+| Finish anyway? sheet | 234 / 241 | 236 / 243 | 238 / 245 | 234 / 241 | 236 / 243 | 238 / 245 | fits | fits |
+| Onboarding: days per week | 537 / 537 | 529 / 529 | 617 / 633 | 537 / 537 | 529 / 529 | 617 / 633 | fits | fits |
+| Gear for this workout sheet | 444 / 470 | 445 / 471 | 448 / 474 | 444 / 470 | 445 / 471 | 448 / 474 | fits | fits |
+| Set type sheet | 508 / 515 | 509 / 516 | 512 / 519 | 508 / 515 | 509 / 516 | 512 / 519 | fits | fits |
+| Onboarding: schedule | 463 / 479 | 469 / 470 | 529 / 569 | 463 / 479 | 469 / 470 | 529 / 569 | fits | fits |
+| Exercise menu | 425 / 433 | 426 / 434 | 429 / 437 | 425 / 433 | 426 / 434 | 429 / 437 | fits | fits |
+| Rest after each set (menu page) | 269 / 277 | 271 / 279 | 273 / 281 | 269 / 277 | 271 / 279 | 273 / 281 | fits | fits |
+| Onboarding: schedule (same days each week) | 472 / 479 | 463 / 470 | 546 / 569 | 472 / 479 | 463 / 470 | 546 / 569 | fits | fits |
+| Builder minutes | 16 / 667 | 16 / 659 | 16 / 763 | 16 / 667 | 16 / 659 | 16 / 763 | fits | fits |
+| How do you load this? sheet | 569 / 577 | 571 / 579 | 573 / 581 | 569 / 577 | 571 / 579 | 573 / 581 | fits | fits |
+| Onboarding: minutes | 566 / 569 | 558 / 561 | 646 / 665 | 566 / 569 | 558 / 561 | 646 / 665 | fits | fits |
+| Run start | 73 / 667 | 107 / 659 | 107 / 763 | 73 / 667 | 107 / 659 | 107 / 763 | fits | fits |
+| Builder deck | 16 / 667 | 16 / 659 | 16 / 763 | 16 / 667 | 16 / 659 | 16 / 763 | fits | fits |
+| Swap sheet | 545 / 562 | 542 / 559 | 599 / 616 | 545 / 562 | 542 / 559 | 599 / 616 | fits | fits |
+| Onboarding: place | 537 / 537 | 529 / 529 | 617 / 633 | 537 / 537 | 529 / 529 | 617 / 633 | fits | fits |
+| Run goal sheet (distance) | 144 / 167 | 145 / 202 | 152 / 209 | 144 / 167 | 145 / 202 | 152 / 209 | fits | fits |
+| Run goal sheet (custom distance) | 427 / 450 | 431 / 488 | 445 / 502 | 427 / 450 | 431 / 488 | 445 / 502 | fits | fits |
+| History (empty) | 510 / 667 | 524 / 659 | 490 / 763 | 510 / 667 | 524 / 659 | 490 / 763 | fits | fits |
+| Onboarding: style | 569 / 569 | 561 / 561 | 649 / 665 | 569 / 569 | 561 / 561 | 649 / 665 | fits | fits |
+| Run goal sheet (custom time) | 360 / 383 | 363 / 420 | 378 / 435 | 360 / 383 | 363 / 420 | 378 / 435 | fits | fits |
+| Onboarding: cardio | 479 / 479 | 470 / 470 | 553 / 569 | 479 / 479 | 470 / 470 | 553 / 569 | fits | fits |
+| Run goal sheet (intervals) | 352 / 376 | 359 / 383 | 379 / 403 | 352 / 376 | 359 / 383 | 379 / 403 | fits | fits |
+| Onboarding: easy on | 431 / 431 | 422 / 422 | 505 / 521 | 431 / 431 | 422 / 422 | 505 / 521 | fits | fits |
+| Run settings sheet | 479 / 503 | 484 / 496 | 491 / 515 | 479 / 503 | 484 / 496 | 491 / 515 | fits | fits |
+| Before your first run sheet | 422 / 446 | 402 / 426 | 429 / 453 | 422 / 446 | 402 / 426 | 429 / 453 | fits | fits |
+| Onboarding: exercises deck | 524 / 524 | 514 / 514 | 610 / 614 | 524 / 524 | 514 / 514 | 610 / 614 | fits | fits |
+| Auto level up sheet | 431 / 442 | 434 / 445 | 419 / 430 | 431 / 442 | 434 / 445 | 419 / 430 | fits | fits |
+| Run countdown | 667 / 667 | 625 / 659 | 729 / 763 | 667 / 667 | 625 / 659 | 729 / 763 | fits | fits |
+| Onboarding: about you | 693 / 479 (+214) | 695 / 470 (+225) | 688 / 569 (+119) | 466 / 479 | 467 / 470 | 520 / 569 | no | fits |
+| Report a problem sheet | 495 / 503 | 499 / 507 | 506 / 514 | 495 / 503 | 499 / 507 | 506 / 514 | fits | fits |
+| New gym sheet | 687 / 497 (+190) | 689 / 487 (+202) | 671 / 587 (+84) | 430 / 430 | 431 / 431 | 431 / 431 | no | fits |
+| Gym detail | 652 / 667 | 634 / 659 | 661 / 763 | 652 / 667 | 634 / 659 | 661 / 763 | fits | fits |
+| Restore backup sheet | 347 / 384 | 348 / 385 | 331 / 368 | 347 / 384 | 348 / 385 | 331 / 368 | fits | fits |
+| Load error (History) | 347 / 667 | 353 / 659 | 364 / 763 | 347 / 667 | 353 / 659 | 364 / 763 | fits | fits |
+| Live run | 0 / 667 | 0 / 659 | 0 / 763 L | 0 / 667 | 0 / 659 | 0 / 763 L | fits | fits |
+| Load error (Today) | 476 / 667 | 459 / 659 | 471 / 763 | 476 / 667 | 459 / 659 | 471 / 763 | fits | fits |
+| Run paused | 0 / 667 | 0 / 659 | 0 / 763 L | 0 / 667 | 0 / 659 | 0 / 763 L | fits | fits |
+| Gym switch sheet | 390 / 398 | 382 / 390 | 374 / 382 | 390 / 398 | 382 / 390 | 374 / 382 | fits | fits |
+| End run confirm | 0 / 667 | 0 / 659 | 0 / 763 L | 0 / 667 | 0 / 659 | 0 / 763 L | fits | fits |
+| New gym sheet (from the switch) | 687 / 457 (+230) | 689 / 447 (+242) | 671 / 547 (+124) | 430 / 430 | 431 / 431 | 431 / 431 | no | fits |
+
+#### MAY SCROLL (31)
+
+| Screen | iPhone SE after | iPhone 15 after | iPhone 17 Pro Max after | iPhone SE integ | iPhone 15 integ | iPhone 17 Pro Max integ | after | integ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Today (new user) | 689 / 667 (+22) | 695 / 659 (+36) | 709 / 763 | 689 / 667 (+22) | 695 / 659 (+36) | 709 / 763 | (may scroll) | (may scroll) |
+| Add exercise picker | 4639 / 601 (+4038) | 4634 / 593 (+4041) | 4630 / 697 (+3933) | 4639 / 601 (+4038) | 4634 / 593 (+4041) | 4630 / 697 (+3933) | (may scroll) | (may scroll) |
+| Workout day list | 1625 / 611 (+1014) | 1638 / 603 (+1035) | 1626 / 707 (+919) | 1625 / 611 (+1014) | 1638 / 603 (+1035) | 1626 / 707 (+919) | (may scroll) | (may scroll) |
+| Quick target pick | 1213 / 667 (+546) | 1196 / 659 (+537) | 1198 / 763 (+435) | 1213 / 667 (+546) | 1196 / 659 (+537) | 1198 / 763 (+435) | (may scroll) | (may scroll) |
+| Today (mid plan) | 1428 / 667 (+761) | 1417 / 659 (+758) | 1471 / 763 (+708) | 1428 / 667 (+761) | 1417 / 659 (+758) | 1471 / 763 (+708) | (may scroll) | (may scroll) |
+| Exercise screen (first view) | 644 / 535 (+109) | 643 / 525 (+118) | 653 / 625 (+28) | 644 / 535 (+109) | 643 / 525 (+118) | 653 / 625 (+28) | (may scroll) | (may scroll) |
+| Quick deck and review | 1171 / 667 (+504) | 1161 / 659 (+502) | 1261 / 763 (+498) | 1171 / 667 (+504) | 1161 / 659 (+502) | 1261 / 763 (+498) | (may scroll) | (may scroll) |
+| Exercise screen (resting) | 644 / 471 (+173) | 643 / 461 (+182) | 653 / 561 (+92) | 644 / 471 (+173) | 643 / 461 (+182) | 653 / 561 (+92) | (may scroll) | (may scroll) |
+| Add an exercise sheet (review) | 4193 / 601 (+3592) | 4194 / 593 (+3601) | 4177 / 697 (+3480) | 4193 / 601 (+3592) | 4194 / 593 (+3601) | 4177 / 697 (+3480) | (may scroll) | (may scroll) |
+| Day preview (deck) | 655 / 667 | 647 / 659 | 751 / 763 | 655 / 667 | 647 / 659 | 751 / 763 | (may scroll) | (may scroll) |
+| Today (workout in progress) | 669 / 667 (+2) | 680 / 659 (+21) | 702 / 763 | 669 / 667 (+2) | 680 / 659 (+21) | 702 / 763 | (may scroll) | (may scroll) |
+| Plan tab | 988 / 667 (+321) | 992 / 659 (+333) | 1000 / 763 (+237) | 988 / 667 (+321) | 992 / 659 (+333) | 1000 / 763 (+237) | (may scroll) | (may scroll) |
+| Plans for a place | 280 / 667 | 283 / 659 | 291 / 763 | 280 / 667 | 283 / 659 | 291 / 763 | (may scroll) | (may scroll) |
+| Plan viewer | 6147 / 667 (+5480) | 6127 / 659 (+5468) | 6159 / 763 (+5396) | 6147 / 667 (+5480) | 6127 / 659 (+5468) | 6159 / 763 (+5396) | (may scroll) | (may scroll) |
+| Plan viewer (active plan) | 6147 / 667 (+5480) | 6127 / 659 (+5468) | 6159 / 763 (+5396) | 6147 / 667 (+5480) | 6127 / 659 (+5468) | 6159 / 763 (+5396) | (may scroll) | (may scroll) |
+| Onboarding: equipment | 1773 / 479 (+1294) | 1760 / 470 (+1290) | 1794 / 569 (+1225) | 1773 / 479 (+1294) | 1760 / 470 (+1290) | 1794 / 569 (+1225) | (may scroll) | (may scroll) |
+| You | 2531 / 667 (+1864) | 2497 / 659 (+1838) | 2452 / 763 (+1689) | 2531 / 667 (+1864) | 2497 / 659 (+1838) | 2452 / 763 (+1689) | (may scroll) | (may scroll) |
+| Run summary | 1082 / 594 (+488) | 1063 / 585 (+478) | 1121 / 687 (+434) | 1149 / 594 (+555) F | 1129 / 585 (+544) F | 1188 / 687 (+501) F | (may scroll) | (may scroll) |
+| History list and calendar | 8823 / 667 (+8156) | 9042 / 659 (+8383) | 9131 / 763 (+8368) | 8847 / 667 (+8180) | 9066 / 659 (+8407) | 9155 / 763 (+8392) | (may scroll) | (may scroll) |
+| Badges | 1207 / 667 (+540) | 1172 / 659 (+513) | 1065 / 763 (+302) | 1207 / 667 (+540) | 1172 / 659 (+513) | 1065 / 763 (+302) | (may scroll) | (may scroll) |
+| History workout detail | 1163 / 667 (+496) | 1164 / 659 (+505) | 1167 / 763 (+404) | 1163 / 667 (+496) | 1164 / 659 (+505) | 1167 / 763 (+404) | (may scroll) | (may scroll) |
+| History and records (one exercise) | 5926 / 667 (+5259) | 5938 / 659 (+5279) | 5904 / 763 (+5141) | 5926 / 667 (+5259) | 5938 / 659 (+5279) | 5904 / 763 (+5141) U | (may scroll) | (may scroll) |
+| Gyms | 337 / 667 | 340 / 659 | 325 / 763 | 337 / 667 | 340 / 659 | 325 / 763 | (may scroll) | (may scroll) |
+| History run detail | 840 / 667 (+173) | 821 / 659 (+162) | 858 / 763 (+95) | 840 / 667 (+173) | 821 / 659 (+162) | 858 / 763 (+95) | (may scroll) | (may scroll) |
+| Plan reveal | 850 / 479 (+371) | 859 / 470 (+389) | 905 / 569 (+336) | 850 / 479 (+371) | 859 / 470 (+389) | 905 / 569 (+336) | (may scroll) | (may scroll) |
+| Import review | 2067 / 667 (+1400) | 2049 / 659 (+1390) | 2032 / 763 (+1269) | 2067 / 667 (+1400) | 2049 / 659 (+1390) | 2032 / 763 (+1269) | (may scroll) | (may scroll) |
+| Run records | 781 / 667 (+114) | 796 / 659 (+137) | 833 / 763 (+70) | 781 / 667 (+114) | 796 / 659 (+137) | 833 / 763 (+70) | (may scroll) | (may scroll) |
+| Equipment check | 2533 / 667 (+1866) | 2485 / 659 (+1826) | 2484 / 763 (+1721) | 2533 / 667 (+1866) | 2485 / 659 (+1826) | 2484 / 763 (+1721) | (may scroll) | (may scroll) |
+| Equipment weights | 335 / 667 | 336 / 659 | 347 / 763 | 335 / 667 | 336 / 659 | 347 / 763 | (may scroll) | (may scroll) |
+| "What does it have?" sheet | 2376 / 433 (+1943) | 2363 / 423 (+1940) | 2365 / 523 (+1842) | 2376 / 433 (+1943) | 2363 / 423 (+1940) | 2365 / 523 (+1842) | (may scroll) | (may scroll) |
+| Quick deck (second pass line) | not run | not run | not run | 1176 / 667 (+509) | 1166 / 659 (+507) | 1266 / 763 (+503) | (may scroll) | (may scroll) |
+
+Flags:
+
+- after, iPhone 17 Pro Max, Live run: L, at the largest text under a bar: span "/mi" ends 571 > 552
+- after, iPhone 17 Pro Max, Run paused: L, at the largest text under a bar: span "/mi" ends 572 > 552
+- after, iPhone 17 Pro Max, End run confirm: L, at the largest text under a bar: span "/mi" ends 572 > 552
+- integ, iPhone SE, Run summary: F, p[summary-win] "Fastest 5 km 27:48, best not on the first screen (ends 658, room to 594)
+- integ, iPhone 15, Run summary: F, p[summary-win] "Fastest 5 km 27:48, best not on the first screen (ends 658, room to 585)
+- integ, iPhone 17 Pro Max, Run summary: F, p[summary-win] "Fastest 5 km 27:48, best not on the first screen (ends 714, room to 687)
+- integ, iPhone 17 Pro Max, Live run: L, at the largest text under a bar: span "/mi" ends 571 > 552
+- integ, iPhone 17 Pro Max, Run paused: L, at the largest text under a bar: span "/mi" ends 572 > 552
+- integ, iPhone 17 Pro Max, End run confirm: L, at the largest text under a bar: span "/mi" ends 572 > 552
+
+
+### Earlier: for the owner (FIT2, Dec 17; decided Dec 20, above)
 
 | Screen | SE | iPhone 15 | 17 Pro Max | What is on the first screen now | Proposal |
 | --- | --- | --- | --- | --- | --- |
-| Onboarding: about you | 693 / 479 | 695 / 470 | 688 / 569 | name, height; Continue pinned | four optional fields (name, age, height wheel, weight ruler). Keep one scrolling page (G: scrolling beats more pages), or put height and weight side by side with one row wheels |
+| Onboarding: about you | 693 / 479 | 695 / 470 | 688 / 569 | name, height; Continue pinned | four optional fields (name, age, height wheel, weight ruler). Keep one scrolling page (the owner: scrolling beats more pages), or put height and weight side by side with one row wheels |
 | Plan reveal | 850 / 479 | 859 / 470 | 905 / 569 | the plan, its days and Looks good | the curated plans to pick instead are a list under it: classify MAY SCROLL (first screen holds the decision) |
 | New gym sheet | 687 / 497 | 689 / 487 | 671 / 587 | the five kinds of place; Add gym pinned | five kinds with a hint each, then Name, City and the unit; after a pick the whole equipment checklist joins (a list). Either accept the scroll, or the kinds as a 2 x 3 grid with the picked kind's hint under it (the hints stay, one at a time) |
 | New gym sheet (from the switch) | 687 / 457 | 689 / 447 | 671 / 547 | the same | the same |
@@ -232,7 +389,7 @@ button is still checked on the first screen, and it shows on every phone.
 | Today (new user) | the home page: the day card with Start on the first screen, the week, coach notes and Quick under it (a feed that grows) | 689 / 667 (+22) | 695 / 659 (+36) | 709 / 763 | (may scroll) |
 | Add exercise picker | the whole exercise catalog to search: a long list | 4639 / 601 (+4038) | 4634 / 593 (+4041) | 4630 / 697 (+3933) | (may scroll) |
 | Workout day list | the day's exercises (a list that grows with the plan); Start next is pinned | 1625 / 611 (+1014) | 1638 / 603 (+1035) | 1626 / 707 (+919) | (may scroll) |
-| Exercise screen (first view) | the logger: name, weight, the current set and Log set on the first screen; the set rows grow with the plan and How to sits below (G: fine to scroll) | 644 / 535 (+109) | 643 / 525 (+118) | 653 / 625 (+28) | (may scroll) |
+| Exercise screen (first view) | the logger: name, weight, the current set and Log set on the first screen; the set rows grow with the plan and How to sits below (the owner: fine to scroll) | 644 / 535 (+109) | 643 / 525 (+118) | 653 / 625 (+28) | (may scroll) |
 | Today (mid plan) | the home page: the day card with Start on the first screen, the week, coach notes and Quick under it (a feed that grows) | 1428 / 667 (+761) | 1417 / 659 (+758) | 1471 / 763 (+708) | (may scroll) |
 | Exercise screen (resting) | the logger with the rest clock: the next set and Log set on the first screen; set rows and How to below | 644 / 471 (+173) | 643 / 461 (+182) | 653 / 561 (+92) | (may scroll) |
 | Day preview (deck) | the plan day as Quick's deck, the review list under it by design (PLAN Q5); the card and Start on the first screen | 655 / 667 | 647 / 659 | 751 / 763 | (may scroll) |

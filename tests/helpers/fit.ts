@@ -1,4 +1,4 @@
-// PLAN FIT2 (G, Dec 17, FIT-ALL): how much a screen scrolls, whether its primary button shows on the
+// PLAN FIT2 (the owner, Dec 17, FIT-ALL): how much a screen scrolls, whether its primary button shows on the
 // first screen, and whether any content ends under a pinned bar. Shared by the audit
 // (tests/fit-audit-fit2.spec.ts) and the no-scroll checks (tests/fit-fit2.spec.ts).
 //
@@ -17,7 +17,7 @@ import { test, type Locator, type Page } from '../fixtures';
 export const FIT_PHONES = ['iPhone SE', 'iPhone 15', 'iPhone 17 Pro Max'];
 export const fitPhone = () => test.info().project.name;
 export const fitDevice = () => fitPhone().replace(/ /g, '-');
-// G asked for these three phones only; the other projects skip with the reason naming them.
+// the owner asked for these three phones only; the other projects skip with the reason naming them.
 export const onlyFitPhones = () => test.skip(!FIT_PHONES.includes(fitPhone()), `runs in ${FIT_PHONES.join(', ')}`);
 
 export type FitRead = {
@@ -29,6 +29,8 @@ export type FitRead = {
   bars: string[];
   primary: { label: string; top: number; bottom: number; shown: boolean; why?: string } | null;
   under: string[];
+  /** The first screen pieces asked for (MAY SCROLL screens whose decision must be on the first screen). */
+  first?: { label: string; bottom: number; limit: number; shown: boolean }[];
 };
 
 type Args = { primarySel: string | null; scope: string | null };
@@ -160,6 +162,12 @@ function readFit({ primarySel, scope }: Args): FitRead {
       primary = { label: label(el), top: r1(r.top), bottom: r1(r.bottom), shown: !why, why };
     }
   }
+  // The first screen pieces, still at the top: fully drawn above the bars and inside the scroller.
+  const first = [...document.querySelectorAll('[data-fit-first]')].map((el) => {
+    const r = el.getBoundingClientRect();
+    const limit = inBar(el) || !scroller.contains(el) ? H : Math.min(barTop, viewBottom);
+    return { label: label(el).slice(0, 40), bottom: r1(r.bottom), limit: r1(limit), shown: r.height > 0 && r.top >= -0.5 && r.bottom <= limit + 0.5 };
+  });
   // Scrolled to the end: every piece of content must end above the bars (and inside the scroller).
   scroller.scrollTop = scroller.scrollHeight;
   // A tall frame inside that scrolls on its own (the Run tab's controls at large text) goes to its end too.
@@ -191,6 +199,7 @@ function readFit({ primarySel, scope }: Args): FitRead {
     bars: topBars.map((b) => label(b).slice(0, 40)),
     primary,
     under: under.slice(0, 6),
+    first,
   };
 }
 
@@ -214,8 +223,9 @@ export async function fitSettled(page: Page) {
 }
 
 /** Reads the fit of the screen as it is now. */
-export async function measureFit(page: Page, opts: { primary?: Locator; scope?: string } = {}): Promise<FitRead> {
+export async function measureFit(page: Page, opts: { primary?: Locator; scope?: string; first?: Locator[] } = {}): Promise<FitRead> {
   await fitSettled(page);
+  for (const l of opts.first ?? []) await l.first().evaluate((el) => el.setAttribute('data-fit-first', ''), undefined, { timeout: 3000 }).catch(() => {});
   let primarySel: string | null = null;
   if (opts.primary) {
     const found = await opts.primary.first().evaluate((el) => el.setAttribute('data-fit-primary', ''), undefined, { timeout: 3000 }).then(() => true).catch(() => false);
@@ -226,7 +236,10 @@ export async function measureFit(page: Page, opts: { primary?: Locator; scope?: 
     }
   }
   const r = await page.evaluate(readFit, { primarySel, scope: opts.scope ?? null });
-  if (primarySel) await page.evaluate(() => document.querySelectorAll('[data-fit-primary]').forEach((e) => e.removeAttribute('data-fit-primary')));
+  await page.evaluate(() => document.querySelectorAll('[data-fit-primary], [data-fit-first]').forEach((e) => (e.removeAttribute('data-fit-primary'), e.removeAttribute('data-fit-first'))));
+  // A piece that was not found is not on the first screen.
+  const missing = (opts.first?.length ?? 0) - (r.first?.length ?? 0);
+  for (let i = 0; i < missing; i++) r.first!.push({ label: 'not found', bottom: -1, limit: -1, shown: false });
   return r;
 }
 
@@ -272,7 +285,7 @@ export const auditFile = () => `reports/fit/audit-${LABEL()}.jsonl`;
  * with SHOTS_EVIDENCE=1 a picture of a MUST FIT screen that does not fit (before) or of one that had a
  * before picture (after).
  */
-export async function audit(page: Page, screen: string, kind: Kind, why: string, opts: { primary?: Locator; scope?: string; largest?: boolean } = {}) {
+export async function audit(page: Page, screen: string, kind: Kind, why: string, opts: { primary?: Locator; scope?: string; largest?: boolean; first?: Locator[] } = {}) {
   const read = await measureFit(page, opts);
   let largest: FitRead | null = null;
   if (kind === 'MUST FIT' && opts.largest !== false) {

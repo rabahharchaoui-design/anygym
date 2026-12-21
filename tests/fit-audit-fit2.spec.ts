@@ -1,4 +1,4 @@
-// PLAN FIT2 (G, Dec 17 1:15 and 1:17 AM, FIT-ALL): the fit audit of every screen. Visits every screen
+// PLAN FIT2 (the owner, Dec 17 1:15 and 1:17 AM, FIT-ALL): the fit audit of every screen. Visits every screen
 // and sheet on iPhone SE, iPhone 15 and iPhone 17 Pro Max with realistic data and writes one line per
 // screen and phone to reports/fit/audit-<FIT_LABEL>.jsonl (helpers/fit.ts measures); the table in
 // reports/fit-audit.md is made from it by scripts/fit-audit-table.mjs. Not part of the normal suite:
@@ -47,6 +47,10 @@ test('Today on a rest day', async ({ page }) => {
 
 test('quick', async ({ page }) => {
   await S.quick(page, audit);
+});
+
+test('quick deck second pass', async ({ page }) => {
+  await S.deckAgain(page, audit);
 });
 
 test('quick builder', async ({ page }) => {
