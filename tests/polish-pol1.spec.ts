@@ -500,9 +500,8 @@ for (const reduce of [false, true]) {
       await expect(rows).toHaveCount(ids.length - 1);
       const still = (t: string) => t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)';
       const moved = frames.filter((f) => f.some((t) => !still(t)));
-      // Reduce Motion: nothing in flight. Motion's layout step may hold the old place for the one frame
-      // of the change itself (a snap, not a movement): never two frames.
-      if (reduce) expect(moved.length, JSON.stringify(moved.slice(0, 3))).toBeLessThanOrEqual(1);
+      // Reduce Motion: nothing moves, not for a single frame.
+      if (reduce) expect(moved, JSON.stringify(moved.slice(0, 3))).toEqual([]);
       else expect(moved.length, 'the rows below glide').toBeGreaterThan(3);
       await stillBox(rows.last());
       // At rest the rows below are where a plain drawing puts them: one row's room higher (the page

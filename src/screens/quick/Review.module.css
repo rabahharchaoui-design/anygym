@@ -172,3 +172,10 @@
     transition: none;
   }
 }
+
+/* PLAN POL1: Reduce Motion: Motion's instant layout step still draws a row at its old place for one
+   frame (a list change, the page's end moving). No row is ever drawn off its place here; only the row
+   under the finger follows it. */
+.rows[data-reduce] > li:not([data-dragging]) {
+  transform: none !important;
+}
