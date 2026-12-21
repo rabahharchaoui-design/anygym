@@ -1,7 +1,7 @@
 // One inclusion rule for rotation recovery, Quick and Up next: real, dated, certain working sets.
 import { profileFor } from '../data/order';
 import { focusFacts } from '../data/focus';
-import type { Muscle } from '../lib/order';
+import { MUSCLES, type Muscle } from '../lib/order';
 import type { TrainingEntry } from '../lib/plan/recovery';
 import { type LoggedWorkout, musclesNamed, musclesWorkedOnly } from '../lib/recovery';
 import { TIRED_MS } from '../lib/quickWhy';
@@ -33,7 +33,8 @@ function liftOf(row: WorkoutSet) {
 
 /** The target (primary) muscles of one logged set that proves something; never its helpers. */
 function targetsOf(row: WorkoutSet): Muscle[] {
-  return [...(liftOf(row)?.targets ?? [])];
+  const p = liftOf(row);
+  return p ? focusFacts(row.exerciseId, p).muscles.filter((m): m is Muscle => (MUSCLES as readonly string[]).includes(m)) : [];
 }
 
 /**
@@ -42,7 +43,7 @@ function targetsOf(row: WorkoutSet): Muscle[] {
  */
 function helperMusclesOf(row: WorkoutSet): Muscle[] {
   const p = liftOf(row);
-  return p ? p.helpers.filter((m) => m !== 'forearms' && !p.targets.includes(m)) : [];
+  return p ? p.helpers.filter((m) => m !== 'forearms' && !targetsOf(row).includes(m)) : [];
 }
 
 /** One session's proving sets as src/lib/recovery reads them (every set here is a certain working set). */
