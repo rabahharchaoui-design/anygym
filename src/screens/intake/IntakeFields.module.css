@@ -80,6 +80,50 @@
   gap: var(--space-2);
 }
 
+/* PLAN FIT2 (the owner, Dec 20): the height wheels and Age side by side under the height unit, so
+   About you fits one screen. Two columns when the row holds two of 10 em (every phone from the SE
+   up at normal text); at the 320 floor or the largest text they stack again, nothing clipped. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.pair .wheels {
+  padding: 0;
+}
+
+/* Age beside the wheels: its six ranges stay two across in the half (calm 48 pt rows, a step less
+   side padding), so the pair is no taller than the wheels and their hint. */
+.pair [role='group'][data-grid] {
+  --row-min: var(--tap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pair [role='group'][data-grid] button {
+  padding-inline: var(--space-2);
+}
+
+.pair .aboutGroup {
+  gap: var(--space-1);
+}
+
+/* Short screens (up to 700 pt): the groups and the name a step closer, the name's line at the 48 pt tap. */
+@media (max-height: 700px) {
+  .about {
+    gap: var(--space-3);
+  }
+
+  .nameField {
+    gap: var(--space-1);
+  }
+
+  .nameInput {
+    min-height: var(--tap);
+  }
+}
+
 /* Bodyweight and height. PLAN 3.3a: it breathes on taller phones, stays compact on the SE. */
 .measure {
   flex: 1 0 auto;
