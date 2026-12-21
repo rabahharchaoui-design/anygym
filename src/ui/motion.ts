@@ -116,6 +116,23 @@ export const COLLAPSE_TWEEN: Transition = { type: 'tween', duration: COLLAPSE.ms
 /** PLAN POL1: a Quick review card picked up by its handle grows this much; its deeper shadow fades in. */
 export const LIFT = { scale: 1.03 } as const;
 
+/**
+ * PLAN POL2 (the owner's request of Dec 18, pass 2): a toggle's moving knob or line stretches along
+ * its travel (to `stretch` wide, `squeeze` tall, so it never looks fat) and settles round. Transform
+ * only (ui/squash.ts); the value itself changes at the tap as before.
+ */
+export const SQUASH = { stretch: 1.15, squeeze: 0.9, peakAt: 0.4, ms: DUR.base } as const;
+
+/**
+ * PLAN POL2: an action button gives its label way to an inline bar only once the work has run this
+ * long (fast saves never flicker). The bar fades in over --dur-quick and sweeps over --dur-shimmer
+ * (ui/BusyLabel.module.css).
+ */
+export const BUSY = { delayMs: DUR.reduced } as const;
+
+/** PLAN POL2: a popover or menu grows from its trigger (scale and opacity); a sheet rises with a hint of it. */
+export const ORIGIN = { popScale: 0.86, sheetScale: 0.96, freshMs: 800 } as const;
+
 /** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
 export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;
 

@@ -1,0 +1,85 @@
+/* PLAN POL2: search expand. The row keeps one height (50 px) open or closed: nothing under it moves.
+   The box (frame) unrolls from the icon's side on scaleX; the input's words fade in after it. */
+.row {
+  position: relative;
+  width: 100%;
+  height: 50px;
+  flex: none;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline);
+  background: var(--surface-1);
+  transform-origin: left center;
+  transform: scaleX(var(--fold));
+  opacity: 0;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-quick) var(--ease-out);
+  pointer-events: none;
+}
+
+.row[data-open] .frame {
+  transform: none;
+  opacity: 1;
+}
+
+.icon {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.row[data-open] .icon {
+  stroke: var(--text);
+}
+
+/* The real input fills the row at every moment (its whole width is the tap target), its words unseen
+   until the box has unrolled. */
+.input {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--space-4) 0 46px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  appearance: none;
+  opacity: 0;
+  transition: opacity var(--dur-quick) var(--ease-out);
+}
+
+.row[data-open] .input {
+  opacity: 1;
+  transition-delay: var(--dur-lag);
+}
+
+.input:focus {
+  outline: none;
+}
+
+.row:has(.input:focus-visible) .frame {
+  border-color: var(--accent);
+}
+
+/* Reduce Motion: open or closed at once; at most the short fade (no transform moves). */
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: opacity var(--dur-quick) var(--ease-out);
+  }
+  .row[data-open] .input {
+    transition-delay: 0ms;
+  }
+}

@@ -3,7 +3,7 @@ import { appActivity } from '../pwa';
 import { retryLoad } from '../lib/loadRetry';
 import { holdTransition, transitionRunning } from '../ui/nav';
 import { LoadError } from './LoadError';
-import { pageLeaving } from '../ui/pageLeaving';
+import { afterPageReturn, pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
 import { Skeleton } from '../ui/Skeleton';
@@ -40,12 +40,15 @@ export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Scre
   // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
   // the same commit as the tap, exactly as when it was in the first download: no wait frame.
   let loaded: ComponentType | null = null;
+  const found = (C: ComponentType) => ((loaded = C), { default: C });
   const fetchScreen = () =>
     load().then(
-      (C) => ((loaded = C), { default: C }),
-      // The page is going away (a reload or a new address): the browser cancelled the fetch. Not a
-      // missing file, so no load error flashes and nothing is logged; the next page asks afresh.
-      (cause: unknown) => (pageLeaving() ? new Promise<never>(() => {}) : Promise.reject(new ScreenLoadError(cause))),
+      found,
+      // The page is going away (a reload, a new address, the app to the background): the browser
+      // cancelled the fetch. Not a missing file, so no load error flashes and nothing is logged.
+      // Should the page come back in the same visit, it asks once more, then shows the screen or the
+      // load error with Try again: never the waiting page for good (Grok PWA audit Dec 20).
+      (cause: unknown) => (pageLeaving() ? afterPageReturn().then(() => load().then(found, (again: unknown) => Promise.reject(new ScreenLoadError(again)))) : Promise.reject(new ScreenLoadError(cause))),
     );
   const current = () => (made ??= lazy(fetchScreen));
   const reset = () => {
@@ -89,13 +92,17 @@ export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>
   type Made = LazyExoticComponent<ComponentType<object>>;
   let made: Made | null = null;
   const Left = () => null;
+  const own = (C: ComponentType<P>) => ({ default: C as ComponentType<object> });
+  const leftOut = () => ({ default: Left as ComponentType<object> });
   const fetchPart = () =>
     load().then(
-      (C) => ({ default: C as ComponentType<object> }),
+      own,
       () => {
-        if (pageLeaving()) return new Promise<never>(() => {});
         made = null;
-        return { default: Left as ComponentType<object> };
+        // A page going away stays silent; back in the same visit, it asks once more, else the part
+        // is left out (Grok PWA audit Dec 20: never the waiting stand-in for good).
+        if (pageLeaving()) return afterPageReturn().then(() => load().then(own, leftOut));
+        return leftOut();
       },
     );
   return function Part(props: P) {

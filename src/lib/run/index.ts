@@ -43,6 +43,7 @@ export * from './snapshot';
 export * from './diag';
 export * from './progress';
 export * from './summary';
+export * from './runNote';
 export * from './efforts';
 export * from './records';
 export * from './pausedOld';

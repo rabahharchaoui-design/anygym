@@ -12,6 +12,8 @@ import { importDraft } from './importDraft';
 import { RestoreSheet, type RestoreMode } from './RestoreSheet';
 import { useBackup } from './useBackup';
 import styles from '../Settings.module.css';
+import { BusyLabel } from '../../ui/BusyLabel';
+import { usePending } from '../../hooks/usePending';
 
 type Props = {
   /** False until there is an active gym: imported sets need one. */
@@ -31,6 +33,8 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
   const [restoreError, setRestoreError] = useState('');
   const [restoring, setRestoring] = useState<Backup | null>(null);
   const backUp = useBackup(setToast);
+  // PLAN POL2: Back up shows its bar while the file is made and handed over (read only: the same promise).
+  const backing = usePending();
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
@@ -94,9 +98,11 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
         Backup and restore
       </h2>
       <div className={styles.card}>
-        <button type="button" className={`${styles.linkRow} pressable`} onClick={() => void backUp()} data-testid="backup">
+        <button type="button" className={`${styles.linkRow} pressable`} onClick={() => void backing.track(backUp())} aria-busy={backing.busy || undefined} data-testid="backup">
           <span className={styles.unitText}>
-            <span className={styles.unitLabel}>Back up</span>
+            <span className={styles.unitLabel}>
+              <BusyLabel busy={backing.busy}>Back up</BusyLabel>
+            </span>
             <span className={styles.unitHint}>Save everything to one file you keep, in Files or anywhere you like.</span>
           </span>
         </button>

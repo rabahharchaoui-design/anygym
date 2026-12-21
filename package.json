@@ -42,7 +42,9 @@
     "tools:install": "bash scripts/install-launchd.sh",
     "tools:uninstall": "bash scripts/uninstall-launchd.sh",
     "tools:hooks": "bash scripts/install-hooks.sh",
-    "tools:coord": "bash scripts/lib/py.sh scripts/coord.py"
+    "tools:coord": "bash scripts/lib/py.sh scripts/coord.py",
+    "og:card": "node scripts/og/render.mjs",
+    "og:preview": "node scripts/og/preview.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

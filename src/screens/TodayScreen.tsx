@@ -22,6 +22,7 @@ import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
 import { useDiscard } from './today/useDiscard';
+import { usePending } from '../hooks/usePending';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';
 import { finishFirst } from '../lib/finishFirst';
@@ -182,7 +183,10 @@ export function TodayScreen() {
   // PLAN 3.5g: an empty workout in progress goes with one tap, with Undo (SPEC 13.1).
   const discard = useDiscard(active?.id, setToast);
 
-  const startDay = useTapGuard(async () => {
+  // PLAN POL2: Start shows its bar while the workout is being made (read only: the same promise).
+  const starting = usePending();
+  const startDay = useTapGuard(() => void starting.track(startDayRun()));
+  const startDayRun = async () => {
     if (!plan || !planState || blocked) return;
     setError(false);
     try {
@@ -198,7 +202,7 @@ export function TodayScreen() {
     } catch {
       setError(true);
     }
-  });
+  };
 
   const pickDay = async (dayIndex: number) => {
     setChanging(false);
@@ -275,6 +279,7 @@ export function TodayScreen() {
             rest={restDayWords(schedule.data?.restDay, nextDay?.n ?? nextIndex + 1, Date.now())}
             weekDays={schedule.data?.weekDays}
             onStart={() => void startDay()}
+            starting={starting.busy}
             onChangeDay={(i) => setChanging(i ?? true)}
             onTime={gym ? () => setTimeOpen(true) : undefined}
             onPreview={gym ? () => go('/quick?preview=1', { kind: 'push' }) : undefined}

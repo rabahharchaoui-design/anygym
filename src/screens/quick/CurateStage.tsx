@@ -82,6 +82,11 @@ export function CurateStage({ deck, reduced, error, onBack, onStart, preview, re
         <span className={styles.noticeText} data-testid="deck-end">
           {deck.endLine}
         </span>
+      ) : deck.again ? (
+        // DECK1 (C): the fresh options ran out; the next left brings back a skipped one.
+        <span className={styles.noticeText} data-testid="deck-again">
+          {deck.againLine}
+        </span>
       ) : deck.sixOffered ? (
         <button type="button" className={`${curate.offer} pressable`} data-testid="show-six" onClick={() => deck.setSixOpen(true)}>
           Show me {deck.six.length}

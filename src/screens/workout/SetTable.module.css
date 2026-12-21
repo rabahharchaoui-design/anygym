@@ -193,16 +193,6 @@
   }
 }
 
-/* The narrowest phones: the running Hold (ring, time and "of 1:00") gets the room LAST TIME gives up. */
-@media (max-width: 359px) {
-  .wrap[data-timed] {
-    --cols: 48px minmax(0, 0.8fr) minmax(0, 1.4fr) 52px;
-  }
-  .wrap[data-timed] .loggedBody {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
-  }
-}
-
 /* PLAN 3.8b round 2: the chip's own slot. A record row hands the right end of its middle button to the
    chip, so the columns (and the digits, left aligned) end before it at 100% and at large text. The
    font sizes never shrink; the weight and reps columns just share what is left. */

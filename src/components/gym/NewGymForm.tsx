@@ -129,6 +129,7 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
           onClick={() => preset && !rackMissing && onSubmit({ preset, name: name.trim() || presetById(preset).label, ...(city.trim() ? { city } : {}), unit, equipment, dumbbellRange: dumbbells ? range! : null })}
           disabled={!preset || busy || rackMissing}
           disabledReason={!preset ? 'Pick what kind of place it is' : rackMissing ? 'Type the dumbbells it has' : undefined}
+          busy={busy}
           data-testid="add-gym"
         >
           {submitLabel}

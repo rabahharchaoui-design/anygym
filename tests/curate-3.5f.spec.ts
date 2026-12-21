@@ -106,6 +106,8 @@ test.describe('3.5f the deck in Quick workout', () => {
   });
 
   test('many lefts: from the third left on a slot the line offers "Show me 6", a tap uses one, and the end is said honestly', async ({ page }) => {
+    // DECK1 (Rabah, Dec 18): a slot now holds about three times as many moves: room to swipe through them all.
+    test.setTimeout(150_000);
     const errors = watchErrors(page);
     await pastIntake(page);
     await openDeck(page, 'chest', 45);
@@ -154,25 +156,25 @@ test.describe('3.5f the deck in Quick workout', () => {
     await expect(six).toBeHidden();
     await expect(name(page)).toHaveText(pick);
     await expectFact(page);
-    // Left until nothing is left: every move once, then the honest end, and the card stays.
+    // DECK1 (Rabah, Dec 18): no dead end: left until the fresh moves run out (each once), then the second pass brings the first skipped back.
     const shown = new Set([...seen, pick]);
-    for (let guard = 0; guard < 30; guard++) {
+    for (let guard = 0; guard < 60; guard++) {
+      if (await page.getByTestId('deck-again').isVisible()) break;
       const before = (await name(page).textContent())!;
       await page.getByTestId('deck-swap').tap();
       await leftDone(page, before);
       await settle(page);
-      if (await page.getByTestId('deck-end').isVisible()) break;
       const now = (await name(page).textContent())!;
       expect(shown.has(now), `${now} came back`).toBe(false);
       shown.add(now);
     }
-    await expect(page.getByTestId('deck-end')).toHaveText('That is every move your gym has for this');
+    await expect(page.getByTestId('deck-again')).toHaveText('You have seen every option. Here they are again.');
     await expect(page.getByTestId('show-six')).toHaveCount(0);
     await shot(page, 'honest-end');
-    const last = (await name(page).textContent())!;
     await swipe(page, -260);
     await settle(page);
-    await expect(name(page)).toHaveText(last);
+    await expect(name(page)).toHaveText(seen[0]!);
+    const last = (await name(page).textContent())!;
     // Hide is a button too (the hold's twin; PLAN Q4: in the card's info sheet), with Undo.
     await hideTop(page);
     await expect(page.getByTestId('deck-hint')).toContainText(`${last} hidden`);

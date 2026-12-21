@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../ui/motion';
 import { useParams } from 'react-router-dom';
+import { SearchField } from '../../ui/SearchField';
 import { Sheet } from '../../ui/Sheet';
 import { ScrollSpot } from '../../ui/ScrollSpot';
 import { PLAN_EXERCISES } from '../../data/planExercises';
@@ -66,23 +67,15 @@ function PickerBody({ gym, added, onAdd }: Omit<Props, 'open' | 'onClose'>) {
       {/* PLAN POL1: opened again in this workout, the full list is where it was left (a search or a body part is a list of its own, never kept). */}
       <ScrollSpot route={`picker/${sessionId}`} restore save={!query && !part} />
       <h2 className={styles.title}>Add exercise</h2>
-      <input
-        type="search"
-        className={styles.search}
-        placeholder="Search exercises"
-        aria-label="Search exercises"
+      <SearchField
+        label="Search exercises"
         value={query}
-        onChange={(e) => {
+        onChange={(q) => {
           // The chip stays while the search still matches inside it; with nothing there it lets go
           // and the search spans every body part (a chip tapped after narrows it again).
-          const q = e.target.value;
           setQuery(q);
           if (part && pickerSections(PLAN_EXERCISES, { query: q, part, recent: recent.data ?? [], gym }).length === 0) setPart(null);
         }}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="search"
       />
       <div className={styles.chips} role="group" aria-label="Body part" ref={chipsRef}>
         {CHIPS.map((c) => (

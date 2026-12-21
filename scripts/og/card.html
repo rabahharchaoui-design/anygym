@@ -1,0 +1,97 @@
+<!doctype html>
+<!--
+  PLAN OG1, OG2: the link preview card (1200 x 630), drawn by scripts/og/render.mjs (npm run og:card).
+  Monolith look (SPEC 10): flat graphite, white type, one ice blue accent, the app's own Inter.
+  Colours are tokens from src/styles/tokens.css (--bg, --text, --text-2, --accent, --surface-solid,
+  --surface-solid-2, --ring-track, --hairline-strong). The layout comes from the address: card.html#1, #2 or #3;
+  the words come from scripts/og/variants.mjs. Every layout centres its lockup (icon plus words) as one
+  block above full-width bottom bands; render.mjs measures the pixels and fails a card that is off
+  centre or leaves a band of plain background (scripts/og/measure.mjs).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: 'Inter';
+        src: url('../../src/assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+      :root {
+        --bg: #111214;
+        --text: #ffffff;
+        --text-2: #a3a6ab;
+        --accent: #9fd3ff;
+        --surface-solid: #16181b;
+        --surface-solid-2: #1f2125;
+        --ring-track: #2a2c30;
+        --hairline-strong: rgb(255 255 255 / 0.28);
+        --font-display: 'Inter', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+        --bands: 62px;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1200px; height: 630px; background: var(--bg); overflow: hidden; }
+      body { position: relative; font-family: var(--font-display); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+      /* The stage is the card above the bands; the lockup is centred in it as one block. */
+      .stage { position: absolute; inset: 0 0 var(--bands) 0; display: flex; align-items: center; justify-content: center; }
+      .lockup { display: flex; align-items: center; }
+      .icon { display: block; border-radius: 22.4%; box-shadow: 0 0 0 2px var(--hairline-strong); }
+      .words { display: flex; flex-direction: column; }
+      .name { font-weight: 900; letter-spacing: -0.05em; line-height: 0.86; white-space: nowrap; }
+      .slogan { font-weight: 900; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+      .sub { font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; color: var(--text-2); white-space: nowrap; }
+
+      /* Full-width bands: two graphite steps, then the primary button's ice line at the very foot,
+         so the card ends on a bright edge above iMessage's dark grey caption bar. */
+      .bands { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bands); display: flex; flex-direction: column; }
+      .bands i { display: block; width: 100%; }
+      .b1 { height: 22px; background: var(--surface-solid-2); }
+      .b2 { height: 24px; background: var(--ring-track); }
+      .b3 { height: 16px; background: var(--accent); }
+
+      /* 1. Side by side: a large icon left, the words stacked on its right (8 px above the middle). */
+      [data-layout='1'] .stage { padding-bottom: 16px; }
+      [data-layout='1'] .lockup { flex-direction: row; gap: 52px; }
+      [data-layout='1'] .icon { width: 272px; height: 272px; }
+      [data-layout='1'] .name { font-size: 148px; }
+      [data-layout='1'] .slogan { font-size: 74px; margin-top: 26px; }
+      [data-layout='1'] .sub { font-size: 38px; margin-top: 18px; }
+
+      /* 2. Centred: the icon above the words, every line centred; the group sits 11 px above the
+         stage's middle (optical centre). */
+      [data-layout='2'] .stage { padding-bottom: 20px; }
+      [data-layout='2'] .lockup { flex-direction: column; }
+      [data-layout='2'] .words { align-items: center; text-align: center; }
+      [data-layout='2'] .icon { width: 132px; height: 132px; margin-bottom: 20px; }
+      [data-layout='2'] .name { font-size: 150px; }
+      [data-layout='2'] .slogan { font-size: 92px; margin-top: 22px; }
+      [data-layout='2'] .sub { font-size: 50px; margin-top: 14px; }
+
+      /* 3. Banner: the icon and a wide "AnyGym" on one row, the words under it on the icon's left edge (6 px above the middle). */
+      [data-layout='3'] .stage { padding-bottom: 12px; }
+      [data-layout='3'] .lockup { display: grid; grid-template-columns: auto auto; column-gap: 36px; align-items: center; }
+      [data-layout='3'] .words { display: contents; }
+      [data-layout='3'] .icon { width: 176px; height: 176px; grid-row: 1; grid-column: 1; }
+      [data-layout='3'] .name { font-size: 196px; grid-row: 1; grid-column: 2; }
+      [data-layout='3'] .slogan, [data-layout='3'] .sub { grid-column: 1 / span 2; justify-self: start; }
+      [data-layout='3'] .slogan { font-size: 76px; margin-top: 34px; }
+      [data-layout='3'] .sub { font-size: 40px; margin-top: 14px; }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="lockup">
+        <img class="icon" src="../../public/icons/icon-512.png" alt="" />
+        <div class="words">
+          <div class="name"></div>
+          <div class="slogan"></div>
+          <div class="sub"></div>
+        </div>
+      </div>
+    </main>
+    <div class="bands"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+  </body>
+</html>

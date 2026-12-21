@@ -105,7 +105,7 @@ export function WorkoutScreen() {
   const { editing, setEditing, onSave, openEdit, unhide, onDelete } = useSetEdits({ w, sessionId, finishing, deletes, setHidden, setToast, notice });
   const { swapFor, setSwapFor, doSwap, moving } = useSwap({ w, sessionId, exerciseId, routeRef, finishing, justAdded, switchExercise, setToast, notice });
   const { menuFor: menuId, setMenuFor, menuAction } = useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice });
-  const { finishNow, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
+  const { finishNow, finishBusy, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
   // PLAN M19a: Finish asks first when exercises are left or nothing is logged.
   const { ask, finish, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice });
 
@@ -167,7 +167,7 @@ export function WorkoutScreen() {
 
   return (
     <div className={styles.screen} data-workout-screen data-resting={(rest && !w.error) || undefined} data-pair={pairNext ? true : undefined}>
-      <WorkoutHeader w={w} now={now} exerciseId={exerciseId} go={go} onBack={() => goList()} onFinish={() => finish()} />
+      <WorkoutHeader w={w} now={now} exerciseId={exerciseId} go={go} onBack={() => goList()} onFinish={() => finish()} finishBusy={finishBusy} />
 
       <WorkoutStage w={w} view={view} exerciseId={exerciseId} expanding={expanding} fallback={fallback} dir={dir} reduce={reduce} viewRef={viewRef} onBack={() => goList('none')} />
 

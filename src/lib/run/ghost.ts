@@ -3,10 +3,9 @@
 // that cannot be measured. A move of the estimate (Run.shifts) is no gap (PLAN R6 2). The race itself is offered by PLAN 4.5; this only reads a stored one.
 import type { Run } from '../../db/types';
 import type { DistanceUnit } from '../intake/answers';
-import { formatElapsed } from '../timer';
 import { openMeters, timeFromStartSec } from './efforts';
 import { effortsWithheld, pausesOf } from './pausedOld';
-import { distanceWithUnit } from './format';
+import { distanceWithUnit, shortClock } from './format';
 import { MIN_RUN_M } from './summary';
 
 export type GhostResult = {
@@ -43,7 +42,7 @@ export function ghostWords(result: GhostResult | null, unit: DistanceUnit): stri
   const n = Math.round(Math.abs(result.seconds));
   const where = result.full ? '' : ` at ${distanceWithUnit(result.atM, unit)}`;
   if (n < 1) return `Even with your earlier run${where}`;
-  const clock = n < 60 ? `${n} s` : formatElapsed(n);
+  const clock = shortClock(n);
   const which = result.seconds > 0 ? 'ahead of' : 'behind';
   return `${clock} ${which} your earlier run${where}`;
 }

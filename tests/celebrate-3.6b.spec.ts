@@ -156,6 +156,8 @@ test.describe('3.6b celebrations', () => {
     await expect(rows.nth(1)).toContainText('Barbell Bent Over Row');
     await expect(rows.nth(1)).toContainText('155 lb × 8, heaviest ever');
     await expect(rows.nth(1).getByTestId('finish-pr-plus')).toHaveText('+20 lb');
+    // FIT1 (G, Dec 17): the exercise list starts closed; open it before its rows are used.
+    await page.getByTestId('finish-exercises-toggle').tap();
     const parts = ['finish-title', 'finish-total', 'finish-sets', 'finish-duration', 'finish-pr', 'finish-exercise'];
     const read = async () => Object.fromEntries(await Promise.all(parts.map(async (p) => [p, await rect(page.getByTestId(p).first())] as const)));
     const before = await read();
