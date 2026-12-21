@@ -4,6 +4,9 @@ import { dbAll, dbPut, watchErrors } from './workout-helpers';
 import { openTargets, pastIntake, PROFILE, swipe } from './helpers/quick';
 import { CURRENT_IDB_VERSION, idbVersion } from './helpers/schema';
 import { PRESET_KITS } from '../src/lib/candidates/presets';
+import { candidateVerdicts, deckCandidateIds } from '../src/lib/candidates/usable';
+import { parsePrecheck } from '../src/lib/candidates/fastReview';
+import type { CandidateFile } from '../src/lib/candidates/types';
 
 // Tester PLAN 3.5e: the gate in the browser, approvals, migration, backup, review deck UX.
 type Cand = { id: string; name: string; ladder: boolean; pattern: string };
@@ -12,6 +15,9 @@ const CATALOG_NAMES = new Set((JSON.parse(readFileSync('data/catalog.json', 'utf
 const PLAN_NAMES = new Set((JSON.parse(readFileSync('data/plan-exercises.json', 'utf8')) as Array<{ name: string }> | { exercises: { name: string }[] }) instanceof Array ? [] : []);
 const CANDS = FILE.candidates;
 const UNIQUE_NAMES = CANDS.filter((c) => !CATALOG_NAMES.has(c.name.toLowerCase()));
+// DECK1 (A), approved by the owner Dec 20: the swap and curate decks offer the candidates every automatic check agrees on, with no approval (db/deckCandidates.ts).
+const PRE = parsePrecheck(JSON.parse(readFileSync('data/candidate-precheck.json', 'utf8')));
+const DECK_USABLE = new Set(deckCandidateIds(candidateVerdicts({ candidates: (FILE as unknown as CandidateFile).candidates, careful: new Map(PRE.checkCarefully.map((id) => [id, PRE.notes[id] ?? ''])), hasPhotos: (c) => c.images.webp[0] === `exc/${c.id}/0.webp` && c.images.webp[1] === `exc/${c.id}/1.webp`, catalog: (JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exercises: { id: string; name: string; equipment: string | null }[] }).exercises.map(({ id, name, equipment }) => ({ id, name, equipment })) as never }), []));
 const SHOTS = 'reports/shots/3.5e-verify';
 void PLAN_NAMES;
 
@@ -39,6 +45,7 @@ test('GATE browser: no approvals, every route, no candidate id/photo/request @ma
   test.setTimeout(180_000);
   const errors = watchErrors(page);
   const urls = track(page);
+  const deckUrls: string[] = []; // DECK1, approved by the owner Dec 20: requests made while a deck is open
   const bad: string[] = [];
   for (const preset of ['hotel', 'bodyweight', 'dumbbells', 'full'] as const) {
     await pastIntake(page, [...kit(preset).equipment]);
@@ -60,14 +67,20 @@ test('GATE browser: no approvals, every route, no candidate id/photo/request @ma
     // PLAN Q3a1: the first target row that opens a workout here.
     const first = openTargets(page).first();
     if (await first.count()) {
+      const from = urls.length;
       await first.tap();
       await page.waitForTimeout(400);
-      bad.push(...(await leaks(page, CANDS)).map((id) => `${preset} deck ${id}`));
+      await page.waitForLoadState('networkidle').catch(() => {});
+      // DECK1, approved by the owner Dec 20: the deck may show the usable candidates, never a held one.
+      bad.push(...(await leaks(page, CANDS.filter((c) => !DECK_USABLE.has(c.id)))).map((id) => `${preset} deck ${id}`));
+      deckUrls.push(...urls.splice(from));
     }
   }
   expect(bad).toEqual([]);
   expect(urls.filter((u) => /\/exc\//.test(u)), 'no candidate photo requested').toEqual([]);
   expect(urls.filter((u) => /catalog-candidates/.test(u)), 'candidate chunk never downloaded').toEqual([]);
+  // DECK1, approved by the owner Dec 20: in the deck only a usable candidate's photo is asked for.
+  expect(deckUrls.filter((u) => /\/exc\//.test(u) && !DECK_USABLE.has(u.split('/exc/')[1]!.split('/')[0]!)), 'no held candidate photo requested').toEqual([]);
   expect(errors).toEqual([]);
 });
 
