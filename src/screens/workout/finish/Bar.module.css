@@ -42,13 +42,21 @@
   font-weight: 600;
   line-height: 1.3;
   /* PLAN FIT1 (round 2): one line, so the pinned bar stays short on a plan day; a long day name ends
-     in an ellipsis here (the whole name is still the text, and Today and Change show it in full). */
+     in an ellipsis (the whole name is still the text, and Today and Change show it in full). The
+     name alone is cut (data-truncate-ok), inside its own box, so it never runs under Change. */
+  display: flex;
+  column-gap: var(--space-1);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.nextLead {
+  flex: none;
 }
 
 .nextDay {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text);
 }
 
