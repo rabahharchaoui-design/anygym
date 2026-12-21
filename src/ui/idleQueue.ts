@@ -1,13 +1,16 @@
 // PLAN PERF1 (D): quiet background jobs (fetching a screen's file ahead of its first tap), one at a
 // time, each only once the page has loaded (its load event), after a painted frame and in idle time,
 // and never while `busy()` says the person is in the middle of something (a workout set being logged,
-// the run screen, a screen change sliding): then it waits and looks again later.
+// the run screen, a screen change sliding), nor while the phone is offline (a fetch then only fails
+// and logs an error; the screen asks for its own file when it opens): then it waits and looks again later.
 import { afterLoad } from './afterPaint';
 
 /** How long a job waits before looking again when the app was busy. */
 const BUSY_RETRY_MS = 2000;
 /** Idle time is waited for at most this long (Safari has no requestIdleCallback: a short timer). */
 const IDLE_MAX_MS = 1000;
+
+const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 type IdleWindow = { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
 
@@ -31,7 +34,7 @@ export function idleQueue(busy: () => boolean): IdleQueue {
     running = true;
     afterLoad(() =>
       whenIdle(() => {
-        if (busy()) {
+        if (busy() || offline()) {
           running = false;
           setTimeout(pump, BUSY_RETRY_MS);
           return;
