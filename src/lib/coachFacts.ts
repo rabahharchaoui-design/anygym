@@ -88,7 +88,7 @@ export function validateFacts(file: FactFile, patterns: readonly string[], equip
     for (const w of wordsIn(f.more)) if (!wordsIn(f.line).includes(w)) out.push(`${at}: more uses {${w}} the line does not`);
     if (f.muscles !== undefined && (!['same', 'different'].includes(f.muscles) || (f.role !== 'pair' && f.role !== 'circuit'))) out.push(`${at}: muscles is same or different, on a pair or circuit fact`);
     const guards = [...(f.gear ?? []), ...(f.notGear ?? [])];
-    if ((guards.length || f.notFor) && f.role !== 'about') out.push(`${at}: gear and notFor are for about facts`);
+    if ((guards.length || f.notFor) && !['about', 'first'].includes(f.role)) out.push(`${at}: gear and notFor are for about or first facts`);
     for (const g of guards) if (equipment && !equipment.includes(g)) out.push(`${at}: unknown gear ${g}`);
     if (f.pairs && (f.pairs.length !== 2 || f.pairs[0] === f.pairs[1] || f.pairs.some((p) => !f.patterns?.includes(p)))) out.push(`${at}: pairs is two different patterns of its own`);
   }
@@ -141,6 +141,8 @@ export function noteById(facts: readonly CoachFact[], id: string, words: FactWor
 /** One move of a workout, as the notes read it. */
 export type NoteItem = {
   profile: Profile;
+  /** Known equipment and ids of this move. */
+  move?: MoveFacts | null;
   /** Items sharing a group are done back to back. */
   group?: number;
   /** A hold, counted in seconds. */
@@ -208,7 +210,11 @@ export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole;
 export function notesFor(facts: readonly CoachFact[], items: readonly NoteItem[]): Note[] {
   return items.map((it, i) => {
     const { role, words, earlier, together } = roleAt(items, i);
-    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null, together ?? null), words);
+    // A horizontal press without confirmed loaded gear takes the plain first note.
+    const firstChest = facts.find((f) => f.id === 'first-chest');
+    const pickWords = role === 'first' && it.profile.pattern === 'horizontal push' && firstChest && !fitsMove(firstChest, it.move ?? null)
+      ? { ...words, muscle: undefined } : words;
+    return noteOf(pickFact(facts, role, it.profile.pattern, pickWords, earlier ?? null, together ?? null, it.move ?? null), pickWords);
   });
 }
 
