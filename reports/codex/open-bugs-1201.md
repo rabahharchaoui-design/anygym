@@ -166,3 +166,5 @@ Format: what the user sees | where | test file (branch) | already covered?
 - LIVE, MAJOR (Grok feel audit 1219-1929): at 320 wide a timed exercise row clips "45 s" and "Tap to start" (a leftover four-column override, src/screens/workout/SetTable.module.css:199). Fix on fix-timed-row.
 - LIVE, MAJOR (Grok run audit 1219-1511): on a run cold start, the wait for the first good fix (and a pause during it) is counted as moving time and stays in average pace (src/lib/gps/tracker.ts:182). Fix on fix-run-coldwait.
 - LIVE, MAJOR (Grok run audit 1220-1124): after a cold start wait over 15 s the first kilometre is stored with a gap flag (no split time, never the best split). Settled by RUN15 (build-run15).
+- LIVE, MAJOR (Grok PWA audit 1221-0003): offline, locking the phone while the day list looks up its photos stores "no photo" for the visit (src/lib/photoCache.ts:19, src/hooks/usePhotos.ts:61). Fix on fix-photos-return.
+- TF1 decisions of Dec 20 still to build by Claude (Codex stopped at protected code): finishing Day 5 of a fixed plan first must not wrap the week (Finish reconciliation); a backup keeps an unfinished run (SV4 snapshot).
