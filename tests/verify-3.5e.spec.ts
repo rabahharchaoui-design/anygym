@@ -68,8 +68,12 @@ test('GATE browser: no approvals, every route, no candidate id/photo/request @ma
     const first = openTargets(page).first();
     if (await first.count()) {
       const from = urls.length;
+      // The deck asks for its candidates when it opens (DECK1): read once that answer has landed.
+      const chunk = page.waitForResponse(/catalog-candidates/, { timeout: 15_000 });
       await first.tap();
       await page.waitForTimeout(400);
+      await expect(page.locator('[data-stage="deck"]')).toBeVisible();
+      await chunk;
       await page.waitForLoadState('networkidle').catch(() => {});
       // DECK1, approved by the owner Dec 20: the deck may show the usable candidates, never a held one.
       bad.push(...(await leaks(page, CANDS.filter((c) => !DECK_USABLE.has(c.id)))).map((id) => `${preset} deck ${id}`));
