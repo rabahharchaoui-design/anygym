@@ -194,10 +194,15 @@ export async function getPastSessions(exerciseId: string, gymId: string, loadKin
   const db = opts.db ?? defaultDb;
   const key = historyKeyFor(loadKind, gymId, opts.smith);
   const found = await sessionsOfSets((await usableSets(exerciseId, loadKind, opts, db)).filter((s) => s.kind === 'work'), key, db);
-  const sets = found.sets;
+  const bySession = new Map<string, Usable[]>();
+  for (const set of found.sets) {
+    const own = bySession.get(set.sessionId);
+    if (own) own.push(set);
+    else bySession.set(set.sessionId, [set]);
+  }
   const sessions = found.sessions.slice(0, limit);
   return sessions.map((s) => {
-    const own = sets.filter((x) => x.sessionId === s.id).sort((a, b) => a.order - b.order);
+    const own = bySession.get(s.id)!.sort((a, b) => a.order - b.order);
     return { date: s.startedAt, gymId: s.gymId, unit: own[0]!.load.unit, sets: own.map(pastSet) };
   });
 }

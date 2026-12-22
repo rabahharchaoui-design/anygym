@@ -2,16 +2,17 @@
 // sentences are a fact from data/coach-facts.json (lib/coachFacts.ts picks it from where the move
 // sits in the workout). Pure. Run again after anything changes the workout (a swap, a card hidden),
 // so a note is always true of the workout as it is now.
-import { notesFor, type CoachFact, type NoteItem } from './coachFacts';
+import { notesFor, type CoachFact, type MoveFacts, type NoteItem } from './coachFacts';
 import type { Profile } from './order';
 import type { QuickItem } from './quick';
 
 /** primaryOf: the catalog's sure main muscles of a move (a pair's note says they differ only when they do). */
-export type NoteDeps = { profileOf: (id: string, name?: string) => Profile; facts: readonly CoachFact[]; primaryOf?: (id: string) => readonly string[] };
+export type NoteDeps = { profileOf: (id: string, name?: string) => Profile; facts: readonly CoachFact[]; primaryOf?: (id: string) => readonly string[]; moveFactsOf?: (id: string) => MoveFacts | null };
 
 export function withNotes<T extends QuickItem>(items: readonly T[], deps: NoteDeps): T[] {
   const read: NoteItem[] = items.map((it) => ({
     profile: deps.profileOf(it.id, it.name),
+    move: deps.moveFactsOf?.(it.id),
     ...(it.group !== undefined ? { group: it.group } : {}),
     ...(it.seconds !== undefined && it.reps === undefined ? { timed: true } : {}),
     ...(deps.primaryOf ? { primaries: deps.primaryOf(it.id) } : {}),

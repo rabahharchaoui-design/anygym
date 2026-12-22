@@ -122,7 +122,7 @@ export function ReviewScreen() {
           <ReviewActions undo={undo} onWrong={() => press('swap')} onFix={() => setOpen('fix')} onApprove={() => press('keep')} ids={{ wrong: 'review-wrong', fix: 'review-fix', approve: 'review-approve' }} />
         </>
       )}
-      {r.loaded && r.allDone && <ReviewNotice reasons={null} message={r.message} messageTestId="review-message" />}
+      {r.loaded && r.allDone && <ReviewNotice reasons={r.reasonFor && { options: REASONS, picked: r.reasonFor.picked, token: r.reasonFor.id, onPick: r.pickReason, onGone: r.closeReasons }} message={r.message} messageTestId="review-message" />}
 
       <MapSheet open={open === 'map'} onClose={close} name={r.ex.name} muscles={info.muscles} />
       <InfoSheet open={open === 'info'} onClose={close} name={r.ex.name}>
