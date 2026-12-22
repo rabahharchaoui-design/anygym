@@ -13,6 +13,7 @@
 //      is "never show me this". Nothing here ever deletes history.
 // Only exercises with a sure demo (exact or variant) and gear this gym surely has (`usable`, plus
 // a known requirement) ever reach a concept. Fewer than 3 of them: no concept (an honest empty state).
+import type { SlotNumbers } from './swapPrescription';
 import type { EquipmentId } from '../db/types';
 import type { GeneratorDeps, GeneratorInput } from './generator';
 import type { Range } from './generatorRules';
@@ -89,6 +90,8 @@ export type QuickItem = {
   group?: number;
   /** 3.5b round 4 (M10): the person swapped it in on the deck (the card says "Swapped in" only then). */
   swapped?: true;
+  /** PLAN SWAP1: the card's first move and its numbers, before any swap: every swap is worked out from these. */
+  base?: SlotNumbers & { id: string };
 };
 
 export type ConceptId = 'plan' | 'fresh' | 'focus' | StyleId;

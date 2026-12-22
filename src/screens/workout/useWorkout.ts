@@ -16,12 +16,12 @@ import { dayIndexOf, estimateDayMinutes, type Plan, type PlanDay } from '../../l
 import { quickDayOf } from '../../lib/quick';
 import { dayWorkout, doneCounts, quickEntry, repRangeOf, upNext, type DoneCounts, type WorkoutEntry } from '../../lib/planWorkout';
 import { planRestFor, restDefaultOf, withRestDefault } from '../../lib/restDefault';
-import { liveEntries, patternOf, slotOf, swapCandidates, swapOfRow, swapReason, workoutIdOf } from '../../lib/swap';
+import { liveEntries, patternOf, swapOfRow } from '../../lib/swap';
+import { swapRxOf } from './swapNumbers';
+import { swapChoicesOf, type SwapChoices } from './swapChoices';
 import { SWAP_DATA, candidateBarOf, candidateLoadOf, countsEachSide } from '../../data/patterns';
 import { exerciseNameOf } from '../../data/importMatch';
 import { onlyLoadKind } from '../../data/loadKinds';
-import { demoFor } from '../../data/exerciseInfo';
-import type { DemoImages } from '../../lib/exerciseInfo';
 import type { SessionSwap } from '../../db/types';
 import { barForName, planItemLoadType } from '../../lib/loadTypeRule';
 import { progress, type PastSession, type PastSet, type Progression } from '../../lib/progression';
@@ -117,21 +117,6 @@ export type Workout = {
   setupOf: (id: string) => LoadSetup | undefined;
 };
 
-export type SwapChoice = { id: string; name: string; reason: string; loadType: Load['kind'] | undefined; photo: DemoImages | null };
-
-export type SwapChoices = {
-  /** The exercise this row's slot started with, when another one is in it now. */
-  restore?: { id: string; name: string };
-  /** The plan's "Always use this" pick for this slot, and the slot's id, when there is one. */
-  always?: { slot: string; name: string };
-  /** Best first (SPEC 7.2): this gym can do them. PLAN 3.5f: the whole pool (the deck shows one at a time, the list up to 6). */
-  choices: SwapChoice[];
-  /** The exercise is in no ladder: the app has no sure swap for it. */
-  noPattern: boolean;
-  /** PLAN 3.5f: this workout's id (a left on a Replace card counts once per workout). */
-  workout?: string;
-};
-
 const EMPTY: Committed = new Map();
 const NO_JOURNAL: readonly JournalEntry[] = [];
 const NO_RECORDS: ReadonlyMap<string, SetRecord> = new Map();
@@ -162,6 +147,7 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
   const experience = intake?.experience;
   const goal = intake ? goalsOf(intake)[0] : undefined;
   const restDefault = restDefaultOf(profile.data?.restDefaultSec); // PLAN 7.2: You → Rest timer default
+  const rxOf = useMemo(() => swapRxOf(intake ? { goals: goalsOf(intake), experience } : null), [intake, experience]);
   const [extraTick, setExtraTick] = useState(0);
   const exerciseIds = useMemo(() => session.data?.exerciseIds ?? [], [session.data?.exerciseIds]);
 
@@ -210,9 +196,10 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
         sets,
         nameOf,
         eachSideOf: countsEachSide,
+        rxOf,
       }).map((e) => withRestDefault(e, restDefault)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [planEntries, exerciseIds, sessionId, extraTick, settings.data, gym.data, presentKey, kindKey, swaps, session.data?.suggestedRest, session.data?.targets, restDefault],
+    [planEntries, exerciseIds, sessionId, extraTick, settings.data, gym.data, presentKey, kindKey, swaps, session.data?.suggestedRest, session.data?.targets, restDefault, rxOf],
   );
   const entryMap = useMemo(() => new Map(entries.map((e) => [e.exerciseId, e])), [entries]);
 
@@ -323,26 +310,13 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
   /** The rest time to show and edit (kept while the timer is off). */
   const restTimeOf = (id: string) => pickRest(list, id) ?? planRestOf(id) ?? restDefault;
 
-  const swapChoices = (id: string): SwapChoices => {
-    const kit = gym.data;
-    const row = swapOfRow(swaps, id);
-    const slot = slotOf(swaps, id);
-    const entry = entryMap.get(id);
-    const out: SwapChoices = { choices: [], noPattern: !patternOf(SWAP_DATA, slot) && !patternOf(SWAP_DATA, id), ...(session.data ? { workout: session.data.id } : {}) };
-    if (row && row.current !== row.slot) out.restore = { id: row.slot, name: nameOf(row.slot) };
-    const pick = session.data?.planId ? list.find((x) => x.exerciseId === slot && x.alwaysUse?.[session.data!.planId!])?.alwaysUse?.[session.data.planId] : undefined;
-    if (pick) out.always = { slot, name: nameOf(pick) };
-    if (!kit) return out;
-    // Earlier exercises of this same slot may come back; anything else in the workout is taken.
-    const mine = new Set([slot, ...(row?.kept ?? [])]);
-    const timed = entry?.seconds !== undefined || (entry?.reps === undefined && loadTypeOf(id) === 'timed');
-    const found = swapCandidates(SWAP_DATA, patternOf(SWAP_DATA, slot) ? slot : id, kit, { mode: timed ? 'seconds' : 'reps', exclude: exerciseIds.filter((x) => !mine.has(x)).concat(id, slot) });
-    out.choices = found.map((c) => {
-      const to = workoutIdOf(c);
-      return { id: to, name: nameOf(to), reason: swapReason(SWAP_DATA, slot, c, kit), loadType: loadTypeOf(to), photo: demoFor(to) };
+  // PLAN SWAP1: a swapped-in move's own reps or hold and rest (swapNumbers.ts); what Replace offers (swapChoices.ts).
+  const swapChoices = (id: string): SwapChoices =>
+    swapChoicesOf(id, {
+      swaps, exerciseIds, kit: gym.data, workout: session.data?.id, rxOf, entryOf: (x) => entryMap.get(x), nameOf, loadTypeOf,
+      alwaysOf: (slot) => (session.data?.planId ? list.find((x) => x.exerciseId === slot && x.alwaysUse?.[session.data!.planId!])?.alwaysUse?.[session.data.planId] : undefined),
+      slotEntryOf: (slot) => planEntryOf.get(slot) ?? (session.data?.targets?.[slot] ? quickEntry(slot, nameOf(slot), loadTypeOf(slot), 0, undefined, session.data.targets[slot]) : undefined),
     });
-    return out;
-  };
 
   const error = session.error ?? allSets.error ?? gym.error ?? settings.error ?? history.error ?? null;
   const retry = () => {
