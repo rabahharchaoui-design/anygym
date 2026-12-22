@@ -133,3 +133,4 @@ Dec 18 fixes | Open an exercise's History and records and tap dots on a chart: e
 Dec 18 afternoon fixes | History and records: tap a chart dot right after the screen opens: it reads that workout. A weighted pull-up shows +45 lb on its chart.
 OG1 | Link card. Send the app's link to yourself in iMessage with ?v=2 added at the end (old previews stay cached): a dark card with the icon, AnyGym and Train anywhere. should show instead of a plain blue link.
 Dec 20 fixes | Runs: start a run indoors and walk out: the clock should not jump ahead when GPS finds you. A stretch or plank row on a small phone shows its full time and Tap to start.
+Dec 22 fixes | Quick: after three sets of deadlift, Legs should not say Trained today. History titles name only the muscles a lift mainly trains.
