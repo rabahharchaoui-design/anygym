@@ -186,7 +186,7 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
                           <span className={styles.name}>{c.name}</span>
                           <span className={styles.reason}>{c.reason}</span>
                           {c.sets && (
-                            <span className={`${styles.reason} num`} data-testid="swap-choice-sets">
+                            <span className={`${styles.reason} num`} data-testid="choice-sets">
                               {c.sets}
                             </span>
                           )}
