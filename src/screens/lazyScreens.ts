@@ -72,16 +72,7 @@ export const preloadFinish = finish.preload;
 const quick = lazyScreen(() => import('./quick/QuickScreen').then((m) => m.QuickScreen), { title: 'Quick workout', back: { to: '/', label: 'Back to Today' } });
 export const QuickScreen = quick.Screen;
 
-/** The Run tab's file, fetched right after the app starts so it is there before the tab is tapped. */
-export const preloadRun = run.preload;
 
-/** The workout logger's, the tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
-export function preloadTabs(): void {
-  void workout.preload();
-  void quick.preload();
-  void settings.preload();
-  void history.preload();
-}
 
 /**
  * PLAN PERF1 (D): the screens pushed from History and from You, fetched one at a time while the app is
@@ -102,6 +93,23 @@ const YOU_DETAILS = [
 ] as const;
 const busy = () => /^#\/(workout|run)(\/|$|\?)/.test(window.location.hash) || transitionRunning();
 let details: ReturnType<typeof idleQueue> | null = null;
+/**
+ * The Run tab's, the workout logger's, the tab roots' and Quick's files, fetched after the app has
+ * started, ahead of the pushed screens. Warm-ups like those (integration fix, Dec 22): through the
+ * same quiet queue, one at a time once the page is idle, never offline, a cut-off one tried again
+ * later and never logged by the app (a tab still asks for its own file when it opens).
+ */
+const TABS = [
+  ['run', run.preload],
+  ['workout', workout.preload],
+  ['quick', quick.preload],
+  ['settings', settings.preload],
+  ['history', history.preload],
+] as const;
+export function preloadTabs(): void {
+  details ??= idleQueue(busy);
+  details.add(TABS, true);
+}
 export function preloadDetails(area?: 'history' | 'you'): void {
   details ??= idleQueue(busy);
   if (area === 'history') details.add(HISTORY_DETAILS, true);
