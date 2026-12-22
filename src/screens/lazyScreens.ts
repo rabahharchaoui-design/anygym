@@ -94,10 +94,10 @@ const YOU_DETAILS = [
 const busy = () => /^#\/(workout|run)(\/|$|\?)/.test(window.location.hash) || transitionRunning();
 let details: ReturnType<typeof idleQueue> | null = null;
 /**
- * The Run tab's, the workout logger's, the tab roots' and Quick's files, fetched after the app has
- * started, ahead of the pushed screens. Warm-ups like those (integration fix, Dec 22): through the
- * same quiet queue, one at a time once the page is idle, never offline, a cut-off one tried again
- * later and never logged by the app (a tab still asks for its own file when it opens).
+ * The Run tab's, the workout logger's, the tab roots' and Quick's files, fetched together once the
+ * app has started (App.tsx, 1.2 s), so the first tap or push draws its screen at once. Warm-ups
+ * (integration fix, Dec 22): never started offline, and one that could not be fetched (or is asked
+ * for offline) goes to the quiet queue below, tried again later, never logged by the app.
  */
 const TABS = [
   ['run', run.preload],
@@ -107,8 +107,11 @@ const TABS = [
   ['history', history.preload],
 ] as const;
 export function preloadTabs(): void {
-  details ??= idleQueue(busy);
-  details.add(TABS, true);
+  const queue = (details ??= idleQueue(busy));
+  for (const tab of TABS) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) queue.add([tab], true);
+    else void tab[1]().then((done) => done || queue.add([tab], true));
+  }
 }
 export function preloadDetails(area?: 'history' | 'you'): void {
   details ??= idleQueue(busy);
