@@ -9,6 +9,9 @@ import { parseBackup, serializeBackup } from '../../lib/backup';
 import { liveRow, liveStep, parseSnapshot, restoreLive, startLive, toSnapshot } from '../../lib/run';
 import { DEFAULT_RUN_SETUP } from '../../lib/run/goal';
 import { replayGuard, isReplay } from '../../lib/run/replayGuard';
+import { appendDiag, deleteDiag, readDiag } from '../runDiag';
+import { diagEntry } from '../../lib/run/diag';
+import { summarize } from '../../lib/backup';
 import type { Run } from '../types';
 
 let db: AnyGymDB;
@@ -140,5 +143,30 @@ describe('a backup keeps an unfinished run (TF1 decision 12)', () => {
     expect((await db.runs.toArray()).map((r) => r.id).sort()).toEqual(['done', 'open-run']);
     expect(parseBackup(JSON.stringify({ ...raw, runLive: { ...raw.runLive, runId: 'done' } }))).toMatchObject({ ok: false });
     expect(parseBackup(JSON.stringify({ ...raw, runLive: 'text' }))).toMatchObject({ ok: false });
+  });
+
+  it('Replace with two open runs in the file: the older one is not written, and its GPS diagnostics go too (bug 81)', async () => {
+    const { file } = await backupMidRun();
+    const raw = JSON.parse(file) as { tables: { runs: Run[] } };
+    raw.tables.runs.push({ ...finished({ id: 'older-open', startedAt: T0 - 5000 }), endedAt: undefined });
+    const parsed = parseBackup(JSON.stringify(raw));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(summarize(parsed.backup).unfinishedRun).toBe(true);
+    // This phone has the older open run's diagnostics (and the newer one's).
+    const fix = diagEntry(T0, T0, { lat: 45.5, lng: -122.6, stamp: T0, accuracy: 5, speed: null }, 'kept', null);
+    await appendDiag({ runId: 'older-open', seq: 0, startedAt: T0 - 5000, entries: [fix] });
+    await appendDiag({ runId: 'open-run', seq: 0, startedAt: T0, entries: [fix] });
+    await db.runs.put({ ...finished({ id: 'older-open', startedAt: T0 - 5000 }) });
+    await db.kv.delete(RUN_LIVE_KEY);
+    await db.runs.update('open-run', { endedAt: T0 + 60_000 });
+    try {
+      await restoreReplace(parsed.backup, db, null);
+      expect((await db.runs.toArray()).map((r) => r.id).sort()).toEqual(['done', 'open-run']);
+      expect(await readDiag('older-open')).toEqual([]);
+      expect(await readDiag('open-run')).toEqual([fix]);
+    } finally {
+      await deleteDiag('older-open');
+      await deleteDiag('open-run');
+    }
   });
 });

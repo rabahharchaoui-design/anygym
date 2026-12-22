@@ -146,7 +146,7 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
   const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
     // Open bug (TF1, open-bugs-1201 #81): the runs leaving this phone, so their GPS diagnostics go too.
-    const kept = new Set(backup.tables.runs.map((r) => r.id));
+    const kept = new Set((restorable('runs', backup.tables.runs) as Run[]).map((r) => r.id));
     const gone = ((await db.runs.toCollection().primaryKeys()) as string[]).filter((id) => !kept.has(id));
     // PLAN 3.6d (audit A7): only what the file carries is replaced. A file from before 3.6d has no
     // coach tables: the phone's accepted targets and effort taps then stay as they are.
