@@ -155,7 +155,9 @@ export function restoreLive(row: Run, snapshot: RunSnapshot | null, fallback: { 
     tracker: paused.state,
     points: paused.point ? [...points, paused.point] : points,
     breaks,
-    here: last,
+    // Grok run audit 1222-1520: the dot is where the track ends now, after the withheld leg joined it
+    // (the replay guard after Resume measures from it).
+    here: paused.point ?? last,
     closed: true,
     gps: null,
     // A row from before TF1 (Dec 11) says nothing of its auto pauses: it stays that way (pausedOld.ts).

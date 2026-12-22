@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { Run, RunPoint } from '../../../db/types';
 import { at } from '../../gps/__tests__/fixtures';
 import { toRunPoint } from '../../gps';
-import { DASHED_NOTE, drawRunRoute, formatPace, posterLabel, posterOf, rowPace, runNote, summaryOf } from '..';
+import { DASHED_NOTE, DASHED_NOTE_HELD, drawRunRoute, formatPace, posterLabel, posterOf, rowPace, runNote, summaryOf } from '..';
 
 /** The audit's run as saved: 101 s at 3 m/s from the first trusted fix, 15 s held before it, no gap. */
 function coldRun(over: Partial<Run> = {}): Run {
@@ -31,7 +31,7 @@ describe('the note under a run (Grok honesty 1220-0522)', () => {
   });
 
   it('held time with a dashed gap keeps the route caption', () => {
-    expect(runNote({ heldSec: 15 }, true).line).toBe(DASHED_NOTE);
+    expect(runNote({ heldSec: 15 }, true).line).toBe(DASHED_NOTE_HELD); // RUN15 (the owner, Dec 20): gap time is not moving time
   });
 
   it('no held time, no note; a dashed route alone keeps its caption', () => {
