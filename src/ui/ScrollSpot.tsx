@@ -16,6 +16,20 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
+/**
+ * Where `el` sits in `scroller`'s content, from the layout (offsetTop), never from the screen: a sheet
+ * still rising with a hint of scale (POL2) would otherwise shrink every distance and land the place short.
+ */
+function contentTop(el: HTMLElement, scroller: HTMLElement): number {
+  const top = (n: HTMLElement | null) => {
+    let y = 0;
+    for (; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+    return y;
+  };
+  // offsetTop is the layout's own place: neither transforms nor the scroller's scrolling change it.
+  return top(el) - top(scroller) - scroller.clientTop;
+}
+
 /** The longest a restore waits for rows still being drawn (a list drawn after the first frame). */
 const WAIT_FOR_ROWS = 1500;
 
@@ -24,7 +38,7 @@ function restore(scroller: HTMLElement, spot: Spot, attr: string, onDone: () => 
   const anchorTop = (): number | null => {
     if (!spot.anchor) return null;
     const a = scroller.querySelector<HTMLElement>(`[${attr}="${CSS.escape(spot.anchor.key)}"]`);
-    return a ? a.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop : null;
+    return a ? contentTop(a, scroller) : null;
   };
   const apply = (): boolean => {
     const { top, reached } = resolveTop(spot, anchorTop(), scroller.scrollHeight - scroller.clientHeight);
@@ -64,7 +78,7 @@ function keep(scroller: HTMLElement, route: string, attr: string, busy: () => bo
     const i = firstVisible((k) => rows[k]!.getBoundingClientRect().bottom, rows.length, edge);
     const row = i >= 0 ? rows[i]! : null;
     const key = row?.getAttribute(attr);
-    rememberSpot(route, { top, anchor: row && key ? { key, offset: row.getBoundingClientRect().top - edge } : null });
+    rememberSpot(route, { top, anchor: row && key ? { key, offset: contentTop(row, scroller) - top } : null });
   };
   const onScroll = () => {
     if (!frame) frame = requestAnimationFrame(note);
