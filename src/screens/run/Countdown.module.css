@@ -109,7 +109,6 @@
   width: 20px;
   height: var(--tab-mark-h);
   background: var(--ring-track);
-  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .pip[data-on] {

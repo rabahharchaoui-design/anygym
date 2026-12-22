@@ -77,7 +77,6 @@
   height: var(--switch-h);
   border: var(--line-hair) solid var(--line-secondary);
   border-radius: var(--radius-none);
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .knob {
@@ -88,9 +87,7 @@
   height: var(--switch-knob);
   border-radius: var(--radius-none);
   background: var(--titanium);
-  transition:
-    transform var(--dur-base) var(--ease-tap-spring),
-    background-color var(--dur-fast) var(--ease-out);
+  /* PLAN POL2: the slide is ui/useSquash (WAAPI transform), not a CSS transition. */
 }
 
 .input:checked ~ .track {

@@ -38,6 +38,9 @@ export function TabBar({ hidden = false }: { hidden?: boolean }) {
               data-active={active || undefined}
               aria-current={active ? 'page' : undefined}
               data-testid={`tab-${id}`}
+              // Its own press (0.94, TabBar.module.css). The shared press's dim (base.css) would turn the
+              // pressed tab into its own layer over the glass bar mid switch: dropped frames of the pill.
+              data-no-press
               onClick={(e) => {
                 e.preventDefault();
                 if (pathname === to) return;

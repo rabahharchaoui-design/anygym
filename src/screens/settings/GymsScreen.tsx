@@ -31,7 +31,7 @@ export function GymsScreen() {
   const go = useNav();
   const navigate = useNavigate();
   const location = useLocation();
-  const gyms = useLive(() => db.gyms.toArray(), []);
+  const gyms = useLive(() => db.gyms.toArray(), [], { key: 'gyms.all' });
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);

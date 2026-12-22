@@ -1,7 +1,8 @@
 /* The sliding toggle (PLAN 2.2e; Monolith since M15, the style sheet's "toggles become words"):
    equal width options written as words on the page, no well, no filled pill. Not picked: secondary
    text. Picked: white and bold, with a 3 px ice line under it (the tab bar's mark) that slides
-   between the options on the tap spring (--ease-tap-spring). */
+   between the options; PLAN POL2: the slide itself is ui/useSquash (a WAAPI transform that stretches
+   the line on its way and settles round), so the line has no CSS transition of its own. */
 .toggle {
   position: relative;
   flex: none;
@@ -33,8 +34,6 @@
   background: var(--accent);
   background-clip: content-box;
   transform: translateX(calc(var(--i) * 100%));
-  transition: transform var(--dur-tap) var(--ease-tap-spring);
-  will-change: transform;
   /* Only paint: every option owns its whole hit area, at every width (PLAN 3.6). */
   pointer-events: none;
 }
@@ -58,9 +57,7 @@
   text-wrap: balance;
   overflow-wrap: normal;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 /* Full width: body size, shrinking on a narrow phone so three words keep their own columns at 320. */
@@ -117,7 +114,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill,
   .option {
     transition: none;
   }

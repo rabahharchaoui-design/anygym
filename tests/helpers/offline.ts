@@ -22,9 +22,21 @@ export async function offlineReady(page: Page): Promise<void> {
  * app's own later fetch of each is then answered without the network.
  */
 export async function idleScreensLoaded(page: Page): Promise<void> {
+  await screensLoaded(page, ['WorkoutScreen', 'RunScreen', 'QuickScreen', 'HistoryScreen', 'SettingsScreen']);
+}
+
+/**
+ * The same wait for every file the app warms up in the background (the tabs above, then PLAN PERF1's
+ * pushed screens): going offline after it, no warm-up of the app's is on its way to be cut off.
+ */
+export async function warmUpsLoaded(page: Page): Promise<void> {
+  await screensLoaded(page, ['WorkoutScreen', 'RunScreen', 'QuickScreen', 'HistoryScreen', 'SettingsScreen', 'HistoryDetail', 'ExerciseHistory', 'RunDetail', 'RunRecords', 'BadgesScreen', 'GymsScreen', 'GymDetail', 'EquipmentWeights']);
+}
+
+async function screensLoaded(page: Page, names: readonly string[]): Promise<void> {
   const dist = resolve(process.env.PW_DIST ?? 'dist');
-  const files = readdirSync(join(dist, 'assets')).filter((f) => /^(WorkoutScreen|RunScreen|QuickScreen|HistoryScreen|SettingsScreen)-[\w-]+\.js$/.test(f));
-  expect(files).toHaveLength(5);
+  const files = readdirSync(join(dist, 'assets')).filter((f) => new RegExp(`^(${names.join('|')})-[\\w-]+\\.js$`).test(f));
+  expect(files).toHaveLength(names.length);
   await page.evaluate(async (urls) => {
     await Promise.all(urls.map((u) => import(/* @vite-ignore */ u)));
   }, files.map((f) => `/anygym/assets/${f}`));

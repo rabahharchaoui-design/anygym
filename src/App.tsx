@@ -15,7 +15,7 @@ import 'virtual:eager-css/screens/dev/LoadsDevScreen';
 import 'virtual:eager-css/screens/dev/InfoDevScreen';
 import { ViewportDevScreen } from './screens/dev/ViewportDevScreen';
 import 'virtual:eager-css/screens/dev/UiDevScreen';
-import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadRun, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
+import { BadgesScreen, CandidateReviewScreen, IntakeScreen, WorkoutScreen, InfoDevScreen, LoadsDevScreen, PlatesDevScreen, UiDevScreen, HistoryDetail, HistoryScreen, EquipmentWeights, ExerciseHistory, FinishScreen, GymDetail, GymEquipment, GymsScreen, ImportReview, preloadDetails, preloadTabs, QuickScreen, ReviewScreen, RunDetail, RunRecords, RunScreen, SettingsScreen } from './screens/lazyScreens';
 import { devToolsEnabled } from './screens/dev/devFlag';
 import { AppMarkLoader } from './ui/AppMarkLoader';
 import { IntakeGate } from './components/IntakeGate';
@@ -45,8 +45,9 @@ export function App() {
   // The Run tab's chunk, the other lazy tabs (PLAN PB1) and Quick (PB2), once the first screen has settled. A failed fetch is tried again by the tab itself.
   useEffect(() => {
     const t = window.setTimeout(() => {
-      void preloadRun();
+      // The tab files first, then (PLAN PERF1 D) the pushed screens' files: one at a time while idle (ui/idleQueue.ts).
       preloadTabs();
+      preloadDetails();
     }, 1200);
     return () => window.clearTimeout(t);
   }, []);

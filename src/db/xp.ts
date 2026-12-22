@@ -14,7 +14,7 @@ import { prRows } from '../lib/prRows';
 import { countsAsWorkout } from '../lib/streak';
 import { levelReached, sumXp, xpEvents, xpMomentOf, type XpHistory, type XpLevelUp, type XpMoment, type XpRun, type XpWorkout } from '../lib/xp';
 import { badgeContext } from './finishEarned';
-import { finishedWins } from './history';
+import { finishedWins, type PastMemo } from './history';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Run, Session } from './types';
 
@@ -37,12 +37,14 @@ async function prCounts(ids: readonly string[], namer: Namer, db: AnyGymDB): Pro
   if (memo.sig !== sig) memo = { sig, prs: new Map() };
   const byId = new Map(sessions.map((s) => [s.id, s]));
   const own = memo;
+  // PLAN PERF1: each lift's earlier history read once for all the workouts worked out here, not once per workout.
+  const past: PastMemo = new Map();
   await Promise.all(
     ids
       .filter((id) => !own.prs.has(id))
       .map(async (id) => {
         const s = byId.get(id);
-        const won = s ? await finishedWins(id, namer(s), db) : undefined;
+        const won = s ? await finishedWins(id, namer(s), db, past) : undefined;
         own.prs.set(id, won ? prRows(won.groups).length : 0);
       }),
   );

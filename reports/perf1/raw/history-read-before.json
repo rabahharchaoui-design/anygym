@@ -1,0 +1,44 @@
+[
+ {
+  "workouts": 127,
+  "step": "first History open",
+  "contentMs": 79,
+  "skeletonMs": 66,
+  "longestFrameMs": 34
+ },
+ {
+  "workouts": 127,
+  "step": "History open after a write (workout started)",
+  "contentMs": 69,
+  "skeletonMs": 52,
+  "longestFrameMs": 35
+ },
+ {
+  "workouts": 127,
+  "step": "History open after a write (workout discarded)",
+  "contentMs": 65,
+  "skeletonMs": 53,
+  "longestFrameMs": 18
+ },
+ {
+  "workouts": 526,
+  "step": "first History open",
+  "contentMs": 253,
+  "skeletonMs": 235,
+  "longestFrameMs": 90
+ },
+ {
+  "workouts": 526,
+  "step": "History open after a write (workout started)",
+  "contentMs": 235,
+  "skeletonMs": 219,
+  "longestFrameMs": 78
+ },
+ {
+  "workouts": 526,
+  "step": "History open after a write (workout discarded)",
+  "contentMs": 237,
+  "skeletonMs": 223,
+  "longestFrameMs": 69
+ }
+]

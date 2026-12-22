@@ -22,7 +22,7 @@ import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
 import { useDiscard } from './today/useDiscard';
-import { useLive } from '../hooks/useLive';
+import { usePending } from '../hooks/usePending';
 import { useTapGuard } from '../hooks/useTapGuard';
 import { applyUpdate, isUpdateReady, onUpdateReady } from '../lib/pwaUpdate';
 import { finishFirst } from '../lib/finishFirst';
@@ -38,7 +38,7 @@ import { TimeBudgetSheet } from './workout/TimeBudgetSheet';
 import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { useActiveGymRead } from '../db/useActiveGym';
-import { getProfile } from '../db/intake';
+import { useProfile } from '../hooks/useProfile';
 import { rememberBudget } from '../db/timeBudget';
 import { AS_PLANNED, fitWords } from '../lib/timeBudget';
 import { canBuild, lastChip } from '../lib/quick';
@@ -138,7 +138,7 @@ export function TodayScreen() {
   // Open bug TF1-reads: a gym that could not be read is said, with Try again, never an old gym's equipment.
   const gymRead = useActiveGymRead();
   const gym = gymRead.gym;
-  const profile = useLive(() => getProfile(), []);
+  const profile = useProfile();
   const intakeAnswers = profile.data?.intake;
   const dislikes = profile.data?.dislikes;
   // PLAN Q3b: the chip last used in Quick (else the intake's), the one Quick opens on.
@@ -183,7 +183,10 @@ export function TodayScreen() {
   // PLAN 3.5g: an empty workout in progress goes with one tap, with Undo (SPEC 13.1).
   const discard = useDiscard(active?.id, setToast);
 
-  const startDay = useTapGuard(async () => {
+  // PLAN POL2: Start shows its bar while the workout is being made (read only: the same promise).
+  const starting = usePending();
+  const startDay = useTapGuard(() => void starting.track(startDayRun()));
+  const startDayRun = async () => {
     if (!plan || !planState || blocked) return;
     setError(false);
     try {
@@ -199,7 +202,7 @@ export function TodayScreen() {
     } catch {
       setError(true);
     }
-  });
+  };
 
   const pickDay = async (dayIndex: number) => {
     setChanging(false);
@@ -276,6 +279,7 @@ export function TodayScreen() {
             rest={restDayWords(schedule.data?.restDay, nextDay?.n ?? nextIndex + 1, Date.now())}
             weekDays={schedule.data?.weekDays}
             onStart={() => void startDay()}
+            starting={starting.busy}
             onChangeDay={(i) => setChanging(i ?? true)}
             onTime={gym ? () => setTimeOpen(true) : undefined}
             onPreview={gym ? () => go('/quick?preview=1', { kind: 'push' }) : undefined}

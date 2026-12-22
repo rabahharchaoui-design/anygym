@@ -2,7 +2,7 @@
 // an empty How to without a recorded reason; keeps reports/howto-coverage.md current.
 // Rewrite the report: npm run howto-coverage
 import { readFileSync, writeFileSync } from 'node:fs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadCues } from '../cues';
 import catalog from '../../../data/catalog.json';
 import candidateFile from '../../../data/catalog-candidates.json';
@@ -11,6 +11,8 @@ import { HOW_TO_MATCHES, howToInfo, infoForExercise } from '../exerciseInfo';
 import { EXERCISE_MAP } from '../muscles';
 import { howToBucket, sureParts } from '../../lib/howTo';
 import { coverageProblems, coverageReport, type CoverageRow } from '../../lib/howToCoverage';
+import { isKnownCandidate, setDeckCandidates } from '../candidateGate';
+import { setUsableCandidates } from '../../lib/__tests__/deckCandidatesFixture';
 
 const REPORT = 'reports/howto-coverage.md';
 const CATALOG = (catalog as { source: { repo: string; license: string }; exercises: { id: string; name: string }[] });
@@ -58,15 +60,32 @@ function rows(): CoverageRow[] {
       candidates: [],
     });
   }
+  // PLAN DECK1: the candidate moves the decks offer (every automatic check agrees) open in a workout too.
+  for (const c of (candidateFile as { candidates: { id: string; name: string }[] }).candidates) {
+    if (!isKnownCandidate(c.id)) continue;
+    const info = infoForExercise(c.id);
+    out.push({
+      id: c.id,
+      name: c.name,
+      bucket: howToBucket(info),
+      cues: sureParts(info).tips.length,
+      demo: info.demo ? 'shown' : 'no sure match',
+      fallback: null,
+      match: null,
+      source: `${LICENSE} (candidate move offered by the decks)`,
+      candidates: [],
+    });
+  }
   return out;
 }
 
 describe('PLAN HT1: every exercise has a How to', () => {
   let all: CoverageRow[] = [];
   beforeAll(async () => {
-    await loadCues();
+    await Promise.all([loadCues(), setUsableCandidates()]);
     all = rows();
   });
+  afterAll(() => setDeckCandidates([]));
   it('a hand checked match shows its catalog cues, and a hidden demo stays hidden', () => {
     expect(HOW_TO_MATCHES.size).toBeGreaterThan(0);
     for (const [planId, m] of HOW_TO_MATCHES) {

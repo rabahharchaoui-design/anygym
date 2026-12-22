@@ -269,6 +269,8 @@ test('finish with exercises left: "Workout saved · N sets", progress quiet, one
   await expect(page.getByTestId('finish-progress')).toHaveText(/^0 of \d+ lifts finished · 1 started$/);
   // The first exercise row comes into full view above the pinned Next up line and Done (PLAN M18b:
   // the list sits under the celebration, so it scrolls there; it never hides under the bar).
+  // FIT1 (G, Dec 17): the exercise list starts closed; open it before its rows are used.
+  await page.getByTestId('finish-exercises-toggle').tap();
   await page.getByTestId('finish-exercise').first().scrollIntoViewIfNeeded();
   const firstRow = (await page.getByTestId('finish-exercise').first().boundingBox())!;
   const footerTop = (await page.getByTestId('finish-next').boundingBox())!.y;

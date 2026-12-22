@@ -6,6 +6,7 @@ import { countModeOf } from '../../lib/setTable';
 import { RepsStepper } from './RepsStepper';
 import { SetLoadInput } from './SetLoadInput';
 import styles from './Sheets.module.css';
+import { BusyLabel } from '../../ui/BusyLabel';
 
 /** How a Save ended (PLAN 2.0e): saved (the sheet closes), failed (it stays, says so), or closed by the screen. */
 export type SaveResult = 'saved' | 'failed' | 'closed';
@@ -129,7 +130,7 @@ function EditBody({
           aria-busy={busy === 'save'}
           onClick={() => void save()}
         >
-          Save
+          <BusyLabel busy={busy === 'save'}>Save</BusyLabel>
         </button>
         <p className={styles.sheetError} role="status" aria-live="polite" data-testid="edit-error">
           {error}
@@ -142,7 +143,7 @@ function EditBody({
           aria-busy={busy === 'delete'}
           onClick={() => void remove()}
         >
-          Delete set
+          <BusyLabel busy={busy === 'delete'}>Delete set</BusyLabel>
         </button>
         </div>
       </SheetFooter>

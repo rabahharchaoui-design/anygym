@@ -273,11 +273,17 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await expect(main(page).getByRole('heading', { name: /New PR|New badge/ })).toHaveCount(0);
       await expect(page.getByTestId('finish-exercise')).toHaveCount(2);
       // Collapsible: closed and open again.
-      await page.getByTestId('finish-exercises-toggle').tap();
-      await expect(page.getByTestId('finish-exercise')).toHaveCount(0);
+      // FIT1 (G, Dec 17): the list starts closed (rows hidden), a tap opens both, a second tap hides them.
       await expect(page.getByTestId('finish-exercises-toggle')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByTestId('finish-exercise').first()).toBeHidden();
       await page.getByTestId('finish-exercises-toggle').tap();
-      await expect(page.getByTestId('finish-exercise')).toHaveCount(2);
+      await expect(page.getByTestId('finish-exercises-toggle')).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByTestId('finish-exercise').nth(0)).toBeVisible();
+      await expect(page.getByTestId('finish-exercise').nth(1)).toBeVisible();
+      await page.getByTestId('finish-exercises-toggle').tap();
+      await expect(page.getByTestId('finish-exercise').first()).toBeHidden();
+      await page.getByTestId('finish-exercises-toggle').tap();
+      await expect(page.getByTestId('finish-exercise').nth(1)).toBeVisible();
       await fits(page, `plain ${size}`);
       await shot(page, 'm18b', 'quiet-end', 'a plain workout, end state', false, SHOTS, 700, shotDevice(page));
     });

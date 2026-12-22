@@ -14,6 +14,8 @@ export const DUR = {
   quick: 120,
   /** PLAN Q6: every Quick moment under Reduce Motion: one plain opacity fade, no movement. */
   reduced: 150,
+  /** PLAN MP1: one content block rising into place on a new screen (8 to 12 px, under the 350 ms budget). */
+  enter: 200,
   /** Fades (M19e: 160 ms). */
   fast: 160,
   /** The tap spring's settle, and the set logging moment's ice check drawing in (M19e: 180 ms). */
@@ -81,6 +83,40 @@ export const EASE_LINEAR = {
   tapSpring: 'linear(0, 0.2 8%, 0.52 18%, 0.8 30%, 0.96 42%, 1.03 54%, 1.04 64%, 1.02 78%, 1 100%)',
 } as const;
 
+
+/**
+ * PLAN MP1 (the owner's request of Dec 15): its numbers, named once. Taps answer in about 120 ms; screen
+ * changes run 220 to 320 ms and are done inside 350 ms from the tap; a new screen's blocks stagger in
+ * 40 ms apart (30 to 50), rising 10 px (8 to 12) as they fade, and the whole entrance is over before
+ * 400 ms however long the list. Presses scale to 0.97 (tokens.css --press-scale) on the first frame.
+ */
+export const MOTION = {
+  tapMs: DUR.quick,
+  screenMs: DUR.nav,
+  screenMaxMs: 320,
+  screenBudgetMs: 350,
+  pressScale: 0.97,
+} as const;
+
+/** PLAN MP1: the staggered entrance (ui/entrance.ts). Last block starts at maxSteps * stepMs. */
+export const ENTRANCE = { stepMs: DUR.stagger, itemMs: DUR.enter, risePx: 10, maxSteps: 3, maxItems: 8, capMs: 400 } as const;
+
+/**
+ * PLAN POL2 (the owner's request of Dec 18, pass 2): a toggle's moving knob or line stretches along
+ * its travel (to `stretch` wide, `squeeze` tall, so it never looks fat) and settles round. Transform
+ * only (ui/squash.ts); the value itself changes at the tap as before.
+ */
+export const SQUASH = { stretch: 1.15, squeeze: 0.9, peakAt: 0.4, ms: DUR.base } as const;
+
+/**
+ * PLAN POL2: an action button gives its label way to an inline bar only once the work has run this
+ * long (fast saves never flicker). The bar fades in over --dur-quick and sweeps over --dur-shimmer
+ * (ui/BusyLabel.module.css).
+ */
+export const BUSY = { delayMs: DUR.reduced } as const;
+
+/** PLAN POL2: a popover or menu grows from its trigger (scale and opacity); a sheet rises with a hint of it. */
+export const ORIGIN = { popScale: 0.86, sheetScale: 0.96, freshMs: 800 } as const;
 
 /** M19e: the tab crossfade (no horizontal slide): the arriving screen rises this far while it fades in. */
 export const TAB = { durationMs: DUR.fast, risePx: 12 } as const;

@@ -22,6 +22,40 @@
   flex: none;
 }
 
+/* PLAN FIT1: the finish screen's compact badges, 64 pt pictures. */
+/* PLAN FIT1 (round 2): the section label sits in the first badge's words column, above its name,
+   not on a row of its own (FinishBadges marks the section compact). */
+.compact {
+  position: relative;
+}
+
+.compact > h2 {
+  position: absolute;
+  top: 0;
+  left: calc(64px + var(--space-3));
+}
+
+.badgeList[data-compact] {
+  gap: var(--space-2);
+}
+
+.badgeList[data-compact] .badge {
+  align-items: flex-start;
+}
+
+.badgeList[data-compact] .badge:first-child .badgeWords {
+  padding-top: calc(var(--text-mono-label) * 1.5 + var(--space-1));
+}
+
+.badgeList[data-compact] .badge {
+  gap: var(--space-3);
+}
+
+.badgeList[data-compact] .badgeArt {
+  width: 64px;
+  height: 64px;
+}
+
 .badgeSpring {
   position: absolute;
   inset: 0;

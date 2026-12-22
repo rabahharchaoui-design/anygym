@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-decisions2
 Branch: codex-build-TF1-decisions2-1222-1653 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-decisions2-1222-1653
 Changes:  18 files changed, 206 insertions(+), 37 deletions(-)
@@ -21,3 +21,5 @@ Built decisions 8, 9 and 13 on the requested branch. No commit was made.
 The change also updates the saved-plan registry, gym place storage, intake screen, and associated unit and phone specs.
 
 Final verification: **629 Vitest files passed**, with one skipped; `npm run build` passed; and the broader phone suite passed **731 tests**, with 68 skipped. An earlier phone run had three failures that all passed on focused retry. A concurrent Vitest run had eight timeouts; the final two-worker full rerun passed.
+## Fix round (Dec 22 23:51)
+Codex made no changes. Left for Claude's review.

@@ -265,6 +265,8 @@ test('f. partial finish: title, "0 of 12 lifts finished · 1 started", first row
   await expect(page.getByTestId('finish-progress')).toHaveText('0 of 12 lifts finished · 1 started');
   await page.waitForTimeout(1500);
   // PLAN M18b: the list sits under the celebration; scrolled to, the first row shows whole above the pinned bar.
+  // FIT1 (G, Dec 17): the exercise list starts closed; open it before its rows are used.
+  await page.getByTestId('finish-exercises-toggle').tap();
   await page.getByTestId('finish-exercise').first().scrollIntoViewIfNeeded();
   const first = (await page.getByTestId('finish-exercise').first().boundingBox())!;
   const choices = (await page.getByTestId('finish-next').boundingBox())!;

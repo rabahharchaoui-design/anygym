@@ -1,11 +1,13 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { tick } from './haptics';
 import styles from './SlidingToggle.module.css';
+import { useSquash } from './useSquash';
 
 // PLAN 2.2e, Monolith since M15: two or three options as words, the picked one white over a 3 px ice
 // line that slides between them on the tap spring (no well, no filled pill). A radiogroup (arrow keys
 // move the pick), every option at least 48 pt tall, equal widths so the line moves by whole steps on
 // the compositor (a transform, never a layout change). The line keeps data-pill for the specs.
+// PLAN POL2: on its way the line stretches along its travel and settles round (ui/useSquash).
 export interface ToggleOption<T extends string> {
   value: T;
   label: string;
@@ -26,11 +28,13 @@ type Props<T extends string> = {
 
 export function SlidingToggle<T extends string>({ options, value, onChange, label, labelledBy, testId, disabled, block }: Props<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
   const picked = options.some((o) => o.value === value);
+  useSquash(pillRef, picked ? index : null);
   const pick = (v: T) => {
     if (v === value || disabled) return;
     tick();
@@ -56,7 +60,7 @@ export function SlidingToggle<T extends string>({ options, value, onChange, labe
       style={{ '--n': options.length, '--i': index } as CSSProperties}
       onKeyDown={onKey}
     >
-      {picked && <span className={styles.pill} aria-hidden="true" data-pill />}
+      {picked && <span ref={pillRef} className={styles.pill} aria-hidden="true" data-pill />}
       {options.map((o, i) => (
         <button
           key={o.value}

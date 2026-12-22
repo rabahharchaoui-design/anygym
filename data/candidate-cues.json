@@ -1,0 +1,2143 @@
+{
+ "about": "PLAN DECK1: form cues for the candidate moves the swap and curate decks offer (src/lib/candidates/usable.ts), written by hand from each candidate's own source instructions in data/catalog-candidates.json, never invented, the same rules as data/exercise-cues.json (PLAN HOW1): at most 3 cues, each under 12 words, listing the source lines it came from (0 based); watchOut only where a source line names the mistake; goodFor from its own muscle line. Its own download, like the catalog cues.",
+ "exercises": {
+  "3_4_Sit-Up": {
+   "cues": [
+    {
+     "text": "Feet secured, knees bent, hands beside your head.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Flex hips and spine to raise your torso to your knees.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower only three quarters of the way, then repeat.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Alternate_Hammer_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, dumbbells at arms length, palms facing you.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Upper arm still, curl one dumbbell to shoulder level.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly, then curl the other arm.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Alternate_Heel_Touchers": {
+   "cues": [
+    {
+     "text": "Lie with knees bent, feet apart, arms by your sides.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Crunch up and to one side to touch that heel.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Return slowly, then reach for the other heel.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Alternate_Incline_Dumbbell_Curl": {
+   "cues": [
+    {
+     "text": "Sit on an incline bench, dumbbells hanging, elbows close.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Curl one arm, turning the palm up as you lift.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly, then curl the other arm.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Band_Pull_Apart": {
+   "cues": [
+    {
+     "text": "Hold the band with both arms straight out in front.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Pull your hands out to the sides, elbows straight.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Keep shoulders back; return under control.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the rear delts."
+  },
+  "Barbell_Ab_Rollout_-_On_Knees": {
+   "cues": [
+    {
+     "text": "Kneel with hands on a lightly loaded barbell.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Roll forward slowly as far as you can without touching down.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Pause, then pull back with your abs tight.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Barbell_Full_Squat": {
+   "cues": [
+    {
+     "text": "Bar on your upper back, feet shoulder width, toes slightly out.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Sit down and back until hamstrings meet calves, chest up.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Push through your heels to stand back up.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Barbell_Hack_Squat": {
+   "cues": [
+    {
+     "text": "Hold the bar behind you at arms length, feet shoulder width.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Head up, back straight, squat until thighs are parallel.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Press through your heels to stand back up.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Barbell_Side_Split_Squat": {
+   "cues": [
+    {
+     "text": "Bar on your back, feet wide, lead foot angled out.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Bend the lead knee and hip, other leg nearly straight.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Push back up, then switch legs after your reps.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Bent-Knee_Hip_Raise": {
+   "cues": [
+    {
+     "text": "Lie flat, knees bent, feet just off the floor.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Use your lower abs to lift your hips off the floor.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Squeeze for a second, then lower slowly.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Bent_Over_Two-Dumbbell_Row_With_Palms_In": {
+   "cues": [
+    {
+     "text": "Palms facing in, hinge forward with a straight back.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Row the dumbbells to your sides, squeezing your shoulder blades.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the mid back."
+  },
+  "Butt-Ups": {
+   "cues": [
+    {
+     "text": "Start in a plank on your forearms.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Raise your hips high, squeezing your abs.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly back to the start.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "Do not let your back sag.",
+    "from": [
+     3
+    ]
+   },
+   "goodFor": "Builds the abs."
+  },
+  "Cable_Hammer_Curls_-_Rope_Attachment": {
+   "cues": [
+    {
+     "text": "Rope on a low pulley, palms facing in.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Elbows pinned at your sides, curl the rope up.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Squeeze for a second, then lower slowly.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Cable_Incline_Triceps_Extension": {
+   "cues": [
+    {
+     "text": "Lie on an incline bench, facing away from a high pulley.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Narrow overhand grip on the bar, elbows tucked.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Upper arms still, straighten your arms, then return slowly.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Cable_One_Arm_Tricep_Extension": {
+   "cues": [
+    {
+     "text": "One handle on a high pulley, underhand grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arm locked at your side, push the handle down.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Squeeze for a second, then return slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Cable_Reverse_Crunch": {
+   "cues": [
+    {
+     "text": "Ankle straps on a low pulley, lie down facing it.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Knees bent at 90 degrees, legs in line with the cable.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Pull knees to your torso, lifting your hips; lower slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Cable_Shoulder_Press": {
+   "cues": [
+    {
+     "text": "Cables at the bottom, stand between the towers.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Handles at shoulder height, palms forward.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Chest up, press the handles straight overhead.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Close-Grip_Standing_Barbell_Curl": {
+   "cues": [
+    {
+     "text": "Palms up, hands a few inches apart on the bar.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Elbows close and still, curl the bar to your chest.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "Do not lean back or swing the bar.",
+    "from": [
+     2
+    ]
+   },
+   "goodFor": "Builds the biceps."
+  },
+  "Cocoons": {
+   "cues": [
+    {
+     "text": "Lie on your back, legs straight, arms overhead.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Tuck knees to chest, arms sweeping over into a crunch.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then return to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Cross-Body_Crunch": {
+   "cues": [
+    {
+     "text": "Lie with knees bent, hands loosely behind your head.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Bring one elbow across toward the opposite knee.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower, then switch sides.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Cross_Body_Hammer_Curl": {
+   "cues": [
+    {
+     "text": "Stand with dumbbells at your sides, palms facing in.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Curl one dumbbell across toward the opposite shoulder.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower along the same path, then switch arms.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Crunch_-_Hands_Overhead": {
+   "cues": [
+    {
+     "text": "Lie with knees bent, arms stretched overhead.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Curl up until your shoulder blades leave the floor.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "Keep your arms in line with your head.",
+    "from": [
+     2
+    ]
+   },
+   "goodFor": "Builds the abs."
+  },
+  "Dumbbell_Alternate_Bicep_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, dumbbells at arms length, palms facing your thighs.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Curl one arm, turning the palm forward as you lift.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly, turning the palm back, then switch arms.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Dumbbell_Bench_Press_with_Neutral_Grip": {
+   "cues": [
+    {
+     "text": "Lie on a flat bench, shoulder blades pulled back.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Palms facing each other, arms straight above you.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower the dumbbells to your torso, then press back up.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Dumbbell_One-Arm_Shoulder_Press": {
+   "cues": [
+    {
+     "text": "Sit or stand, one dumbbell at shoulder height.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Turn your palm to face forward.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Press up until your arm is straight, then lower slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Dumbbell_Prone_Incline_Curl": {
+   "cues": [
+    {
+     "text": "Lie face down on an incline bench, arms hanging.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Elbows in, palms forward, curl until fully flexed.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Lower until your arms are fully extended.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Elbow_to_Knee": {
+   "cues": [
+    {
+     "text": "Lie down, one leg crossed over the other bent knee.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Hands behind head, twist to bring elbow to opposite knee.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Return, finish your reps, then switch sides.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Flat_Bench_Lying_Leg_Raise": {
+   "cues": [
+    {
+     "text": "Lie on a bench, legs extended off the end.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Hold the bench or put hands under your glutes.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Raise straight legs to 90 degrees, then lower slowly.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Flexor_Incline_Dumbbell_Curls": {
+   "cues": [
+    {
+     "text": "Sit on a 45 degree incline bench, dumbbells hanging.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Elbows in, palms forward, thumbs pointing away.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Curl both up together, then lower slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "Do not swing your arms or use momentum.",
+    "from": [
+     3
+    ]
+   },
+   "goodFor": "Builds the biceps."
+  },
+  "Frog_Sit-Ups": {
+   "cues": [
+    {
+     "text": "Knees out, soles of your feet together, arms crossed.",
+     "from": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Flatten your lower back and curl your torso up.",
+     "from": [
+      4
+     ]
+    },
+    {
+     "text": "Hold a second, then lower slowly.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Front_Squat_Clean_Grip": {
+   "cues": [
+    {
+     "text": "Bar on the front of your shoulders, clean grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Sit down between your legs, knees over your feet.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Push through your heels to stand back up.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Full_Range-Of-Motion_Lat_Pulldown": {
+   "cues": [
+    {
+     "text": "Grab two high cables with arms crossed.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Chest up, slight arch in your lower back.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pull the handles down in an arc, like a pulldown.",
+     "from": [
+      1
+     ]
+    }
+   ],
+   "goodFor": "Builds the lats."
+  },
+  "Hammer_Grip_Incline_DB_Bench_Press": {
+   "cues": [
+    {
+     "text": "Lie on an incline bench, dumbbells at shoulder width.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Keep palms facing each other throughout.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly to your sides, then press up with your chest.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Incline_Barbell_Triceps_Extension": {
+   "cues": [
+    {
+     "text": "Overhand grip, a bit narrower than shoulders, on an incline bench.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Start with the bar overhead, arms straight, elbows in.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower the bar behind your head, then extend back up.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Incline_Dumbbell_Bench_With_Palms_Facing_In": {
+   "cues": [
+    {
+     "text": "Lie on an incline bench, dumbbells at shoulder width.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Keep palms facing each other throughout.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly to your sides, then press up with your chest.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Incline_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Lie on an incline bench, dumbbells at shoulder width.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Turn your palms to face away from you.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Press up with your chest; lower twice as slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Incline_Hammer_Curls": {
+   "cues": [
+    {
+     "text": "Sit back on an incline bench, dumbbells hanging at your sides.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Keep upper arms still and curl at the elbow.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause at the top, then lower slowly.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Janda_Sit-Up": {
+   "cues": [
+    {
+     "text": "Knees at 90 degrees, feet flat, arms crossed.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Tighten your glutes and hamstrings, rise over three to six seconds.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower back down slowly and under control.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Kettlebell_Arnold_Press": {
+   "cues": [
+    {
+     "text": "Clean the kettlebell to your shoulder, palm facing in.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Press overhead, turning the palm forward at the top.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower to the start with the palm facing in.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Kettlebell_Figure_8": {
+   "cues": [
+    {
+     "text": "Wide stance, hips back, back flat.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Pass the kettlebell between your legs to the other hand.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Go back and forth for your reps.",
+     "from": [
+      1
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Kettlebell_One-Legged_Deadlift": {
+   "cues": [
+    {
+     "text": "Hold the kettlebell on the side of your standing leg.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Knee slightly bent, hinge forward, free leg back.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower until parallel to the ground, then stand up.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the hamstrings."
+  },
+  "Kettlebell_Pass_Between_The_Legs": {
+   "cues": [
+    {
+     "text": "Comfortable stance, hips back, back flat.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Pass the kettlebell between your legs in a W.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Go back and forth for your reps.",
+     "from": [
+      1
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Kettlebell_Seated_Press": {
+   "cues": [
+    {
+     "text": "Sit on the floor, legs spread comfortably.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Clean one kettlebell to your shoulder.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Press it up until locked out, then lower.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Kettlebell_Windmill": {
+   "cues": [
+    {
+     "text": "Press the kettlebell overhead with the arm opposite the lead foot.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Keep it locked out as you push your hips toward it.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause low, then reverse back to standing.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists": {
+   "cues": [
+    {
+     "text": "Kneel facing a high pulley, rope behind your head.",
+     "from": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Crunch down until your elbows reach your knees.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Rise slowly; on later reps twist elbow to opposite knee.",
+     "from": [
+      4,
+      5,
+      7
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Leg_Pull-In": {
+   "cues": [
+    {
+     "text": "Lie on a mat, legs straight, hands beside you.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Bend your knees and pull your thighs to your chest.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Return to the start as you breathe in.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Lying_Cable_Curl": {
+   "cues": [
+    {
+     "text": "Lie in front of a low pulley, underhand shoulder width grip.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Elbows close, curl the bar slowly toward your chest.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Squeeze for a second, then return slowly.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Narrow_Stance_Squats": {
+   "cues": [
+    {
+     "text": "Bar on your back, feet three to six inches apart.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Head up, bend your knees to just below 90 degrees.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Push through your heels to stand back up.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Oblique_Crunches": {
+   "cues": [
+    {
+     "text": "Lie back, feet raised, one hand beside your head.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Lift that shoulder until your elbow meets your knee.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Lower to the start, then switch sides.",
+     "from": [
+      4,
+      6
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Oblique_Crunches_-_On_The_Floor": {
+   "cues": [
+    {
+     "text": "Lie on your side, knees slightly bent, top hand behind head.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Crunch the top elbow up as high as you can.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Hold a second, then lower slowly.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "One-Arm_Flat_Bench_Dumbbell_Flye": {
+   "cues": [
+    {
+     "text": "Lie on a flat bench, one dumbbell straight above you.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Slight bend in the elbow, lower the arm out wide.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Squeeze your chest to bring it back on the same arc.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "One-Arm_Incline_Lateral_Raise": {
+   "cues": [
+    {
+     "text": "Lie sideways on an incline bench, shoulder against it.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Top hand holds the dumbbell in front, parallel to the floor.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Raise straight up toward the ceiling, then lower across.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the side delts."
+  },
+  "One-Arm_Kettlebell_Floor_Press": {
+   "cues": [
+    {
+     "text": "Lie on the floor, upper arm resting on it.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Palm in, press the kettlebell straight up, turning your wrist.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Lower back to the start and repeat.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "One-Arm_Kettlebell_Military_Press_To_The_Side": {
+   "cues": [
+    {
+     "text": "Clean the kettlebell to your shoulder.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Watch it and press up and out to lockout.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower under control, lats, glutes and abs tight.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "One-Arm_Kettlebell_Row": {
+   "cues": [
+    {
+     "text": "Knees slightly bent, push your hips back and bend over.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Pull the kettlebell to your stomach, shoulder blade back.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Keep your back straight; lower and repeat.",
+     "from": [
+      0
+     ]
+    }
+   ],
+   "goodFor": "Builds the mid back."
+  },
+  "One_Arm_Dumbbell_Bench_Press": {
+   "cues": [
+    {
+     "text": "Lie on a flat bench, one dumbbell at shoulder width.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Turn your palm to face away from you.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly to your side, then press up with your chest.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "One_Arm_Lat_Pulldown": {
+   "cues": [
+    {
+     "text": "Knee pad set, grab the handle with an overhand grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Pull down, squeezing your elbow to your side.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then return slowly, keeping some tension.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the lats."
+  },
+  "Pallof_Press_With_Rotation": {
+   "cues": [
+    {
+     "text": "Side to a shoulder height cable, handle at your chest.",
+     "from": [
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Press the handle straight out, core tight.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Twist away a quarter turn, hips still, then return slowly.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Rack_Pulls": {
+   "cues": [
+    {
+     "text": "Bar on the pins near your knees, deadlift stance.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Look forward, drive hips and knees to lockout.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pull shoulders back at the top, then return to the pins.",
+     "from": [
+      1,
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the lower back."
+  },
+  "Reverse_Barbell_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, palms down, hands shoulder width on the bar.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, curl the bar up with only forearms moving.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Reverse_Cable_Curl": {
+   "cues": [
+    {
+     "text": "Low pulley bar, palms down, shoulder width grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, curl with only your forearms moving.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Reverse_Grip_Bent-Over_Rows": {
+   "cues": [
+    {
+     "text": "Hold the barbell palms up.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Bend forward with a straight back, nearly parallel to the floor.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Row the bar up, elbows close; lower slowly.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the mid back."
+  },
+  "Reverse_Grip_Triceps_Pushdown": {
+   "cues": [
+    {
+     "text": "High pulley bar, palms up, shoulder width grip.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Elbows still at your sides, let the bar rise chest high.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Press it back down, squeezing your triceps.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Rocking_Standing_Calf_Raise": {
+   "cues": [
+    {
+     "text": "Bar on your back, feet shoulder width, toes slightly out.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Knees still, rise onto your toes as high as you can.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Lower the heels, then lift your toes off the floor.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the calves."
+  },
+  "Seated_Flat_Bench_Leg_Pull-In": {
+   "cues": [
+    {
+     "text": "Sit on a bench, hold its sides, lean back, legs out.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Bring your knees and torso toward each other.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then return to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Seated_Leg_Tucks": {
+   "cues": [
+    {
+     "text": "Sit on a bench, hold its sides, lean back, legs out.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Bring your knees and torso toward each other.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then return to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Seated_One-arm_Cable_Pulley_Rows": {
+   "cues": [
+    {
+     "text": "Sit at the row, knees slightly bent, one handle, palm down.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Torso upright, pull the handle in, turning your wrist.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Hold a second, then return slowly; switch arms.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the mid back."
+  },
+  "See-Saw_Press_Alternating_Side_Press": {
+   "cues": [
+    {
+     "text": "Dumbbells at your shoulders, palms facing you.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Press one arm up, turning the palm forward.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lean to the other side as you switch arms.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Shotgun_Row": {
+   "cues": [
+    {
+     "text": "Single handle on a low cable, wide split stance.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Pull back, turning your palm up as you go.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Pause, then return to the start.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the lats."
+  },
+  "Shoulder_Press_-_With_Bands": {
+   "cues": [
+    {
+     "text": "Stand on the band, handles at shoulder height.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Palms forward, elbows bent under your hands.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Press up until your arms are straight overhead.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Side_Laterals_to_Front_Raise": {
+   "cues": [
+    {
+     "text": "Stand holding dumbbells at your sides.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Elbows slightly bent, raise them in front to shoulder height.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Sweep them out to the sides, then lower with control.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "Avoid swinging or cheating the weights up.",
+    "from": [
+     1
+    ]
+   },
+   "goodFor": "Builds the side delts."
+  },
+  "Squats_-_With_Bands": {
+   "cues": [
+    {
+     "text": "Stand on the band, handles next to your shoulders.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Bend your knees until your thighs are parallel.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Push through your heels to stand back up.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Standing_Alternating_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Dumbbells at your shoulders, palms forward, elbows out.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Press one dumbbell straight up, the other stays.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, lower, then press the other side.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "Do not lean or jerk the weight.",
+    "from": [
+     1
+    ]
+   },
+   "goodFor": "Builds the front delts."
+  },
+  "Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension": {
+   "cues": [
+    {
+     "text": "Palms in, bend forward with a straight back.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, extend until your arms are straight.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Hold a second, then lower slowly.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Standing_Cable_Chest_Press": {
+   "cues": [
+    {
+     "text": "Pulleys at chest height, stand in front holding both.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms at 90 degrees, shoulder blades together.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Press the handles forward and together; pause, then return.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Standing_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Feet shoulder width, dumbbells at head height, elbows out.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Press both straight overhead.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then lower slowly.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "watchOut": {
+    "text": "No leg drive and no leaning back.",
+    "from": [
+     1
+    ]
+   },
+   "goodFor": "Builds the front delts."
+  },
+  "Standing_Dumbbell_Reverse_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, dumbbells at arms length, palms down.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, curl with only your forearms moving.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower slowly to the start.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Standing_Inner-Biceps_Curl": {
+   "cues": [
+    {
+     "text": "Dumbbells at arms length, palms facing in.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Curl out and up, turning your wrists as you lift.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Squeeze a second, then lower, turning back to neutral.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench": {
+   "cues": [
+    {
+     "text": "Chest against an incline bench back, arm over the top.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Upper arm still, curl the dumbbell up.",
+     "from": [
+      2
+     ]
+    },
+    {
+     "text": "Lower slowly, then switch arms.",
+     "from": [
+      3,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Standing_Palm-In_One-Arm_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Hold a bench for balance, dumbbell overhead, palm in.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Lower until your arm is at 90 degrees.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Pause, then press back up; switch arms.",
+     "from": [
+      4,
+      6
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Standing_Palms-In_Dumbbell_Press": {
+   "cues": [
+    {
+     "text": "Feet shoulder width, palms facing in throughout.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Press up until your arms are fully extended.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Lower until your arms are at 90 degrees.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the front delts."
+  },
+  "Triceps_Pushdown_-_V-Bar_Attachment": {
+   "cues": [
+    {
+     "text": "V-bar on a high pulley, overhand grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms at your sides, push down to your thighs.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Hold a second, then let the bar up slowly.",
+     "from": [
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the triceps."
+  },
+  "Tuck_Crunch": {
+   "cues": [
+    {
+     "text": "Lie back, ankles crossed, thighs straight up.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Arms crossed on your chest, lower back on the floor.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Lift your torso, then lower slowly.",
+     "from": [
+      3,
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the abs."
+  },
+  "Wide-Grip_Barbell_Bench_Press": {
+   "cues": [
+    {
+     "text": "Lie on a flat bench, wide overhand grip.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Lower the bar slowly to your middle chest.",
+     "from": [
+      1
+     ]
+    },
+    {
+     "text": "Pause, then press back up with your chest.",
+     "from": [
+      2
+     ]
+    }
+   ],
+   "goodFor": "Builds the chest."
+  },
+  "Wide-Grip_Standing_Barbell_Curl": {
+   "cues": [
+    {
+     "text": "Stand tall, wide grip, palms forward, elbows close.",
+     "from": [
+      0
+     ]
+    },
+    {
+     "text": "Upper arms still, curl the bar to shoulder level.",
+     "from": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Squeeze a second, then lower slowly.",
+     "from": [
+      2,
+      3
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  },
+  "Wide_Stance_Barbell_Squat": {
+   "cues": [
+    {
+     "text": "Bar on your back, feet wider than shoulders, toes out.",
+     "from": [
+      0,
+      2
+     ]
+    },
+    {
+     "text": "Head up, bend your knees, back straight.",
+     "from": [
+      3
+     ]
+    },
+    {
+     "text": "Push through your heels to stand back up.",
+     "from": [
+      4
+     ]
+    }
+   ],
+   "goodFor": "Builds the quads."
+  },
+  "Zottman_Curl": {
+   "cues": [
+    {
+     "text": "Dumbbells at arms length, palms facing each other.",
+     "from": [
+      0,
+      1
+     ]
+    },
+    {
+     "text": "Curl up, turning your palms up, and squeeze.",
+     "from": [
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Turn palms down at the top and lower slowly.",
+     "from": [
+      4,
+      5
+     ]
+    }
+   ],
+   "goodFor": "Builds the biceps."
+  }
+ }
+}

@@ -25,7 +25,7 @@ export function StartupError({ onRetry }: { onRetry: () => Promise<void> }) {
       <div className={styles.card}>
         <h1 className={styles.title}>Could not open your workout</h1>
         <p className={styles.text}>{again ? 'Still could not read it. Nothing is lost. Try again in a moment.' : 'Your sets are safe on this phone. Try again to load them.'}</p>
-        <Button onClick={() => void retry()} aria-busy={busy || undefined}>
+        <Button onClick={() => void retry()} busy={busy}>
           Try again
         </Button>
       </div>

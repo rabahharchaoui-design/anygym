@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLive } from './useLive';
 import { db } from '../db/schema';
-import { startDb } from '../db/bootstrap';
+import { dbStarted, startDb } from '../db/bootstrap';
 import { getActiveSession } from '../db/workouts';
 import { getPlanState } from '../db/planState';
 import { workSetCount } from '../lib/workSets';
@@ -10,7 +10,8 @@ import { onlyOnPhone } from '../lib/backupReminder';
 export function useTodayData() {
   // Open the database first, outside the live query: awaiting a non Dexie promise inside it would
   // stop it from tracking, and Today would never see a later Change day or finish.
-  const [dbOpen, setDbOpen] = useState(false);
+  // PLAN PERF1: open already (Today drawn again): no frame waits for it.
+  const [dbOpen, setDbOpen] = useState(dbStarted);
   useEffect(() => {
     let alive = true;
     const done = () => alive && setDbOpen(true);
@@ -33,6 +34,6 @@ export function useTodayData() {
     // guessed from dates or from being imported).
     const onlyHere = onlyOnPhone(done.map((s) => s.id), profile?.backedUpSessionIds);
     return { active: active ?? null, planState: planState ?? null, activeSets, activeEmpty: !!active && activeRows.length === 0, finished: done.length, onlyHere, lastBackupAt: last, snoozeUntil: profile?.backupSnoozeUntil };
-  }, [dbOpen]);
+  }, [dbOpen], dbOpen ? { key: 'today.data' } : undefined);
   return { dbOpen, live };
 }

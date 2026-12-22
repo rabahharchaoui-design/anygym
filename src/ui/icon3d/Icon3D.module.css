@@ -15,9 +15,7 @@
 .line {
   grid-area: 1 / 1;
   color: var(--text-2);
-  transition:
-    color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .picture {
@@ -37,9 +35,7 @@
   -webkit-user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--black) 45%, transparent)) drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 14%, transparent));
-  transition:
-    opacity var(--dur-fast) var(--ease-out),
-    filter var(--dur-fast) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 /* The picture has decoded: it takes the line icon's place (a short crossfade, in place). */

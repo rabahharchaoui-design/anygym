@@ -10,8 +10,10 @@
 // with Undo; the last move of a workout stays (the Remove button says so).
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { recordLeft, recordNever, undoNever } from '../../db/quick';
-import { SWAP_DATA, countsEachSide } from '../../data/patterns';
-import { QUICK_DEPS } from '../../data/quick';
+import { DECK_SWAP_DATA, SWAP_DATA, countsEachSide } from '../../data/patterns';
+import { QUICK_DEPS, deckPrimaryOf } from '../../data/quick';
+import { AGAIN_LINE, skip, slotOptions } from '../../lib/deckPool';
+import { useDeckCandidates } from '../../hooks/useDeckCandidates';
 import { hints } from '../../lib/hints';
 import { END_LINE, SHOW_SIX_AFTER, dropItem, dropSlot, quickAvoids, safePairs, sixOf, swapItem, swapPool, type Concept, type Option, type PlanPart, type QuickItem } from '../../lib/quick';
 import { withNotes } from '../../lib/quickNotes';
@@ -77,13 +79,23 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     // no sure demo is asked for, as in Replace (the card then says "No demo for this one yet").
     return (id: string) => !never.has(SWAP_DATA.sameAs(id)) && !quickAvoids(base?.easyOn, QUICK_DEPS.profile(id));
   }, [base, neverNow]);
-  /** The top card's whole ranked pool (PLAN 3.5f): its first is what a left puts in; empty is the true end. */
-  const poolFor = (c: Curating): Option[] => {
+  // PLAN DECK1 (A): the usable candidate moves, asked for when the deck opens (never at app start, nor on the Quick screen before it).
+  const candidates = useDeckCandidates(stage !== null);
+  /**
+   * The top card's whole ranked pool (PLAN 3.5f; DECK1 B: deeper, over the decks' ladders): its first is
+   * what a left puts in. DECK1 C: with nothing fresh left, the moves skipped on this slot come back,
+   * least recently skipped first (`again`). Empty is the true end: the slot has one option.
+   */
+  const optionsFor = (c: Curating): { options: Option[]; again: boolean } => {
     const item = c.items[c.index];
-    if (!item || !kit) return [];
-    return swapPool(item, c.items, [...(c.tried[item.slot] ?? []), item.id], { data: SWAP_DATA, gym: kit, ok: okFor, profile: QUICK_DEPS.profile, nameOf: QUICK_DEPS.name, ...(base?.soft ? { soft: base.soft } : {}) });
+    if (!item || !kit) return { options: [], again: false };
+    return slotOptions(item, c.items, c.tried[item.slot] ?? [], { data: DECK_SWAP_DATA, gym: kit, ok: okFor, profile: QUICK_DEPS.profile, nameOf: QUICK_DEPS.name, primaryOf: deckPrimaryOf, ...(base?.soft ? { soft: base.soft } : {}) });
   };
-  const pool = useMemo(() => (stage ? poolFor(stage) : []), [stage, kit, okFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const poolFor = (c: Curating): Option[] => optionsFor(c).options;
+  const slotNow = useMemo(() => (stage ? optionsFor(stage) : { options: [], again: false }), [stage, kit, okFor, candidates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pool = slotNow.options;
+  /** DECK1 C: the next left starts (or goes on with) another pass over the skipped moves. */
+  const again = slotNow.again;
   /** PLAN Q5: the best same movement swap for `item` at `gym` (the gear filter's), or null. */
   const swapAt = (c: Curating, at: number, gym: GymKit): Curating | null => {
     const item = c.items[at];
@@ -113,11 +125,12 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     if (!slotNames.current.has(item.slot)) slotNames.current.set(item.slot, item.name);
     // PLAN 3.5b: a superset whose new partner no longer suits it is done as two single moves.
     const items = safePairs(
-      c.items.map((it, i) => (i === c.index ? swapItem(item, to.id, QUICK_DEPS.name(to.id), countsEachSide(to.id), slotNames.current.get(item.slot), hangsBodyweight(requiresOf(SWAP_DATA, to.id)), to.close) : it)),
+      c.items.map((it, i) => (i === c.index ? swapItem(item, to.id, QUICK_DEPS.name(to.id), countsEachSide(to.id), slotNames.current.get(item.slot), hangsBodyweight(requiresOf(DECK_SWAP_DATA, to.id)), to.close) : it)),
       QUICK_DEPS.profile,
     );
     // PLAN 3.5f: every why line is a curated fact, true of the workout as it is now.
-    return { ...c, items: withNotes(items, QUICK_DEPS), changed: true, tried: { ...c.tried, [item.slot]: [...(c.tried[item.slot] ?? []), item.id] } };
+    // DECK1 C: the move swapped away becomes the most recently skipped (the second pass's order).
+    return { ...c, items: withNotes(items, QUICK_DEPS), changed: true, tried: { ...c.tried, [item.slot]: skip(c.tried[item.slot] ?? [], item.id) } };
   };
 
   /** Round 3 (B3): the card a left puts in, drawn under the top card while it is dragged left. */
@@ -226,5 +239,5 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     remove(stage, at);
   };
 
-  return { stage, setStage, notice, setNotice, removeAt, swapAt, okFor, swapNote, removeNote, canRemove, nothingToRemove, leaving, fling, setFling, hint, canSwap, incoming, decide, flyStart, never, nothingToSwap, curate, six, sixOffered, sixOpen, setSixOpen, pickSix, atEnd, endLine: END_LINE, ask, answerAsk };
+  return { stage, setStage, notice, setNotice, removeAt, swapAt, okFor, swapNote, removeNote, canRemove, nothingToRemove, leaving, fling, setFling, hint, canSwap, incoming, decide, flyStart, never, nothingToSwap, curate, six, sixOffered, sixOpen, setSixOpen, pickSix, atEnd, endLine: END_LINE, again, againLine: AGAIN_LINE, ask, answerAsk };
 }

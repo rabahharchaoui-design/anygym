@@ -2,7 +2,7 @@
 // muscle map of a whole workout. src/lib/quick.ts stays pure.
 import type { QuickDeps } from '../lib/quick';
 import type { Muscle } from '../lib/order';
-import { mergeMuscleMaps, type MuscleMapData } from '../lib/muscles';
+import { mergeMuscleMaps, primaryKeys, type MuscleMapData } from '../lib/muscles';
 import { GENERATOR_DEPS } from './generator';
 import { demoFor, infoForExercise } from './exerciseInfo';
 import { profileFor } from './order';
@@ -44,6 +44,9 @@ export const QUICK_DEPS: QuickDeps = {
   // PLAN 3.5b: the diversity rule counts the catalog's sure primary muscles only (never secondary).
   primaryOf: (id) => [...new Set((infoForExercise(id).muscles?.primary ?? []).flatMap((t) => t.regions))],
 };
+
+/** PLAN DECK1: the sure primary muscles the decks compare (lib/deckPool.ts). */
+export const deckPrimaryOf = (id: string): string[] => primaryKeys(infoForExercise(id).muscles);
 
 /** The sure muscles of every exercise of a workout, as one map (null: none sure). */
 export const workoutMuscles = (ids: readonly string[]): MuscleMapData | null => mergeMuscleMaps(ids.map((id) => infoForExercise(id).muscles));

@@ -14,6 +14,8 @@ type Props = {
   flexible?: boolean;
   state: PlanState;
   onStart: () => void;
+  /** PLAN POL2: the workout is being made: Start shows its bar after a beat. */
+  starting?: boolean;
   /** Change day, optionally with the day whose pip was tapped picked. */
   onChangeDay: (dayIndex?: number) => void;
   /** This day's workout is in progress: the card says so and Start becomes Resume. */
@@ -51,7 +53,7 @@ const parts = (list: readonly ReactNode[]) =>
  * pips (done, part done as a ring, up next) and Change day. While the day is in progress it is the
  * one card on Today: "Day 1 · in progress · 2 sets" with Resume.
  */
-export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fitsIn, onTime, onPreview, flexible, rest, weekDays, swaps }: Props) {
+export function DayCard({ plan, state, onStart, starting = false, onChangeDay, active, minutes, fitsIn, onTime, onPreview, flexible, rest, weekDays, swaps }: Props) {
   const summary = swapSummary(swaps);
   const dayIndex = Math.max(0, Math.min(active?.dayIndex ?? state.nextDayIndex, plan.days.length - 1));
   const day = plan.days[dayIndex]!;
@@ -122,7 +124,7 @@ export function DayCard({ plan, state, onStart, onChangeDay, active, minutes, fi
         </p>
       )}
       {/* PLAN 3.6v: on a short screen the welcome lights the card down to here. */}
-      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} data-commit data-tour-core>
+      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} busy={starting} data-commit data-tour-core>
         {active ? 'Resume' : resting ? resting.start ?? 'Train today anyway' : 'Start'}
       </Button>
 

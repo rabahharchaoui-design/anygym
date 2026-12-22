@@ -21,7 +21,8 @@ export function HistoryDetail() {
     if (!d) return undefined;
     const gym = await db.gyms.get(d.session.gymId);
     return { ...d, unit: gym?.unit ?? d.sets.find((s) => s.load)?.load?.unit };
-  }, [sessionId]);
+    // PLAN PERF1: kept for Back from one of its lifts.
+  }, [sessionId], { key: `history.detail|${sessionId}` });
   if (detail.ready && !detail.error && !detail.data) return <Navigate to="/history" replace />;
   const value = detail.data;
 

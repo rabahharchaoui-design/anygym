@@ -41,6 +41,17 @@
   padding: var(--space-2) 0;
 }
 
+/* PLAN FIT2: on a short screen (up to 700 pt) the choices and the note sit a step closer. */
+@media (max-height: 700px) {
+  .step {
+    gap: var(--space-1);
+  }
+
+  .means {
+    padding: var(--space-1) 0;
+  }
+}
+
 /* PLAN M13 (Monolith): the shared weekday chips as a hairline grid of words, four across; picked,
    the day is white over an ice line (IntakeRows .week). No chip boxes. */
 .days [role='group'] {

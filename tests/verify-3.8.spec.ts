@@ -499,6 +499,8 @@ test.describe('verify 3.8', () => {
     await page.getByTestId('settings-coach').getByText('Auto level up', { exact: true }).tap();
     const sheet = page.getByRole('dialog', { name: 'Auto level up' });
     await expect(sheet).toBeVisible();
+    // POL2, approved by the owner Dec 20: a sheet grows from 0.96 as it rises; measure it settled.
+    await expect(sheet).toHaveAttribute('data-state', 'open');
     await tapSize(sheet.getByRole('button'), 'auto sheet button', bad);
     await snap(page, 'v10-auto-sheet');
     await sheet.getByRole('button', { name: 'Turn on' }).tap();
@@ -511,6 +513,8 @@ test.describe('verify 3.8', () => {
     await page.getByTestId('coach-see-changes').tap();
     const list = page.getByRole('dialog', { name: 'Leveled up this week' });
     await expect(list).toBeVisible();
+    // POL2, approved by the owner Dec 20: a sheet grows from 0.96 as it rises; measure it settled.
+    await expect(list).toHaveAttribute('data-state', 'open');
     await tapSize(list.getByRole('button'), 'leveled sheet button', bad);
     await snap(page, 'v10-see-changes');
     console.log('TAP TARGETS UNDER 48:', JSON.stringify(bad));
