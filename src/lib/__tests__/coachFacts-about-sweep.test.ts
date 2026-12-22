@@ -57,8 +57,8 @@ function done(id: string) {
 describe('about lines never contradict the move (open bug Dec 15)', () => {
   it('the facts file is valid with its gear guards', () => {
     expect(validateFacts(FACT_FILE, PATTERNS, EQUIPMENT_IDS)).toEqual([]);
-    const bad = validateFacts({ version: 1, facts: [...COACH_FACTS, { id: 'x-y', role: 'first', gear: ['leg_press'], line: 'Fine', more: 'One. Two.' }] }, PATTERNS, EQUIPMENT_IDS);
-    expect(bad.join()).toMatch(/x-y: gear and notFor are for about facts/);
+    const bad = validateFacts({ version: 1, facts: [...COACH_FACTS, { id: 'x-y', role: 'pair', gear: ['leg_press'], line: 'Fine', more: 'One. Two.' }] }, PATTERNS, EQUIPMENT_IDS);
+    expect(bad.join()).toMatch(/x-y: gear and notFor are for about or first facts/);
     expect(validateFacts({ version: 1, facts: [...COACH_FACTS, { id: 'x-y', role: 'about', gear: ['rocket' as EquipmentId], line: 'Fine', more: 'One. Two.' }] }, PATTERNS, EQUIPMENT_IDS).join()).toMatch(/unknown gear rocket/);
   });
 
