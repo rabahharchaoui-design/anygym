@@ -100,6 +100,8 @@ describe('write recovery and interleaved workout actions (SPEC 0, 2, 5, 13)', ()
 
   it('rolls back Finish if advancing the weekly plan fails, retaining all sets and allowing one successful retry', async () => {
     await choosePlan('six-week-volume', db, 500);
+    // The rest of the week done, so Day 5 ends it (owner decision Dec 20, TF1 #14: Day 5 alone does not).
+    await db.planState.update('active', { doneDays: [0, 1, 2, 3] });
     await setNextDay(4, db);
     const state = await getPlanState(db);
     const session = await startPlanDay('synthetic-gym', 'six-week-volume', 4, db, 1000);

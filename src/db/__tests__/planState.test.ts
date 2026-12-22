@@ -86,17 +86,19 @@ describe('finishing a plan day advances the plan', () => {
     await finishWorkout(s1.id, db);
     expect((await getPlanState(db))!.nextDayIndex).toBe(1);
 
-    // Change day to the last day, finish it: wraps to day 1 and clears the checks.
+    // Change day to the last day, finish it: owner decision Dec 20 (TF1 #14), the days still left
+    // stay in this pass, so the next day is the first one left and nothing wraps.
     await setNextDay(4, db);
     const s5 = await startPlanDay('gym-1', 'five-day-split', 4, db);
     await logOne(s5.id, 's5');
     await fillPlanDay(db, s5.id);
     await finishWorkout(s5.id, db);
-    expect(await getPlanState(db)).toMatchObject({ nextDayIndex: 0, doneDays: [], weekIndex: 0 });
+    expect(await getPlanState(db)).toMatchObject({ nextDayIndex: 1, doneDays: [0, 4], weekIndex: 0 });
   });
 
   it('weekly table wraps into the next week; an empty workout is discarded without advancing', async () => {
     await choosePlan('six-week-volume', db);
+    await db.planState.update('active', { doneDays: [0, 1, 2, 3] }); // the rest of the week done
     await setNextDay(4, db);
     const empty = await startPlanDay('gym-1', 'six-week-volume', 4, db);
     expect(await finishWorkout(empty.id, db)).toEqual({ saved: false });
@@ -212,7 +214,8 @@ describe('finishing a plan day advances the plan', () => {
     await fillPlanDay(db, s2.id);
     await finishWorkout(s2.id, db);
     expect(await getPlanState(db)).toMatchObject({ nextDayIndex: 2, doneDays: [1], partial: { 0: 23 / 37 } });
-    // The last day at 80% wraps to Day 1: the pass starts over, nothing carried.
+    // The last day at 80%, with Days 3 and 4 done, wraps to Day 1: the pass starts over, nothing carried.
+    await db.planState.update('active', { doneDays: [1, 2, 3] });
     await setNextDay(4, db);
     const s5 = await startPlanDay('gym-1', 'five-day-split', 4, db);
     await fillPlanDay(db, s5.id, undefined, 20); // 20 of 27
@@ -250,6 +253,7 @@ describe('finishing a plan day advances the plan', () => {
 
   it('setFinishNextDay: only a finished workout of the active plan, a real day, no workout in progress', async () => {
     await choosePlan('six-week-volume', db);
+    await db.planState.update('active', { doneDays: [0, 1, 2, 3] }); // the rest of the week done
     await setNextDay(4, db);
     const s = await startPlanDay('gym-1', 'six-week-volume', 4, db);
     // Still active: refused.
