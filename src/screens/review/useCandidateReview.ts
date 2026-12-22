@@ -99,28 +99,41 @@ export function useCandidateReview() {
   // Writes run one after another (a fast run of swipes never races itself). The card leaves at once
   // (the rows are shown decided before the write lands); a failed write puts them back and says so.
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef<CandidateReviewRow[][]>([]);
+  const overlay = (stored: CandidateReviewRow[]) => {
+    const merged = new Map(stored.map((row) => [row.id, row]));
+    for (const batch of pending.current) for (const row of batch) merged.set(row.id, row);
+    return [...merged.values()];
+  };
+  const settle = (batch: CandidateReviewRow[]) => {
+    pending.current = pending.current.filter((item) => item !== batch);
+  };
   const run = (work: () => Promise<void>) => {
     chain.current = chain.current.then(work, work);
   };
   const reread = async (shown: readonly CandidateReviewRow[]) => {
     const stored = await readCandidateReviews(db).catch(() => null);
-    setRows(stored ?? ((r) => r.filter((x) => !shown.includes(x))));
+    setRows((r) => overlay(stored ?? r.filter((x) => !shown.includes(x))));
     setMessage(SAVE_FAILED);
   };
 
   /** One card of the deck. `amend` (3.5v): the same card said more exactly; Undo still takes it all back. */
   const decide = (id: string, decision: CandidateDecision, fix?: Fix, amend = false) => {
     const row = decisionRow(id, decision, Date.now(), fix);
+    const batch = [row];
+    pending.current.push(batch);
     setRows((r) => [...r.filter((x) => x.id !== id), row]);
     if (!amend) setLast(null);
     run(async () => {
       try {
         const { previous, rows: next } = await saveCandidateDecision(row, db);
-        setRows(next);
+        settle(batch);
+        setRows(overlay(next));
         const words = decision === 'approve' ? 'Approved' : decision === 'wrong' ? 'Marked wrong' : 'Fix saved';
         setLast((was) => ({ words, ids: [id], previous: amend && was?.ids.length === 1 && was.ids[0] === id ? was.previous : [previous] }));
         setMessage('');
       } catch {
+        settle(batch);
         await reread([row]);
       }
     });
@@ -134,6 +147,7 @@ export function useCandidateReview() {
   const approveScreen = () => {
     if (!grid.ids.length) return;
     const screen = screenRows(grid.ids, marks, Date.now());
+    pending.current.push(screen);
     const had = marks;
     const ids = grid.ids;
     setRows((r) => [...r.filter((x) => !ids.includes(x.id)), ...screen]);
@@ -141,7 +155,8 @@ export function useCandidateReview() {
     run(async () => {
       try {
         const { previous, rows: next } = await saveCandidateScreen(screen, db);
-        setRows(next);
+        settle(screen);
+        setRows(overlay(next));
         // Open bug Dec 10: the saved place loses this screen's Wrong and Fix marks only once the
         // approval has committed, so a reload while it is pending still shows them.
         const cur = placeRef.current;
@@ -149,6 +164,7 @@ export function useCandidateReview() {
         setLast({ words: `Saved ${screen.length}`, ids: screen.map((r) => r.id), previous, marks: had });
         setMessage('');
       } catch {
+        settle(screen);
         // The marks were never cleared; the screen comes back with them and says the save failed.
         await reread(screen);
       }
@@ -162,7 +178,7 @@ export function useCandidateReview() {
     run(async () => {
       try {
         const next = was.ids.length === 1 && !was.marks ? await undoCandidateDecision(was.ids[0]!, was.previous[0], db) : await undoCandidateScreen(was.ids, was.previous, db);
-        setRows(next);
+        setRows(overlay(next));
         // A screen comes back as it was, its Wrong and Fix marks too.
         if (was.marks) setPlace({ ...place, marks: was.marks });
       } catch {

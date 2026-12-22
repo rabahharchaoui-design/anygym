@@ -24,7 +24,7 @@ import { chooseBatch, hangsBodyweight, realLegs, STYLE_ORDER, STYLES, type Batch
 import { freshCards, styleCard } from './quickCards';
 import { distinctCards, ownLines } from './quickDistinct';
 import { quickAvoids } from './quickShow';
-import type { CoachFact } from './coachFacts';
+import type { CoachFact, MoveFacts } from './coachFacts';
 import { sureGear } from './quickDeck';
 
 // PLAN 3.5g (code organization): the parts live in their own files, re-exported here so every caller
@@ -143,6 +143,7 @@ export const cardKey = (c: Pick<Concept, 'id' | 'variant'>): string => (c.varian
 export type QuickDeps = GeneratorDeps & {
   /** PLAN 3.5f: the curated why notes (data/coach-facts.json): the only source of a card's line. */
   facts: readonly CoachFact[];
+  moveFactsOf?: (id: string) => MoveFacts | null;
   /** A sure demo (exact or variant): the only exercises Quick workout shows. */
   usable: (id: string) => boolean;
   /** The ordering profile of any id with a name (plan rows). */

@@ -1,0 +1,3 @@
+I'll audit the offline and update path against the spec, starting with the project docs and the newest reports so I don't repeat what's already listed.
+
+The latest reports already cover the muscle-card retry and the update-takeover race. I'll read the current update, cache, migration, and storage code for anything they do not list.
