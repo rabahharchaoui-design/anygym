@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item TF1-decisions2
 Branch: codex-build-TF1-decisions2-1222-2356 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-decisions2-1222-2356
 Changes:  18 files changed, 217 insertions(+), 38 deletions(-)
@@ -21,3 +21,5 @@ Implemented decisions 8, 9 and 13 on the requested branch. The changes are uncom
 App changes cover the plan registry and list, intake plan selection, gym place storage, redo draft handling and intake screen. Tests were added or updated alongside those files. Older no-equipment gyms that did not record a place remain unspecified.
 
 `npx vitest run` passed with 6,767 tests; `npm run build` passed. The phone reruns passed **2,520 tests**, with 254 skipped by the suite’s profile rules. The initial oversized phone request stopped at the helper’s limit and saw 404s while the build output was being rewritten; the affected cases passed on rerun.
+## Fix round (Dec 23 02:54)
+Codex made no changes. Left for Claude's review.
