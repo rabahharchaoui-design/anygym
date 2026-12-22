@@ -63,8 +63,6 @@
   top: 50%;
   max-width: calc(100% - 2 * 112px);
   translate: -50% -50%;
-  /* It rises 4 px as it fades in, on a transform (motion is transform and opacity only, PLAN MP1). */
-  transform: translateY(4px);
   opacity: 0;
   font-family: var(--font-display);
   font-size: 17px;
@@ -74,13 +72,20 @@
   text-overflow: ellipsis;
   pointer-events: none;
   transition:
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
+    opacity var(--dur-fast) var(--ease-out);
 }
 
+/* It rises 4 px as it fades in, on a transform (motion is transform and opacity only, PLAN MP1); at
+   rest it has no transform of its own. */
 .bar[data-compact='true'] .compact {
   opacity: 1;
-  transform: none;
+  animation: compact-rise var(--dur-base) var(--ease-out);
+}
+
+@keyframes compact-rise {
+  from {
+    transform: translateY(4px);
+  }
 }
 
 /* PLAN M14: a tab root drawn as its board: the title is the giant thing on the screen. */
@@ -144,7 +149,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .compact {
-    transform: none;
+  .bar[data-compact='true'] .compact {
+    animation: none;
   }
 }
