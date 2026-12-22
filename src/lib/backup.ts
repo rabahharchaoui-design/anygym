@@ -22,7 +22,7 @@ import type { ProfilePhotoRow } from './profilePhoto';
 import { RECORD_CHECKS, isDraft, isMutation, isObj, knownPlates, num, oneOf, recordOf, shape, str, type Check, type Rec } from './backupChecks';
 import { plural } from './words';
 import { dayKey } from './dayKey';
-import { runLiveFor, runLiveOk, type BackupRunLive } from './backupRun';
+import { openRunOf, runLiveFor, runLiveOk, type BackupRunLive } from './backupRun';
 
 export { RECORD_CHECKS, isDraft, isLoad } from './backupChecks';
 export { REMIND_AFTER_MS, REMIND_MIN_SESSIONS, SNOOZE_MS, backedUpIds, onlyOnPhone, reminderReason, shouldRemind, type ReminderInput } from './backupReminder';
@@ -377,13 +377,14 @@ export function parseBackup(text: string): ParseResult {
 }
 
 /** What the restore sheet says: "This backup has 12 workouts, 140 sets, 2 gyms". */
-export type BackupSummary = { workouts: number; sets: number; gyms: number; exportedAt: number };
+/** `unfinishedRun`: the file holds a run not finished, which a restore brings back (TF1 decision 12). */
+export type BackupSummary = { workouts: number; sets: number; gyms: number; exportedAt: number; unfinishedRun?: boolean };
 
-export const summarize = (b: Backup): BackupSummary => ({ workouts: b.tables.sessions.length, sets: b.tables.sets.length, gyms: b.tables.gyms.length, exportedAt: b.exportedAt });
+export const summarize = (b: Backup): BackupSummary => ({ workouts: b.tables.sessions.length, sets: b.tables.sets.length, gyms: b.tables.gyms.length, exportedAt: b.exportedAt, ...(openRunOf(b.tables.runs) ? { unfinishedRun: true } : {}) });
 
 export const workoutCount = (n: number) => plural(n, 'workout', 'workouts');
 
 export function summaryLine(s: BackupSummary): string {
   const date = new Date(s.exportedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  return `This backup has ${workoutCount(s.workouts)}, ${plural(s.sets, 'set', 'sets')}, ${plural(s.gyms, 'gym', 'gyms')}, from ${date}.`;
+  return `This backup has ${workoutCount(s.workouts)}, ${plural(s.sets, 'set', 'sets')}, ${plural(s.gyms, 'gym', 'gyms')}${s.unfinishedRun ? ', 1 unfinished run' : ''}, from ${date}.`;
 }

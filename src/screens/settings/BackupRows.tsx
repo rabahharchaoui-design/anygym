@@ -87,7 +87,7 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
 
   const restored = (result: RestoreResult, mode: RestoreMode) => {
     // Open bug Dec 11: Merge also says how many of the file's workouts were already here, left as they are.
-    const text = restoredWords(mode, result.workouts, restoring?.tables.sessions.length ?? result.workouts);
+    const text = restoredWords(mode, result.workouts, restoring?.tables.sessions.length ?? result.workouts, !!result.run);
     setRestoring(null);
     toast((id) => ({ id, text }));
     // TF1 decision 12: a run not finished came back; the Run tab asks for it again, as at app start.
