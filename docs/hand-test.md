@@ -9,7 +9,7 @@ If it does not match, do not tick it. Write it down using section 15.
 
 Tab bar at the bottom, left to right: Today, Plan, Run, History, You.
 
-Coming, not live yet (do not test, it will look old): the new finish screen layout, the screen fit changes, the motion polish. These wait for your own yes.
+Live since Dec 23: the finish screen that fits one screen, the screen fit changes, the motion polish, smoother screen switching, the deeper swap deck and the new link card. They are in this list.
 
 ## 1. Before you start
 
@@ -86,10 +86,10 @@ Why this matters: this is the main thing the app does. Take your time on the pla
 - [ ] Delete another and leave it. After a moment the Undo goes away and the set stays gone.
 - [ ] Tap "Back to the list". Log a set or two on one more exercise.
 - [ ] Tap Finish. If exercises are left it asks "Finish anyway?" with "Finish anyway" and "Keep going". Tap "Finish anyway".
-- [ ] The finish screen says "Workout saved" with Total lifted, Sets and Time.
+- [ ] The finish screen says "Nice work." with Total lifted, Sets and Time. Everything down to Done and Share fits on one screen with no scrolling (at normal text size).
 - [ ] You see an XP line (like +175 XP), your level and a bar to the next level. A level up shows "New level" once.
 - [ ] A weekly ring and a streak line show. If you beat a record, "New PR" rows list it. A new badge shows under "New badge".
-- [ ] Tap Done. You are back on Today, and the ring went up by one.
+- [ ] Tap Done. You are back on Today, a message says "Workout saved" with Undo, and the ring went up by one.
 
 ## 5. Time budget
 
@@ -111,6 +111,7 @@ Why this matters: when you have no plan day to follow, Quick builds one in three
 - [ ] A row for a muscle you trained yesterday says so (dimmed) but still opens.
 - [ ] Tap a row, for example Push. A card deck opens with an exercise card, the minutes total and "Start workout".
 - [ ] Swipe a card right to keep, left to swap, up to remove (Undo brings it back). Or use the three buttons.
+- [ ] Keep swiping left on one card: there are many options before it runs out, and cards you skipped come round a second time.
 - [ ] The minutes change as you go. Under the deck a list lets you reorder, remove or "Add an exercise".
 - [ ] Three-tap check: back on Today, tap "Got N min? I'll build it", tap a target, tap "Start workout". You are on the first set.
 - [ ] Log a set, tap Finish, then Done. Open History: the row says what you trained, like "Quick · Back + Shoulders".
@@ -194,6 +195,7 @@ Why this matters: GPS cannot be tested on a desk. Take 10 minutes, go outside.
 - [ ] Walk or jog 3 minutes. Distance and time move without long jumps. Pace may show "--" at first (honest, until it is sure).
 - [ ] Stand still about 30 seconds. The distance stops growing. A note says "Auto paused", then moves on when you walk.
 - [ ] Tap Pause, then Resume. The clock stops and starts. Pace shows "--" with "Looking for GPS" until the next position.
+- [ ] If you can, lose GPS for a while (an underpass, or cover the top of the phone for 30 seconds). After about 15 seconds a note says "GPS lost · time on hold" and the clock steps back to the last good position: time with no GPS is not counted. It moves again when GPS is back.
 - [ ] Swipe to the map page. Your route line is drawn and the dot is you. Swipe back.
 - [ ] The screen dims after about 10 seconds. Tap to wake it.
 - [ ] Hold "Hold to end" for a full second. A quick tap must do nothing.
@@ -235,6 +237,7 @@ Big text: iPhone Settings, Accessibility, Display and Text Size, Larger Text. Se
 
 Reduce Motion: iPhone Settings, Accessibility, Motion, Reduce Motion on. You can switch it while the app is open.
 - [ ] Switch tabs and open a screen: things appear at once, no sliding.
+- [ ] Flip a toggle, open a menu, tap the search icon on an exercise picker: each changes at once or with a plain fade, nothing stretches or grows.
 - [ ] Log a set and add plates: no bouncing or spinning.
 - [ ] Open the finish screen: the numbers show without a long animation. Turn Reduce Motion off again when done.
 
