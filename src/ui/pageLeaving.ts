@@ -13,10 +13,13 @@ const back = () => {
   leaving = false;
   for (const fn of [...returns]) fn();
 };
-if (typeof window !== 'undefined') {
+// Guarded per object: unit tests stand in a bare window or document for one of them.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('beforeunload', () => (leaving = true));
   window.addEventListener('pagehide', () => (leaving = true));
   window.addEventListener('pageshow', back);
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') back();
   });

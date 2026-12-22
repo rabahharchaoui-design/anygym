@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED by Claude Dec 22: tests-only backlog from the old audit jobs; not merged (generators are off; its findings are covered by the TF1 batches or parked).
 # Codex tests job tfa-audit-audit-screen-run-20261214-701558 on codex-build-tfa-audit-audit-screen-run-20261214-701558-1216-0017 ( 2 files changed, 89 insertions(+))
 
 Added tests for the two eligible major findings. Both fail today for the reported reasons and are marked as expected failures.

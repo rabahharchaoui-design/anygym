@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 22 (Grok review Dec 21, confirmed by Claude): PASSED for record scaling; merged in 1ca62185, live in checkpoint 8de61530; its two run-read bugs stay open (Claude).
 # Codex backup build of PLAN item TF1-readscale
 Branch: codex-build-TF1-readscale-1216-1423 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-readscale-1216-1423
 Changes:  2 files changed, 44 insertions(+), 4 deletions(-)

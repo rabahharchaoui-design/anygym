@@ -21,12 +21,19 @@ export const VERDICT_WORDS: Record<Exclude<RunVerdict, 'ok'>, { title: string; l
 
 /**
  * The caption under a route with dashed stretches (finish screen and run detail), matching the
- * moving clock: a pause adds no time; a GPS gap keeps the first GAP_SEC the clock had already shown
- * while it waited (PLAN 4.4a), and nothing after them. The straight line across a gap is counted
- * exactly when judgePoint marks it `bridged` (gps/filter.ts: at most GAP_BRIDGE_MAX_SEC and a
- * believable speed); it is in the total but left out of average pace (rowPace).
+ * moving clock: neither a pause nor a GPS gap adds moving time (RUN15, the owner, Dec 20; SPEC 12.2).
+ * The straight line across a gap is counted exactly when judgePoint marks it `bridged`
+ * (gps/filter.ts: at most GAP_BRIDGE_MAX_SEC and a believable speed); it is in the total but left
+ * out of average pace (rowPace).
  */
-export const DASHED_NOTE = `Dashed: GPS was lost or the run was paused there. A pause adds no moving time. A GPS gap adds at most its first ${GAP_SEC} seconds, which the clock had already shown. A GPS gap of up to 5 minutes at a believable speed adds its straight-line distance to the total, but not to the average pace. A longer or faster gap adds no distance.`;
+export const DASHED_NOTE = 'Dashed: GPS was lost or the run was paused there. Neither adds moving time. A GPS gap of up to 5 minutes at a believable speed adds its straight-line distance to the total, but not to the average pace. A longer or faster gap adds no distance.';
+
+/**
+ * The same caption for a run saved before RUN15 that holds gap seconds (heldSec): then a GPS gap kept
+ * its first GAP_SEC as moving time (PLAN 4.4a's old rule). Saved runs are never rewritten, so theirs
+ * still says so (runNote picks it).
+ */
+export const DASHED_NOTE_HELD = `Dashed: GPS was lost or the run was paused there. A pause adds no moving time. A GPS gap adds at most its first ${GAP_SEC} seconds, which the clock had already shown. A GPS gap of up to 5 minutes at a believable speed adds its straight-line distance to the total, but not to the average pace. A longer or faster gap adds no distance.`;
 
 /** The route as solid pieces; the join before a piece with `dashedFromPrev` is drawn dashed. */
 export const routeOf = (run: Pick<Run, 'points' | 'gaps'>): Segment[] => toSegments(run.points.map(fromRunPoint), run.gaps);

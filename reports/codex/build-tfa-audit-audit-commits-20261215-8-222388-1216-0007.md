@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED by Claude Dec 22: tests-only backlog from the old audit jobs; not merged (generators are off; its findings are covered by the TF1 batches or parked).
 # Codex tests job tfa-audit-audit-commits-20261215-8-222388 on codex-build-tfa-audit-audit-commits-20261215-8-222388-1216-0007 ( 1 file changed, 27 insertions(+))
 
 Added [codex-tfa-full-gym-equipment.test.ts](/Users/rabah/projects/anygym-codex-build2/src/db/__tests__/codex-tfa-full-gym-equipment.test.ts) for **finding 1**, the report’s only MAJOR finding. It tests both the saved Full gym and the equipment offered in intake.

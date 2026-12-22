@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 22 (Grok review Dec 21, confirmed by Claude): needs fixes, not merged; redone as job 66-TF1-decisions2.
 # Codex backup build of PLAN item TF1-decisions
 Branch: codex-build-TF1-decisions-1221-0219 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-decisions-1221-0219
 Changes:  19 files changed, 154 insertions(+), 46 deletions(-)

@@ -6,7 +6,7 @@ import { DEFAULT_RUN_SETUP } from '../goal';
 import { liveStep, readLive, startLive, type LiveAction, type LiveRun } from '../live';
 import { liveMovingMs } from '../liveClock';
 import { liveRow, parseSnapshot, restoreLive, toSnapshot } from '../snapshot';
-import { DASHED_NOTE } from '../summary';
+import { DASHED_NOTE, DASHED_NOTE_HELD } from '../summary';
 
 const start = () => startLive({ id: 'r1', now: T0, setup: DEFAULT_RUN_SETUP, unit: 'km', autoPause: true });
 const fix = (point: RawPoint): LiveAction => ({ type: 'fix', point });
@@ -18,7 +18,8 @@ describe('the dashed stretch caption (fix 2)', () => {
   it('says what the clock does: a pause is left out, a GPS gap keeps only its first GAP_SEC seconds', () => {
     expect(DASHED_NOTE).toContain('Dashed');
     expect(DASHED_NOTE).toMatch(/pause/i);
-    expect(DASHED_NOTE).toContain(`first ${GAP_SEC} seconds`);
+    expect(DASHED_NOTE_HELD).toContain(`first ${GAP_SEC} seconds`); // RUN15 (the owner, Dec 20): gap time is not moving time
+    expect(DASHED_NOTE).toContain('Neither adds moving time.'); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(DASHED_NOTE).not.toContain('That stretch is not counted as moving time');
   });
   it('says the distance across a GPS gap counts in the distance but not in the average pace (PLAN 4.6c 4)', () => {
@@ -46,7 +47,7 @@ describe('restore after a reload keeps the time the clock had shown (fix 3)', ()
     const run = going(100);
     const savedAt = T0 + 160_000;
     const back = restoreLive(liveRow(run), parseSnapshot(JSON.stringify(toSnapshot(run, savedAt)), 'r1'), { unit: 'km', autoPause: true });
-    expect(back.tracker.movingMs).toBe(100_000 + GAP_SEC * 1000);
+    expect(back.tracker.movingMs).toBe(100_000); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(back.tracker.movingMs).toBe(liveMovingMs(run.tracker, savedAt));
   });
 

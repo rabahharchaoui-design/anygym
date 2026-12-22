@@ -48,20 +48,28 @@ test.describe('4.4a the live clock', () => {
 
     // A GPS gap: the face counts on up to GAP_SEC (15 s) past the last position, then holds there,
     // never going back; the screen says so. The next position counts those seconds; it goes on.
+    // RUN15 (the owner, Dec 20): gap time is not moving time: when the wait becomes a gap the face goes
+    // back once to the last position's time, at the moment the screen says GPS is lost, and stands there.
     const last = t;
     let seen = t;
+    let back = 0;
     for (let s = 0; s < 22; s++) {
       await page.clock.runFor(1000);
       const now = await faceSec(page);
-      expect(now, 'the time never decreases').toBeGreaterThanOrEqual(seen);
+      if (now < seen) {
+        back++;
+        expect(now, 'the one step back is to the last position').toBe(last);
+        await expect(page.getByTestId('live-note')).toHaveText('GPS lost · time on hold');
+      } else expect(now, 'counts at most 15 s past the last position').toBeLessThanOrEqual(last + 15);
       seen = now;
     }
-    expect(seen, 'held at 15 s past the last position').toBe(last + 15);
+    expect(back, 'one step back, when the gap is declared').toBe(1);
+    expect(seen, 'held at the last position').toBe(last); // RUN15 (the owner, Dec 20): gap time is not moving time
     await expect(page.getByTestId('live-note')).toHaveText('GPS lost · time on hold');
     r.north += 60;
     await fix(r);
     t = await faceSec(page);
-    expect(t, 'the position after the gap keeps the time').toBe(last + 15);
+    expect(t, 'the position after the gap keeps the time').toBe(last); // RUN15 (the owner, Dec 20): gap time is not moving time
     await expect(page.getByTestId('live-note')).toBeEmpty();
     for (let s = 0; s < 2; s++) await second(page, ++t);
 

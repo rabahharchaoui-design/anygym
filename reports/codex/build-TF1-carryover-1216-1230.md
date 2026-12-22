@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 22 (Grok review Dec 21, confirmed by Claude): needs fixes, not merged; redone as job 65-TF1-carryover2.
 # Codex backup build of PLAN item TF1-carryover
 Branch: codex-build-TF1-carryover-1216-1230 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-carryover-1216-1230
 Changes:  19 files changed, 212 insertions(+), 32 deletions(-)

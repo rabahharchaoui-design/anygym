@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 22: the MAJOR family (coach notes that speak of load on gyms with none) is Codex job 67-TF1-coachfacts2 with a sweep test; minors wait for the weekly batch.
 Grok Build honesty audit, written Dec 22 11:19 at 1ca62185. A second opinion, not orders: SPEC.md wins.
 
 I'll read the spec, the plan, and the newest audit reports first so this pass only covers honesty bugs that are still open.
