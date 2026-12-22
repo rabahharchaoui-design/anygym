@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { FADE, ORIGIN, TAP_SPRING } from './motion';
+import { originCss, originIn } from './origin';
 import styles from './PRBadge.module.css';
+import { useReducedMotionLive } from './useReducedMotionLive';
 
 /** Sets whose badge already sprang in (this page load): coming back to a row never replays it. */
 const shown = new Set<string>();
@@ -21,12 +25,26 @@ const POPOVER_MS = 3500;
  * and the row gives one short accent ring pulse (SPEC 23.3); reduced motion: a fade, no pulse. A tap
  * shows one line saying what it beat. Freshness is decided once per mounted chip and recorded only
  * after commit (Codex 2.2e #2: StrictMode's second render or an abandoned one never consumes it).
+ * PLAN POL2: the line grows out of the badge (scale and opacity from the badge's point) and goes
+ * back into it when it closes; with Reduce Motion it only fades.
  */
 export function PRBadge({ setId, detail, className }: Props) {
   const [fresh] = useState(() => !shown.has(setId));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const reduce = useReducedMotionLive();
+  const popRef = useRef<HTMLDivElement>(null);
+  // The popover's own box is known only once drawn: its transform-origin is set before the first paint.
+  useLayoutEffect(() => {
+    const pop = popRef.current;
+    const badge = ref.current;
+    if (!open || !pop || !badge) return;
+    const b = badge.getBoundingClientRect();
+    // The place around it (not the popover, which is mid scale): its unscaled box on screen.
+    const p = (pop.parentElement ?? pop).getBoundingClientRect();
+    pop.style.transformOrigin = originCss(originIn({ left: b.left, top: b.top, width: b.width, height: b.height }, { left: p.left, top: p.top, width: p.width, height: p.height }));
+  }, [open, at]);
 
   useEffect(() => {
     shown.add(setId);
@@ -78,11 +96,25 @@ export function PRBadge({ setId, detail, className }: Props) {
           New best
         </span>
       </button>
-      {open &&
-        at &&
+      {at &&
         createPortal(
-          <div className={styles.pop} role="status" data-testid="pr-popover" style={{ right: Math.max(12, window.innerWidth - at.x - 12), top: at.y }}>
-            {detail}
+          <div className={styles.place} style={{ right: Math.max(12, window.innerWidth - at.x - 12), top: at.y }}>
+            <AnimatePresence>
+              {open && (
+                <motion.div
+                  ref={popRef}
+                  className={styles.pop}
+                  role="status"
+                  data-testid="pr-popover"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: ORIGIN.popScale }}
+                  animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: ORIGIN.popScale }}
+                  transition={reduce ? FADE : TAP_SPRING}
+                >
+                  {detail}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>,
           document.body,
         )}

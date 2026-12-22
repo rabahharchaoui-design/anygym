@@ -1,4 +1,5 @@
 import { makeGym } from './gyms';
+import { dropWarmLive } from './warmLive';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Gym } from './types';
 
@@ -39,10 +40,15 @@ export function startDb(db: AnyGymDB = defaultDb): Promise<Gym> {
   return firstGymOnce(db).then(async (first) => (await getActiveGym(db)) ?? first);
 }
 
+/** PLAN PERF1: the app's own database has started in this page (a screen drawn again can skip waiting for it). */
+let startedOk = false;
+export const dbStarted = (): boolean => startedOk;
+
 function firstGymOnce(db: AnyGymDB): Promise<Gym> {
   if (!started) {
     const attempt: Promise<Gym> = ensureFirstGym(db);
     started = attempt;
+    if (db === defaultDb) attempt.then(() => started === attempt && (startedOk = true), () => undefined);
     // A failed start is not kept (PLAN 2.0f): the next call tries again, so one transient storage
     // error never blocks starting a workout until a reload. Only this attempt clears itself.
     attempt.catch(() => {
@@ -55,4 +61,7 @@ function firstGymOnce(db: AnyGymDB): Promise<Gym> {
 /** After a restore the gyms may have changed: the next startDb() looks again. */
 export function resetStartDb(): void {
   started = null;
+  startedOk = false;
+  // PLAN PERF1: a restore replaced the data: no screen kept from before it is drawn again as it was.
+  dropWarmLive();
 }

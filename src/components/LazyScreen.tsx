@@ -6,6 +6,7 @@ import { LoadError } from './LoadError';
 import { afterPageReturn, pageLeaving } from '../ui/pageLeaving';
 import { TopBar } from '../ui/TopBar';
 import { BackButton } from '../ui/BackButton';
+import { Skeleton } from '../ui/Skeleton';
 import styles from './LazyScreen.module.css';
 
 /** Screens read what they need from the URL, so a lazy screen takes no props. */
@@ -33,7 +34,7 @@ type Bar = { title: string; back: { to: string; label: string } };
  */
 type Options = { reloadsUnderWorkout?: boolean };
 
-export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Screen: ComponentType; preload: () => Promise<unknown> } {
+export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Screen: ComponentType; preload: () => Promise<boolean> } {
   let made: ComponentType | null = null;
   // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
   // the same commit as the tap, exactly as when it was in the first download: no wait frame.
@@ -59,18 +60,20 @@ export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Scre
     const C = useMemo(() => loaded ?? current(), [attempt]);
     return (
       <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
-        <Suspense fallback={<Wait />}>
+        <Suspense fallback={<Wait bar={bar} />}>
           <C />
         </Suspense>
       </LoadBoundary>
     );
   }
-  const preload = () =>
+  // Never rejects (a warm-up fails quietly): true once the file is here, false when it could not be fetched.
+  const preload = (): Promise<boolean> =>
     load().then(
       (C) => {
         loaded = C;
+        return true;
       },
-      () => undefined,
+      () => false,
     );
   return { Screen, preload };
 }
@@ -115,12 +118,25 @@ export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>
 /**
  * The plain graphite page while the file arrives. PLAN PB2: when a screen change slides this screen
  * in (a push), the slide waits for the screen (holdTransition, at most 350 ms) rather than carrying
- * an empty page in and the screen popping in after.
+ * an empty page in and the screen popping in after. PLAN PERF1 (D): a pushed screen with a bar
+ * draws it over a placeholder of the content's place, so even a slide that waited its longest is
+ * never a blank page.
  */
-function Wait() {
+function Wait({ bar }: { bar?: Bar | undefined }) {
   useLayoutEffect(() => (transitionRunning() ? holdTransition() : undefined), []);
-  return <div className={styles.wait} aria-busy="true" data-testid="screen-wait" />;
+  return (
+    <div className={styles.wait} aria-busy="true" data-testid="screen-wait">
+      {bar && (
+        <>
+          <TopBar title={bar.title} leading={<BackButton plain to={bar.back.to} label={bar.back.label} />} />
+          <Skeleton height={WAIT_PLACEHOLDER} />
+        </>
+      )}
+    </div>
+  );
 }
+/** The placeholder's height: the first card of a pushed screen (as History and Today's skeletons). */
+const WAIT_PLACEHOLDER = 248;
 
 type BoundaryProps = { onRetry: () => void; bar?: Bar | undefined; children: ReactNode };
 

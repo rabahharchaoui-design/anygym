@@ -280,3 +280,13 @@ export function mergeMuscleMaps(maps: readonly (MuscleMapData | null | undefined
   const secondary = sure.flatMap((m) => m.secondary).filter((t) => (seen.has(t.label) ? false : (seen.add(t.label), true)));
   return { primary, secondary, shading, text: muscleText(primary, []) };
 }
+
+/**
+ * PLAN DECK1: an exercise's sure PRIMARY muscles as the decks compare them: a drawn region, except the
+ * shoulders, where the part decides ("side delts" and "front delts" share a shape but not a job).
+ * Secondaries never count (SPEC 20.3); no sure muscles: none.
+ */
+export function primaryKeys(data: Pick<MuscleMapData, 'primary'> | null | undefined): string[] {
+  if (!data) return [];
+  return [...new Set(data.primary.flatMap((t) => (t.muscle === 'shoulders' ? [t.label] : t.regions)))];
+}

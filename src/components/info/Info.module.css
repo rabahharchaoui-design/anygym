@@ -14,8 +14,7 @@
   vertical-align: middle;
   transition:
     transform var(--dur-press) var(--ease-out),
-    opacity var(--dur-press) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    opacity var(--dur-press) var(--ease-out);
 }
 
 .body {

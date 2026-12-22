@@ -1,4 +1,5 @@
 import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { BusyLabel } from './BusyLabel';
 import { useShrinkToFit } from './useShrinkToFit';
 import styles from './Button.module.css';
 
@@ -17,6 +18,11 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
   disabledReason?: string;
   /** PLAN Q3b: the words stay on one line, shrinking to fit the width at a big text size (ui/useShrinkToFit). */
   fit?: boolean;
+  /**
+   * PLAN POL2: real work is running (a save, a restore): after a short beat the label gives way to an
+   * inline bar in the same box (ui/BusyLabel), and the button says aria-busy. Disabling stays the caller's.
+   */
+  busy?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -33,7 +39,7 @@ export function buttonLook(variant: ButtonVariant, size?: ButtonSize, block?: bo
  * Destructive: red text. Disabled: dim text over a dim bar, with the reason under it. All press to
  * 0.97 in one frame; every one is at least 44 pt to tap.
  */
-export function Button({ variant = 'primary', size, block, disabledReason, fit, className, children, type = 'button', ...rest }: Props) {
+export function Button({ variant = 'primary', size, block, disabledReason, fit, busy, className, children, type = 'button', ...rest }: Props) {
   const look = buttonLook(variant, size, block);
   const labelRef = useRef<HTMLSpanElement>(null);
   // Without `fit` the ref is never attached, so the hook does nothing.
@@ -48,10 +54,11 @@ export function Button({ variant = 'primary', size, block, disabledReason, fit, 
       // PLAN M17e: a destructive action commits: the second tap of a double tap that just closed a
       // sheet never reaches it (ui/swallowTap).
       data-commit={variant === 'destructive' || undefined}
+      {...(busy !== undefined ? { 'aria-busy': busy || undefined } : {})}
       {...rest}
     >
       <span ref={fit ? labelRef : undefined} className={styles.label} data-fit={fit || undefined}>
-        {children}
+        {busy !== undefined ? <BusyLabel busy={busy}>{children}</BusyLabel> : children}
       </span>
     </button>
   );

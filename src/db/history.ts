@@ -9,9 +9,9 @@ import { candidateBarOf } from '../data/patterns';
 import { exerciseNameOf } from '../data/importMatch';
 import { dayIndexOf } from '../lib/plans';
 import { dayWorkout } from '../lib/planWorkout';
-import { isWorkSet } from '../lib/workSets';
 import type { LoggedWorkout } from '../lib/recovery';
 import { provingLog } from './training';
+import { rowFacts } from './historySummary';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type BarId, type Gym, type Load, type Session, type WorkoutSet } from './types';
 
@@ -224,19 +224,18 @@ export async function lastSessionSets(exerciseId: string, gymId: string, loadKin
 /** `logged`: the proving sets, read at read time for the row's title (PLAN HT1: older workouts get it too, no schema change). */
 export type FinishedWorkout = { session: Session; sets: number; logged?: LoggedWorkout };
 
-/** Finished workouts (ended, or imported), newest first, each with its set count and its proving sets. */
+/**
+ * Finished workouts (ended, or imported), newest first, each with its set count and its proving sets.
+ * PLAN PERF1 (C): each workout's facts are worked out once and kept until one of its sets changes
+ * (db/historySummary.ts), so a run of this read only reads the sets of the workouts that changed.
+ */
 export async function listFinished(db: AnyGymDB = defaultDb): Promise<FinishedWorkout[]> {
   const sessions = (await db.sessions.orderBy('startedAt').reverse().toArray()).filter((s) => s.endedAt !== undefined || s.imported);
-  const counts = new Map<string, number>();
-  const rows = new Map<string, WorkoutSet[]>();
-  await db.sets.each((s) => {
-    if (isWorkSet(s)) counts.set(s.sessionId, (counts.get(s.sessionId) ?? 0) + 1);
-    const list = rows.get(s.sessionId);
-    if (list) list.push(s);
-    else rows.set(s.sessionId, [s]);
+  const facts = await rowFacts(sessions, db);
+  return sessions.map((session) => {
+    const f = facts.get(session.id)!;
+    return { session, sets: f.sets, logged: f.logged };
   });
-  const byOrder = (a: WorkoutSet, b: WorkoutSet) => a.order - b.order;
-  return sessions.map((session) => ({ session, sets: counts.get(session.id) ?? 0, logged: provingLog(session.startedAt, (rows.get(session.id) ?? []).sort(byOrder)) }));
 }
 
 /** One finished workout and its sets in logged order; undefined if it does not exist or is still going. */
@@ -284,7 +283,14 @@ export type RecordGroup = { exerciseId: string; key: string; name: string; today
  * left out; an ambiguous legacy bar set is in no group. Works for a workout in progress too: it is
  * never its own history (getPastSessions skips unfinished workouts; later ones are cut by date).
  */
-export async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB): Promise<RecordGroup[]> {
+/**
+ * PLAN PERF1: one read's earlier history per lift, shared by the workouts of that read (one exercise's
+ * History reads every workout of it: the same history once, not once per workout). Only within one
+ * read: never kept past it.
+ */
+export type PastMemo = Map<string, Promise<PastSession[]>>;
+
+export async function recordGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB, memo?: PastMemo): Promise<RecordGroup[]> {
   const out: RecordGroup[] = [];
   const ids = [...new Set(sets.map((s) => s.exerciseId))];
   for (const id of ids) {
@@ -315,7 +321,10 @@ export async function recordGroups(session: Session, sets: readonly WorkoutSet[]
         const gyms = perGym ? [...new Set(ofKind.map((x) => gymOfSet(x, session)))] : [session.gymId];
         for (const gymId of gyms) {
           const group = perGym ? ofKind.filter((x) => gymOfSet(x, session) === gymId) : ofKind;
-          const past = (await getPastSessions(id, gymId, kind, Number.MAX_SAFE_INTEGER, { smith, defaultBar, db })).filter((p) => p.date < session.startedAt);
+          const read = () => getPastSessions(id, gymId, kind, Number.MAX_SAFE_INTEGER, { smith, defaultBar, db });
+          const memoKey = `${id}|${gymId}|${kind}|${smith}|${defaultBar}`;
+          if (memo && !memo.has(memoKey)) memo.set(memoKey, read());
+          const past = (await (memo ? memo.get(memoKey)! : read())).filter((p) => p.date < session.startedAt);
           out.push({ exerciseId: id, key: `${kind}|${smith ? 'smith' : 'free'}|${perGym ? gymId : ANY_GYM}`, name, today: group, before: past.flatMap((p) => p.sets.map((x) => ({ ...x, date: p.date }))) });
         }
       }
@@ -346,8 +355,8 @@ export async function workoutRecords(
 export type WinGroup = { exerciseId: string; name: string; records: SetRecord[] };
 
 /** The record sets of each lift of one workout, in workout order: the one rule behind the live chip and the finish screen. */
-async function winGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB): Promise<WinGroup[]> {
-  return (await recordGroups(session, sets, nameOf, db)).map((g) => ({ exerciseId: g.exerciseId, name: g.name, records: recordSets(g.today, g.before) }));
+async function winGroups(session: Session, sets: readonly WorkoutSet[], nameOf: (exerciseId: string) => string, db: AnyGymDB, memo?: PastMemo): Promise<WinGroup[]> {
+  return (await recordGroups(session, sets, nameOf, db, memo)).map((g) => ({ exerciseId: g.exerciseId, name: g.name, records: recordSets(g.today, g.before) }));
 }
 
 /**
@@ -358,10 +367,11 @@ export async function finishedWins(
   sessionId: string,
   nameOf: (exerciseId: string) => string,
   db: AnyGymDB = defaultDb,
+  memo?: PastMemo,
 ): Promise<{ session: Session; sets: WorkoutSet[]; groups: WinGroup[] } | undefined> {
   const detail = await finishedDetail(sessionId, db);
   if (!detail) return undefined;
-  return { ...detail, groups: await winGroups(detail.session, detail.sets, nameOf, db) };
+  return { ...detail, groups: await winGroups(detail.session, detail.sets, nameOf, db, memo) };
 }
 
 /**

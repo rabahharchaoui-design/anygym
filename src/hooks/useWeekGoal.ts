@@ -12,5 +12,5 @@ export function useWeekGoal(dbOpen: boolean): Live<TodayWeek | null> {
     if (!dbOpen) return null;
     const ctx = await badgeContext(db);
     return todayWeek(ctx.facts, Date.now(), ctx.goal);
-  }, [dbOpen]);
+  }, [dbOpen], dbOpen ? { key: 'today.week', refreshAfterMs: 60_000 } : undefined);
 }

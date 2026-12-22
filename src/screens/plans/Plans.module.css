@@ -155,10 +155,7 @@
   font-family: var(--font-display);
   font-size: var(--text-mono-body);
   font-weight: 800;
-  transition:
-    transform var(--dur-press) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-out);
 }
 
 .week[aria-pressed='true'] {
@@ -310,7 +307,6 @@
   min-width: 0;
   padding: 2px 0 4px;
   border-bottom: 2px solid transparent;
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .weekCell[data-current] {

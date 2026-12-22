@@ -45,7 +45,6 @@
   display: grid;
   place-items: center;
   color: var(--text-2);
-  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .card[aria-pressed='true'] .icon {
@@ -91,7 +90,6 @@
   height: 22px;
   border: 1.5px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 
 .card[aria-pressed='true'] .ring {

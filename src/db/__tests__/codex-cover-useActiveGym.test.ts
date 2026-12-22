@@ -7,13 +7,25 @@ const h = vi.hoisted(() => ({
 vi.mock('react', () => ({
   useState: (initial?: unknown) => {
     const i = h.index++;
-    if (!(i in h.states)) h.states[i] = initial;
+    // PLAN PERF1 (Rabah, Dec 18): a start value may be a function, as in React (useActiveGym's kept read).
+    if (!(i in h.states)) h.states[i] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
     return [h.states[i], (value: unknown) => { h.states[i] = typeof value === 'function' ? (value as (old: unknown) => unknown)(h.states[i]) : value; }];
   },
   useEffect: (effect: () => () => void) => { h.effect = effect; },
 }));
 vi.mock('dexie', () => ({ liveQuery: (_query: () => unknown) => ({ subscribe: h.subscribe }) }));
 vi.mock('../bootstrap', () => ({ startDb: h.start, getActiveGym: vi.fn() }));
+// PLAN PERF1 (Rabah, Dec 18): useActiveGym reads through db/warmLive.ts now; this stand-in passes straight to the mocked live read.
+vi.mock('../warmLive', async () => {
+  const { liveQuery } = await import('dexie');
+  return {
+    warmStart: () => null,
+    attachWarm: (_warm: unknown, query: () => Promise<unknown>, on: (s: { data: unknown; ready: boolean; error: unknown }) => void) => {
+      const sub = liveQuery(query).subscribe({ next: (data: unknown) => on({ data, ready: true, error: null }), error: (error: unknown) => on({ data: undefined, ready: true, error }) });
+      return () => sub.unsubscribe();
+    },
+  };
+});
 import { useActiveGym } from '../useActiveGym';
 
 const render = () => { h.index = 0; return useActiveGym(); };

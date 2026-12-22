@@ -7,6 +7,7 @@ import { catalogPick } from '../../lib/import/exerciseMatch';
 import { closestFirst } from '../../lib/picker';
 import styles from '../workout/Picker.module.css';
 import css from './Import.module.css';
+import { SearchField } from '../../ui/SearchField';
 
 type Props = {
   open: boolean;
@@ -56,18 +57,7 @@ function Body({ fileName, startFrom, loadType, skipCount, onPick, onKeepName, on
     <div className={styles.body}>
       <h2 className={styles.title}>Pick the exercise</h2>
       <p className={styles.none}>In your file: “{fileName}”</p>
-      <input
-        type="search"
-        className={styles.search}
-        placeholder="Search exercises"
-        aria-label="Search exercises"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        enterKeyHint="search"
-      />
+      <SearchField label="Search exercises" value={query} onChange={setQuery} />
       {items.length === 0 && catalogItems.length === 0 && (
         <p className={styles.none}>
           Nothing matches “{query.trim()}”.

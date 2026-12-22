@@ -147,6 +147,9 @@ export function BarSvg({ layout, unit, colorMode, reduce, outer, onRemove }: Pro
             tabIndex={outer === null ? undefined : 0}
             aria-label={removeLabel}
             data-testid={`remove-${side}`}
+            // Its own press is the wash below; the shared 0.97 press would scale an SVG group from the
+            // drawing's corner and slide the hit area from under the finger (no click on release).
+            data-no-press
             data-pressed={(pressed === side && outer !== null) || undefined}
             onClick={onRemove}
             onPointerDown={(e) => e.button === 0 && setPressed(side)}

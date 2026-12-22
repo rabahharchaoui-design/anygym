@@ -3,6 +3,7 @@
 // never a date: src/lib/import/importOrder.ts). Each carries the content hash of its file session,
 // so importing the same file twice writes nothing new. Loads are stored exactly as built from the
 // file, in the file's unit (never converted).
+import { dropWarmLive } from './warmLive';
 import type { SettingFill, WriteSession } from '../lib/import/importPlan';
 import type { KnownSet, StoredImport } from '../lib/import/importKnown';
 import { newId } from './ids';
@@ -42,7 +43,8 @@ export async function importedHashes(db: AnyGymDB = defaultDb): Promise<Set<stri
  * (lib/storageFull.ts); still full, the error goes on to the screen. One transaction: never half imported.
  */
 export async function writeImport(sessions: readonly WriteSession[], gymId: string, fills: readonly SettingFill[] = [], db: AnyGymDB = defaultDb): Promise<ImportResult> {
-  return saveFreeingRoom(() => writeImportOnce(sessions, gymId, fills, db));
+  // PLAN PERF1: no screen kept from before an import is drawn again as it was (db/warmLive.ts).
+  return saveFreeingRoom(() => writeImportOnce(sessions, gymId, fills, db)).finally(dropWarmLive);
 }
 
 function writeImportOnce(sessions: readonly WriteSession[], gymId: string, fills: readonly SettingFill[], db: AnyGymDB): Promise<ImportResult> {
@@ -113,4 +115,5 @@ export async function undoImport(result: ImportResult, db: AnyGymDB = defaultDb)
       else await db.exerciseSettings.put(rest);
     }
   });
+  dropWarmLive();
 }

@@ -37,7 +37,10 @@ export function FinishBar({ data, ready, canDone, saving, onDone, onChange, onSh
               <div className={styles.next}>
                 <div className={styles.nextCopy}>
                   <p className={styles.nextText} data-testid="finish-next" aria-live="polite">
-                    Next up: <span className={styles.nextDay}>{dayTitle(nextDay.n, nextDay.name)}</span>
+                    <span className={styles.nextLead}>Next up:</span>{' '}
+                    <span className={styles.nextDay} data-truncate-ok>
+                      {dayTitle(nextDay.n, nextDay.name)}
+                    </span>
                   </p>
                   {/* Why (gate P3): the same day again because not enough of it was done; real counts. */}
                   {resting ? (

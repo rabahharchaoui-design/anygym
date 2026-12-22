@@ -1,0 +1,67 @@
+/* PLAN POL2: the label and the bar share one grid cell, so the bar sits in the label's own box (no
+   size change, no layout shift). Opacity and transform only; the sweep runs on the compositor. */
+.box {
+  display: inline-grid;
+  place-items: center stretch;
+  max-width: 100%;
+}
+
+.label,
+.bar {
+  grid-area: 1 / 1;
+}
+
+.label {
+  min-width: 0;
+  transition: opacity var(--dur-quick) var(--ease-out);
+}
+
+.box[data-busy-shown] .label {
+  opacity: 0;
+}
+
+.bar {
+  position: relative;
+  align-self: center;
+  height: var(--tab-mark-h);
+  overflow: hidden;
+  border-radius: var(--radius-none);
+  background: var(--hairline);
+  animation: busy-in var(--dur-quick) var(--ease-out) both;
+}
+
+.sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--accent);
+  animation: busy-sweep var(--dur-shimmer) linear infinite;
+  will-change: transform;
+}
+
+@keyframes busy-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes busy-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* Reduce Motion: no sweep. The bar is simply there, its ice part at rest in the middle. */
+@media (prefers-reduced-motion: reduce) {
+  .label {
+    transition: none;
+  }
+  .sweep {
+    left: 30%;
+    animation: none;
+    will-change: auto;
+  }
+}

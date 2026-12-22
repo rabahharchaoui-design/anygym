@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type
 import type { WorkoutSet } from '../../db/types';
 import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../../db/workouts';
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
+import { usePending } from '../../hooks/usePending';
 import { useTapGuard } from '../../hooks/useTapGuard';
 import { UndoUnresolvedError, type DeleteUndo } from '../../lib/deleteUndo';
 import { clearSessionDrafts } from '../../lib/drafts';
@@ -49,18 +50,22 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
    * workout is being finished (finishWorkout called) it can no longer be left.
    */
   const waiting = useRef<{ left: boolean } | null>(null);
+  // PLAN POL2: Finish's button shows its bar while this runs (read only: it watches the same promise).
+  const pending = usePending();
   const leaveWaiting = () => {
     const wait = waiting.current;
     if (!wait) return;
     wait.left = true;
     waiting.current = null;
+    pending.forget();
     finishing.current = false;
     logQueue.reopen(sessionId);
     deletes.reopen();
   };
   useEffect(() => leaveWaiting, [exerciseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const finishNow = async () => {
+  const finishNow = () => pending.track(runFinish());
+  const runFinish = async () => {
     if (finishing.current) return;
     // Nothing is counted while a required read failed or is still loading (PLAN 1.7h).
     if (!w.ready) {
@@ -197,5 +202,5 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       unsavedBusy.current = false;
     }
   };
-  return { finish, finishNow, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
+  return { finish, finishNow, finishBusy: pending.busy, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
 }
