@@ -79,8 +79,8 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
     // no sure demo is asked for, as in Replace (the card then says "No demo for this one yet").
     return (id: string) => !never.has(SWAP_DATA.sameAs(id)) && !quickAvoids(base?.easyOn, QUICK_DEPS.profile(id));
   }, [base, neverNow]);
-  // PLAN DECK1 (A): the usable candidate moves, asked for when the deck opens (never at app start).
-  const candidates = useDeckCandidates();
+  // PLAN DECK1 (A): the usable candidate moves, asked for when the deck opens (never at app start, nor on the Quick screen before it).
+  const candidates = useDeckCandidates(stage !== null);
   /**
    * The top card's whole ranked pool (PLAN 3.5f; DECK1 B: deeper, over the decks' ladders): its first is
    * what a left puts in. DECK1 C: with nothing fresh left, the moves skipped on this slot come back,

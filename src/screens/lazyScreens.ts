@@ -72,16 +72,7 @@ export const preloadFinish = finish.preload;
 const quick = lazyScreen(() => import('./quick/QuickScreen').then((m) => m.QuickScreen), { title: 'Quick workout', back: { to: '/', label: 'Back to Today' } });
 export const QuickScreen = quick.Screen;
 
-/** The Run tab's file, fetched right after the app starts so it is there before the tab is tapped. */
-export const preloadRun = run.preload;
 
-/** The workout logger's, the tab roots' and Quick's files, fetched after the app has started (a failure is tried again when the tab opens). */
-export function preloadTabs(): void {
-  void workout.preload();
-  void quick.preload();
-  void settings.preload();
-  void history.preload();
-}
 
 /**
  * PLAN PERF1 (D): the screens pushed from History and from You, fetched one at a time while the app is
@@ -102,6 +93,26 @@ const YOU_DETAILS = [
 ] as const;
 const busy = () => /^#\/(workout|run)(\/|$|\?)/.test(window.location.hash) || transitionRunning();
 let details: ReturnType<typeof idleQueue> | null = null;
+/**
+ * The Run tab's, the workout logger's, the tab roots' and Quick's files, fetched together once the
+ * app has started (App.tsx, 1.2 s), so the first tap or push draws its screen at once. Warm-ups
+ * (integration fix, Dec 22): never started offline, and one that could not be fetched (or is asked
+ * for offline) goes to the quiet queue below, tried again later, never logged by the app.
+ */
+const TABS = [
+  ['run', run.preload],
+  ['workout', workout.preload],
+  ['quick', quick.preload],
+  ['settings', settings.preload],
+  ['history', history.preload],
+] as const;
+export function preloadTabs(): void {
+  const queue = (details ??= idleQueue(busy));
+  for (const tab of TABS) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) queue.add([tab], true);
+    else void tab[1]().then((done) => done || queue.add([tab], true));
+  }
+}
 export function preloadDetails(area?: 'history' | 'you'): void {
   details ??= idleQueue(busy);
   if (area === 'history') details.add(HISTORY_DETAILS, true);

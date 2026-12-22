@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { warmUpsLoaded } from './helpers/offline';
 import { expect, test, type Page } from './fixtures';
 import { simulateSafeAreas, insetsOf } from './helpers/layout';
 import { touchDrag, touchFlick } from './helpers/touch';
@@ -82,6 +83,8 @@ test('verify core: decisions from before, byte compat export builder, double tap
   const dec = JSON.parse(kv.find((r) => r.key === 'review:v1')!.value).decisions as Record<string, unknown>;
   console.log('V dbltap approve keys', Object.keys(dec).length, 'a=', a, 'pos', await page.getByTestId('review-pos').textContent());
   // offline swipe
+  // Integration fix (Dec 22): the app's background warm-ups are in first, so going offline cuts none of them off (WebKit logs a cut-off request itself).
+  await warmUpsLoaded(page);
   await page.context().setOffline(true);
   await touchFlick(page, card(page), 60);
   await page.waitForTimeout(500);

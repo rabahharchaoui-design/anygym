@@ -21,6 +21,14 @@
   margin-bottom: calc(-1 * var(--space-4));
 }
 
+/* PLAN FIT2: up to 700 pt tall the body keeps 16 px under it (Intake.module.css), so the deck takes
+   only half of that, the same 8 px still clear above the footer. */
+@media (max-height: 700px) {
+  .deck {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+}
+
 .done {
   display: flex;
   flex-direction: column;

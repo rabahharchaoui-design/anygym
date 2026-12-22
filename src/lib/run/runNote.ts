@@ -2,11 +2,13 @@
 // Pace must never disagree without a word. Pure; the finish screen, the run's detail in History and
 // the share card all read it from the stored row, so a run saved before this rule reads the same.
 // Held seconds (heldSec: the first GAP_SEC of a GPS gap, or a cold start's wait for its first trusted
-// fix) are in the time and left out of the pace (rowPace). A dashed route keeps its caption
-// (DASHED_NOTE), which says how gaps count; held seconds with nothing dashed came before the route.
+// fix) are in the time and left out of the pace (rowPace). RUN15 (the owner, Dec 20): gap time is not
+// moving time, so new runs hold none and get only the dashed caption when a stretch is dashed; runs
+// saved before it keep their held seconds (never rewritten) and keep the words that explain them:
+// the older caption (DASHED_NOTE_HELD), or the line about the first seconds when nothing is dashed.
 import type { Run } from '../../db/types';
 import { shortClock } from './format';
-import { DASHED_NOTE } from './summary';
+import { DASHED_NOTE, DASHED_NOTE_HELD } from './summary';
 
 export type RunNote = {
   /** The caption under the numbers on the finish screen and the run's detail; null: none. */
@@ -21,7 +23,7 @@ const heldOf = (run: Pick<Run, 'heldSec'>): number => Math.round(run.heldSec ?? 
 export function runNote(run: Pick<Run, 'heldSec'>, dashed: boolean): RunNote {
   const held = heldOf(run);
   const card = held > 0 ? `${shortClock(held)} of the time waited for GPS, not in the pace` : null;
-  if (dashed) return { line: DASHED_NOTE, card };
+  if (dashed) return { line: held > 0 ? DASHED_NOTE_HELD : DASHED_NOTE, card };
   if (held > 0) return { line: `The first ${shortClock(held)} waited for a GPS fix: they are in your time, not in your pace.`, card };
   return { line: null, card: null };
 }

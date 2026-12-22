@@ -7,12 +7,13 @@
 //   When the next position lands the engine counts exactly that stretch, so the face never steps back.
 // - Paused by hand or auto paused: the counted time, standing still. A pause by hand counts the
 //   time since the last position first (gps pauseRun), so the face does not drop at the tap.
-// - Right after Resume: it stands until the first position (no time is counted across a pause).
-// - No position for longer than GAP_SEC (15 s): that wait has become a GPS gap. The face stops at
-//   the counted time plus GAP_SEC and holds there (the screen says GPS is lost); it never goes back.
-//   Those GAP_SEC count as moving time (the next position, a pause or End credits them, gps
-//   addPoint and pauseRun), the rest of the gap never does. When positions return it goes on from
-//   there.
+// - Right after Resume, and before the first recorded position: it stands (no time is counted).
+// - No position for longer than GAP_SEC (15 s): that wait has become a GPS gap, and none of it is
+//   moving time (RUN15, the owner, Dec 20; SPEC 12.2). The wait is only known to be a gap once
+//   GAP_SEC pass, so the face counts them as it always did (a position that comes sooner counts them
+//   in full), and at that moment it goes back to the time of the last position while the screen
+//   says "GPS lost · time on hold" (liveNote): the one step back, never without those words. It
+//   stands there until positions return, then goes on.
 // - Saved time is always the engine's, and never less than the face showed: a position that arrives
 //   late and starts an auto pause still counts the time the face had shown (live fix `now`, PLAN 4.4c).
 import { GAP_SEC, clockStopped, pendingMs, type TrackerReading, type TrackerState } from '../gps';
@@ -52,26 +53,25 @@ export function rewatchDue(run: LiveRun, nowMs: number, watchStartedMs: number):
   return since > GAP_SEC * 1000 || run.gps === 'unavailable';
 }
 
-/** No position for longer than GAP_SEC while the clock was counting: the face holds and says GPS is lost. */
+/** The clock would be counting (running, not paused, not auto paused, the track started). */
+const counting = (t: TrackerState): boolean => !!t.lastGood && !!t.lastRecorded && !t.manual && !t.afterPause && !clockStopped(t);
+
+/** No position for longer than GAP_SEC while the clock was counting: a gap. The face holds and says GPS is lost. */
 export function inGap(tracker: TrackerState, nowMs: number): boolean {
-  return pendingMs(tracker, nowMs) > 0 && nowMs - tracker.lastGood!.t > GAP_SEC * 1000;
+  return counting(tracker) && nowMs - tracker.lastGood!.t > GAP_SEC * 1000;
 }
 
 /**
  * How long until the face changes by itself: the next whole second of the shown time, or the
- * moment the wait turns into a gap (one more wake, so the screen can say so), whichever comes
- * first. Null while it stands still (paused, auto paused, waiting for GPS, in a gap): then only the
- * engine can change it, and no timer runs.
+ * moment the wait turns into a gap (one more wake, so the screen can say so and the face goes back to
+ * the counted time), whichever comes first. Null while it stands still (paused, auto paused, waiting
+ * for GPS, in a gap): then only the engine can change it, and no timer runs.
  * `hereMs` is the time of the position the map dot shows (LiveRun here). Paused by hand the tracker
  * keeps no positions, so this is how the screen knows when the dot goes stale (PLAN R5 1): one wake
  * at that moment, so the dot goes (liveHere), and none after it until a new position comes in.
  */
 export function msToNextFace(tracker: TrackerState, nowMs: number, hereMs: number | null = null): number | null {
-  const pending = pendingMs(tracker, nowMs);
-  if (pending <= 0) {
-    // Not counting. A position stamped a little ahead of the clock starts counting when the clock gets there.
-    const ahead = tracker.lastGood && !tracker.manual && !tracker.afterPause && !clockStopped(tracker) ? tracker.lastGood.t - nowMs : -1;
-    if (ahead >= 0) return ahead + 1;
+  if (!counting(tracker)) {
     if (tracker.manual) return hereMs === null ? null : toStale(hereMs, nowMs);
     // Auto paused: one wake when the last position turns older than GAP_SEC, so the screen can say
     // GPS is lost (PLAN 4.4f 2, liveNote).
@@ -79,9 +79,11 @@ export function msToNextFace(tracker: TrackerState, nowMs: number, hereMs: numbe
     return toStale(tracker.lastGood.t, nowMs);
   }
   const since = nowMs - tracker.lastGood!.t;
+  // A position stamped a little ahead of the clock starts counting when the clock gets there.
+  if (since < 0) return -since + 1;
   if (since > GAP_SEC * 1000) return null;
-  const toSecond = 1000 - ((tracker.movingMs + pending) % 1000);
   const toGap = GAP_SEC * 1000 - since + 1;
+  const toSecond = 1000 - ((tracker.movingMs + since) % 1000);
   return Math.max(1, Math.min(toSecond, toGap));
 }
 

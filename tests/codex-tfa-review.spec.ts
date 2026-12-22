@@ -41,7 +41,6 @@ async function active(page: Page, name: string) {
 // audit-audit-screen-review-20261129.md finding 1. SPEC 9.4 and the no bad data rule:
 // a decision already made must not return as undecided while an earlier save finishes.
 test('candidate decisions stay decided while earlier saves settle @matrix', async ({ page }) => {
-  test.fail(true, 'audit-audit-screen-review-20261129 finding 1');
   await page.goto('./#/review/new');
   await expect(page.getByTestId('candidate-review')).toHaveAttribute('data-view', /grid|deck|careful/);
   if (await page.getByTestId('candidate-review').getAttribute('data-view') === 'grid') await page.getByTestId('review-mode').tap();
@@ -71,7 +70,6 @@ test('candidate decisions stay decided while earlier saves settle @matrix', asyn
 // audit-audit-screen-review-20261129.md finding 2. SPEC 9.4 requires the owner
 // to record Wrong muscles and export that verdict, including for the final exercise.
 test('final core exercise can be marked wrong muscles and exported @matrix', async ({ page }) => {
-  test.fail(true, 'audit-audit-screen-review-20261129 finding 2');
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'canShare', { configurable: true, value: () => true });
     Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async (data: { files: File[] }) => {

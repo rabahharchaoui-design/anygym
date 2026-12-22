@@ -92,18 +92,18 @@ describe('liveMovingMs', () => {
   it('a gap: the face holds at GAP_SEC past the last position, the next position counts exactly that, then it goes on', () => {
     const s = running(30);
     expect(liveMovingMs(s, T0 + 30_000 + GAP_SEC * 1000)).toBe(30_000 + GAP_SEC * 1000);
-    expect(liveMovingMs(s, T0 + 30_000 + GAP_SEC * 1000 + 1)).toBe(30_000 + GAP_SEC * 1000);
-    expect(liveMovingMs(s, T0 + 300_000)).toBe(30_000 + GAP_SEC * 1000);
+    expect(liveMovingMs(s, T0 + 30_000 + GAP_SEC * 1000 + 1)).toBe(30_000); // RUN15 (the owner, Dec 20): gap time is not moving time
+    expect(liveMovingMs(s, T0 + 300_000)).toBe(30_000); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(inGap(s, T0 + 30_000 + GAP_SEC * 1000)).toBe(false);
     expect(inGap(s, T0 + 30_000 + GAP_SEC * 1000 + 1)).toBe(true);
     // The position that ends the gap counts the held seconds (and nothing after them): no step back.
     const back = feed(s, 50, 150);
-    expect(back.movingMs).toBe(30_000 + GAP_SEC * 1000);
-    expect(back.heldMs).toBe(GAP_SEC * 1000);
-    expect(liveMovingMs(back, T0 + 52_000)).toBe(30_000 + GAP_SEC * 1000 + 2000);
+    expect(back.movingMs).toBe(30_000); // RUN15 (the owner, Dec 20): gap time is not moving time
+    expect(back.heldMs).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
+    expect(liveMovingMs(back, T0 + 52_000)).toBe(30_000 + 2000); // RUN15 (the owner, Dec 20): gap time is not moving time
     // A pause, or End, in the gap saves what the face shows; the held seconds stay out of the pace.
     const paused = pauseRun(s, T0 + 60_000);
-    expect(paused.movingMs).toBe(30_000 + GAP_SEC * 1000);
+    expect(paused.movingMs).toBe(30_000); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(readTracker(paused).averagePace).toBeCloseTo(1 / 3, 3);
   });
 
@@ -203,7 +203,8 @@ describe('the face over random timelines (property)', () => {
       const check = () => {
         const raw = liveMovingMs(run.tracker, now);
         const shown = faceSec(prev, raw);
-        if (prev !== null) {
+        // RUN15 (the owner, Dec 20): gap time is not moving time: the one step back is when the gap is declared, with its words.
+        if (prev !== null && !inGap(run.tracker, now)) {
           expect(shown, `seed ${seed} at ${now - T0} ms`).toBeGreaterThanOrEqual(prev);
           // The time itself never drops, so the face never has to hold a step back.
           expect(Math.floor(raw / 1000), `seed ${seed} at ${now - T0} ms: no hold`).toBeGreaterThanOrEqual(prev);

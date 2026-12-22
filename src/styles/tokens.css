@@ -63,6 +63,7 @@
   --text-mono-hero: clamp(96px, 34.9vw, 196px); /* 150 at 430 */
   --text-mono-title: clamp(64px, 22.3vw, 96px); /* 96 at 430 */
   --text-mono-heading: clamp(32px, 10.2vw, 44px); /* 44 at 430, the primary button too */
+  --text-mono-heading-short: clamp(28px, 9vw, 36px); /* a question's heading on a short screen (PLAN FIT2) */
   --text-mono-empty: clamp(40px, 14.9vw, 64px); /* an empty state's words (board 12): 64 at 430 */
   --text-mono-heading-pair: clamp(24px, 7vw, 30px); /* two buttons share a row: 30 at 430 */
   /* 84 at 430 wide, never under 60; on a short screen (the browser's 659 px) it gives way to the numbers. */
@@ -94,6 +95,7 @@
   --space-8: 64px;
   --side: clamp(20px, 6.5vw, 28px); /* the side margin: 28 at 430, 20 at 320 */
   --row-min: 62px; /* a list row, hairline between rows */
+  --row-min-short: 52px; /* the same row on a short screen (up to 700 pt tall, PLAN FIT2): still past --tap */
   /* Monolith corners (SPEC 10): square, 0 to 4 px. There is no pill radius. A dot or a ring that
      is round in real life uses 50% instead. */
   --radius-none: 0;

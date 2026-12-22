@@ -11,6 +11,7 @@ import { GYM_PRESETS, presetById, startedFromLine, type GymPresetId } from '../.
 import type { Unit } from '../../db/types';
 import type { NewGym } from '../../db/gymList';
 import styles from './Gym.module.css';
+import presetStyles from './GymPresets.module.css';
 
 /**
  * + New gym (PLAN 3.9, SPEC 19): what kind of place, then a name (the kind's own name until one is
@@ -37,13 +38,13 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
   return (
     <div className={styles.form} data-testid="new-gym">
       <h2 className={styles.title}>New gym</h2>
-      <div className={styles.presets} role="group" aria-label="What kind of place">
+      <div className={presetStyles.presets} role="group" aria-label="What kind of place" data-testid="gym-presets">
         {GYM_PRESETS.map((p) => (
           <ChoiceCard
             key={p.id}
             icon={PRESET_ICON[p.id]}
             label={p.label}
-            hint={p.hint}
+            hint={<span className={presetStyles.srHint}>{p.hint}</span>}
             picked={preset === p.id}
             onPress={() => {
               if (preset !== p.id) start(p.id);
@@ -53,36 +54,42 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
           />
         ))}
       </div>
-      <label className={styles.field}>
-        <span className={styles.fieldLabel}>Name</span>
-        <input
-          type="text"
-          className={styles.input}
-          value={name}
-          maxLength={40}
-          placeholder={placeholder}
-          autoComplete="off"
-          autoCapitalize="words"
-          enterKeyHint="next"
-          onChange={(e) => setName(e.target.value)}
-          data-testid="gym-name"
-        />
-      </label>
-      <label className={styles.field}>
-        <span className={styles.fieldLabel}>City (optional)</span>
-        <input
-          type="text"
-          className={styles.input}
-          value={city}
-          maxLength={40}
-          placeholder="Tokyo"
-          autoComplete="address-level2"
-          autoCapitalize="words"
-          enterKeyHint="done"
-          onChange={(e) => setCity(e.target.value)}
-          data-testid="gym-city"
-        />
-      </label>
+      {/* Drawn only (each kind's button carries its own hint for a screen reader). */}
+      <p className={presetStyles.hint} aria-hidden="true" data-testid="preset-hint">
+        {preset ? presetById(preset).hint : ''}
+      </p>
+      <div className={presetStyles.namePlace}>
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Name</span>
+          <input
+            type="text"
+            className={styles.input}
+            value={name}
+            maxLength={40}
+            placeholder={placeholder}
+            autoComplete="off"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            onChange={(e) => setName(e.target.value)}
+            data-testid="gym-name"
+          />
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>City (optional)</span>
+          <input
+            type="text"
+            className={styles.input}
+            value={city}
+            maxLength={40}
+            placeholder="Tokyo"
+            autoComplete="address-level2"
+            autoCapitalize="words"
+            enterKeyHint="done"
+            onChange={(e) => setCity(e.target.value)}
+            data-testid="gym-city"
+          />
+        </label>
+      </div>
       <div className={styles.unitRow}>
         <span className={styles.fieldLabel} id="new-gym-unit">
           Weights there are in

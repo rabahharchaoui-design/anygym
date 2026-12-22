@@ -19,11 +19,18 @@ async function reachable(): Promise<boolean> {
   }
 }
 
-export function useDeckCandidates(): string {
+/** `open`: the deck is on screen. The candidates are only asked for then (the Quick screen holds the deck's hook before any deck opens). */
+export function useDeckCandidates(open: boolean): string {
   const [now, setNow] = useState(stamp);
   useEffect(() => {
     let live = true;
     const off = onApprovedChange(() => setNow(stamp()));
+    if (!open) {
+      return () => {
+        live = false;
+        off();
+      };
+    }
     const load = async () => {
       if (!(await reachable()) || !live) return;
       window.removeEventListener('online', load);
@@ -39,6 +46,6 @@ export function useDeckCandidates(): string {
       off();
       window.removeEventListener('online', load);
     };
-  }, []);
+  }, [open]);
   return now;
 }

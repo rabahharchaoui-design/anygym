@@ -74,6 +74,8 @@ test.describe('M6 Plan tab (board 10)', () => {
   test('a plan in use: Plan giant, its days as rows, a tick only on days done this pass, the next day marked @matrix', async ({ page }) => {
     await pastIntake(page);
     await dbPut(page, { planState: [planState({})] });
+    // PERF1, approved by the owner Dec 20: Today's schedule read is kept; a write behind Dexie's back needs a reload to be seen.
+    await page.reload();
     await page.goto('./#/plans');
     await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeVisible();
     await expect(page.getByTestId('plan-line')).toHaveText("You're on: Classic 5 Day Split"); // M19d: "You're on" at the top

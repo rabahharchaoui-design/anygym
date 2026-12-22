@@ -130,6 +130,14 @@
   border-bottom: 0;
 }
 
+/* Narrower than every iPhone (360 wide Androids, the 320 floor): Time takes the larger share of the
+   pair, so "<1 min" keeps the 22 pt floor of PLAN M18b; Sets ("3", "24") needs little room. */
+@media (max-width: 374px) {
+  .pair {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+  }
+}
+
 .statLabel {
   color: var(--text);
   font-size: var(--text-mono-label);

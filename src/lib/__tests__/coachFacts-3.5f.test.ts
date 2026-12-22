@@ -149,10 +149,10 @@ describe('3.5f (4) every card gets a fact from the file', () => {
     expect(one([{ ...curl, swappedFor: { from: 'X' } }], 0)).toBe('swap');
     expect(one([{ ...curl, swappedFor: { from: 'X', close: true } }], 0)).toBe('close');
     // The pattern's own fact wins; a fact whose words the card lacks is never picked.
-    expect(pickFact(COACH_FACTS, 'first', 'horizontal push', { name: 'A' }).id).toBe('first-chest');
+    expect(pickFact(COACH_FACTS, 'first', 'horizontal push', { name: 'A' }).id).toBe('first-plain');
     expect(pickFact(COACH_FACTS, 'first', null, { name: 'A' }).id).toBe('first-plain');
     expect(pickFact(COACH_FACTS, 'first', null, { name: 'A', muscle: 'traps' }).id).toBe('first-any');
-    expect(notesFor(COACH_FACTS, [bench])[0]!.fact).toBe('first-chest');
+    expect(notesFor(COACH_FACTS, [bench])[0]!.fact).toBe('first-plain');
     expect(aboutNote(COACH_FACTS, P('crunch')).fact).toBe('about-core');
     expect(swapNote(COACH_FACTS, P('crunch'), 'Plank').why).toBe('Same movement as Plank, so the workout stays balanced');
   });

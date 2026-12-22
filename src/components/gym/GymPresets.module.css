@@ -1,0 +1,46 @@
+/* The kinds of place in the new gym form (PLAN FIT2, the owner's decision of Dec 20): a 2 x 3 grid,
+   two columns of the shared choice row, the picked kind's hint on one line under the grid (each
+   row still carries its hint for screen readers, hidden on screen). Still one choice group.
+   Two columns when the row holds two of 9.5 em (every phone from the SE up at normal text); at the
+   320 floor or the largest text the kinds stack in one column again, every label whole. */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
+  column-gap: var(--space-4);
+}
+
+/* A cell: 56 pt (past the 48 pt tap), room for a label on two lines, never cut. */
+.presets > button {
+  min-height: calc(var(--tap) + var(--space-2));
+}
+
+.presets > button > span:not([aria-hidden]) > span:first-child {
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+/* The row's own hint: read by a screen reader, not drawn (the line under the grid shows it). */
+.srHint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The picked kind's hint: its room is kept (two lines) so nothing below moves when it appears. */
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  min-height: calc(2 * 1.35em);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+/* Name and City side by side (as on a gym's own page), each taking the row again where two do not fit. */
+.namePlace {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
+  gap: var(--space-4);
+}

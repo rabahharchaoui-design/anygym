@@ -133,3 +133,10 @@ Dec 18 fixes | Open an exercise's History and records and tap dots on a chart: e
 Dec 18 afternoon fixes | History and records: tap a chart dot right after the screen opens: it reads that workout. A weighted pull-up shows +45 lb on its chart.
 OG1 | Link card. Send the app's link to yourself in iMessage with ?v=2 added at the end (old previews stay cached): a dark card with the icon, AnyGym and Train anywhere. should show instead of a plain blue link.
 Dec 20 fixes | Runs: start a run indoors and walk out: the clock should not jump ahead when GPS finds you. A stretch or plank row on a small phone shows its full time and Tap to start.
+Dec 22 fixes | Quick: after three sets of deadlift, Legs should not say Trained today. History titles name only the muscles a lift mainly trains.
+RUN15 | Run clock in a GPS gap. On a run, lose GPS for a while (a tunnel, or cover the phone): after about 15 s it says GPS lost, time on hold and the clock steps back to the last good fix; none of the gap counts as moving time. Lock the phone on a workout and come back: demo pictures return.
+MP1 and PERF1 | Motion and speed. Jump between Today, History, Run and You, open a gym, an exercise, a past workout and come back: screens should move the same quick way everywhere and never show a blank moment or a stutter. With Reduce Motion on, nothing slides.
+POL2 | Controls. Flip a toggle and a segmented switch: the knob stretches as it slides. Tap Finish on a workout: the button turns into a progress bar and back. Tap the search icon on an exercise picker: the field unrolls from it.
+FIT1 and FIT2 | Fit. Finish a workout: Nice work, the numbers, the week ring, XP, Done and Share all fit with no scroll. Short screens (summaries, confirmations, onboarding steps, sheets) show their main button without scrolling and nothing hides under a bar.
+DECK1 | More moves. Curate a pull day at a full gym: far more options per slot than before, skipped cards come back for a second pass, and cards show a demo where one exists.
+OG2 | Link card. Send the app's link to yourself in iMessage with ?v=3 added at the end: the icon and AnyGym sit side by side, balanced, with no empty strip.

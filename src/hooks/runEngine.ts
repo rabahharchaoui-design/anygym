@@ -8,12 +8,12 @@ import { readRunSetup } from '../db/runSetup';
 import { newId } from '../db/ids';
 import type { Run } from '../db/types';
 import type { DistanceUnit } from '../lib/intake/answers';
-import { haversineM, unitMeters } from '../lib/gps';
+import { unitMeters } from '../lib/gps';
 import { freePhotoCache } from '../lib/photoWarm';
 import { saveFreeingRoom } from '../lib/storageFull';
 import {
-  DEFAULT_VOICE, finishRun, fixFate, fixTime, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, runCues, runVerdict, startLive, toSnapshot,
-  type LiveAction, type RunSetup, type VoiceSettings,
+  DEFAULT_VOICE, finishRun, fixFate, fixTime, isReplay, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, replayGuard, runCues, runVerdict, startLive, toSnapshot,
+  type LiveAction, type ReplayGuard, type RunSetup, type VoiceSettings,
 } from '../lib/run';
 import { runDiagLog } from './runDiagLog';
 import { whenHung } from './restoreWait';
@@ -42,14 +42,9 @@ let watchedAt = 0;
  * A watch started again in a gap may first hand back the last position it had, as if new: that
  * exact spot (where the dot is) is not taken as a position again: only that first callback is dropped.
  */
-let replayOf: { lat: number; lng: number; near: boolean } | null = null;
-/**
- * After a reload the phone's last raw position is not known (it lived in memory): the dot (the
- * estimate, saved with the run) stands in for it, and a position within REPLAY_NEAR_M of it counts as
- * the replay (PLAN 4.4d: the cached position from before the reload started the line again there and
- * every real position after it was dropped as an impossible jump).
- */
-const REPLAY_NEAR_M = 2;
+let replayOf: ReplayGuard | null = null;
+// After a reload the phone's last raw position is not known (it lived in memory): the dot stands in for
+// it, within its own accuracy (lib/run/replayGuard.ts; Grok run audit 1222-1520).
 /**
  * The last position exactly as the phone gave it (PLAN 4.4d): the dot (`here`) is the estimate now,
  * not the phone's position, so a replayed position is recognised against this one.
@@ -141,7 +136,7 @@ function startWatch() {
       const raw = { lat: latitude, lng: longitude, accuracy, speed: speed ?? null, stamp: pos.timestamp };
       // Only the first callback after the restart can be the replay (PLAN 4.6a 4): a runner standing
       // on that spot keeps reporting it, and those fixes must end GPS lost.
-      const replay = replayOf !== null && (replayOf.near ? haversineM(replayOf, { lat: latitude, lng: longitude }) <= REPLAY_NEAR_M : replayOf.lat === latitude && replayOf.lng === longitude);
+      const replay = isReplay(replayOf, { lat: latitude, lng: longitude });
       replayOf = null;
       if (replay) {
         lastRaw = raw0;
@@ -184,7 +179,7 @@ function rewatch() {
 /** The replay guard for a watch just started: the phone's last raw position, else the dot (after a reload). */
 function guardReplay() {
   const here = state.live?.here;
-  replayOf = lastRaw ? { ...lastRaw, near: false } : here ? { lat: here.lat, lng: here.lng, near: true } : null;
+  replayOf = replayGuard(lastRaw, here ?? null);
 }
 
 const onVisibility = () => {
@@ -249,7 +244,7 @@ export const runEngine = {
           attach();
           // The new watch's first callback may be the phone's old position handed back as new
           // (PLAN R1 7): guarded like rewatch(), with the saved dot standing in for it.
-          replayOf = live.here ? { lat: live.here.lat, lng: live.here.lng, near: true } : null;
+          replayOf = replayGuard(null, live.here);
           save();
           return;
         }

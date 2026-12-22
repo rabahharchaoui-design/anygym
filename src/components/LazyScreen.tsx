@@ -35,7 +35,7 @@ type Bar = { title: string; back: { to: string; label: string } };
  */
 type Options = { reloadsUnderWorkout?: boolean };
 
-export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Screen: ComponentType; preload: () => Promise<unknown> } {
+export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Screen: ComponentType; preload: () => Promise<boolean> } {
   let made: ComponentType | null = null;
   // PLAN PB2: the screen once its file is here (a preload or an earlier open). It is then drawn in
   // the same commit as the tap, exactly as when it was in the first download: no wait frame.
@@ -70,12 +70,14 @@ export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Scre
       </LoadBoundary>
     );
   }
-  const preload = () =>
+  // Never rejects (a warm-up fails quietly): true once the file is here, false when it could not be fetched.
+  const preload = (): Promise<boolean> =>
     load().then(
       (C) => {
         loaded = C;
+        return true;
       },
-      () => undefined,
+      () => false,
     );
   return { Screen, preload };
 }

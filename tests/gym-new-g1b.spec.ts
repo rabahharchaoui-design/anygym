@@ -46,6 +46,8 @@ const cut = (scope: Locator) =>
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
+      // FIT2b, approved by the owner Dec 20: each kind's hint is read by a screen reader only (1 px, clipped), the picked one drawn under the grid.
+      if (r.width <= 1 && r.height <= 1) continue;
       const s = getComputedStyle(el);
       if (s.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) out.push(`"${el.textContent!.trim().slice(0, 30)}" cut`);
       if (r.left < -1 || r.right > innerWidth + 1) out.push(`"${el.textContent!.trim().slice(0, 30)}" off screen`);

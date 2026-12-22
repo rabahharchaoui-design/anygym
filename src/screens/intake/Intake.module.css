@@ -156,6 +156,28 @@
   line-height: 1.35;
 }
 
+/* PLAN FIT2 (the owner, FIT-ALL): a question fits one screen on the short phones (the SE, and Safari on an
+   iPhone 15, up to 700 pt tall): tighter gaps, a calm row instead of a tall one, the heading a step
+   smaller. Nothing is cut; the 17 Pro Max keeps the roomier spacing. */
+@media (max-height: 700px) {
+  .screen {
+    --row-min: var(--row-min-short);
+  }
+
+  .body {
+    gap: var(--space-3);
+    padding-bottom: var(--space-4);
+  }
+
+  .title {
+    font-size: var(--text-mono-heading-short);
+  }
+
+  .sub {
+    margin-bottom: 0;
+  }
+}
+
 .cta {
   view-transition-name: intake-cta;
   border-top: 0;
