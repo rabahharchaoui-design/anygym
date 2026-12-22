@@ -12,11 +12,14 @@
 // - Moving again: the leg from the standing spot to the new point counts (it was really covered).
 //   With auto pause on nobody knows how long that leg took (the clock was stopped), so it adds
 //   distance but no time and stays out of every pace, the same way a bridged gap does.
-// - A gap (no good point for more than GAP_SEC): only its first GAP_SEC count as moving time (the
-//   clock on the screen had already counted them while it waited, PLAN 4.4a, and a clock never goes
-//   back); nothing after them. The straight line across counts as distance only when filter.ts
-//   calls it plausible; either way the line breaks. A hole while auto paused that ends on the
-//   standing spot is no gap at all: the runner stood there throughout, so the run stays still.
+// - A gap (no good point for more than GAP_SEC): none of it is moving time (SPEC 12.2; RUN15, the
+//   owner, Dec 20: from the last good point on). GAP_SEC is only how long it takes to know it is a
+//   gap; a point that comes sooner counts the time since the last one in full. The straight line
+//   across counts as distance only when filter.ts calls it plausible; either way the line breaks.
+//   A hole while auto paused that ends on the standing spot is no gap at all: the runner stood there
+//   throughout, so the run stays still.
+// - Before the first recorded point (a cold start settling, PLAN 4.4d) nothing counts: time starts
+//   with the track. The walk the settling fixes saw is credited with its own seconds when it starts.
 // - A pause by hand always wins: nothing is recorded, auto pause does nothing, and the first point
 //   after resume starts a new piece of line with no distance and no time across the pause.
 // - Moving time only moves forward with good points, so it never has to be taken back.
@@ -65,7 +68,10 @@ export type TrackerState = {
   /** Distance covered while time counted (everything but bridged gaps and the leg that ends an auto pause). */
   timedM: number;
   movingMs: number;
-  /** Moving time counted with no distance of its own (the first GAP_SEC of a gap): pace leaves it out. */
+  /**
+   * Moving time counted with no distance of its own: pace leaves it out. RUN15: new runs never hold
+   * any (gap time is not moving time); older snapshots may carry some from the old 15 s rule.
+   */
   heldMs: number;
   recent: Recent;
   /**
@@ -178,14 +184,12 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
     // track; a poorer one waits until SETTLE_FIXES fixes in a row agree within their accuracies,
     // so one wild fix of a cold start never becomes the start of the line. Meanwhile the clock
     // counts (kept out of every pace) and the distance stays 0.
-    // Grok run audit 1219-1511: a wait the way every other hole is counted. After a pause by hand none
-    // of it (the pause never counts; the seconds before it were counted at the tap); a hole over
-    // GAP_SEC only its first GAP_SEC, as the screen showed them (holdGap). Either way the settle chain
-    // starts again at this fix: nothing measured from a fix before the hole counts as distance.
+    // RUN15 (the owner, Dec 20): before the first recorded point no time counts, and no split is
+    // touched. After a pause or a hole (GAP_SEC without a fix) the settle chain starts again at this
+    // fix: nothing measured from a fix before the hole counts as distance.
     const hole = state.afterPause || v.link === 'gap';
     const chain = settleWith(hole ? [] : (state.settle ?? []), v.point);
-    const ms = !prev || state.afterPause ? 0 : v.link === 'gap' ? GAP_SEC * 1000 : v.point.t - prev.t;
-    const timed = ms <= 0 ? state : v.link === 'gap' ? holdGap(state, ms) : { ...advance(state, { distanceM: 0, ms, timed: false, gap: false }).state, heldMs: (state.heldMs ?? 0) + ms };
+    const timed = state;
     const firstT = state.firstT ?? v.point.t;
     if (v.point.accuracy > MAX_ACCURACY_M && chain.length < SETTLE_FIXES) return { state: { ...timed, lastGood: v.point, firstT, settle: chain, afterPause: false }, event: { type: 'held', reason: 'settling' } };
     let start = startEstimate(chain[0]!);
@@ -198,11 +202,11 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
     if (chain.length < 2) return { state: { ...restart(timed, p0), est: start, firstT, settle: null, pace: [sample] }, event: { type: 'recorded', point: p0, brk: null, splits: [] } };
     // The line starts at the first of the agreeing fixes and the way since then counts (PLAN 4.4d).
     const first = chain[0]!;
-    // Open bug Dec 15 (PLAN 4.4e): the seconds since that first fix were walked, not waited: they leave
-    // heldMs and the pace window starts with them, so the credited meters keep their time in every pace.
-    const walkedMs = Math.min(v.point.t - first.t, timed.heldMs ?? 0);
-    const from0 = { ...timed, heldMs: (timed.heldMs ?? 0) - walkedMs, pace: [{ movingMs: timed.movingMs - walkedMs, timedM: timed.timedM }] };
-    const credited = advance(from0, { distanceM: haversineM(first, p0), ms: 0, timed: true, gap: false });
+    // Open bug Dec 15 (PLAN 4.4e): the seconds since that first fix were walked: they count with the
+    // meters (RUN15: the only time before the track that does), and the pace window starts with them.
+    const walkedMs = v.point.t - first.t;
+    const from0 = { ...timed, pace: [{ movingMs: timed.movingMs, timedM: timed.timedM }] };
+    const credited = advance(from0, { distanceM: haversineM(first, p0), ms: walkedMs, timed: true, gap: false });
     return { state: { ...restart(credited.state, p0), est: start, firstT, settle: null }, event: { type: 'recorded', point: p0, brk: null, splits: credited.completed, withheld: first } };
   }
   if (v.link === 'first') {
@@ -232,9 +236,8 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
     // Back on the standing spot: whatever lies across is wander, not distance, so it is not bridged.
     const bridged = v.bridged && !onSpot;
     const distanceM = bridged ? haversineM(start, p) : 0;
-    // The wait up to GAP_SEC was counted on the screen (pendingMs): it stays counted (holdGap).
-    const credit = clockStopped(state) ? 0 : GAP_SEC * 1000;
-    const next = advance(holdGap(flushed.state, credit), { distanceM, ms: 0, timed: false, gap: true });
+    // RUN15: none of the gap is moving time; the split it falls in is flagged.
+    const next = advance(flushed.state, { distanceM, ms: 0, timed: false, gap: true });
     const brk: TrackBreak = { fromT: start.t, toT: p.t, kind: 'gap', bridged, distanceM };
     const splits = [...flushed.completed, ...next.completed];
     return { state: { ...restart(next.state, p), est }, event: { type: 'recorded', point: p, brk, splits, ...(flushed.point ? { withheld: flushed.point } : {}) } };
@@ -296,27 +299,18 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
 }
 
 /**
- * Moving time with no distance of its own (the first GAP_SEC of a gap): counted, kept out of every
- * pace, and its split is flagged as holding a gap (no split time is shown for it).
- */
-function holdGap(state: TrackerState, ms: number): TrackerState {
-  if (ms <= 0) return state;
-  const held = advance(state, { distanceM: 0, ms, timed: false, gap: true }).state;
-  return { ...held, heldMs: (state.heldMs ?? 0) + ms };
-}
-
-/**
  * The moving time since the last good point that the next good point would add, as far as `now`
- * can tell (PLAN 4.4a: the clock on the screen counts between two positions). Zero whenever the
- * next point would add none: paused by hand, standing with auto pause on, before the first point,
- * right after a resume by hand (the first point after it starts a new piece with no time). It stops
- * growing at GAP_SEC: past that the wait is a gap, and only its first GAP_SEC count (addPoint).
+ * can tell. Zero whenever the next point would add none: paused by hand, standing with auto pause on,
+ * before the first recorded point (RUN15: time starts with the track), right after a resume by hand
+ * (the first point after it starts a new piece with no time), and once the wait is longer than
+ * GAP_SEC: then it is a gap, and none of it is moving time (RUN15, the owner, Dec 20; SPEC 12.2).
  */
 export function pendingMs(state: TrackerState, now: number): number {
-  if (state.manual || state.afterPause || !state.lastGood || clockStopped(state)) return 0;
+  if (state.manual || state.afterPause || !state.lastGood || !state.lastRecorded || clockStopped(state)) return 0;
   const since = now - state.lastGood.t;
-  return since > 0 ? Math.min(since, GAP_SEC * 1000) : 0;
+  return since > 0 && since <= GAP_SEC * 1000 ? since : 0;
 }
+
 
 /**
  * Moving time the clock on the screen had already shown that the engine would take back (PLAN
@@ -367,17 +361,15 @@ export function flushStill(state: TrackerState): { state: TrackerState; point: G
  * Pause by hand (also how a run ends). Until resumeRun nothing is recorded and auto pause does
  * nothing. The withheld leg counts first (flushStill): `point`, when there is one, joins the track.
  * With `now` (the live run gives it) the moving time since the last good point is counted too
- * (pendingMs): the runner was moving until the tap, and the clock on the screen had already shown
- * that time. That adds time only, never distance.
+ * (pendingMs): the runner was moving until the tap. That adds time only, never distance.
  */
 export function pauseTrack(state: TrackerState, now?: number): { state: TrackerState; point: GpsPoint | null; completed: Split[] } {
   if (state.manual) return { state, point: null, completed: [] };
   const flushed = flushStill(state);
   const s = flushed.state;
   const ms = now === undefined ? 0 : pendingMs(s, now);
-  // Paused (or ended) inside a gap: its first GAP_SEC count the way the next point would count them.
-  const gap = ms > 0 && now! - s.lastGood!.t > GAP_SEC * 1000;
-  const counted = ms <= 0 ? { state: s, completed: [] } : gap ? { state: holdGap(s, ms), completed: [] } : advance(s, { distanceM: 0, ms, timed: true, gap: false });
+  // Paused (or ended) inside a gap, or before the track started: nothing counts (pendingMs is 0, RUN15).
+  const counted = ms <= 0 ? { state: s, completed: [] } : advance(s, { distanceM: 0, ms, timed: true, gap: false });
   return { state: { ...counted.state, manual: true }, point: flushed.point, completed: [...flushed.completed, ...counted.completed] };
 }
 

@@ -1,4 +1,4 @@
-STATUS: NEW (tests only, quick-checked on the phones; Claude merges)
+STATUS: HANDLED by Claude Dec 22: tests-only backlog from the old audit jobs; not merged (generators are off; its findings are covered by the TF1 batches or parked).
 # Codex tests job tfa-audit-audit-screen-history-20261214-721701 on codex-build-tfa-audit-audit-screen-history-20261214-721701-1216-0010 ( 1 file changed, 25 insertions(+))
 
 Added [codex-tfa-import-uncertainty-reason.spec.ts](/Users/rabah/projects/anygym-codex-build2/tests/codex-tfa-import-uncertainty-reason.spec.ts:7) for the report’s only MAJOR finding. It imports an uncertain set, reopens the workout in History, and checks that the original reason is visible.

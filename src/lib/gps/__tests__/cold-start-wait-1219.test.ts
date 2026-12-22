@@ -27,43 +27,43 @@ const gapped = (events: TrackerEvent[]) => events.some((e) => e.type === 'record
 describe('cold start wait (Grok run audit 1219-1511)', () => {
   it('(a) one 65 m fix, no fix for 45 s, then a 5 m fix 40 m away: the clock stays at 0:15', () => {
     let { state } = feed(startTracker({ splitM: 1000 }), [at(0, 0, 0, 65)]);
-    expect(clock(state, 45)).toBe(15); // on screen: time on hold
+    expect(clock(state, 45)).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     const after = feed(state, [at(40, 0, 45, 5)]);
     state = after.state;
-    expect(state.movingMs / 1000).toBe(15); // was 45
+    expect(state.movingMs / 1000).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(state.distanceM).toBe(0); // was 40, saved as ordinary timed distance
     expect(state.timedM).toBe(0);
-    expect(state.heldMs / 1000).toBe(15); // the hold, out of every pace
+    expect(state.heldMs / 1000).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     // No line before it to break: the 65 m fix never joined the track, so nothing is dashed either.
     expect(gapped(after.events)).toBe(false);
     // The run goes on at 3 m/s for 100 s: the average pace is the pace run (5:33/km).
     state = feed(state, run(40, 45, 145)).state;
     const r = readTracker(state);
-    expect(r.movingSec).toBe(116); // 15 held + 101 s of running
+    expect(r.movingSec).toBe(101); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(r.averagePace!).toBeCloseTo(1 / SPEED, 2);
   });
 
   it('(b) paused at 0:10 in that wait, resumed, the next fix at 0:40: the clock stays at 0:10', () => {
     let { state } = feed(startTracker({ splitM: 1000 }), [at(0, 0, 0, 65)]);
     state = pauseTrack(state, T0 + 10_000).state;
-    expect(state.movingMs / 1000).toBe(10);
+    expect(state.movingMs / 1000).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     state = resumeRun(state);
-    expect(clock(state, 39)).toBe(10);
+    expect(clock(state, 39)).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     state = feed(state, [at(40, 0, 40, 5)]).state;
-    expect(state.movingMs / 1000).toBe(10); // was 50: the pause counted and the first 10 s twice
+    expect(state.movingMs / 1000).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(state.distanceM).toBe(0);
-    expect(clock(state, 41)).toBe(11); // counting again from the new fix
+    expect(clock(state, 41)).toBe(1); // RUN15 (the owner, Dec 20): gap time is not moving time
     state = feed(state, run(40, 40, 140)).state;
-    expect(readTracker(state).movingSec).toBe(111); // 10 + 101 s of running
+    expect(readTracker(state).movingSec).toBe(101); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(state.distanceM).toBeCloseTo(300, -1);
   });
 
   it('(c) a point already on the track, then the same 45 s hole: 0:15, with a gap', () => {
     let { state } = feed(startTracker({ splitM: 1000 }), [at(0, 0, 0, 5)]);
-    expect(clock(state, 45)).toBe(15);
+    expect(clock(state, 45)).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     const after = feed(state, [at(40, 0, 45, 5)]);
     state = after.state;
-    expect(state.movingMs / 1000).toBe(15);
+    expect(state.movingMs / 1000).toBe(0); // RUN15 (the owner, Dec 20): gap time is not moving time
     expect(gapped(after.events)).toBe(true);
     expect(state.timedM).toBe(0);
   });

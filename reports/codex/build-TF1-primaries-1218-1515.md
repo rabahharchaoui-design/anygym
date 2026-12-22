@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED Dec 22 (Grok review Dec 21, confirmed by Claude): PASSED; merged in 1ca62185, live in checkpoint 8de61530.
 # Codex backup build of PLAN item TF1-primaries
 Branch: codex-build-TF1-primaries-1218-1515 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-primaries-1218-1515
 Changes:  3 files changed, 74 insertions(+), 3 deletions(-)

@@ -9,6 +9,8 @@ import { dbAll, dbPut, watchErrors } from './workout-helpers';
 // never showed, so Time, Distance and Pace disagreed without a word. Now one plain line says so, on the
 // finish screen and on the run's detail in History (lib/run/runNote.ts). The finish screen opens on the
 // dev route (#/dev/run-summary/<id>?dev, VITE_DEV_PREVIEW=1 builds only).
+// RUN15 (the owner, Dec 20): gap time is not moving time, so new runs hold no seconds and never show
+// this line; these seeded rows are runs saved before RUN15 (heldSec stored, never rewritten).
 
 test.beforeEach(({ browserName }) => test.skip(browserName !== 'webkit', 'iPhone sizes only (WebKit)'));
 

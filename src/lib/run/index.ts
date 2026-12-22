@@ -37,6 +37,7 @@ export * from './gpsStatus';
 export * from './mapSource';
 export * from './format';
 export * from './live';
+export * from './replayGuard';
 export * from './liveClock';
 export * from './liveNote';
 export * from './snapshot';

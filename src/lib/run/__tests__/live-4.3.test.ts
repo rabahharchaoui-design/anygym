@@ -91,7 +91,7 @@ describe('liveStep', () => {
     run = feed(run, east(130, 140, 3, 200));
     expect(run.breaks).toHaveLength(1);
     expect(run.breaks[0]).toMatchObject({ kind: 'gap', fromT: T0 + 30_000, toT: T0 + 130_000 });
-    expect(readLive(run).movingSec).toBeCloseTo(40 + 15, 5);
+    expect(readLive(run).movingSec).toBeCloseTo(40, 5); // RUN15 (the owner, Dec 20): gap time is not moving time
   });
   it('GPS trouble is kept until the next good position', () => {
     let run = liveStep(start(), { type: 'gps', trouble: 'denied' });
