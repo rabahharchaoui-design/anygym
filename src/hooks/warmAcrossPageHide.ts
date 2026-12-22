@@ -4,7 +4,10 @@
 // pagehide and never went on in that visit. What was already kept is skipped by the save itself.
 // A go that ends with files that failed (or cut short offline) is not done either: it goes again,
 // once, on the next pageshow or online event (PLAN R2); never in a loop, never two at once.
+// Grok PWA audit Dec 21: a page that comes back only as visible again (no pageshow) goes on too
+// (src/ui/pageLeaving.ts onPageReturn), so the save never stays stopped for the rest of the visit.
 import { warmIsDone } from '../lib/photoWarm';
+import { onPageReturn } from '../ui/pageLeaving';
 
 /** One go of the save; `stopped`: cut short and not done; `failed`: files to try again. */
 export type WarmGo = (signal: AbortSignal) => Promise<{ stopped: boolean; failed?: number } | undefined>;
@@ -36,12 +39,14 @@ export function warmAcrossPageHide(go: WarmGo, win: Win = window): () => void {
   win.addEventListener('beforeunload', leave);
   win.addEventListener('pageshow', start);
   win.addEventListener('online', start);
+  const offReturn = onPageReturn(start);
   start();
   return () => {
     win.removeEventListener('pagehide', leave);
     win.removeEventListener('beforeunload', leave);
     win.removeEventListener('pageshow', start);
     win.removeEventListener('online', start);
+    offReturn();
     done = true;
     stop?.abort();
   };
