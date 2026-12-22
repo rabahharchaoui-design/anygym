@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cachedFrames } from '../lib/photoCache';
+import { lookUpFrames } from '../lib/photoCache';
 
 /**
  * PLAN M18b: a picture that is not in the offline precache (the badge art, the city stamp, PLAN R4).
@@ -12,11 +12,8 @@ export function useCachedArt(url: string): string | null | 'wait' {
   const [kept, setKept] = useState<string | null | 'wait'>(online ? url : 'wait');
   useEffect(() => {
     if (online) return setKept(url);
-    let live = true;
-    void cachedFrames([[url]]).then(([hit]) => live && setKept(hit ?? null));
-    return () => {
-      live = false;
-    };
+    // A lookup cut short by the page being away stays 'wait' and is asked again on return (Dec 21).
+    return lookUpFrames([[url]], null, ([hit]) => setKept(hit ?? null));
   }, [url, online]);
   return kept;
 }

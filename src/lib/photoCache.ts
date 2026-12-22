@@ -2,42 +2,77 @@
 // would make the first visit slow), so offline a photo the phone never kept cannot load, and an
 // <img> that fails logs an error in WebKit. So offline, a photo is only ever drawn from the cache:
 // each frame is looked up first, and a frame the cache does not hold is simply not drawn.
+import { onPageReturn, pageLeaving } from '../ui/pageLeaving';
 
 /** One picture: its candidate URLs, preferred first (WebP, then its JPG twin). */
 export type Frame = readonly string[];
 
+
 type Match = (url: string) => Promise<unknown>;
 
-// PLAN FL1 part 3 (orchestrator, Dec 9): once the page is going away (a reload, a navigation), no
-// new cache lookup starts. WebKit reports a lookup still running on the stopped page as an error
-// ("Context is stopped"), even though it is awaited and caught; the answer is never used anyway.
-let unloading = false;
-/** Marks the page as going away (pagehide) or back (pageshow, from the back/forward cache). Exported for the tests. */
-export const setUnloading = (value: boolean) => void (unloading = value);
-if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', () => setUnloading(true));
-  window.addEventListener('pageshow', () => setUnloading(false));
-}
-
-const defaultMatch: Match = (url) => (unloading || typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(url));
+// PLAN FL1 part 3 (orchestrator, Dec 9): once the page is going away (a reload, a navigation, the
+// app to the background), no new cache lookup starts. WebKit reports a lookup still running on the
+// stopped page as an error ("Context is stopped"), even though it is awaited and caught.
+// Grok PWA audit Dec 21: the page can come back in the same visit (the phone unlocked). So a lookup
+// skipped, failed or answered empty while the page was away is no answer at all (null below), never
+// "not kept": the caller keeps checking and asks again when the page is back (lookUpFrames). The one
+// page-leaving source is src/ui/pageLeaving.ts (pagehide; pageshow or visible again ends it).
+const SKIPPED = Symbol('page away');
+const defaultMatch: Match = (url) => (pageLeaving() ? Promise.resolve(SKIPPED) : typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(url));
 
 /** The cache lookup used by default (exported for the tests). */
 export const matchCached = (url: string) => defaultMatch(url);
 
-/** For each frame, the first candidate the cache holds, or null. Never throws, never fetches. */
-export async function cachedFrames(frames: readonly Frame[], match: Match = defaultMatch): Promise<(string | null)[]> {
-  return Promise.all(
+/**
+ * For each frame, the first candidate the cache holds, or null. Never throws, never fetches.
+ * The whole answer is null when the page was away while it was asked: no answer, ask again later.
+ */
+export async function cachedFrames(frames: readonly Frame[], match: Match = defaultMatch): Promise<(string | null)[] | null> {
+  let away = false;
+  const urls = await Promise.all(
     frames.map(async (cands) => {
       for (const url of cands) {
         try {
-          if (await match(url)) return url;
+          const hit = await match(url);
+          if (hit === SKIPPED) away = true;
+          else if (hit) return url;
         } catch {
-          // Storage unreadable: treat as not kept.
+          // Storage unreadable: treat as not kept (unless the page was away, below).
         }
+        if (pageLeaving()) away = true;
       }
       return null;
     }),
   );
+  return away ? null : urls;
+}
+
+/**
+ * Asks the cache for these frames and hands over the answer (remembered under `key` when given). A
+ * lookup the page being away cut short is not an answer: it is asked again once the page is back,
+ * and only then (a normal visit makes no extra lookups). Returns a cancel.
+ */
+export function lookUpFrames(frames: readonly Frame[], key: string | null, done: (urls: (string | null)[]) => void, match: Match = defaultMatch): () => void {
+  let live = true;
+  let off = () => {};
+  const ask = () =>
+    void cachedFrames(frames, match).then((urls) => {
+      if (!live) return;
+      if (urls === null) {
+        off = onPageReturn(() => {
+          off();
+          ask();
+        });
+        return;
+      }
+      if (key !== null) rememberFrames(key, urls);
+      done(urls);
+    });
+  ask();
+  return () => {
+    live = false;
+    off();
+  };
 }
 
 /** Lookups already answered this run, so a view opened again offline draws at once (no flash). */

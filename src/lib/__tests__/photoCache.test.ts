@@ -37,46 +37,35 @@ describe('cachedFrames', () => {
   });
 });
 
-// PLAN FL1 part 3: no cache lookup starts once the page is going away.
-describe('matchCached while the page unloads', () => {
-  it('does not call the Cache API after pagehide, and does again after pageshow', async () => {
-    const { matchCached, setUnloading } = await import('../photoCache');
+// PLAN FL1 part 3: no cache lookup starts once the page is going away. Since the Grok PWA audit of
+// Dec 21 the flag is the app's one page-leaving source (src/ui/pageLeaving.ts): pagehide sets it,
+// pageshow or the page visible again clears it.
+describe('matchCached while the page is away', () => {
+  it('no Cache API call after pagehide; again after pageshow, and after visible again', async () => {
+    const { vi } = await import('vitest');
+    const g = globalThis as unknown as { caches?: unknown; window?: EventTarget; document?: EventTarget & { visibilityState: string } };
+    const before = { caches: g.caches, window: g.window, document: g.document };
+    g.window = new EventTarget();
+    g.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
     const calls: string[] = [];
-    const g = globalThis as unknown as { caches?: unknown };
-    const before = g.caches;
     g.caches = { match: async (u: string) => (calls.push(u), 'hit') };
     try {
-      setUnloading(true);
-      expect(await matchCached('/a.webp')).toBeUndefined();
-      expect(calls).toEqual([]);
-      setUnloading(false);
-      expect(await matchCached('/a.webp')).toBe('hit');
-      expect(calls).toEqual(['/a.webp']);
-    } finally {
-      g.caches = before;
-      setUnloading(false);
-    }
-  });
-
-  it('pagehide and pageshow set and clear it', async () => {
-    const { vi } = await import('vitest');
-    const g = globalThis as unknown as { caches?: unknown; window?: unknown };
-    const before = { caches: g.caches, window: g.window };
-    const on = new Map<string, () => void>();
-    g.window = { addEventListener: (type: string, fn: () => void) => on.set(type, fn) };
-    let n = 0;
-    g.caches = { match: async () => (n++, 'hit') };
-    try {
       vi.resetModules();
-      const { matchCached } = await import('../photoCache');
-      on.get('pagehide')!();
-      expect(await matchCached('/b.webp')).toBeUndefined();
-      on.get('pageshow')!();
-      expect(await matchCached('/b.webp')).toBe('hit');
-      expect(n).toBe(1);
+      const { cachedFrames } = await import('../photoCache');
+      g.window.dispatchEvent(new Event('pagehide'));
+      expect(await cachedFrames([['/a.webp']])).toBeNull();
+      expect(calls).toEqual([]);
+      g.window.dispatchEvent(new Event('pageshow'));
+      expect(await cachedFrames([['/a.webp']])).toEqual(['/a.webp']);
+      g.window.dispatchEvent(new Event('pagehide'));
+      g.document.dispatchEvent(new Event('visibilitychange'));
+      expect(await cachedFrames([['/b.webp']])).toEqual(['/b.webp']);
+      expect(calls).toEqual(['/a.webp', '/b.webp']);
     } finally {
       g.caches = before.caches;
       g.window = before.window;
+      g.document = before.document;
+      vi.resetModules();
     }
   });
 });

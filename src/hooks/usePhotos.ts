@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { assetUrl } from '../data/exerciseInfo';
 import type { DemoImages } from '../lib/exerciseInfo';
-import { cachedFrames, forgetFrames, framesKey, knownFrames, rememberFrames, type Frame } from '../lib/photoCache';
+import { forgetFrames, framesKey, knownFrames, lookUpFrames, type Frame } from '../lib/photoCache';
 
 /**
  * How a set of photos can be drawn right now (gate s2 finding 1):
@@ -55,13 +55,9 @@ export function usePhotos(frames: readonly Frame[] | null): Photos {
   const photos = st.key === key ? st.p : now(frames, key);
   const kind = photos.kind;
   useEffect(() => {
-    let alive = true;
-    if (kind === 'checking' && frames) {
-      void cachedFrames(frames).then((urls) => {
-        rememberFrames(key, urls);
-        if (alive) setSt({ key, p: fromAnswer(urls) });
-      });
-    }
+    // Grok PWA audit Dec 21: a lookup cut short by the page being away is not "no photo": it stays
+    // checking and is asked again when the page is back (lib/photoCache lookUpFrames).
+    const stopLookUp = kind === 'checking' && frames ? lookUpFrames(frames, key, (urls) => setSt({ key, p: fromAnswer(urls) })) : () => {};
     // Back online: photos can load (and be kept) again.
     const onOnline = () => {
       forgetFrames();
@@ -72,7 +68,7 @@ export function usePhotos(frames: readonly Frame[] | null): Photos {
     window.addEventListener('online', onOnline);
     failures.add(onFailed);
     return () => {
-      alive = false;
+      stopLookUp();
       window.removeEventListener('online', onOnline);
       failures.delete(onFailed);
     };
