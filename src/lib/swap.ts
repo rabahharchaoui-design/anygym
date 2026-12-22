@@ -11,6 +11,8 @@ import type { GymKit } from './picker';
 import { adjustEntries, countsToward, dayProgress, orderEntries, recount, type DayProgress, type WorkoutEntry } from './planWorkout';
 import { GEAR } from './gearWords';
 import { amountText } from './plans';
+import { withNumbers } from './swapEntry';
+import type { SlotNumbers } from './swapPrescription';
 
 export const PATTERNS = [
   'squat',
@@ -309,6 +311,8 @@ export type LiveInput = {
   sets: readonly LoggedSet[];
   nameOf: (id: string) => string;
   eachSideOf?: (id: string) => boolean;
+  /** PLAN SWAP1: a swapped-in move's own reps or hold and rest (null: the slot's stay). A gym's own adapt keeps the slot's. */
+  rxOf?: ((slot: WorkoutEntry, id: string) => SlotNumbers | null) | undefined;
 };
 
 export const members = (s: SessionSwap): string[] => [...new Set([s.slot, ...(s.kept ?? []), s.current])];
@@ -319,7 +323,7 @@ const counter = (slotEntry: Pick<WorkoutEntry, 'warmup'>, sets: readonly LoggedS
 const slotTotal = (e: Pick<WorkoutEntry, 'sets'>, s: SessionSwap, adjust: LiveInput['adjust']) => Math.max(0, e.sets + members(s).reduce((a, id) => a + (adjust?.[id] ?? 0), 0));
 
 /** The slot's entry under another exercise: its targets stay, its own words (name, note) do not. */
-function retarget(slot: WorkoutEntry, id: string, sets: number, input: Pick<LiveInput, 'nameOf' | 'eachSideOf'>): WorkoutEntry {
+function retarget(slot: WorkoutEntry, id: string, sets: number, input: Pick<LiveInput, 'nameOf' | 'eachSideOf' | 'rxOf'>): WorkoutEntry {
   const e: WorkoutEntry = { ...slot, exerciseId: id, sets, setsText: recount(slot.setsText, sets), line: recount(slot.line, sets) };
   if (id !== slot.exerciseId) {
     e.name = input.nameOf(id);
@@ -328,6 +332,8 @@ function retarget(slot: WorkoutEntry, id: string, sets: number, input: Pick<Live
     else delete e.eachSide;
     const amount = amountText({ ...(slot.reps !== undefined ? { reps: slot.reps } : {}), ...(slot.seconds !== undefined ? { seconds: slot.seconds } : {}) }, e.eachSide);
     if (amount) e.amount = amount;
+    const rx = input.rxOf?.(slot, id);
+    if (rx) return withNumbers(e, rx);
   }
   return e;
 }
@@ -353,7 +359,7 @@ export function liveEntries(input: LiveInput): WorkoutEntry[] {
       rows.set(k, d > 0 ? retarget(slot, k, d, input) : null);
     }
     const left = Math.max(0, slotTotal(slot, s, adjust) - keptDone);
-    const row = retarget(slot, s.current, left, input);
+    const row = retarget(slot, s.current, left, s.auto || s.noFit ? { ...input, rxOf: undefined } : input);
     if (s.noFit) row.noFit = true;
     rows.set(s.current, row);
   }
