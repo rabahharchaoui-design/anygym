@@ -25,3 +25,26 @@
 - golden (PW_PORT 4842, iPhone 15): 10 passed, 1 skipped (03 failed once only on a Playwright trace file ENOENT left by an interrupted run; passes after clearing the artifacts folder).
 - The seven pieces' own specs (motion-mp1, perf-perf1, perf-perf1-fresh, polish-pol2, finish-fit-fit1, deck-deck1, fit-fit2, og-og1) on iPhone 15 and SE: 108/108.
 - Not resolved: verify-3.5v verify core stays flaky on both branches (WebKit logs in-flight fetches cut by going offline itself); polish-2.2d How to chip shift is live since HT1 and needs a design call (see its row).
+
+## Second suite (verify-integ2: integ-fix merged on s4-run 1ca62185): 3 new failures
+
+integ-fix took `git merge s4-run` (Codex's batch) cleanly (f601783f).
+
+| spec | projects | cause | piece | verdict | fix | result |
+|---|---|---|---|---|---|---|
+| codex-tf-quick-motion Q6 only transform and opacity | 17 Pro Max (15 in the first suite) | I caught it with a logging copy of the recorder, 40 runs each on iPhone 15 and 17 Pro Max under four CPU hogs (58 of 80 failed). The animation: a CSS transition on the `translate` property of the top bar's compact title (`<span class=compact>Quick workout</span>`, from -50% calc(-50% + 4px) to -50% -50%), which starts when the Quick screen's bar turns compact during the selection. The rule is s4-run's own (TopBar.module.css, M19e), but it breaks MP1's "transform and opacity only" rule that this test pins. A first fix (a transition on `transform`, with translateY(4px) at rest) gave the title a transform of its own at rest. MP1's entrance leaves such elements alone, so motion-mp1's push test then failed 4 of 4 (bisected to that commit). | MP1 rule / TopBar | A | app: TopBar.module.css: the compact title keeps a fixed translate and no transform at rest. Its 4 px rise is a CSS animation (`compact-rise`, transform only) while compact, with no animation under Reduce Motion. | 80 of 80 under the same stress (and 0 caught by the logging copy); motion-mp1 32 of 32 |
+| motion-3.5w B1 a tab switch | Galaxy compact | The pill was seen mid-slide in only 1 frame (2 needed): the main thread stalled about 140 ms twice right after the tap. Before the fix, 10 runs each on Galaxy compact, Small Android and iPhone 15: s4-run 1 of 30 failed, integ-fix 14 of 30 (7 on each Android). Turning off the warm-ups or the kept reads changed nothing. Bisected on MP1's own commits: ea46dbec 12/12 pass, 06ab1d35 (tokens and press) 9/12 fail, 06ab1d35 with its parent's base.css 12/12 pass. MP1's shared press gives every link, the tab links included, `opacity: var(--press-dim)` (0.8) on :active: the pressed tab becomes its own layer over the glass tab bar during the switch. | MP1 | A | app: TabBar.tsx: the tab links carry `data-no-press` (they keep their own 0.94 press from TabBar.module.css) | 30 of 30 (10 each, 3 projects), twice |
+| verify-3.5v verify core | 17 Pro Max | Requests cut off mid-flight, which WebKit logs itself: the tab files the app warms up 1.2 s after start (RunScreen, WorkoutScreen, QuickScreen and their chunks) are still on their way when the test goes offline. Same on s4-run. | none (test race) | app part + test race | app: the tab warm-ups are never started offline, and one that could not be fetched goes to the quiet idle queue (retried, never logged by the app). Sending all of them through the idle queue one at a time was tried and dropped: the first push then waited for its file and MP1's entrance had nothing to stagger. test: before going offline, the test waits for every app warm-up (`warmUpsLoaded`, the 7.3 `idleScreensLoaded` helper widened to PERF1's screens). | integ-fix 9/9 twice (and again at the end); s4-run build with the same edited test 9/9 twice; ship-7.3 and install-7.3 6/6; badge-art offline 8/8 |
+
+Final checks after the second suite:
+- tsc: 0 errors.
+- dup guard: ok.
+- Rule tests: 225/225.
+- lint and build: ok.
+- perf:bundle: 392.9 KB gzip (limit 400 KB).
+- golden: 10 passed, 1 skipped.
+- The seven pieces' own specs on iPhone 15 and SE: 108/108.
+
+Test edits in the second suite:
+- verify-3.5v: added `await warmUpsLoaded(page)` before `setOffline(true)`.
+- tests/helpers/offline.ts: new `warmUpsLoaded`; `idleScreensLoaded` keeps the same five files and the same check.
