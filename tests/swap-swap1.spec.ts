@@ -35,6 +35,17 @@ async function leftUntil(page: Page, re: RegExp, max = 30): Promise<string> {
   return now;
 }
 
+/** Keeps cards until the top card's name matches. */
+async function keepUntil(page: Page, re: RegExp) {
+  for (let i = 0; i < 10 && !re.test((await name(page).textContent()) ?? ''); i++) {
+    const before = (await name(page).textContent()) ?? '';
+    await page.getByTestId('deck-keep').tap();
+    await expect.poll(async () => (await name(page).textContent()) ?? '').not.toBe(before);
+    await stillBox(card(page));
+  }
+  await expect(name(page)).toHaveText(re);
+}
+
 async function deck(page: Page, target: 'push' | 'pull', profile: Record<string, unknown>) {
   await pastIntake(page, [...EQUIPMENT_IDS]);
   await dbPut(page, { profile: [profile] });
@@ -47,17 +58,21 @@ async function deck(page: Page, target: 'push' | 'pull', profile: Record<string,
 }
 
 test('curate deck, strength: a fly swapped in for a press is never 4 to 6; the press comes back with its own numbers', async ({ page }) => {
+  // A press slot is deep (DECK1: same pattern, close patterns, then the same muscle's accessories, a fly
+  // among the last), and the second pass goes round again: one still card per left.
+  test.setTimeout(300_000);
   const errors = watchErrors(page);
   await deck(page, 'push', STRENGTH);
+  await keepUntil(page, /bench press|chest press/i);
   const first = (await name(page).textContent()) ?? '';
   const firstSets = (await sets(page).textContent()) ?? '';
-  // The day's first press on a strength goal: the compound range.
+  // A press on a strength goal: the compound range.
   expect(firstSets).toContain('4 to 6');
-  await leftUntil(page, /fly|flye/i);
+  await leftUntil(page, /fly|flye/i, 80);
   // The generator's accessory range for strength (SPEC 7.3: accessories 8 to 10), one set fewer (3+ years).
   await expect(sets(page)).toContainText('3 sets × 8 to 10 reps');
   // DECK1 C: the second pass brings the first press back, with exactly the numbers it started with.
-  await leftUntil(page, new RegExp(`^${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 60);
+  await leftUntil(page, new RegExp(`^${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 90);
   await expect(sets(page)).toHaveText(firstSets);
   expect(errors).toEqual([]);
 });
@@ -65,14 +80,8 @@ test('curate deck, strength: a fly swapped in for a press is never 4 to 6; the p
 test("curate deck: a pull-up's 5 to 8 never sticks to the next swap in that slot", async ({ page }) => {
   const errors = watchErrors(page);
   await deck(page, 'pull', PROFILE);
-  // The vertical pull card: keep cards until a pulldown is on top.
-  for (let i = 0; i < 8 && !/pulldown/i.test((await name(page).textContent()) ?? ''); i++) {
-    const before = (await name(page).textContent()) ?? '';
-    await page.getByTestId('deck-keep').tap();
-    await expect.poll(async () => (await name(page).textContent()) ?? '').not.toBe(before);
-    await stillBox(card(page));
-  }
-  await expect(name(page)).toHaveText(/pulldown/i);
+  // The vertical pull card.
+  await keepUntil(page, /pulldown/i);
   await expect(sets(page)).not.toContainText('5 to 8');
   await leftUntil(page, /pull-?up|chin-?up/i);
   // A bodyweight pull-up is a reachable 5 to 8 (Quick's own rule for a card built with one).
