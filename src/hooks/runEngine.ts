@@ -272,6 +272,19 @@ export const runEngine = {
   },
 
   /**
+   * A restore brought back a run not finished (TF1 decision 12): the next restore() asks the phone
+   * again, as at app start, and Start waits for that answer. Nothing listens to GPS from here.
+   */
+  forgetRestore(): void {
+    if (state.live || (restoring && !state.ready)) return;
+    restoreGen += 1;
+    restoring = null;
+    set({ ready: false, readFailed: false });
+    // A Run screen already showing asked before this: it is answered now.
+    if (listeners.size) void runEngine.restore();
+  },
+
+  /**
    * The countdown started (PLAN 4.4a): the phone starts looking for its position now, so the first
    * one is there at GO. Positions before the run exists are not part of it.
    */

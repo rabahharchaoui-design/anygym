@@ -90,6 +90,8 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
     const text = restoredWords(mode, result.workouts, restoring?.tables.sessions.length ?? result.workouts);
     setRestoring(null);
     toast((id) => ({ id, text }));
+    // TF1 decision 12: a run not finished came back; the Run tab asks for it again, as at app start.
+    if (result.run) void import('../../hooks/runEngine').then((m) => m.runEngine.forgetRestore());
   };
 
   return (

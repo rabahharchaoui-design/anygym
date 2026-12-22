@@ -22,6 +22,7 @@ import type { ProfilePhotoRow } from './profilePhoto';
 import { RECORD_CHECKS, isDraft, isMutation, isObj, knownPlates, num, oneOf, recordOf, shape, str, type Check, type Rec } from './backupChecks';
 import { plural } from './words';
 import { dayKey } from './dayKey';
+import { runLiveFor, runLiveOk, type BackupRunLive } from './backupRun';
 
 export { RECORD_CHECKS, isDraft, isLoad } from './backupChecks';
 export { REMIND_AFTER_MS, REMIND_MIN_SESSIONS, SNOOZE_MS, backedUpIds, onlyOnPhone, reminderReason, shouldRemind, type ReminderInput } from './backupReminder';
@@ -101,6 +102,8 @@ export type Backup = {
    * its id, time and full values, oldest first; restored, they stay pending for Try again.
    */
   pendingChanges?: JournalEntry[];
+  /** TF1 decision 12 (optional, additive): the run in progress's saved state (lib/backupRun.ts). */
+  runLive?: BackupRunLive;
 };
 
 /** At most this many held changes in a backup (one per tap that failed; a real workout has a few). */
@@ -109,7 +112,7 @@ export const MAX_PENDING_CHANGES = 500;
 export type BackupRest = { sessionId: string; endsAt: number; totalSec: number };
 export type BackupExtraSets = { sessionId: string; extra: Record<string, number>; dropped?: Record<string, string> };
 /** What a backup carries beside the tables and drafts (PLAN 2.0c). */
-export type BackupLive = { rest?: BackupRest | null; extraSets?: BackupExtraSets | null; pendingChanges?: readonly JournalEntry[] };
+export type BackupLive = { rest?: BackupRest | null; extraSets?: BackupExtraSets | null; pendingChanges?: readonly JournalEntry[]; runSnapshot?: string | null };
 
 export type BackupDrafts = DraftsBlob;
 
@@ -129,7 +132,9 @@ export function buildBackup(tables: BackupTables, drafts: BackupDrafts, appVersi
   const extra = live.extraSets && activeIds.has(live.extraSets.sessionId) && (Object.keys(live.extraSets.extra).length || Object.keys(live.extraSets.dropped ?? {}).length) ? live.extraSets : null;
   // Held changes of a workout in progress whose set is in the file (a set gone needs nothing any more).
   const held = (live.pendingChanges ?? []).filter((e) => activeIds.has(e.sessionId) && heldSetHere(e, tables as unknown as Record<TableName, Rec[]>)).slice(-MAX_PENDING_CHANGES);
+  const runLive = runLiveFor(tables.runs, live.runSnapshot);
   return {
+    ...(runLive ? { runLive } : {}),
     ...(held.length ? { pendingChanges: held.map((e) => structuredClone(e)) } : {}),
     ...(live.rest && activeIds.has(live.rest.sessionId) ? { rest: { ...live.rest } } : {}),
     ...(extra ? { extraSets: { sessionId: extra.sessionId, extra: { ...extra.extra }, ...(extra.dropped && Object.keys(extra.dropped).length ? { dropped: { ...extra.dropped } } : {}) } } : {}),
@@ -358,6 +363,7 @@ export function parseBackup(text: string): ParseResult {
   if (!draftPlatesHold(upgraded, drafts as Rec)) return { ok: false, error: DAMAGED };
   if (!liveOk(raw.rest, isRest, upgraded.sessions) || !liveOk(raw.extraSets, isExtraSets, upgraded.sessions)) return { ok: false, error: DAMAGED };
   if (!heldOk(raw.pendingChanges, upgraded)) return { ok: false, error: DAMAGED };
+  if (!runLiveOk(raw.runLive, upgraded.runs)) return { ok: false, error: DAMAGED };
 
   return {
     ok: true,
@@ -365,6 +371,7 @@ export function parseBackup(text: string): ParseResult {
       ...(raw.rest !== undefined ? { rest: raw.rest as BackupRest } : {}),
       ...(raw.extraSets !== undefined ? { extraSets: raw.extraSets as BackupExtraSets } : {}),
       ...(raw.pendingChanges !== undefined ? { pendingChanges: raw.pendingChanges as JournalEntry[] } : {}),
+      ...(raw.runLive !== undefined ? { runLive: raw.runLive as BackupRunLive } : {}),
     },
   };
 }

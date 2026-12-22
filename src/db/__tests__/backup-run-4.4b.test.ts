@@ -31,7 +31,9 @@ describe('restore and a run in progress (PLAN 4.4b 1)', () => {
     expect(await db.kv.get(RUN_LIVE_KEY)).toBeDefined();
   });
 
-  it('a backup taken mid run never restores as a run in progress (Replace and Merge)', async () => {
+  // Owner decision Dec 20 (TF1 decision 12) replaced the 4.4b rule that dropped it: a backup taken
+  // mid run brings the run back as the run in progress (backup-unfinished-run-tf1.test.ts).
+  it('a backup taken mid run restores it as the run in progress, with its saved state (Replace and Merge)', async () => {
     await db.runs.put(run({ id: 'done', endedAt: 5000 }));
     await startRunRow(run({ id: 'open', startedAt: 9000 }), '{"v":1}', db);
     const backup = await exportBackup(db, 1);
@@ -40,12 +42,15 @@ describe('restore and a run in progress (PLAN 4.4b 1)', () => {
     await db.kv.delete(RUN_LIVE_KEY);
 
     await restoreReplace(backup, db);
-    expect(await getActiveRun(db)).toBeUndefined();
-    expect((await db.runs.toArray()).map((r) => r.id)).toEqual(['done']);
+    expect((await getActiveRun(db))?.id).toBe('open');
+    expect((await db.runs.toArray()).map((r) => r.id).sort()).toEqual(['done', 'open']);
+    expect((await db.kv.get(RUN_LIVE_KEY))?.value).toBe('{"v":1}');
 
     await db.runs.clear();
+    await db.kv.delete(RUN_LIVE_KEY);
     await restoreMerge(backup, db);
-    expect(await getActiveRun(db)).toBeUndefined();
-    expect((await db.runs.toArray()).map((r) => r.id)).toEqual(['done']);
+    expect((await getActiveRun(db))?.id).toBe('open');
+    expect((await db.runs.toArray()).map((r) => r.id).sort()).toEqual(['done', 'open']);
+    expect((await db.kv.get(RUN_LIVE_KEY))?.value).toBe('{"v":1}');
   });
 });

@@ -11,6 +11,7 @@ import type { AnyGymDB } from './schema';
 import type { JournalEntry } from './types';
 import { intentMatches, readUndoIntentList } from './undoIntents';
 import { LOG_CANCEL_PREFIX, MUTATION_SUP_PREFIX } from './workouts';
+import { RUN_LIVE_KEY } from './runs';
 
 export type Snapshot = {
   tables: BackupTables;
@@ -20,6 +21,8 @@ export type Snapshot = {
   cancelled: Set<string>;
   /** The workout in progress's corrections that did not land and are not superseded, oldest first. */
   held: JournalEntry[];
+  /** TF1 decision 12: the run in progress's saved state (written with its row, read with it here). */
+  runSnapshot: string | null;
 };
 
 export const tablesOf = (db: AnyGymDB) => TABLE_NAMES.map((t) => db.table(t));
@@ -50,6 +53,7 @@ export function readSnapshot(db: AnyGymDB, ls?: KV | null): Promise<Snapshot> {
     const active = tables.sessions.find(isActiveSession);
     const covered = new Set(tables.journal.flatMap((j) => j.covers ?? []));
     const held = active ? (await heldMutations(active.id, db, ls)).filter((e) => !superseded.has(e.id) && !covered.has(e.id)) : [];
-    return { tables, tombstones, cancelled, held };
+    const runSnapshot = (await db.kv.get(RUN_LIVE_KEY))?.value ?? null;
+    return { tables, tombstones, cancelled, held, runSnapshot };
   });
 }
