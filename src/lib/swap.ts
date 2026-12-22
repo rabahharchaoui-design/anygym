@@ -127,7 +127,7 @@ export type CountMode = 'reps' | 'seconds';
 
 const modeOf = (c: Candidate): CountMode => (c.timed ? 'seconds' : 'reps');
 
-function candidateById(data: SwapData, id: string): { candidate: Candidate; pattern: Pattern } | undefined {
+export function candidateById(data: SwapData, id: string): { candidate: Candidate; pattern: Pattern } | undefined {
   for (const pattern of PATTERNS) {
     const candidate = data.patterns[pattern]?.candidates.find((c) => workoutIdOf(c) === id || c.id === id);
     if (candidate) return { candidate, pattern };
