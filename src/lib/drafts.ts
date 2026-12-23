@@ -143,6 +143,7 @@ function failed(m: Memory): void {
 
 /** Mirrors the memory copy to storage. False when that is not known to have worked (storage full, blocked or missing). */
 function mirror(m: Memory, s: StorageLike | null): boolean {
+  m.local = false;
   if (s && hydrated.get(s) && isPhone(s)) {
     // IndexedDB is the authority (PLAN 2.0k): merged there first, then localStorage takes the result.
     persistRows(m, s);
@@ -163,6 +164,7 @@ function mirror(m: Memory, s: StorageLike | null): boolean {
       persistRows(m, s);
     }
     if (wrote) {
+      m.local = true;
       hydrated.delete(s);
       // The IndexedDB copy is merged row by row, never replaced by this tab's snapshot (Codex 2.0k
       // #1): a tab opened before another tab's localStorage failure (never hydrated) holds a stale
@@ -207,6 +209,18 @@ export function hydrateDrafts(value: string | null, s = storage()): void {
   m.session = null;
   m.drafts = new Map();
   m.dirty = new Set();
+}
+
+/**
+ * TF1 follow-up (Codex bug hunt Dec 24 03:06, item 1): true while a row the user entered or checked
+ * exists only in this page's memory, so a reload would lose it. A tap's localStorage copy is written
+ * synchronously in the tap's own step (mirror, above), before any reload can run; only when
+ * localStorage refused it does the row wait for its IndexedDB copy (rows stay dirty until that
+ * commits), and only then, or when that failed too, is this true.
+ */
+export function draftsOnlyInMemory(s = storage()): boolean {
+  const m = memoryOf(s);
+  return m.dirty.size > 0 && !m.local;
 }
 
 export function loadDraft(sessionId: string, exerciseId: string, s = storage()): Draft | null {
