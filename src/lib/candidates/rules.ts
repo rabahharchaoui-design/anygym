@@ -128,10 +128,32 @@ export const GROUP_MUSCLES: Record<CandidateGroup, readonly string[]> = {
 const PULLS = new Set<CandidateGroup>(['horizontal pull', 'vertical pull', 'rear delt']);
 const QUIET = new Set<CandidateGroup>(['core', 'mobility', 'cardio']);
 
+/** The why of a shoulder part no rule could set: the candidate is held until a person sets it. */
+export const SHOULDER_NOT_SURE = 'not sure: no rule says which shoulder part, a person sets it (sh: in the curation)';
+
+const SIDE_NAME = /lateral|laterals/;
+const FRONT_NAME = /front .*raise|front raise/;
+/** A raise in front in the instructions ("raise the weights directly in front of you"). */
+const FRONT_STEPS = /\braise[^.]*\bin front of you\b/;
+/** A raise out to the side in the instructions. */
+const SIDE_STEPS = /\blaterally\b|\bto the side\b|\bto your sides\b|\bfront and side\b/;
+
+/**
+ * The move raises the arm both to the side and to the front ("Side Laterals to Front Raise"): the
+ * name says both, or one of them while the steps do the other. No rule can say which delt it is.
+ */
+export function sideAndFront(name: string, instructions: readonly string[] = []): boolean {
+  const steps = instructions.join(' ').toLowerCase();
+  const side = SIDE_NAME.test(name) || SIDE_STEPS.test(steps);
+  const front = FRONT_NAME.test(name) || FRONT_STEPS.test(steps);
+  return side && front && (SIDE_NAME.test(name) || FRONT_NAME.test(name) || /\braise\b/.test(name));
+}
+
 /** Which part "shoulders" means here, by the SPEC 4.5 rules; null: the curation must say. */
 export function shoulderRule(s: SourceExercise, group: CandidateGroup): { part: ShoulderPart; rule: string } | null {
   const n = words(s.id).toLowerCase();
   if (/rear|reverse fl|face pull|pull apart/.test(n)) return { part: 'rear', rule: 'a rear or reverse move works the rear delts' };
+  if (sideAndFront(n, s.instructions)) return null; // both a side and a front raise: a person sets the part
   if (/lateral|laterals|upright/.test(n)) return { part: 'side', rule: 'raising the arm to the side works the side delts' };
   if (/rotation/.test(n)) return { part: 'rotator cuff', rule: 'turning the upper arm works the rotator cuff' };
   if (/front .*raise|front raise/.test(n)) return { part: 'front', rule: 'raising the arm forward works the front delts' };
