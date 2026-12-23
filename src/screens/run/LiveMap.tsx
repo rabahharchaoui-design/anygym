@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LiveRun } from '../../lib/run';
 import { drawRoute, liveHere } from '../../lib/run';
+import { mapInset } from '../../lib/mapInset';
 import { IconButton } from '../../ui/IconButton';
 import { BLANK } from '../../ui/dataFieldFit';
 import { RecentreIcon } from '../../ui/icons';
@@ -48,10 +49,10 @@ export function LiveMap({ live, readout, reduceMotion, inset, locked, now }: Pro
     ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
-  const mapInset = useMemo(() => ({ top: inset.top, bottom: inset.bottom + readoutRoom }), [inset.top, inset.bottom, readoutRoom]);
+  const room = useMemo(() => mapInset(inset.top, inset.bottom, readoutRoom), [inset.top, inset.bottom, readoutRoom]);
   return (
     <div className={styles.mapPage} data-testid="live-map" data-points={live.points.length} data-solid={route.solid.length} data-dashed={route.dashed.length} data-moved={moved || undefined}>
-      <RunMap here={here} recentre={recentre} reduceMotion={reduceMotion} inset={mapInset} onOffline={setOffline} onMoved={setMoved} route={route} locked={locked} />
+      <RunMap here={here} recentre={recentre} reduceMotion={reduceMotion} inset={room} onOffline={setOffline} onMoved={setMoved} route={route} locked={locked} />
       <div className={styles.mapTop} style={{ top: inset.top }}>
         {offline && <MapOfflineChip />}
       </div>

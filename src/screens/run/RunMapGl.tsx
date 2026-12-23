@@ -9,6 +9,7 @@ import { HEALTHY, mapHealthStep, mapOffline, type MapHealth, type MapHealthEvent
 import { HERE_ZOOM, MAP_PALETTE_TOKENS, NEUTRAL_VIEW, runMapStyle, type MapPalette } from '../../lib/run/mapStyle';
 import type { RouteGeo } from '../../lib/run/routeGeo';
 import { DUR } from '../../ui/motion';
+import { mapPadding } from '../../lib/mapInset';
 import { addRouteLayers, drawRouteOn, startMarker } from './mapRoute';
 import styles from './RunMap.module.css';
 
@@ -60,7 +61,8 @@ export default function RunMapGl({ here, recentre, reduceMotion, inset, onReady,
   routeRef.current = route;
   const startMark = useRef<Marker | null>(null);
   // The part of the map a person can see: the dot is centred in it, never in the whole canvas.
-  const padding = { top: inset.top, bottom: inset.bottom, left: 0, right: 0 };
+  // lib/mapInset: always finite whole pixels, never below 0 (MapLibre throws on anything else).
+  const padding = mapPadding(inset);
   const paddingRef = useRef(padding);
   paddingRef.current = padding;
 
@@ -199,7 +201,7 @@ export default function RunMapGl({ here, recentre, reduceMotion, inset, onReady,
     if (still && route?.bounds) {
       const [w, s, e, n] = route.bounds;
       // The whole route, with room around it; `inset` keeps it clear of what sits on the map's edges.
-      gl.fitBounds([[w, s], [e, n]], { padding: { top: FIT_PAD + inset.top, bottom: FIT_PAD + inset.bottom, left: FIT_PAD, right: FIT_PAD }, maxZoom: HERE_ZOOM, duration: 0 });
+      gl.fitBounds([[w, s], [e, n]], { padding: mapPadding(inset, FIT_PAD), maxZoom: HERE_ZOOM, duration: 0 });
     }
   }, [route, still, inset.top, inset.bottom]);
 

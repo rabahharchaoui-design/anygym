@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RouteGeo } from '../../lib/run';
+import { mapInset, sameInset, type MapInset } from '../../lib/mapInset';
 import { MapCredit, MapOfflineChip, RunMap } from './RunMap';
 import styles from './Summary.module.css';
 
@@ -14,14 +15,15 @@ const noop = () => undefined;
 export function RouteMap({ route, reduceMotion, many = false, resize, hero = false }: { route: RouteGeo; reduceMotion: boolean; many?: boolean; resize?: unknown; hero?: boolean }) {
   const [offline, setOffline] = useState(false);
   const notes = useRef<HTMLDivElement>(null);
-  const [inset, setInset] = useState({ top: 0, bottom: 48 });
+  const [inset, setInset] = useState<MapInset>({ top: 0, bottom: 48 });
   useLayoutEffect(() => {
     const el = notes.current;
     const box = el?.parentElement;
     if (!el || !box) return;
     const measure = () => {
-      const bottom = Math.ceil(box.getBoundingClientRect().bottom - el.getBoundingClientRect().top);
-      setInset((i) => (i.bottom === bottom ? i : { top: 0, bottom }));
+      // The notes' room at the map's foot (the box may be scrolled anywhere on the page: no viewport here).
+      const next = mapInset(0, box.getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+      setInset((i) => (sameInset(i, next) ? i : next));
     };
     measure();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
