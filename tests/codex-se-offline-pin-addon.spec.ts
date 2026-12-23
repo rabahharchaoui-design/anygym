@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
-import { checkCurrent, dbAll, exerciseView, loggedRows, quickWith, setTableInFirstScreen } from './workout-helpers';
+import { checkCurrent, dbAll, exerciseView, loggedRows, quickWith, setTableInFirstScreen, pickPin } from './workout-helpers';
 
 test.use({ viewport: { width: 375, height: 667 } });
 test.beforeEach(({ browserName }) => {
@@ -40,7 +40,7 @@ test('offline SE: fractional pin add-on survives edit, Delete Undo, Finish and r
     await view.getByTestId('weight-cell').first().tap();
     const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
     // The third pin is in the initial viewport; no setup scroll is needed.
-    await picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+    await pickPin(picker, 'Pin at 15 lb');
     await exposed(picker.getByRole('button', { name: 'Add weight', exact: true }));
     await picker.getByRole('button', { name: 'Add weight', exact: true }).tap();
     const added = page.getByRole('dialog', { name: 'Add weight', exact: true });

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import type { Gym, WorkoutSet } from '../src/db/types';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors, pickPin } from './workout-helpers';
 
 // Independent verification of PLAN 1.7i (tester): the data rules, hand driven.
 
@@ -454,7 +454,7 @@ test('(h) old stack set after the step changed: Save works, stored load unchange
   await quickWith(page, [['leg extension', 'Leg Extension']]);
   const view = exerciseView(page, 'leg-extension');
   await view.getByTestId('weight-cell').first().tap();
-  await weightSheet(page).getByRole('radio', { name: 'Pin at 15 lb' }).tap();
+  await pickPin(weightSheet(page), 'Pin at 15 lb');
   await weightSheet(page).getByRole('button', { name: 'Done' }).tap();
   await logOne(view);
   const saved = (await sets(page))[0]!;

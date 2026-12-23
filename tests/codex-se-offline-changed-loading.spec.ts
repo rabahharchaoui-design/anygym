@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
-import { checkCurrent, dbAll, exerciseView, loggedRows, quickWith, setTableInFirstScreen } from './workout-helpers';
+import { checkCurrent, dbAll, exerciseView, loggedRows, quickWith, setTableInFirstScreen, pickPin } from './workout-helpers';
 
 test.use({ viewport: { width: 375, height: 667 } });
 test.beforeEach(({ browserName }) => {
@@ -63,7 +63,7 @@ test('offline SE: changing a logged machine from plates to pin preserves both lo
     expect(await dbAll<WorkoutSet>(page, 'sets')).toEqual([original]);
     await exposed(view.getByTestId('weight-cell').first());
     await view.getByTestId('weight-cell').first().tap();
-    await picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+    await pickPin(picker, 'Pin at 15 lb');
     await expect(picker.getByTestId('stack-total')).toHaveText('15lb');
     await exposed(picker.getByRole('button', { name: 'Done', exact: true }));
     await picker.getByRole('button', { name: 'Done', exact: true }).tap();

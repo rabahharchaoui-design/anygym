@@ -52,6 +52,16 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
   const [asking, setAsking] = useState(false);
   const [sheet, setSheet] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  // TF1 A (SPEC 5.2 table: ask on first use): until this machine's step is answered at this gym,
+  // the pins are the gym default's guess, so none can be picked. A tap asks the step (the default
+  // offered among the quick picks) and the tapped pin is applied once the answer has it.
+  const wanted = useRef<number | null>(null);
+  useEffect(() => {
+    const v = wanted.current;
+    if (!answered || v === null) return;
+    wanted.current = null;
+    if (isStackPin(v, step) && v !== pin) emit(v, addedOn ? added : 0);
+  }, [answered, step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new step can drop the picked pin (15 lb on a 10 lb step): clear it, never round it.
   useEffect(() => {
@@ -70,6 +80,11 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
   const emit = (stackValue: number, extra: number) => onChange(stackLoad(stackValue, unit, extra));
 
   const setPin = (v: number) => {
+    if (!answered) {
+      wanted.current = v;
+      setAsking(true);
+      return;
+    }
     if (v === pin) return;
     emit(v, addedOn ? added : 0);
   };
@@ -119,6 +134,7 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
                   type="button"
                   role="radio"
                   aria-checked={i === pinIndex}
+                  data-unconfirmed={!answered || undefined}
                   aria-label={`Pin at ${formatWeight(v, unit)}`}
                   className={styles.row}
                   data-lifted={lifted}
@@ -151,7 +167,7 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
           </button>
         )}
         <span className={base.linkWithInfo}>
-          <button type="button" className={`${base.link} pressable`} onClick={() => setAsking(true)}>
+          <button type="button" className={`${base.link} pressable`} onClick={() => { wanted.current = null; setAsking(true); }}>
             {answered ? `Goes up by ${formatAmount(step)}` : `Steps of ${formatAmount(step)} · Change`}
           </button>
           <InfoButton id="weight-stack-machine" />

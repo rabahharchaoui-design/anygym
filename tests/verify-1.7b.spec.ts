@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { pickPin } from './workout-helpers';
 
 // PLAN 1.7b: SPEC 13.6 plain picker labels, one picker per exercise, no debug text in user
 // screens, and the SPEC 13.7 ⓘ info sheets.
@@ -123,7 +124,7 @@ test('workout: each exercise shows only its own picker with the SPEC 13.6 labels
   const cable = await openPicker(page, page.getByTestId('exercise-cable-tricep-pushdown'));
   await expectOnePicker(page, 'Machine · pick the pin');
   await expect(cable.getByTestId('stack-sub')).toHaveText('Use the number next to the pin on the weight stack');
-  await cable.getByRole('radio', { name: 'Pin at 50 lb' }).tap();
+  await pickPin(cable, 'Pin at 50 lb');
   await shot(page, 'picker-machine-pin');
   await closePicker(page);
 

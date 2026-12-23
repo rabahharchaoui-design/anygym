@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
-import { setTableInFirstScreen } from './workout-helpers';
+import { setTableInFirstScreen, pickPin } from './workout-helpers';
 import type { Session, WorkoutSet } from '../src/db/types';
 
 // Tester spec for PLAN 1.10c. Independent of tests/fixes-1.10c.spec.ts.
@@ -127,7 +127,7 @@ test.describe('1.10c verify', () => {
     await page.getByRole('dialog', { name: 'How do you load this?' }).getByRole('button', { name: /Machine with a pin/ }).tap();
     const card = page.getByTestId('exercise-leg-press');
     await card.getByTestId('weight-cell').first().tap();
-    await picker(page).getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+    await pickPin(picker(page), 'Pin at 15 lb');
     await picker(page).getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(logBtn(page)).toBeEnabled();
     await card.getByTestId('weight-cell').first().tap();
