@@ -1,4 +1,4 @@
-import type { MuscleMapData } from '../../../lib/muscles';
+import { coverageWords, type MuscleMapData } from '../../../lib/muscles';
 import { MiniMusclePair } from '../../../components/muscles/MuscleMap';
 import styles from './Builder.module.css';
 
@@ -9,6 +9,8 @@ import styles from './Builder.module.css';
 type Props = { minutes: number; budget: number; share: number; meta: string; coverage: MuscleMapData | null };
 
 export function TimeMeter({ minutes, budget, share, meta, coverage }: Props) {
+  // The mini map is hidden from VoiceOver; its slot carries the same coverage in words (minors 4).
+  const words = coverageWords(coverage);
   return (
     <section className={styles.meterRow} aria-label="Your workout so far">
       <div className={styles.meter} data-testid="builder-meter" role="meter" aria-valuemin={0} aria-valuemax={budget} aria-valuenow={minutes} aria-valuetext={`${minutes} of ${budget} minutes`} data-minutes={minutes}>
@@ -25,7 +27,7 @@ export function TimeMeter({ minutes, budget, share, meta, coverage }: Props) {
           {minutes > 0 ? meta : 'Nothing added yet'}
         </p>
       </div>
-      <div className={styles.map} data-testid="builder-map" data-lit={coverage ? Object.keys(coverage.shading).sort().join(' ') : ''}>
+      <div className={styles.map} data-testid="builder-map" role={words ? 'img' : undefined} aria-label={words ?? undefined} data-lit={coverage ? Object.keys(coverage.shading).sort().join(' ') : ''}>
         <MiniMusclePair data={coverage} />
       </div>
     </section>
