@@ -27,6 +27,7 @@ test('an unanswered stack asks the step first; a pin the answer lacks is never p
   const line = weightSheet(page).getByTestId('stack-sub');
   await expect(line).toHaveText("First, confirm this machine's weight steps.");
   await expect(pin(page, 35)).toHaveAccessibleDescription("First, confirm this machine's weight steps.");
+  await expect(weightSheet(page).getByRole('button', { name: 'Steps of 5 · Change', exact: true })).toBeVisible();
 
   await pin(page, 35).tap();
   await expect(stepsSheet(page)).toBeVisible();
