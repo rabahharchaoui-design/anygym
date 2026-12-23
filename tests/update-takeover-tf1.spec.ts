@@ -205,3 +205,82 @@ test('Try again after the takeover waits for an Edit set still being saved, and 
   await expect(page.getByText('Could not save that set')).toHaveCount(0);
   await context.setOffline(false);
 });
+
+// Codex bug hunt Dec 24 03:06, item 1: a change that FAILED before Try again has left the write
+// queue. An Edit set whose journal write, localStorage fallback and IndexedDB copy were all refused
+// exists only in this page's memory: Try again keeps the page until it is saved (or given up).
+test('Try again after the takeover keeps the page while a failed Edit set is only in memory, and reloads once it is saved', async ({ page, context }) => {
+  test.skip(test.info().project.name !== 'iPhone 15', 'one phone: it serves two builds on its own port');
+  test.setTimeout(90_000);
+  const { view } = await workoutUnderTakeover(page);
+  const sessionId = page.url().split('#/workout/')[1]!.split('/')[0]!;
+  const ownSets = async () => (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => s.sessionId === sessionId);
+
+  await context.setOffline(true);
+  await checkCurrent(view).tap();
+  await expect(loggedRows(view)).toHaveCount(1);
+  await expect.poll(async () => (await ownSets()).length).toBe(1);
+  const original = (await ownSets())[0]!;
+
+  // Every store refuses this change: the journal, the held copy's IndexedDB row, the localStorage fallback.
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const put = IDBObjectStore.prototype.put;
+    const setItem = Storage.prototype.setItem;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+      const key = (args[0] as { key?: unknown } | null)?.key;
+      if (this.name === 'journal' || (this.name === 'kv' && typeof key === 'string' && key.startsWith('anygym-mutheld:'))) throw new DOMException('injected write failure', 'UnknownError');
+      return put.apply(this, args);
+    };
+    Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+      if (k === 'anygym-pending-changes') throw new DOMException('injected write failure', 'QuotaExceededError');
+      return setItem.call(this, k, v);
+    };
+    w.__storesWork = () => {
+      IDBObjectStore.prototype.put = put;
+      Storage.prototype.setItem = setItem;
+    };
+  });
+  await loggedRows(view).first().tap();
+  const edit = page.getByRole('dialog', { name: 'Edit set' });
+  await edit.getByRole('button', { name: 'More reps' }).tap();
+  await edit.getByRole('button', { name: 'Save', exact: true }).tap();
+  await expect(edit.getByTestId('edit-error')).toHaveText('Could not save that. Try again.');
+  await expect(edit.getByText(String(original.reps! + 1), { exact: true }).first()).toBeVisible();
+  expect(await dbAll(page, 'journal')).toHaveLength(0);
+
+  // History and records (never fetched by this page): its file is gone.
+  await page.evaluate(() => void (location.hash = '#/history/exercise/barbell-back-squat'));
+  const failed = page.getByText(FAILED);
+  await expect(failed).toBeVisible();
+  missingFileErrors();
+
+  // Try again: the page stays, with the same message and Try again.
+  const tapped = await page.evaluate(() => performance.now());
+  await page.getByRole('button', { name: 'Try again' }).tap();
+  await expect.poll(() => page.evaluate((t) => performance.now() - t, tapped)).toBeGreaterThan(1500);
+  await expect(failed).toBeVisible();
+  expect(await markerOrReloaded(page)).toBe('same page');
+
+  // Storage works again; back on the workout the person saves the edit again and it lands.
+  await page.evaluate(() => (window as unknown as { __storesWork: () => void }).__storesWork());
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/workout\//);
+  const again = exerciseView(page, 'barbell-back-squat');
+  await loggedRows(again).first().tap();
+  await edit.getByRole('button', { name: 'More reps' }).tap();
+  await edit.getByRole('button', { name: 'Save', exact: true }).tap();
+  await expect(edit).toHaveCount(0);
+  await expect.poll(async () => (await ownSets())[0]?.reps).toBe(original.reps! + 1);
+  expect(await markerOrReloaded(page)).toBe('same page');
+
+  // Now Try again reloads into the new version, with the edit saved once.
+  await page.evaluate(() => void (location.hash = '#/history/exercise/barbell-back-squat'));
+  await expect(failed).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).tap();
+  await expect.poll(() => markerOrReloaded(page)).toBe('reloaded');
+  await expect(page.getByText('History and records').first()).toBeVisible();
+  expect((await ownSets()).map((s) => s.reps)).toEqual([original.reps! + 1]);
+  expect(await dbAll(page, 'journal')).toHaveLength(0);
+  await context.setOffline(false);
+});
