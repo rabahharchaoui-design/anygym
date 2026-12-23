@@ -2,18 +2,18 @@
 
 Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json, and (PLAN DECK1) every candidate move the swap and curate decks offer.
 
-- Exercises: 311
-- With a How to section that is not empty (demo, cues or muscles): 271 (87%)
+- Exercises: 310
+- With a How to section that is not empty (demo, cues or muscles): 270 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 223 of 311 (72%)
-- Cue coverage: 269 of 311 (86%)
-- Buckets: demo and cues 222, demo without cues 1, words only (cues or muscles, no demo) 48, nothing sure 40
+- Demo coverage: 222 of 310 (72%)
+- Cue coverage: 269 of 310 (87%)
+- Buckets: demo and cues 222, demo without cues 0, words only (cues or muscles, no demo) 48, nothing sure 40
 
 ## Missing
 
 ### Demo shown, no cues yet (cues to write from the source instructions)
 
-- Side_Jackknife (Side Jackknife)
+- none
 
 ### No demo (G hid it, or no sure match)
 
@@ -451,7 +451,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | See-Saw_Press_Alternating_Side_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Shotgun_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Shoulder_Press_-_With_Bands | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Side_Jackknife | animation | shown | 0 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Squats_-_With_Bands | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Standing_Alternating_Dumbbell_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |

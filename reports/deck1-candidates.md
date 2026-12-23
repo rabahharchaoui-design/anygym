@@ -3,7 +3,7 @@
 Written by `DECK_CANDIDATES_OUT=reports/deck1-candidates.md npx vitest run src/lib/candidates/__tests__/usable-deck1.test.ts` from `src/lib/candidates/usable.ts` (candidateVerdicts).
 A candidate is usable only when every automatic check agrees (pattern against the source category, force and mechanic; gear and load exactly as the source and the name give them; muscles never set or corrected by hand, a sure primary region; both of its own photos in public/exc/<id>/, seen with no note and not on the pre check list; not the same movement and implement as a catalog move). A phone's own Review approvals and rejections still win both ways.
 
-Total 288: usable 87, held 201.
+Total 288: usable 86, held 202.
 
 ## Usable per pattern
 
@@ -12,7 +12,7 @@ Total 288: usable 87, held 201.
 | biceps | 17 |
 | calves | 1 |
 | chest isolation | 1 |
-| core | 25 |
+| core | 24 |
 | hinge | 2 |
 | horizontal pull | 5 |
 | horizontal push | 8 |
@@ -42,6 +42,7 @@ Total 288: usable 87, held 201.
 | pattern disagrees with the source category | 4 |
 | shoulder part not sure | 2 |
 | pattern disagrees with the source force | 2 |
+| no source instructions | 2 |
 
 ## Every candidate
 
@@ -208,7 +209,7 @@ Total 288: usable 87, held 201.
 | One-Arm_Kettlebell_Military_Press_To_The_Side | vertical push | usable |
 | One-Arm_Kettlebell_Push_Press | power | held: no deck slot: power is not a swap ladder |
 | One-Arm_Kettlebell_Row | horizontal pull | usable |
-| One-Arm_Kettlebell_Swings | hinge | held: shoulder part set by hand |
+| One-Arm_Kettlebell_Swings | hinge | held: shoulder part set by hand; no source instructions: nothing to check the muscles against |
 | One-Arm_Long_Bar_Row | horizontal pull | held: photo note: dark but the bar end row is clear |
 | One-Arm_Side_Laterals | lateral delt | held: photo note: the free hand holds a bench for balance; anything steady works |
 | One_Arm_Against_Wall | mobility | held: no deck slot: mobility is not a swap ladder |
@@ -271,7 +272,7 @@ Total 288: usable 87, held 201.
 | Shoulder_Press_-_With_Bands | vertical push | usable |
 | Shoulder_Stretch | mobility | held: no deck slot: mobility is not a swap ladder; shoulder part set by hand |
 | Side-Lying_Floor_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
-| Side_Jackknife | core | usable |
+| Side_Jackknife | core | held: no source instructions: nothing to check the muscles against |
 | Side_Laterals_to_Front_Raise | lateral delt | held: shoulder part not sure: the move raises the arm both ways, a person sets it; no sure primary muscle |
 | Side_Leg_Raises | mobility | held: no deck slot: mobility is not a swap ladder; muscles corrected by hand; photo note: a hand on a chair for balance; a wall works |
 | Side_Lying_Groin_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |

@@ -92,6 +92,8 @@ function muscleReasons(c: CandidateRecord): string[] {
   if (c.muscleOverride?.why.startsWith('set by hand')) out.push('shoulder part set by hand');
   if (c.muscleOverride?.why === SHOULDER_NOT_SURE) out.push('shoulder part not sure: the move raises the arm both ways, a person sets it');
   if (!c.regions.primary.length) out.push('no sure primary muscle');
+  // A source row with no steps has nothing to check its muscles against (Side Jackknife's only muscle, abs, is a guess).
+  if (!c.instructions.some((l) => l.trim())) out.push('no source instructions: nothing to check the muscles against');
   return out;
 }
 
