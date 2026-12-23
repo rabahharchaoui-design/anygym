@@ -13,7 +13,7 @@ export type EquipmentEdit = {
   /** A complete rack typed under the dumbbells. */
   onRange: (r: DumbbellRange | undefined) => void;
   /**
-   * TF1-quicksettings (Settings; TF1 B: the gym check on switch too): the rack fields hold no
+   * TF1-quicksettings (Settings only; the gym check on switch never calls it): the rack fields hold no
    * complete rack any more (the heaviest cleared): the saved rack goes too, and is not brought back.
    */
   clearRange: () => ClearedRack | null;

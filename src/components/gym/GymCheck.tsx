@@ -4,6 +4,7 @@ import { EquipmentStep } from '../../screens/intake/Steps';
 import { Button } from '../../ui/Button';
 import { SheetFooter } from '../../ui/Sheet';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
+import { rackHold } from '../../lib/gymCheck';
 import { useEquipmentEdit } from './useEquipmentEdit';
 import styles from './Gym.module.css';
 
@@ -30,17 +31,21 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
   const reduce = useReducedMotionLive();
   const failWords = switched ? `You're at ${gym.name} now. Could not save that it looks right. Try again.` : 'Could not save that. Try again.';
   const dumbbells = gym.equipment.includes('dumbbells');
-  // TF1 B: a rack cleared or left incomplete in the fields clears the saved one (as in Settings), so
-  // the workout never offers its weights; Looks right waits from the tap on, not from the save.
-  const [rackCleared, setRackCleared] = useState(false);
+  // TF1 B: a half typed rack never touches the saved one. Nothing is written until the fields hold
+  // a valid rack, and Looks right waits meanwhile, so the check is never confirmed on a rack the
+  // fields do not show. Closing keeps the old rack and the check asks again next time.
+  const [unfinished, setUnfinished] = useState(false);
   const onRange = (r: DumbbellRange | undefined) => {
-    if (r) {
-      setRackCleared(false);
-      edit.onRange(r);
-    } else if (edit.clearRange()) setRackCleared(true);
+    setUnfinished(!r);
+    if (r) edit.onRange(r);
+  };
+  // Dumbbells off or on again: the fields start over from the saved rack.
+  const onChange = (next: Parameters<typeof edit.onChange>[0]) => {
+    setUnfinished(false);
+    edit.onChange(next);
   };
   // No guessed rack: with dumbbells on, the heaviest is typed (or dumbbells turned off) before Looks right.
-  const rackMissing = dumbbells && (!gym.dumbbellRange || rackCleared);
+  const hold = rackHold(dumbbells, !!gym.dumbbellRange, unfinished);
   // PLAN G1c: pushed in (220 ms) and faded in (160 ms) on the motion tokens; Reduce Motion (live) fades only.
   return (
     <div className={styles.pushFrame}>
@@ -51,7 +56,7 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
         <div className={styles.checkKit}>
           <EquipmentStep
             value={gym.equipment}
-            onChange={edit.onChange}
+            onChange={onChange}
             askRange={dumbbells}
             range={gym.dumbbellRange ?? undefined}
             unit={gym.unit}
@@ -64,7 +69,7 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
         </p>
         <SheetFooter>
           <div className={styles.footer}>
-            <Button onClick={onLooksRight} disabled={busy || rackMissing} disabledReason={rackMissing ? 'Type the dumbbells it has' : undefined} data-commit data-testid="gym-check-ok">
+            <Button onClick={onLooksRight} disabled={busy || hold !== null} disabledReason={hold ?? undefined} data-commit data-testid="gym-check-ok">
               Looks right
             </Button>
             <Button variant="quiet" block onClick={onNotNow} disabled={busy} data-testid="gym-check-later">
