@@ -163,8 +163,14 @@ test('plate machine: honest "+ start" until answered, then Plates only and a typ
   await shot(s, 'plate-machine-plates-only');
 
   // Change it to a listed starting resistance of 110.
-  await s.getByRole('button', { name: 'Plates only · Change' }).tap();
+  // The double tap that just closed the sheet guards its spot for a moment (ui/swallowTap, SPEC 13.3).
+  // Under a loaded machine the page can take the double tap late and Playwright can scroll Change start
+  // onto that spot (the suite run of Dec 24 lost the tap there): tap again until the sheet is up.
   sheet = page.getByRole('dialog', { name: 'Starting weight' });
+  await expect(async () => {
+    if (!(await sheet.isVisible())) await s.getByRole('button', { name: 'Plates only · Change' }).tap();
+    await expect(sheet).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 10_000 });
   await typeOnPad(sheet, '110');
   await expect(sheet.getByTestId('equipment-typed')).toHaveText('110');
   await sheet.getByRole('button', { name: 'Save starting weight' }).tap();

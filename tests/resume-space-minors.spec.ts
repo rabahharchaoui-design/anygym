@@ -22,9 +22,9 @@ test('the space above the run bar follows its height, also when it grows to two 
   expect(before!.height).toBeLessThan(60);
   const anchor0 = await rect(page, '[data-toast-anchor]');
   expect(anchor0.bottom).toBeLessThanOrEqual(before!.y + 0.5);
-  // The phone's larger accessibility sizes (130% twice, about 170%): the bar wraps to two lines.
-  await largestTextExact(page);
-  await largestTextExact(page);
+  // The phone's larger accessibility sizes: 130% at a time until the bar wraps to two lines (about
+  // 170% on a 375 wide phone, more on a 440 wide one, where one line still fits at 170%).
+  for (let i = 0; i < 4 && (await bar.boundingBox())!.height <= 60; i++) await largestTextExact(page);
   await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(60);
   const grown = (await bar.boundingBox())!;
   // A toast sits above the bar's real top, and the page's own end keeps clear of it.
