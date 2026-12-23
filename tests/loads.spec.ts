@@ -94,7 +94,14 @@ test('stack: tap a pin, add weight, change the step', async ({ page }) => {
   await s.scrollIntoViewIfNeeded();
   const pins = s.getByRole('radio');
   await expect(pins.first()).toHaveAccessibleName('Pin at 5 lb');
+  // TF1 A: first use, the step is asked before any pin is picked; the tapped pin follows the answer.
   await pins.nth(2).tap();
+  const sheet = page.getByRole('dialog', { name: 'Weight steps' });
+  await expect(sheet.getByText('Do the plates on this machine go up by 5, 10, or other?')).toBeVisible();
+  await shot(sheet, 'stack-step-sheet');
+  await expect(s.getByTestId('stack-total')).toHaveText('–lb');
+  await sheet.getByRole('button', { name: 'Goes up by 5 lb' }).tap();
+  await expect(sheet).toBeHidden();
   await expectJson(page, 'stack', { kind: 'stack', unit: 'lb', total: 15, stackValue: 15 });
   await expect(s.getByTestId('stack-total')).toHaveText('15lb');
   await expect(s.getByTestId('picker-title')).toHaveText('Machine · pick the pin');
@@ -114,11 +121,8 @@ test('stack: tap a pin, add weight, change the step', async ({ page }) => {
   await toggle.tap();
   await expectJson(page, 'stack', { kind: 'stack', unit: 'lb', total: 15, stackValue: 15 });
 
-  // First use step question: 10.
-  await s.getByRole('button', { name: 'Steps of 5 · Change' }).tap();
-  const sheet = page.getByRole('dialog', { name: 'Weight steps' });
-  await expect(sheet.getByText('Do the plates on this machine go up by 5, 10, or other?')).toBeVisible();
-  await shot(sheet, 'stack-step-sheet');
+  // The step changed to 10.
+  await s.getByRole('button', { name: 'Goes up by 5', exact: true }).tap();
   await sheet.getByRole('button', { name: 'Goes up by 10 lb' }).tap();
   await expect(sheet).toBeHidden();
   await expect(pins.first()).toHaveAccessibleName('Pin at 10 lb');
@@ -341,6 +345,13 @@ test('first time hints on the loads page: one at a time, each once', async ({ pa
   // Gate 2: an empty dumbbell wheel gives one instruction (the line under it), no bubble; the
   // wheel bubble waits until a weight is there.
   await expect(page.getByTestId('wheel-prompt').first()).toHaveText('Scroll to your dumbbell');
+  // TF1 A: the stack asks its step first (its line says so, no bubble); once answered, its words.
+  const stack = section(page, 'stack');
+  await expect(stack.getByTestId('stack-sub')).toHaveText("First, confirm this machine's weight steps.");
+  await expect(stack.getByRole('button', { name: 'Steps of 5 · Change', exact: true })).toBeVisible();
+  await stack.getByRole('button', { name: 'Steps of 5 · Change', exact: true }).tap();
+  await page.getByRole('dialog', { name: 'Weight steps' }).getByRole('button', { name: 'Goes up by 5 lb' }).tap();
+  await expect(page.getByRole('dialog', { name: 'Weight steps' })).toHaveCount(0);
   await expect(hint).toHaveText('Tap the pin to pick the weight');
   await expect(hint).toHaveCount(1);
   await page.getByRole('heading', { level: 1, name: 'Loads' }).tap();

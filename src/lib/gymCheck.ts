@@ -42,3 +42,15 @@ export function lastWorkoutByGym(sessions: Iterable<DatedSession>): Map<string, 
   }
   return out;
 }
+
+/**
+ * What still holds "Looks right" back about the dumbbells, in words, or null when nothing does.
+ * `unfinished`: the rack fields show something that is not a complete, valid rack. Nothing is
+ * written then (the saved rack stays as it was), so the check is never confirmed while the fields
+ * show something other than what is saved.
+ */
+export function rackHold(dumbbells: boolean, hasSavedRack: boolean, unfinished: boolean): string | null {
+  if (!dumbbells) return null;
+  if (!hasSavedRack) return 'Type the dumbbells it has';
+  return unfinished ? 'Finish the dumbbells, or turn them off' : null;
+}

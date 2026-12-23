@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { pickPin } from './workout-helpers';
 
 // Uses the configured WebKit iPhone projects. Do not run alongside the port owner's suite.
 const watchErrors = (page: Page) => {
@@ -125,11 +126,11 @@ test('changing machine step cannot log the old pin when it no longer exists', as
   await page.getByRole('dialog', { name: 'How do you load this?' }).getByRole('button', { name: /Machine with a pin/ }).tap();
   const card = page.getByTestId('exercise-leg-press');
   await openPicker(page, card);
-  await picker(page).getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+  await pickPin(picker(page), 'Pin at 15 lb');
   await pickerDone(page);
   await expect(logButton(page)).toHaveAccessibleName('Log set 1: 15 lb × 8');
   await openPicker(page, card);
-  await picker(page).getByRole('button', { name: 'Steps of 5 · Change' }).tap();
+  await picker(page).getByRole('button', { name: 'Goes up by 5', exact: true }).tap();
   const step = page.getByRole('dialog', { name: 'Weight steps' });
   await step.getByRole('button', { name: 'Goes up by 10 lb', exact: true }).tap();
   await expect(step).toHaveCount(0);
@@ -140,7 +141,7 @@ test('changing machine step cannot log the old pin when it no longer exists', as
   await expect(logButton(page)).toBeDisabled();
   expect(await savedSets(page)).toEqual([]);
   await openPicker(page, card);
-  await picker(page).getByRole('radio', { name: 'Pin at 20 lb', exact: true }).tap();
+  await pickPin(picker(page), 'Pin at 20 lb');
   await pickerDone(page);
   await expect(logButton(page)).toHaveAccessibleName('Log set 1: 20 lb × 8');
   await logButton(page).tap();

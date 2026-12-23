@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import type { Gym, WorkoutSet } from '../src/db/types';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, watchErrors, pickPin } from './workout-helpers';
 
 // PLAN 1.7i, the UI half (Codex reports bughunt-1025-*): the journal across a restart, pending
 // loads across a unit switch or a turned off plate, saved rows in their own unit, the wheel's
@@ -210,7 +210,7 @@ test('(12) an old stack set after the machine step changed: its reps can be edit
   await quickWith(page, [['leg extension', 'Leg Extension']]);
   const view = exerciseView(page, 'leg-extension');
   await view.getByTestId('weight-cell').first().tap();
-  await weightSheet(page).getByRole('radio', { name: 'Pin at 15 lb' }).tap();
+  await pickPin(weightSheet(page), 'Pin at 15 lb');
   await weightSheet(page).getByRole('button', { name: 'Done' }).tap();
   await logOne(view);
   const saved = (await sets(page))[0]!;

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { checkCurrent, dbAll, exerciseView, loggedRows, quickWith, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, exerciseView, loggedRows, quickWith, watchErrors, pickPin } from './workout-helpers';
 
 // PLAN 1.7c round 2 (tester + Codex findings): plan exercises know their load type, "Loaded
 // with… Change", legacy drafts, machine edits keep their own start, Smith keeps its own history,
@@ -95,7 +95,7 @@ test('stack picker: "More" adds 10 pins past 300 lb and a heavy pin logs', async
   await view.getByTestId('weight-cell').first().tap();
   await expect(picker(page).getByRole('radio', { name: 'Pin at 305 lb' })).toHaveCount(0);
   await picker(page).getByRole('button', { name: 'More pins' }).tap();
-  await picker(page).getByRole('radio', { name: 'Pin at 350 lb' }).tap();
+  await pickPin(picker(page), 'Pin at 350 lb');
   await picker(page).getByRole('button', { name: 'Done' }).tap();
   await expect(view.getByTestId('weight-cell').first()).toHaveText('350');
   await checkCurrent(view).tap();

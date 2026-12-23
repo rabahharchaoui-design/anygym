@@ -69,7 +69,9 @@ export function useExerciseRows(w: Workout, sessionId: string, exerciseId: strin
   /** A pending row's draft as stored right now, by slot (0 = the first row still to do). */
   const draftAt = (slot: number) => loadDraft(sessionId, rowKey(exerciseId, slot));
   const slotOf = (row: PendingRow) => row.index - logged.length;
-  const rebuild = (picked: Load | null, plates: readonly number[], pickKind?: Load['kind']) => (kind ? currentLoad(picked, plates, kind, gym, exerciseId, name, bar, undefined, pickKind) : null);
+  // TF1 A: at a gym where this machine's step is not answered, only a pin logged here is carried.
+  const pinsHere = w.pinsHereOf(exerciseId);
+  const rebuild = (picked: Load | null, plates: readonly number[], pickKind?: Load['kind']) => (kind ? currentLoad(picked, plates, kind, gym, exerciseId, name, bar, undefined, pickKind, pinsHere) : null);
   // Planned rows left: a warm up logged on a normal lift never uses one up (PLAN 1.7j).
   const workDone = w.done[exerciseId] ?? 0;
   const rows: PendingRow[] = kind
@@ -81,7 +83,7 @@ export function useExerciseRows(w: Workout, sessionId: string, exerciseId: strin
         progression,
         draftOf: (i) => slots[i - logged.length] ?? null,
         rebuild,
-        carry: (prev) => prefillLoad(prev, kind, gym, exerciseId, name, bar),
+        carry: (prev) => prefillLoad(prev, kind, gym, exerciseId, name, bar, pinsHere),
         certain: certainLoad(kind, gym.unit),
         unit: gym.unit,
         // A draft picked in the other unit or with a plate now turned off stays as picked (PLAN 1.7i).

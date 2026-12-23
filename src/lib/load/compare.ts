@@ -27,13 +27,16 @@ export function sameLoad(a: Load, b: Load): boolean {
   return a.kind === b.kind && a.unit === b.unit && toInt(a.total) === toInt(b.total) && toInt(a.added ?? 0) === toInt(b.added ?? 0);
 }
 
-/** How close two loads in different units must be to count as the same resistance (in the first load's unit). */
+/** How close two loads in different units must be to count as the same resistance (in SAME_RESISTANCE_UNIT). */
 export const SAME_RESISTANCE_TOLERANCE = 0.01;
+/** The one fixed unit cross-unit loads are compared in, so the answer never depends on argument order. */
+export const SAME_RESISTANCE_UNIT: Unit = 'lb';
 
 /**
  * The same resistance, in any unit (PLAN 1.7i, records; progression eligibility PLAN 1.7k): same
  * load kind and the same compared weight (comparableWeight), exactly in one unit, else after
- * converting the second into the first one's unit, within SAME_RESISTANCE_TOLERANCE. Bodyweight with nothing added is the same in lb and kg.
+ * converting both into SAME_RESISTANCE_UNIT, within SAME_RESISTANCE_TOLERANCE (symmetric: a and b
+ * swapped give the same answer). Bodyweight with nothing added is the same in lb and kg.
  */
 export function sameResistance(a: Load, b: Load): boolean {
   if (a.kind !== b.kind) return false;
@@ -41,7 +44,7 @@ export function sameResistance(a: Load, b: Load): boolean {
   // (100 pin + 25 added is the same 125 as a 125 pin, PLAN 1.7k).
   if (a.unit === b.unit) return toInt(comparableWeight(a, a.unit)) === toInt(comparableWeight(b, a.unit));
   if (a.kind === 'bodyweight' && !(a.added ?? 0) && !(b.added ?? 0)) return true;
-  return Math.abs(comparableWeight(a, a.unit) - comparableWeight(b, a.unit)) <= SAME_RESISTANCE_TOLERANCE;
+  return Math.abs(comparableWeight(a, SAME_RESISTANCE_UNIT) - comparableWeight(b, SAME_RESISTANCE_UNIT)) <= SAME_RESISTANCE_TOLERANCE;
 }
 
 /** The weight a set table cell shows, number only (SPEC 21.1): the dumbbell (not the pair), the added weight on bodyweight, else the total. null for holds. */
