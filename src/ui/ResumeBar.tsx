@@ -1,8 +1,10 @@
+import { useLayoutEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Session } from '../db/types';
 import { useNow } from '../hooks/useNow';
 import { formatElapsed } from '../lib/timer';
 import { FADE, FADE_OUT, SHEET_SPRING } from './motion';
+import { observeSizeNextFrame } from './observeSize';
 import { useNav } from './nav';
 import styles from './ResumeBar.module.css';
 import { useReducedMotionLive } from './useReducedMotionLive';
@@ -18,6 +20,22 @@ export function ResumeBar({ session, label = 'Workout', hidden = false, run = fa
   const go = useNav();
   const show = (!!session || run) && !hidden;
   const now = useNow(1000, show && !!session);
+  // Weekly minors 1: the shell keeps space for the bar by its real height (AppShell.module.css
+  // --resume-space), so at a large text size a two line bar never covers a message above it.
+  const barRef = useRef<HTMLButtonElement>(null);
+  const kind = show ? (session ? 'workout' : 'run') : null;
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const shell = bar?.closest<HTMLElement>('[data-shell]');
+    if (!bar || !shell) return;
+    const write = () => shell.style.setProperty('--resume-bar-h', `${bar.offsetHeight}px`);
+    write();
+    const stop = observeSizeNextFrame(bar, write);
+    return () => {
+      stop();
+      shell.style.removeProperty('--resume-bar-h');
+    };
+  }, [kind]);
   return (
     <AnimatePresence>
       {show && (
@@ -30,7 +48,7 @@ export function ResumeBar({ session, label = 'Workout', hidden = false, run = fa
           transition={reduce ? FADE : SHEET_SPRING}
         >
           {session ? (
-            <button type="button" className={`${styles.bar} pressable`} data-testid="resume-bar" onClick={() => go(`/workout/${session.id}`, { kind: 'push' })}>
+            <button ref={barRef} type="button" className={`${styles.bar} pressable`} data-testid="resume-bar" onClick={() => go(`/workout/${session.id}`, { kind: 'push' })}>
               <span className={styles.dot} data-round="ok" aria-hidden="true" />
               <span className={styles.text}>
                 {label} · <span className="num">{formatElapsed(Math.max(0, now - session.startedAt) / 1000)}</span>
@@ -38,7 +56,7 @@ export function ResumeBar({ session, label = 'Workout', hidden = false, run = fa
               <span className={styles.resume}>Resume</span>
             </button>
           ) : (
-            <button type="button" className={`${styles.bar} pressable`} data-testid="run-bar" onClick={() => go('/run')}>
+            <button ref={barRef} type="button" className={`${styles.bar} pressable`} data-testid="run-bar" onClick={() => go('/run')}>
               <span className={styles.dot} data-round="ok" aria-hidden="true" />
               <span className={styles.text}>Run in progress</span>
               <span className={styles.resume}>Open</span>

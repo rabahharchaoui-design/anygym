@@ -36,9 +36,12 @@
   min-height: calc(100% + 32px);
 }
 
-/* A workout in progress: the resume bar floats above the tab bar, so pages keep clear of it too. */
+/* A workout in progress: the resume bar floats above the tab bar, so pages keep clear of it too.
+   The space follows the bar's real height (ui/ResumeBar measures it into --resume-bar-h): at a large
+   text size the bar grows to two lines and a message above it stays clear (weekly minors 1). The
+   bar sits 8 px above the tab bar (ResumeBar.module.css .wrap). */
 .shell[data-resume] {
-  --resume-space: 60px;
+  --resume-space: calc(var(--resume-bar-h, 52px) + var(--space-2));
 }
 
 /* No View Transitions (older Safari): the new screen still arrives with the same motion. */
