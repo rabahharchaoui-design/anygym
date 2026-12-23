@@ -107,3 +107,9 @@
 .lock:active {
   opacity: var(--press-dim);
 }
+
+/* TF1: End is being saved: the words dim and nothing acts until the write settles. */
+.hold:disabled,
+.lock:disabled {
+  color: var(--text-disabled);
+}

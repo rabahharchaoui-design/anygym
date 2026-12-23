@@ -97,3 +97,33 @@ export const delayReadsAfterNextWrite = (page: Page, ms: number) =>
       }),
     ms,
   );
+
+/**
+ * TF1: from now until unblockStore, every readwrite transaction the app makes on `store` waits: a
+ * blocker transaction from a side connection keeps the store busy (IndexedDB runs overlapping
+ * readwrite transactions one at a time). Needs no init script. Resolves once the block is in place.
+ */
+export const blockStore = (page: Page, store: string) =>
+  page.evaluate(
+    (store) =>
+      new Promise<void>((resolve, reject) => {
+        const w = window as unknown as { __idbBlock?: boolean };
+        w.__idbBlock = true;
+        const req = indexedDB.open('anygym');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction(store, 'readwrite');
+          const os = tx.objectStore(store);
+          let first = true;
+          const spin = () => {
+            if (first) (first = false), resolve();
+            if (w.__idbBlock) os.count().onsuccess = spin;
+          };
+          spin();
+          tx.oncomplete = () => req.result.close();
+        };
+      }),
+    store,
+  );
+
+export const unblockStore = (page: Page) => page.evaluate(() => void ((window as unknown as { __idbBlock?: boolean }).__idbBlock = false));

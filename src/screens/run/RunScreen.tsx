@@ -26,7 +26,7 @@ export function RunScreen() {
   useEffect(() => warmVoicePack(), []);
 
   if (finished) return <RunSummary finished={finished} reduceMotion={reduceMotion} onDone={runEngine.closeFinished} onDiscard={() => void runEngine.discardFinished()} discardFailed={engine.discardFailed} />;
-  if (live && shown) return <LiveRun live={live} wake={engine.wake} saveFailed={engine.saveFailed} autosaveFailed={engine.autosaveFailed} reduceMotion={reduceMotion} onHide={() => setShown(false)} />;
+  if (live && shown) return <LiveRun live={live} wake={engine.wake} saveFailed={engine.saveFailed} ending={engine.ending} autosaveFailed={engine.autosaveFailed} reduceMotion={reduceMotion} onHide={() => setShown(false)} />;
   if (live) return <HiddenRun live={live} onOpen={open} reduceMotion={reduceMotion} />;
   return <RunStart going={null} onOpen={open} reduceMotion={reduceMotion} readFailed={engine.readFailed} checking={!engine.ready} />;
 }
