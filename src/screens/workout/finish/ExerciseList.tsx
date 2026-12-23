@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { Session, WorkoutSet } from '../../../db/types';
-import { bestSetOf } from '../../../lib/records';
+import { bestCountedSetOf } from '../../../lib/records';
 import { bestSetLine, formatSession, sameSets } from '../../../lib/setWords';
 import { exerciseNamer } from '../../history/historyWords';
 import styles from './Exercises.module.css';
@@ -22,7 +22,8 @@ export function ExerciseList({ session, sets, plannedOf }: Props) {
   const name = exerciseNamer(session);
   const ids = [...new Set([...(session.exerciseIds ?? []), ...sets.map((x) => x.exerciseId)])];
   const rows = ids.flatMap((id) => {
-    const best = bestSetOf(sets.filter((x) => x.exerciseId === id));
+    // TF1 D: the best of the same sets the row counts (warm ups out, drop sets in).
+    const best = bestCountedSetOf(sets.filter((x) => x.exerciseId === id));
     return best ? [{ id, best }] : [];
   });
   if (!rows.length) return null;
