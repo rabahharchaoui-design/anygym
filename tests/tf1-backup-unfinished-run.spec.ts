@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { live, move, startRun, wake } from './helpers/run';
-import { dbAll } from './workout-helpers';
+import { dbAll, shotOn } from './workout-helpers';
+import { largestTextExact } from './helpers/largeText';
 
 type RunRow = { id: string; endedAt?: number; points: unknown[] };
 
@@ -57,10 +58,12 @@ test('back up mid run, wipe, restore with Replace: Resume shows the same run, pa
 
   await page.goto('./#/settings');
   await page.getByTestId('restore-file').setInputFiles(path);
+  await expect(page.getByTestId('restore-summary')).toContainText('This backup has 0 workouts, 0 sets, 1 gym, 1 unfinished run, from ');
   const replace = page.getByTestId('restore-replace');
   await replace.tap();
   await replace.tap();
   await expect(page.getByRole('dialog', { name: 'Restore backup' })).toHaveCount(0);
+  await expect(page.getByTestId('toast-text')).toHaveText('Restored 0 workouts. Your unfinished run is back: open Run to resume it.');
   const restored = await dbAll<RunRow>(page, 'runs');
   expect(restored).toHaveLength(1);
   expect(restored[0]).toEqual(before);
@@ -71,4 +74,40 @@ test('back up mid run, wipe, restore with Replace: Resume shows the same run, pa
   await expect(page.getByTestId('live-resume')).toBeVisible();
   await expect(page.getByTestId('live-big-field').locator('[data-metric="distance"]')).toHaveText(shown);
   await expect(page.getByTestId('run-start')).toHaveCount(0);
+});
+
+/** A file holding this phone's gyms and one run not finished (schema 6 tables). */
+function runOnlyFile(gyms: unknown[]): string {
+  const tables: Record<string, unknown[]> = Object.fromEntries(['profile', 'gyms', 'plans', 'planDays', 'sessions', 'sets', 'runs', 'exerciseSettings', 'planState', 'orderCounters', 'submissions', 'tombstones'].map((t) => [t, []]));
+  tables.gyms = gyms;
+  tables.runs = [{ id: 'file-open-run', startedAt: Date.now() - 600_000, type: 'free', movingSec: 120, elapsedSec: 130, distanceM: 360, points: [[40.78, -73.97, Date.now() - 600_000, 5], [40.7803, -73.97, Date.now() - 480_000, 5]], gaps: [], splits: [] }];
+  return JSON.stringify({ format: 'anygym-backup-v1', schemaVersion: 6, appVersion: '0.1.0', exportedAt: Date.now(), tables, drafts: {} });
+}
+
+test('the restore sheet and the Merge result name the unfinished run, and fit at the largest text', async ({ page }) => {
+  await page.goto('./#/settings');
+  await expect(page.getByTestId('restore')).toBeVisible();
+  await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
+  const file = runOnlyFile(await dbAll(page, 'gyms'));
+  await page.getByTestId('restore-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(file) });
+  const summary = page.getByTestId('restore-summary');
+  await expect(summary).toContainText(', 1 unfinished run, from ');
+  await largestTextExact(page);
+  const width = page.viewportSize()!.width;
+  const fits = async (sel: ReturnType<Page['getByTestId']>) => {
+    const box = (await sel.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await sel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  };
+  await fits(summary);
+  await shotOn(page, 'tf1', 'restore-sheet-unfinished-run-largest-text');
+  // Merge: the only new thing is the run, so never "Nothing new".
+  await page.getByTestId('restore-merge').tap();
+  const toast = page.getByTestId('toast-text');
+  await expect(toast).toHaveText('Your unfinished run is back: open Run to resume it.');
+  await largestTextExact(page);
+  await fits(toast);
+  await shotOn(page, 'tf1', 'restore-run-back-toast-largest-text');
+  expect((await dbAll<RunRow>(page, 'runs')).map((r) => r.id)).toEqual(['file-open-run']);
 });
