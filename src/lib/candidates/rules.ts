@@ -165,4 +165,15 @@ export function shoulderRule(s: SourceExercise, group: CandidateGroup): { part: 
   return null;
 }
 
+/**
+ * Arm muscles a core move only steadies (SPEC 4.5, as the shoulders above): in a core move against a
+ * cable (a Pallof press) the arms hold the handle straight while the trunk resists the side pull, so
+ * the source's secondary chest and triceps are left out with the shoulders. Never a primary muscle.
+ */
+export function steadyOnly(s: SourceExercise, group: CandidateGroup): { muscles: string[]; rule: string } | null {
+  if (group !== 'core' || s.equipment !== 'cable') return null;
+  const muscles = s.secondaryMuscles.filter((m) => m === 'chest' || m === 'triceps');
+  return muscles.length ? { muscles, rule: 'in a cable core move the arms only hold the handle against the pull' } : null;
+}
+
 export const usesShoulders = (s: SourceExercise) => [...s.primaryMuscles, ...s.secondaryMuscles].includes('shoulders');

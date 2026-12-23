@@ -13679,9 +13679,7 @@
     "abdominals"
    ],
    "secondaryMuscles": [
-    "chest",
-    "shoulders",
-    "triceps"
+    "shoulders"
    ],
    "muscleOverride": {
     "shoulders": "leave out",
@@ -13691,12 +13689,9 @@
     "primary": [
      "abs"
     ],
-    "secondary": [
-     "chest",
-     "triceps"
-    ]
+    "secondary": []
    },
-   "muscleText": "Abs · Chest, triceps",
+   "muscleText": "Abs",
    "instructions": [
     "Connect a standard handle to a tower, and—if possible—position the cable to shoulder height. If not, a low pulley will suffice.",
     "With your side to the cable, grab the handle with both hands and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable.",
@@ -13724,9 +13719,9 @@
     },
     "muscles": {
      "source": "abdominals · chest, shoulders, triceps",
-     "ours": "Abs · Chest, triceps",
+     "ours": "Abs",
      "agree": true,
-     "how": "core works abdominals or obliques or lower back; the source's primary abdominals matches"
+     "how": "core works abdominals or obliques or lower back; the source's primary abdominals matches; chest and triceps left out: in a cable core move the arms only hold the handle against the pull"
     },
     "pattern": {
      "source": "strength, force pull, isolation",
@@ -13766,9 +13761,7 @@
     "abdominals"
    ],
    "secondaryMuscles": [
-    "chest",
-    "shoulders",
-    "triceps"
+    "shoulders"
    ],
    "muscleOverride": {
     "shoulders": "leave out",
@@ -13778,12 +13771,9 @@
     "primary": [
      "abs"
     ],
-    "secondary": [
-     "chest",
-     "triceps"
-    ]
+    "secondary": []
    },
-   "muscleText": "Abs · Chest, triceps",
+   "muscleText": "Abs",
    "instructions": [
     "Connect a standard handle to a tower, and position the cable to shoulder height.",
     "With your side to the cable, grab the handle with one hand and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable. Align outstretched arm with cable.",
@@ -13814,9 +13804,9 @@
     },
     "muscles": {
      "source": "abdominals · chest, shoulders, triceps",
-     "ours": "Abs · Chest, triceps",
+     "ours": "Abs",
      "agree": true,
-     "how": "core works abdominals or obliques or lower back; the source's primary abdominals matches"
+     "how": "core works abdominals or obliques or lower back; the source's primary abdominals matches; chest and triceps left out: in a cable core move the arms only hold the handle against the pull"
     },
     "pattern": {
      "source": "strength, force pull, compound",

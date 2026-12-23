@@ -41,3 +41,16 @@ describe('a phone that used Side Laterals to Front Raise before the fix', () => 
     expect(demoFor(ID)).not.toBeNull();
   });
 });
+
+describe('a phone that used Side Jackknife before the Dec 24 fix (no source steps: held)', () => {
+  const JK = 'Side_Jackknife';
+  it('the decks no longer offer it, it names no muscle (never "Abs"), and its name lookup does not throw', async () => {
+    await setUsableCandidates();
+    expect(Object.values(DECK_SWAP_DATA.patterns).some((l) => l.candidates.some((c) => c.id === JK))).toBe(false);
+    expect(knownCandidate(JK)).toBeUndefined();
+    expect(musclesForCatalog(JK)).toBeNull();
+    expect(infoForExercise(JK).muscles).toBeNull();
+    expect(demoFor(JK)).toBeNull();
+    expect(() => exerciseNameOf(JK)).not.toThrow();
+  });
+});
