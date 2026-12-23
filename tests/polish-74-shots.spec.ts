@@ -62,7 +62,7 @@ const shot: Step = async (page: Page, screen: string) => {
   const dir = join('reports', '7.4', LABEL!);
   mkdirSync(dir, { recursive: true });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: join(dir, `${slug(screen)}-${slug(phone)}.png`), scale: 'css', animations: 'disabled' });
+  await page.screenshot({ path: join(dir, `${slug(screen)}-${slug(phone)}.png`), scale: 'css' });
 };
 
 test.beforeEach(() => {
