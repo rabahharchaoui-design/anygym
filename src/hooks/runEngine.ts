@@ -318,6 +318,8 @@ export const runEngine = {
     // PLAN R7 (4): a full phone frees cached pictures once and tries the first save once more.
     void queue(() => saveFreeingRoom(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now()))), freePhotoCache)).catch(() => {
       dirty = true;
+      // TF1: the run lives only in memory: the runner is told now, not at the next failed beat.
+      if (state.live?.id === live.id && !state.autosaveFailed) set({ autosaveFailed: true });
     });
     attach();
     if (earlyTrouble) dispatch({ type: 'gps', trouble: earlyTrouble });
