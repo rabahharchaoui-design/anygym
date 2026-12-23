@@ -255,3 +255,15 @@ export async function pickPin(scope: Locator, name: string, step?: number) {
   }
   await expect(picked).toBeVisible();
 }
+
+// Shared by the saving specs (SV1, TF1).
+/** Squat with a finished workout behind it, so every row starts at 185 lb x 10 (last time). */
+export async function squat(page: Page) {
+  await page.goto('./');
+  await seedFinished(page, { ['barbell-back-squat']: [{ reps: 10, load: bar185 }, { reps: 10, load: bar185 }, { reps: 10, load: bar185 }] });
+  await quickWith(page, [['back squat', 'Barbell Back Squat']]);
+  const view = exerciseView(page, 'barbell-back-squat');
+  await expect(view.getByTestId('set-todo')).toHaveCount(3);
+  await navIdle(page);
+  return view;
+}
