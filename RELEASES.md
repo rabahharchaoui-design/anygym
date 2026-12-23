@@ -5,6 +5,9 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-24: runs: on the live run no number or unit sits under the Pause bar at large text sizes any more (the numbers now follow the room they have); one case is left, iPhone SE in Safari at the two largest text sizes (61d0d89d)
+2026-12-24: saving: if the app is closed in the middle of logging a set, the workout says "Could not save that set" once when you come back, with Try again (the set was never shown as saved) (61d0d89d)
+2026-12-24: updates: if a new version arrives just as you start a workout and a screen cannot open, Try again now reloads into the new version, with or without signal, after any set or edit still saving has landed; it never reloads during a run (61d0d89d)
 2026-12-23: weights: on a machine with a weight stack, the pins ask "First, confirm this machine's weight steps." once per machine and gym before a pin can be picked, so a pin that does not exist cannot be logged; a pin picked at another gym is not carried over (11e2d5cb, live in checkpoint be902320)
 2026-12-23: gyms: the gym check can no longer be confirmed with a half-typed dumbbell range; dumbbell weights take at most 2 decimals so each one is shown exactly (11e2d5cb, live in checkpoint be902320)
 2026-12-23: fixes: the finish screen's "best" set now comes from the same sets it counts (drop sets included); comparing a kg weight with a lb weight gives the same answer either way round; on a small screen with large text, starting a run no longer raises a hidden map error (11e2d5cb, live in checkpoint be902320)
