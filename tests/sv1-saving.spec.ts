@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
 import { doubleTap, waitOutCloseGuard } from './helpers/touch';
-import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, quickWith, seedFinished, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, exerciseView, holdWrites, loggedRows, release, squat, watchErrors } from './workout-helpers';
 
 // PLAN SV1 (saving audit 1126 items 1 and 2, weights audit 1127 items 1 and 2): every checked set gets
 // its own write and shows as logged only after that write committed; Finish waits for a write still
@@ -10,20 +10,9 @@ import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, quickWi
 // a failed write is a refused IndexedDB add.
 
 const SQUAT = 'barbell-back-squat';
-type Win = Window & { __sv1Hold?: boolean; __sv1FailSets?: boolean };
+type Win = Window & { __sv1FailSets?: boolean };
 
 test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'SV1 runs on iPhone 15 and iPhone SE'));
-
-/** Squat with a finished workout behind it, so every row starts at 185 lb x 10 (last time). */
-async function squat(page: Page) {
-  await page.goto('./');
-  await seedFinished(page, { [SQUAT]: [{ reps: 10, load: bar185 }, { reps: 10, load: bar185 }, { reps: 10, load: bar185 }] });
-  await quickWith(page, [['back squat', 'Barbell Back Squat']]);
-  const view = exerciseView(page, SQUAT);
-  await expect(view.getByTestId('set-todo')).toHaveCount(3);
-  await navIdle(page);
-  return view;
-}
 
 /** The reps the first two rows to do show now. */
 const shownReps = async (view: ReturnType<typeof exerciseView>) => (await view.getByTestId('reps-cell').allTextContents()).slice(0, 2).map(Number) as [number, number];
@@ -42,35 +31,6 @@ const svgColor = (l: ReturnType<Page['locator']>) => l.evaluate((el) => getCompu
 
 /** The workout's own sets (the seeded history left out), in logged order. */
 const ownSets = async (page: Page) => (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);
-
-/**
- * Holds every Log set write: a readwrite transaction on the sets store that stays open (one request
- * after another) until `release`. IndexedDB runs overlapping readwrite transactions one at a time, so
- * the app's set write waits behind it. Resolves once the hold is in place.
- */
-async function holdWrites(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const w = window as Win;
-        w.__sv1Hold = true;
-        const req = indexedDB.open('anygym');
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
-          const tx = req.result.transaction('sets', 'readwrite');
-          const store = tx.objectStore('sets');
-          let first = true;
-          const spin = () => {
-            if (first) (first = false), resolve();
-            if (w.__sv1Hold) store.get('sv1-hold').onsuccess = spin;
-          };
-          spin();
-          tx.oncomplete = () => req.result.close();
-        };
-      }),
-  );
-}
-const release = (page: Page) => page.evaluate(() => void ((window as Win).__sv1Hold = false));
 
 /** From now on the next Log set write is refused by IndexedDB (an injected write failure), once. */
 async function failNextSetWrite(page: Page) {
