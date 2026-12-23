@@ -67,6 +67,9 @@
   color: inherit;
   text-align: left;
   touch-action: none;
+  /* The room the fields have: between the top bar and the controls, whatever the phone, the text
+     size or the controls (paused, a sheet) take. The fields size from it (see .stats, DataField). */
+  container: field-room / size;
 }
 
 /* Read by VoiceOver only (the cycle button's hint). */
@@ -78,16 +81,18 @@
   clip-path: inset(50%);
 }
 
-/* The fields take their size from the phone's height too, so three of them, the note and the goal
-   always fit above the foot: hero about 15% of the height (140 px on a 932 px phone), the others
-   about 7.5%; never more than the type scale. */
+/* The fields take their size from the phone's height (hero about 15% of it, 140 px on a 932 px
+   phone, the others about 7.5%), never more than the type scale, and never more than their share of
+   the room they have (cqh: the field room's height, after the bar and the controls, which grow while
+   paused and at a larger text size), so three of them, the note and the goal fit above the foot.
+   In a short room the unit also moves beside its number (DataField, inline 'short'). */
 .stats {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  --df-hero: min(var(--text-mono-hero), calc(var(--app-height) * 0.15));
-  --df-large: min(var(--text-mono-title), calc(var(--app-height) * 0.072));
+  --df-hero: min(var(--text-mono-hero), calc(var(--app-height) * 0.15), 27cqh);
+  --df-large: min(var(--text-mono-title), calc(var(--app-height) * 0.072), 11.5cqh);
 }
 
 /* One plain line of state over the numbers. It keeps its height when there is nothing to say, so
