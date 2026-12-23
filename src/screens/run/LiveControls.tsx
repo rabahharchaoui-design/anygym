@@ -43,7 +43,7 @@ export function LiveControls({ paused, locked, onPause, onResume, onLock, onUnlo
   }
   return (
     <div className={styles.controls} data-testid="live-controls">
-      <Button size="xl" className={styles.main} data-paused={paused || undefined} aria-label={paused ? 'Resume the run' : 'Pause the run'} data-testid={paused ? 'live-resume' : 'live-pause'} onClick={main}>
+      <Button size="xl" fit className={styles.main} data-paused={paused || undefined} aria-label={paused ? 'Resume the run' : 'Pause the run'} data-testid={paused ? 'live-resume' : 'live-pause'} onClick={main}>
         {paused ? 'Resume' : 'Pause'}
       </Button>
       <div className={styles.row}>

@@ -19,6 +19,25 @@ export function formatAmount(value: number): string {
   return text === '-0' ? '0' : text;
 }
 
+/**
+ * A weight that exists on a saved dumbbell rack (the wheel, the rack editor, the rack in words). A
+ * rack saved before the 2-decimal rule may hold 3-decimal dumbbells (3.125 lb, 0.125 kg): those are
+ * real weights, so they are shown exactly (at most 3 decimals, trailing zeros dropped), never as
+ * "3.1". Anything finer, or a 2-decimal weight, follows formatAmount. Rack weights only: converted
+ * and computed numbers keep formatAmount's rounding.
+ */
+export function formatRackAmount(value: number): string {
+  const thousandths = value * 1000;
+  const exact3 = Math.abs(thousandths - Math.round(thousandths)) < 1e-6;
+  const exact2 = Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+  return exact3 && !exact2 ? (Math.round(thousandths) / 1000).toString() : formatAmount(value);
+}
+
+/** "3.125 lb": formatRackAmount with the unit. */
+export function formatRackWeight(value: number, unit: Unit): string {
+  return `${formatRackAmount(value)} ${unit}`;
+}
+
 /** "185 lb", "102.5 kg". */
 export function formatWeight(value: number, unit: Unit): string {
   return `${formatAmount(value)} ${unit}`;

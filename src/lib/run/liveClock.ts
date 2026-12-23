@@ -65,7 +65,8 @@ export function inGap(tracker: TrackerState, nowMs: number): boolean {
  * How long until the face changes by itself: the next whole second of the shown time, or the
  * moment the wait turns into a gap (one more wake, so the screen can say so and the face goes back to
  * the counted time), whichever comes first. Null while it stands still (paused, auto paused, waiting
- * for GPS, in a gap): then only the engine can change it, and no timer runs.
+ * for GPS, in a gap): then only the engine can change it, and no timer runs, except one wake when the
+ * dot's position turns stale.
  * `hereMs` is the time of the position the map dot shows (LiveRun here). Paused by hand the tracker
  * keeps no positions, so this is how the screen knows when the dot goes stale (PLAN R5 1): one wake
  * at that moment, so the dot goes (liveHere), and none after it until a new position comes in.
@@ -75,8 +76,10 @@ export function msToNextFace(tracker: TrackerState, nowMs: number, hereMs: numbe
     if (tracker.manual) return hereMs === null ? null : toStale(hereMs, nowMs);
     // Auto paused: one wake when the last position turns older than GAP_SEC, so the screen can say
     // GPS is lost (PLAN 4.4f 2, liveNote).
-    if (!tracker.lastGood || !clockStopped(tracker)) return null;
-    return toStale(tracker.lastGood.t, nowMs);
+    if (tracker.lastGood && clockStopped(tracker)) return toStale(tracker.lastGood.t, nowMs);
+    // Minors 3: waiting for the track (a rough first fix settling, or after Resume): one wake when the
+    // dot's position turns stale, so the dot goes (liveHere). The clock stands either way.
+    return hereMs === null ? null : toStale(hereMs, nowMs);
   }
   const since = nowMs - tracker.lastGood!.t;
   // A position stamped a little ahead of the clock starts counting when the clock gets there.

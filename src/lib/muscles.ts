@@ -290,3 +290,15 @@ export function primaryKeys(data: Pick<MuscleMapData, 'primary'> | null | undefi
   if (!data) return [];
   return [...new Set(data.primary.flatMap((t) => (t.muscle === 'shoulders' ? [t.label] : t.regions)))];
 }
+
+/**
+ * Weekly minors 4: what a coverage drawing shows, in words, for VoiceOver (the drawing itself is
+ * hidden): the muscles it lights, the primary ones first, then the secondary ones it lights more
+ * faintly. Only from the confirmed map; null when nothing is drawn (no sure muscle, no words).
+ */
+export function coverageWords(data: MuscleMapData | null | undefined): string | null {
+  if (!data || !data.primary.length || !Object.keys(data.shading).length) return null;
+  const primary = muscleText(data.primary, []);
+  const secondary = muscleText(data.secondary, []);
+  return `Muscles covered. Primary: ${primary}.${secondary ? ` Secondary: ${secondary}.` : ''}`;
+}
