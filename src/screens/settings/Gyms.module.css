@@ -24,6 +24,11 @@
   overflow-wrap: anywhere;
 }
 
+.grow > span:last-child {
+  /* PLAN 7.4: the gym's line wraps into two even lines, never one word ("lb") alone on the last. */
+  text-wrap: balance;
+}
+
 .active {
   color: var(--accent);
   font-size: var(--text-sm);
