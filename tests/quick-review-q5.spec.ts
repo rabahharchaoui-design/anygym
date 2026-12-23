@@ -195,8 +195,12 @@ test.describe('Q5: the review list under the deck', () => {
     only();
     await pastIntake(page);
     for (const t of ['chest', 'push'] as const) {
-      await page.goto('./#/quick?min=45');
+      // The tab's kept deck goes BEFORE the page is left. The second pass's goto is the URL already open
+      // (the chest deck keeps #/quick?min=45), which WebKit loads afresh: that page brings the kept deck
+      // back (3.5f, by design) and saves it again a moment after load, so a clear made after the goto
+      // could land before that save and the reload would open the deck, not the rows.
       await page.evaluate(() => sessionStorage.clear());
+      await page.goto('./#/quick?min=45');
       await page.reload();
       await waitForTargets(page);
       await pickTarget(page, t);

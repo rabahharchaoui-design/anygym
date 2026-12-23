@@ -43,8 +43,11 @@
   gap: var(--space-1);
 }
 
-/* On a short screen the unit moves beside the number (it wraps under it when the number fills the width). */
-@media (max-height: 760px) {
+/* In a short room the unit moves beside the number (it wraps under it when the number fills the
+   width). The room is the one a screen names field-room (the live run's numbers page: the height
+   between its bar and its controls), measured in em so a larger text size, which grows the labels
+   and units, reaches it sooner. Without a field-room the unit stays under the number. */
+@container field-room (max-height: 24em) {
   .field[data-inline='short'] .line {
     flex-direction: row;
     flex-wrap: wrap;

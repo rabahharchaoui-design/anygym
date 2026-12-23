@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
 import { doubleTap, waitOutCloseGuard } from './helpers/touch';
-import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, quickWith, seedFinished, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, exerciseView, loggedRows, squat, watchErrors } from './workout-helpers';
 
 // PLAN SV1 (saving audit 1126 items 1 and 2, weights audit 1127 items 1 and 2): every checked set gets
 // its own write and shows as logged only after that write committed; Finish waits for a write still
@@ -13,17 +13,6 @@ const SQUAT = 'barbell-back-squat';
 type Win = Window & { __sv1Hold?: boolean; __sv1FailSets?: boolean };
 
 test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'SV1 runs on iPhone 15 and iPhone SE'));
-
-/** Squat with a finished workout behind it, so every row starts at 185 lb x 10 (last time). */
-async function squat(page: Page) {
-  await page.goto('./');
-  await seedFinished(page, { [SQUAT]: [{ reps: 10, load: bar185 }, { reps: 10, load: bar185 }, { reps: 10, load: bar185 }] });
-  await quickWith(page, [['back squat', 'Barbell Back Squat']]);
-  const view = exerciseView(page, SQUAT);
-  await expect(view.getByTestId('set-todo')).toHaveCount(3);
-  await navIdle(page);
-  return view;
-}
 
 /** The reps the first two rows to do show now. */
 const shownReps = async (view: ReturnType<typeof exerciseView>) => (await view.getByTestId('reps-cell').allTextContents()).slice(0, 2).map(Number) as [number, number];

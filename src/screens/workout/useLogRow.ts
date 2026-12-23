@@ -11,6 +11,7 @@ import { unlockAudio } from '../../lib/tone';
 import { useTapGuard } from '../../hooks/useTapGuard';
 import { tick } from '../../ui/haptics';
 import { rowsOf, submitRow } from './rowLog';
+import { NOT_SAVED_SET } from './useUnsavedOnReturn';
 import type { ExerciseRows } from './useExerciseRows';
 
 type Deps = {
@@ -63,7 +64,7 @@ export function useLogRow({ rx, onLogged, onNotice }: Deps) {
     // record lookup it triggers start once the check's frame has painted (critic B1, round 3).
     if (!now) await idleAfterPaint();
     const ok = await submitRow(sessionId, exerciseId, draft, { onLanded: () => onLogged(exerciseId, storedType(draft.type ?? 'normal').kind, draft.sent?.at) });
-    if (!ok && !logQueue.closed(sessionId)) onNotice('Could not save that set', () => void retry(draft.id));
+    if (!ok && !logQueue.closed(sessionId)) onNotice(NOT_SAVED_SET, () => void retry(draft.id));
     refresh();
     return ok;
   };

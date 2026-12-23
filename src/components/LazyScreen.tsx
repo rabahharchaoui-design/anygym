@@ -1,6 +1,8 @@
 import { Component, lazy, Suspense, useLayoutEffect, useMemo, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { appActivity } from '../pwa';
-import { retryLoad } from '../lib/loadRetry';
+import { retryLoad, WRITES_WAIT_MS } from '../lib/loadRetry';
+import { logQueue } from '../lib/logQueue';
+import { pageFilesGone } from '../lib/pwaUpdate';
 import { holdTransition, transitionRunning } from '../ui/nav';
 import { LoadError } from './LoadError';
 import { afterPageReturn, pageLeaving } from '../ui/pageLeaving';
@@ -174,7 +176,10 @@ class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
  */
 function retry(inPlace: () => void, reloadsUnderWorkout: boolean): void {
   const activity = reloadsUnderWorkout ? async () => ({ ...(await appActivity()), workout: false }) : appActivity;
-  void retryLoad(navigator.onLine, activity, () => window.location.reload(), inPlace);
+  // TF1: after a new version took over, the missing file exists only in the new version: reload, once
+  // every set and edit being written has landed (a reload would lose one still only in memory).
+  const landed = () => logQueue.allLanded(WRITES_WAIT_MS);
+  void retryLoad(navigator.onLine, activity, () => window.location.reload(), inPlace, pageFilesGone(), landed);
 }
 
 

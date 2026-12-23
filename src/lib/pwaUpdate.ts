@@ -84,6 +84,14 @@ export async function applyWhenIdle(checkActivity: () => Promise<Activity>, appl
  */
 export const reloadWhenIdle = (checkActivity: () => Promise<Activity>, reload: () => void): Promise<boolean> => applyWhenIdle(checkActivity, reload);
 
+let staleFiles = false;
+/**
+ * TF1: a new version took over this page, so this page's own not yet fetched files are gone (the new
+ * version's activation deleted them, and the server has only the new ones). Only a reload brings a
+ * missing screen back; the new version holds every file, with or without signal.
+ */
+export const pageFilesGone = (): boolean => staleFiles;
+
 /** R10 (3): a new version took over the page (`pending`) and whether the one reload already ran. */
 export type Takeover = { pending: boolean; reloaded: boolean };
 
@@ -129,6 +137,7 @@ export function takeoverReloader(checkActivity: () => Promise<Activity>, reload:
   return async () => {
     if (state.reloaded) return false;
     state.pending = true;
+    staleFiles = true;
     if (await tryNow()) return true;
     if (state.reloaded) return false;
     setUpdateReady(reloadOnce, checkActivity);
