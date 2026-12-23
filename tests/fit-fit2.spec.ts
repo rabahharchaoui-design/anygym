@@ -18,12 +18,6 @@ test.use({ reducedMotion: 'reduce' });
 
 /** Over the screen even after FIT2, listed for the owner with the numbers and a proposal (no content cut). */
 const FOR_G = new Set(['Finish (FIT1, a rich plan day)']);
-/**
- * At the largest text the live run's numbers are sized from the screen's height, and the 130% model
- * (every size x1.3) also scales them, which a phone's text size does not: the pace unit then reaches
- * the controls on the 17 Pro Max only. Listed for the owner; not asserted.
- */
-const LARGEST_MODEL_ONLY = new Set(['Live run', 'Run paused', 'End run confirm']);
 
 const check: Step = async (page: Page, screen: string, kind: Kind, _why: string, opts = {}) => {
   const r = await measureFit(page, opts);
@@ -37,7 +31,6 @@ const check: Step = async (page: Page, screen: string, kind: Kind, _why: string,
     expect(r.content, `${at}: no scroll (content ${r.content} in ${r.clientHeight}, ${r.scroller})`).toBeLessThanOrEqual(r.clientHeight + 1);
     expect(fits(r)).toBe(true);
   }
-  if (LARGEST_MODEL_ONLY.has(screen) && test.info().project.name === 'iPhone 17 Pro Max') return;
   const undo = await largestTextFor(page);
   const big = await measureFit(page, opts);
   await undo();

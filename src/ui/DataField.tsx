@@ -19,7 +19,7 @@ type Props = {
   labelTestId?: string;
   numberTestId?: string;
   numberData?: Record<`data-${string}`, string>;
-  /** The unit beside the number at any size (as at medium); 'short': only on a short screen, under 760 px (PLAN M2). */
+  /** The unit beside the number at any size (as at medium); 'short': only in a short field-room (DataField.module.css, PLAN M2). */
   inline?: boolean | 'short';
 };
 
