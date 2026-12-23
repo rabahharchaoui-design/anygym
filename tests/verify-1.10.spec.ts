@@ -290,6 +290,9 @@ test('flow: wrap after day 5, six week to week 2, tap targets', async ({ page })
   const dots = await page.locator('[data-testid^="week-day-"]').all();
   for (const d of dots) console.log('week dot', JSON.stringify(await d.boundingBox()));
   await page.getByRole('button', { name: 'Change day' }).tap();
+  // The sheet scales in from 0.96 (POL2): a row measured in flight reads about 47.4 pt. Measure it at rest.
+  await expect(page.getByRole('dialog', { name: 'Change day' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((x) => x.playState === 'running').length)).toBe(0);
   for (const b of await page.getByRole('dialog', { name: 'Change day' }).getByRole('button').all()) await big(b, 'change day sheet row');
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 5 ·/ }).tap();
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
