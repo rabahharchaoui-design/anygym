@@ -51,11 +51,24 @@ describe('finishPlanPosition', () => {
 
   it('a weekly plan moves one week on when it wraps, and stays on its last week after that', () => {
     const last = sixWeek.days.length - 1;
-    expect(finishPlanPosition({ ...start, nextDayIndex: last, weekIndex: 0 }, sixWeek, last, p(0.6))).toMatchObject({ nextDayIndex: 0, weekIndex: 1 });
+    const rest = Array.from({ length: last }, (_, i) => i);
+    expect(finishPlanPosition({ ...start, nextDayIndex: last, weekIndex: 0, doneDays: rest }, sixWeek, last, p(0.6))).toMatchObject({ nextDayIndex: 0, weekIndex: 1 });
     expect(finishPlanPosition({ ...start, nextDayIndex: 1, weekIndex: 2 }, sixWeek, 1, p(1))).toMatchObject({ nextDayIndex: 2, weekIndex: 2 });
-    expect(finishPlanPosition({ ...start, nextDayIndex: last, weekIndex: 5 }, sixWeek, last, p(1))).toMatchObject({ nextDayIndex: 0, weekIndex: 5 });
+    expect(finishPlanPosition({ ...start, nextDayIndex: last, weekIndex: 5, doneDays: rest }, sixWeek, last, p(1))).toMatchObject({ nextDayIndex: 0, weekIndex: 5 });
     // Below 60% on the last day of a week: same day, same week.
     expect(finishPlanPosition({ ...start, nextDayIndex: last, weekIndex: 3 }, sixWeek, last, p(0.3))).toMatchObject({ nextDayIndex: last, weekIndex: 3 });
+  });
+
+  it('the last day done first leaves the other days in the pass (owner decision Dec 20, TF1 #14)', () => {
+    const last = sixWeek.days.length - 1;
+    expect(finishPlanPosition({ ...start, nextDayIndex: last, weekIndex: 0 }, sixWeek, last, p(1))).toEqual({ nextDayIndex: 0, weekIndex: 0, doneDays: [last], partial: {} });
+    // The next day is the first one left after the day finished, round to Day 1.
+    expect(finishPlanPosition({ ...start, nextDayIndex: 2, doneDays: [0, 4] }, split5, 2, p(1))).toMatchObject({ nextDayIndex: 3, doneDays: [0, 2, 4] });
+    expect(finishPlanPosition({ ...start, nextDayIndex: 3, doneDays: [0, 2, 4] }, split5, 3, p(1))).toMatchObject({ nextDayIndex: 1, doneDays: [0, 2, 3, 4] });
+    // A day that moved on part done is not left: with every other day done or moved on, it wraps.
+    expect(finishPlanPosition({ ...start, nextDayIndex: 4, doneDays: [0, 1, 3], partial: { 2: 0.7 } }, split5, 4, p(1))).toEqual({ nextDayIndex: 0, weekIndex: 0, doneDays: [], partial: {} });
+    // A day kept under 60% is still left.
+    expect(finishPlanPosition({ ...start, nextDayIndex: 4, doneDays: [0, 1, 3], partial: { 2: 0.3 } }, split5, 4, p(1))).toMatchObject({ nextDayIndex: 2, doneDays: [0, 1, 3, 4], partial: { 2: 0.3 } });
   });
 
   it('a one day plan wraps onto itself; a bad share counts as nothing', () => {

@@ -14,7 +14,7 @@ afterEach(async () => { await db.delete(); });
 
 // SPEC 6 (weekly table uses that week's prescription) and 7.5 (Six Week Volume Builder).
 // reports/codex/audit-audit-theme-plans-and-schedule-20261129.md, finding 1.
-it.fails('keeps the remaining days in week 1 when Day 5 is completed first', async () => {
+it('keeps the remaining days in week 1 when Day 5 is completed first', async () => {
   await choosePlan('six-week-volume', db, 1000);
   await setNextDay(4, db); // Fixed schedule: no recovery rotation has been stored.
   const last = await startPlanDay('gym', 'six-week-volume', 4, db, 2000);

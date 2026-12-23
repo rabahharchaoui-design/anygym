@@ -48,8 +48,8 @@ export type FinishPosition = PlanPosition & {
  *   100%       → next day, the day gets its tick (and loses any partial ring).
  *   60 to 99%  → next day, the day keeps (or gets) a partial ring, never a tick it did not earn.
  *   below 60%  → the same day stays up next, with its partial ring.
- * The last day wraps to Day 1 and clears the pass (a weekly table moves one week on, never past
- * its last week: advancePlan). Partial marks of other days stay.
+ * The pass wraps to Day 1 and clears only when no day is left in it (a weekly table moves one week
+ * on, never past its last week: advancePlan). Partial marks of other days stay.
  */
 export function finishPlanPosition(
   state: PlanPosition & { partial?: Record<number, number>; pendingDayIndices?: number[] },
@@ -70,7 +70,7 @@ export function finishPlanPosition(
     pendingDayIndices: rotation.pendingDayIndices,
     weekIndex: rotation.wrapped ? advancePlan(state, plan.days.length - 1, plan).weekIndex : state.weekIndex,
     doneDays: rotation.wrapped ? [] : [...new Set([...state.doneDays, day])],
-  } : advancePlan(state, day, plan);
+  } : fixedAdvance(state, plan, day, partial);
   if (pos.doneDays.length === 0) return { ...pos, partial: {} };
   if (progress.complete) {
     delete partial[day];
@@ -80,4 +80,20 @@ export function finishPlanPosition(
   const doneDays = pos.doneDays.filter((d) => d !== day || state.doneDays.includes(day));
   partial[day] = Math.max(partial[day] ?? 0, share);
   return { ...pos, doneDays, partial };
+}
+
+/**
+ * A fixed schedule (no stored rotation) after `day` moved on. Owner decision Dec 20 (TF1 #14):
+ * finishing the last day while earlier days of this pass are still left does not wrap the week;
+ * the next day is the first one left after it (in order, round to Day 1). A day is left when it
+ * has no tick and did not move on part done. With none left the pass wraps as before.
+ */
+function fixedAdvance(state: PlanPosition, plan: Pick<Plan, 'days' | 'progressionMode' | 'weeks'>, day: number, partial: Record<number, number>): PlanPosition {
+  const count = plan.days.length;
+  const left = (i: number) => !state.doneDays.includes(i) && !movesOn(partial[i] ?? 0);
+  for (let k = 1; k < count; k++) {
+    const i = (day + k) % count;
+    if (left(i)) return { nextDayIndex: i, weekIndex: state.weekIndex, doneDays: [...new Set([...state.doneDays, day])].sort((a, b) => a - b) };
+  }
+  return advancePlan(state, count - 1, plan);
 }

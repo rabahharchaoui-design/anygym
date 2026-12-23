@@ -15,7 +15,7 @@ afterEach(async () => {
 
 // audit-audit-theme-security-and-privacy-20261203.md, finding 1; SPEC 9.2 and 12:
 // Replace removes the old run and its phone-only coordinates, including diagnostics.
-it.fails('Replace removes GPS diagnostics for a run absent from the backup', async () => {
+it('Replace removes GPS diagnostics for a run absent from the backup', async () => {
   const backup = await exportBackup(db, 1, null);
   const point = [45.1, -122.3, 2, 5] as const;
   await db.runs.add({ id: runId, startedAt: 1, endedAt: 3, type: 'easy', movingSec: 2, elapsedSec: 2, distanceM: 1, points: [[...point]], gaps: [], splits: [] });
