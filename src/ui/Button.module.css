@@ -116,6 +116,14 @@
   line-height: 1.2;
 }
 
+/* PLAN 7.4: full width, the words start on the page's own edge like every line around them (the
+   side padding is only for an inline one's tap area; the height stays). */
+.button[data-block][data-variant='quiet'],
+.button[data-block][data-variant='link'],
+.button[data-block][data-variant='destructive'] {
+  padding-inline: 0;
+}
+
 .button[data-variant='quiet'] {
   color: var(--text-2);
 }
