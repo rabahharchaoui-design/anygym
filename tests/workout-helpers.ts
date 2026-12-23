@@ -267,33 +267,3 @@ export async function squat(page: Page) {
   await navIdle(page);
   return view;
 }
-
-/**
- * Holds every Log set write: a readwrite transaction on the sets store that stays open (one request
- * after another) until `release`. IndexedDB runs overlapping readwrite transactions one at a time, so
- * the app's set write waits behind it. Resolves once the hold is in place.
- */
-export async function holdWrites(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const w = window as Window & { __sv1Hold?: boolean };
-        w.__sv1Hold = true;
-        const req = indexedDB.open('anygym');
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
-          const tx = req.result.transaction('sets', 'readwrite');
-          const store = tx.objectStore('sets');
-          let first = true;
-          const spin = () => {
-            if (first) (first = false), resolve();
-            if (w.__sv1Hold) store.get('sv1-hold').onsuccess = spin;
-          };
-          spin();
-          tx.oncomplete = () => req.result.close();
-        };
-      }),
-  );
-}
-export const release = (page: Page) => page.evaluate(() => void ((window as Window & { __sv1Hold?: boolean }).__sv1Hold = false));
-

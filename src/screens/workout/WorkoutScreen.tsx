@@ -11,6 +11,7 @@ import { useNav } from '../../ui/nav';
 import { preloadFinish } from '../lazyScreens';
 import { useWarmBadgeArt } from '../../hooks/useWarmBadgeArt';
 import { deletesFor, recoverSession } from './sessionRecovery';
+import { useUnsavedOnReturn } from './useUnsavedOnReturn';
 import { DayList } from './DayList';
 import { EditSetSheet } from './EditSetSheet';
 import { ExerciseMenu } from './ExerciseMenu';
@@ -88,6 +89,8 @@ export function WorkoutScreen() {
   useEffect(() => {
     recoverSession(sessionId).catch(() => undefined);
   }, [sessionId]);
+  // TF1: a Log the app was closed in the middle of (an iOS kill) is told once on return, with Try again.
+  useUnsavedOnReturn(sessionId, notice);
 
   // PLAN 3.6: "How much time today?" from the day list's estimate (SPEC 7.4).
   const time = useTimeBudget(w, sessionId, { onNotice: (text) => notice(text), onUndoable: undoable });
