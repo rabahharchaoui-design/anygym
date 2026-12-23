@@ -82,7 +82,8 @@ test('a workout started between applying an update and its takeover still logs a
   await expect.poll(() => page.evaluate(() => (window as unknown as Record<string, unknown>).__tookOver === true)).toBe(true);
   await expect.poll(() => page.evaluate(async (f) => !!(await caches.match(`/anygym/assets/${f}`)), finishA)).toBe(false);
   await page.evaluate(() => void ((window as unknown as Record<string, unknown>).__tf1Marker = 'same page'));
-  const diag: Record<string, unknown> = { finishFetchedBefore: before.includes(finishA), liftFetchedBefore: before.includes(liftA) };
+  // History and records was never fetched by this page, so only the old version's server copy could serve it.
+  expect(before.includes(liftA)).toBe(false);
 
   // In the gym with no signal: log a set, open History and records (never fetched by this page).
   await context.setOffline(true);
