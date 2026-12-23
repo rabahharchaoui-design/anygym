@@ -85,13 +85,13 @@
 .sheetTitle {
   font-size: var(--text-xl);
   font-weight: 700;
-  text-align: center;
 }
 
 .sheetSub {
   margin: calc(var(--space-2) * -1) 0 0;
   color: var(--text-2);
-  text-align: center;
+  /* PLAN 7.4: left, under the left aligned sheet title (ui/Sheet h2). */
+  text-align: left;
   overflow-wrap: anywhere;
 }
 
