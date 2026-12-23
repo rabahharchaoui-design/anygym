@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
+import { Button } from '../../ui/Button';
 import type { BarId, Gym, Load, WorkoutSet } from '../../db/types';
 import { collarsSettingOf, hornsOf, otherOf } from '../../lib/load';
 import { countModeOf } from '../../lib/setTable';
@@ -122,16 +123,14 @@ function EditBody({
       {/* Save and Delete stay pinned under the scrolling body, fully on screen at any height (PLAN 3.6a, SPEC 13.4). */}
       <SheetFooter>
         <div className={styles.sheetActions}>
-        <button
-          type="button"
-          className={`${styles.logButton} pressable`}
+        <Button
           disabled={!load || settling || busy !== null}
           aria-disabled={!load || settling || busy !== null}
-          aria-busy={busy === 'save'}
+          busy={busy === 'save'}
           onClick={() => void save()}
         >
-          <BusyLabel busy={busy === 'save'}>Save</BusyLabel>
-        </button>
+          Save
+        </Button>
         <p className={styles.sheetError} role="status" aria-live="polite" data-testid="edit-error">
           {error}
         </p>

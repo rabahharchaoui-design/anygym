@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
+import { Button } from '../../ui/Button';
 import type { BarId, Gym, Load, Unit } from '../../db/types';
 import { collarsSettingOf, convertForGym, exactHeldProblem, formatAmount, formatWeight, loadAt, MAX_EXACT_HELD, nearestLoadable, otherOf, pickedWeight, hornsOf } from '../../lib/load';
 import { isExactHeld, loadSetupFor } from '../workout/exerciseLoad';
@@ -173,15 +174,15 @@ function Body({ set, index, exerciseId, exerciseName, kind, bar, gym, onSave, on
               <button type="button" className={`${css.restore} pressable`} onClick={revert} data-testid="import-weight-revert">
                 {restoreText}
               </button>
-              <button type="button" className={`${styles.logButton} pressable`} onClick={save} disabled={blocked}>
+              <Button onClick={save} disabled={blocked}>
                 Save
-              </button>
+              </Button>
             </div>
           ) : (
             <>
-              <button type="button" className={`${styles.logButton} pressable`} onClick={save} disabled={blocked}>
+              <Button onClick={save} disabled={blocked}>
                 {set.uncertain && !changedLoad && reps === set.reps && load ? 'Looks right' : 'Save'}
-              </button>
+              </Button>
               <button type="button" className={`${styles.deleteButton} pressable`} onClick={() => onSkip(!set.skipped)}>
                 {set.skipped ? 'Import this set' : 'Skip this set'}
               </button>
