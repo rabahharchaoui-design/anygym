@@ -124,6 +124,7 @@ function EditBody({
       <SheetFooter>
         <div className={styles.sheetActions}>
         <Button
+          size="md"
           disabled={!load || settling || busy !== null}
           aria-disabled={!load || settling || busy !== null}
           busy={busy === 'save'}
