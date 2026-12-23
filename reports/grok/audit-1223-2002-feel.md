@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 23 11:09 PM: AGREE, measured (the unit ended at 571, the bar starts at 552), and it reached further: paused and end confirmation on several phones at large text, and iPhone SE in Safari even at default text. Fixed on s4-run (merge of fix-run-pace-unit; the fields now follow the room they have, not the screen height), shipping with the Dec 24 batch. Left: iPhone SE in Safari at 115% and 130% text still has the pace 12 to 25 px into the controls.
 Grok Build feel audit, written Dec 23 20:12 at 48f78505. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the spec, the plan, and the newest Codex and Grok reports so this feel audit only covers real iPhone issues that are not already listed.
