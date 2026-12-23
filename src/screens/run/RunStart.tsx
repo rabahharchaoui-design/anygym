@@ -4,6 +4,7 @@ import { runEngine } from '../../hooks/useRunEngine';
 import { unlockVoice } from '../../hooks/voicePlayer';
 import { LoadError } from '../../components/LoadError';
 import { observeSizeNextFrame } from '../../ui/observeSize';
+import { coverInset, sameInset, type MapInset } from '../../lib/mapInset';
 import { MusicLinks } from '../../components/MusicLinks';
 import { LocationCard } from './LocationCard';
 import { useGeo } from '../../hooks/useGeo';
@@ -71,12 +72,12 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false, chec
   // The map's open room between them: when it grows or shrinks (the location card goes once GPS is on,
   // PLAN M19d) the controls move without changing size, so the room itself is watched too.
   const stageRef = useRef<HTMLDivElement>(null);
-  const [inset, setInset] = useState({ top: 0, bottom: 0 });
+  const [inset, setInset] = useState<MapInset>({ top: 0, bottom: 0 });
   useLayoutEffect(() => {
     const measure = () => {
-      const top = Math.round(topRef.current?.lastElementChild?.getBoundingClientRect().bottom ?? 0);
-      const bottom = Math.round(window.innerHeight - (panelRef.current?.getBoundingClientRect().top ?? window.innerHeight));
-      setInset((i) => (i.top === top && i.bottom === bottom ? i : { top, bottom }));
+      // lib/mapInset: never below 0 (the title scrolled above the screen with very large text covers nothing).
+      const next = coverInset(topRef.current?.lastElementChild?.getBoundingClientRect().bottom, panelRef.current?.getBoundingClientRect().top, window.innerHeight);
+      setInset((i) => (sameInset(i, next) ? i : next));
     };
     measure();
     // Measured on the next frame, never inside the observer's callback (ui/observeSize: no loop warning).
