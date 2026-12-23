@@ -1,4 +1,5 @@
-import { EQUIPMENT_IDS, type Gym } from '../../db/types';
+import { useState } from 'react';
+import { EQUIPMENT_IDS, type DumbbellRange, type Gym } from '../../db/types';
 import { EquipmentStep } from '../../screens/intake/Steps';
 import { Button } from '../../ui/Button';
 import { SheetFooter } from '../../ui/Sheet';
@@ -29,8 +30,17 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
   const reduce = useReducedMotionLive();
   const failWords = switched ? `You're at ${gym.name} now. Could not save that it looks right. Try again.` : 'Could not save that. Try again.';
   const dumbbells = gym.equipment.includes('dumbbells');
+  // TF1 B: a rack cleared or left incomplete in the fields clears the saved one (as in Settings), so
+  // the workout never offers its weights; Looks right waits from the tap on, not from the save.
+  const [rackCleared, setRackCleared] = useState(false);
+  const onRange = (r: DumbbellRange | undefined) => {
+    if (r) {
+      setRackCleared(false);
+      edit.onRange(r);
+    } else if (edit.clearRange()) setRackCleared(true);
+  };
   // No guessed rack: with dumbbells on, the heaviest is typed (or dumbbells turned off) before Looks right.
-  const rackMissing = dumbbells && !gym.dumbbellRange;
+  const rackMissing = dumbbells && (!gym.dumbbellRange || rackCleared);
   // PLAN G1c: pushed in (220 ms) and faded in (160 ms) on the motion tokens; Reduce Motion (live) fades only.
   return (
     <div className={styles.pushFrame}>
@@ -45,7 +55,7 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
             askRange={dumbbells}
             range={gym.dumbbellRange ?? undefined}
             unit={gym.unit}
-            onRange={edit.onRange}
+            onRange={onRange}
             choices={EQUIPMENT_IDS}
           />
         </div>
