@@ -373,7 +373,8 @@ test('(e) stack progression compares TOTAL: 100 + 25 beats 110 + 0; kg gym with 
   await page.getByRole('button', { name: 'Done', exact: true }).tap();
   // A new workout, the gym now kg with a 2.5 kg stack step.
   const gym = await activeGym(page);
-  await dbPut(page, { gyms: [{ ...gym, unit: 'kg', stackStep: 2.5 }] });
+  // TF1 A: the 2.5 kg step is this machine's answered step here (an unanswered step carries only pins logged here).
+  await dbPut(page, { gyms: [{ ...gym, unit: 'kg', stackStep: 2.5, equipmentWeights: { ...gym.equipmentWeights, 'leg-extension': { kind: 'stack_step', value: 2.5 } } }] });
   await dbPut(page, { sessions: [] });
   // Make the 125 lb session the only past one: drop the logged one so last time is the seeded session.
   const mine = (await dbAll<{ id: string }>(page, 'sessions')).filter((x) => !x.id.startsWith('seed-'));
