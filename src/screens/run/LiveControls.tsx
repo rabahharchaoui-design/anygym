@@ -13,6 +13,8 @@ type Props = {
   /** Paused by hand: the big words resume. */
   paused: boolean;
   locked: boolean;
+  /** TF1: End is being saved: nothing here acts until the write settles. */
+  ending: boolean;
   onPause: () => void;
   onResume: () => void;
   onLock: () => void;
@@ -26,7 +28,7 @@ type Props = {
  * while held, and "Lock" as a word on the right. Each keeps its place for the whole run. A locked
  * screen shows one thing only: hold to unlock.
  */
-export function LiveControls({ paused, locked, onPause, onResume, onLock, onUnlock, onEnd }: Props) {
+export function LiveControls({ paused, locked, ending, onPause, onResume, onLock, onUnlock, onEnd }: Props) {
   const main = useTapGuard(() => {
     tick();
     if (paused) onResume();
@@ -42,13 +44,13 @@ export function LiveControls({ paused, locked, onPause, onResume, onLock, onUnlo
     );
   }
   return (
-    <div className={styles.controls} data-testid="live-controls">
-      <Button size="xl" fit className={styles.main} data-paused={paused || undefined} aria-label={paused ? 'Resume the run' : 'Pause the run'} data-testid={paused ? 'live-resume' : 'live-pause'} onClick={main}>
+    <div className={styles.controls} data-testid="live-controls" data-ending={ending || undefined}>
+      <Button size="xl" fit className={styles.main} data-paused={paused || undefined} disabled={ending} aria-label={paused ? 'Resume the run' : 'Pause the run'} data-testid={paused ? 'live-resume' : 'live-pause'} onClick={main}>
         {paused ? 'Resume' : 'Pause'}
       </Button>
       <div className={styles.row}>
-        <HoldButton label="Hold to end the run" caption="Hold to end" onDone={onEnd} testId="live-end" ask={END_ASK} />
-        <button type="button" className={styles.lock} aria-label="Lock the screen" data-testid="live-lock" onClick={onLock}>
+        <HoldButton label="Hold to end the run" caption="Hold to end" onDone={onEnd} testId="live-end" ask={END_ASK} disabled={ending} />
+        <button type="button" className={styles.lock} aria-label="Lock the screen" data-testid="live-lock" disabled={ending} onClick={onLock}>
           <LockIcon width={16} height={16} strokeWidth={2.4} aria-hidden="true" />
           Lock
         </button>

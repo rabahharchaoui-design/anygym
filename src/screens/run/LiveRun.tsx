@@ -21,7 +21,7 @@ import { coverInset, sameInset, type MapInset } from '../../lib/mapInset';
 import styles from './Live.module.css';
 import iv from './Intervals.module.css';
 
-type Props = { live: Live; wake: EngineState['wake']; saveFailed: boolean; autosaveFailed: boolean; reduceMotion: boolean; onHide: () => void };
+type Props = { live: Live; wake: EngineState['wake']; saveFailed: boolean; ending: boolean; autosaveFailed: boolean; reduceMotion: boolean; onHide: () => void };
 
 /** The run whose failed save was already said (once per run, also across hiding the screen). */
 let toldSaveFor: string | null = null;
@@ -33,7 +33,7 @@ let toldSaveFor: string | null = null;
  * dots at the top. The bottom controls never move. After 10 seconds with no touch the screen dims
  * to near black; the first tap only wakes it.
  */
-export function LiveRun({ live, wake, saveFailed, autosaveFailed, reduceMotion, onHide }: Props) {
+export function LiveRun({ live, wake, saveFailed, ending, autosaveFailed, reduceMotion, onHide }: Props) {
   // The time counts second by second between positions, from one tick (PLAN 4.4a).
   const reading = useLiveReading(live);
   const paused = reading.status === 'paused';
@@ -249,6 +249,7 @@ export function LiveRun({ live, wake, saveFailed, autosaveFailed, reduceMotion, 
         <LiveControls
           paused={paused}
           locked={locked}
+          ending={ending}
           onPause={runEngine.pause}
           onResume={runEngine.resume}
           onLock={() => {

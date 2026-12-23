@@ -17,6 +17,8 @@ type Props = {
   children?: ReactNode;
   /** TF1-run: asked instead when it is activated without a held finger (VoiceOver): title, line and action. */
   ask: { title: string; line: string; action: string };
+  /** TF1: out of use (End is being saved). */
+  disabled?: boolean;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * words over a 3 px track that fills ice from the left while the finger is down and empties when it
  * lifts early. The filling track is the whole explanation.
  */
-export function HoldButton({ label, caption, big = false, onDone, testId, children, ask }: Props) {
+export function HoldButton({ label, caption, big = false, onDone, testId, children, ask, disabled = false }: Props) {
   const [asking, setAsking] = useState(false);
   const done = () => {
     tick();
@@ -37,7 +39,7 @@ export function HoldButton({ label, caption, big = false, onDone, testId, childr
   };
   return (
     <>
-      <button type="button" className={styles.hold} data-big={big || undefined} data-holding={holding || undefined} data-fraction={fraction.toFixed(2)} aria-label={label} data-testid={testId} data-commit {...bind}>
+      <button type="button" className={styles.hold} data-big={big || undefined} data-holding={holding || undefined} data-fraction={fraction.toFixed(2)} aria-label={label} data-testid={testId} data-commit disabled={disabled} {...bind}>
         <span className={styles.holdWords}>
           {children}
           {caption}
