@@ -73,9 +73,25 @@ export function recordsFor(exerciseId: string, name: string, today: readonly Pas
  * working sets when there are any (else every set); a hold is the longest, everything else the
  * heaviest (compared through load.ts), then the most reps at that weight. Undefined for no sets.
  */
-export function bestSetOf<T extends { kind: PastSet['kind']; reps?: number; seconds?: number; load?: Load }>(sets: readonly T[]): T | undefined {
+export function bestSetOf<T extends BestSetLike>(sets: readonly T[]): T | undefined {
   const work = sets.filter((s) => s.kind === 'work');
-  const pool = work.length ? work : sets;
+  return pickBest(work.length ? work : sets);
+}
+
+/**
+ * TF1 D: the best of the sets a finish row counts (every set but warm ups, drop sets included, as
+ * "2 sets · best 60 lb × 8" counts them), so the count and the best always come from the same sets.
+ * Only warm ups: the best of those (the row then names no count). Records and PRs are not this.
+ */
+export function bestCountedSetOf<T extends BestSetLike>(sets: readonly T[]): T | undefined {
+  const counted = sets.filter((s) => s.kind !== 'warmup');
+  return pickBest(counted.length ? counted : sets);
+}
+
+type BestSetLike = { kind: PastSet['kind']; reps?: number; seconds?: number; load?: Load };
+
+/** A hold is the longest, everything else the heaviest (through load.ts), then the most reps there. */
+function pickBest<T extends BestSetLike>(pool: readonly T[]): T | undefined {
   const first = pool[0];
   if (!first) return undefined;
   const unit = first.load?.unit ?? 'lb';

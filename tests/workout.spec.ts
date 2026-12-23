@@ -11,8 +11,7 @@ import {
   seedFinished,
   shotOn,
   watchErrors,
-  pickSetType,
-} from './workout-helpers';
+  pickSetType, pickPin } from './workout-helpers';
 
 // The workout flow of PLAN 1.7c (SPEC 20, 21.1): day list → exercise view → set table with a ✓
 // per set, rest bar, edit / delete / undo, kill and restore, finish screen.
@@ -179,7 +178,7 @@ test('unknown exercise: asked once how it is loaded, remembered after reload', a
 
   // Pin 120 for every row, then ✓.
   await view.getByTestId('weight-cell').first().tap();
-  await weightSheet(page).getByRole('radio', { name: 'Pin at 120 lb' }).tap();
+  await pickPin(weightSheet(page), 'Pin at 120 lb');
   await weightSheet(page).getByRole('button', { name: 'Done' }).tap();
   await checkCurrent(view).tap();
   await expect(loggedRows(view).first()).toContainText('120');

@@ -6,10 +6,18 @@ import { MAX_EXACT_HELD } from './held';
 import { convertForGym } from './units';
 
 export type DumbbellRangeProblems = {
-  min?: 'number' | 'zero';
-  max?: 'number' | 'zero' | 'under-min' | 'too-heavy';
-  step?: 'number' | 'too-small' | 'misses-max';
+  min?: 'number' | 'zero' | 'decimals';
+  max?: 'number' | 'zero' | 'under-min' | 'too-heavy' | 'decimals';
+  step?: 'number' | 'too-small' | 'misses-max' | 'decimals';
 };
+
+/**
+ * TF1 C: a typed rack number has at most 2 decimals, the precision formatAmount shows exactly, so
+ * every dumbbell on the rack (lightest + n × step) is shown as the weight it is (a 0.625 lb step
+ * would list a 3.125 lb dumbbell shown as "3.1 lb"). Real racks (0.5, 1, 2, 2.5 kg; 1.25, 2.5, 5 lb)
+ * all fit.
+ */
+const tooPrecise = (n: number | null): boolean => n !== null && !Number.isNaN(n) && Math.abs(n * 100 - Math.round(n * 100)) >= 1e-6;
 
 const typedNumber = (t: string): number | null => {
   const v = t.trim().replace(',', '.');
@@ -35,10 +43,13 @@ export function dumbbellRangeProblems(min: string, max: string, step: string, un
   const out: DumbbellRangeProblems = {};
   if (Number.isNaN(lo)) out.min = 'number';
   else if (lo !== null && lo <= 0) out.min = 'zero';
+  else if (tooPrecise(lo)) out.min = 'decimals';
   if (Number.isNaN(by)) out.step = 'number';
   else if (by !== null && (by < MIN_DUMBBELL_STEP || by > MAX_DUMBBELL_STEP)) out.step = 'too-small';
+  else if (tooPrecise(by)) out.step = 'decimals';
   if (Number.isNaN(hi)) out.max = 'number';
   else if (hi !== null && hi > MAX_EXACT_HELD[maxUnit]) out.max = 'too-heavy';
+  else if (maxUnit === unit && tooPrecise(hi)) out.max = 'decimals';
   else if (hi !== null && lo === null && by === null && heaviestAlone(hi, unit, maxUnit) === null) out.max = hi <= 0 ? 'zero' : 'too-heavy';
   else if (maxUnit !== unit) {
     if (hi !== null && lo !== null && by !== null && !out.min && !out.step && dumbbellCapIn(hi, maxUnit, unit, lo, by) === null) out.max = 'under-min';

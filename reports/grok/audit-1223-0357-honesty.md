@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 23: AGREE with all three; fixed and live in checkpoint 84c5dc5f (the side-and-front raise is held and names no muscle, usable 87; both swap sentences replaced, and the facts check now refuses any swap note that promises unchanged sets, reps or rest). Also fixed from the same search: Pallof Press With Rotation no longer lists the rotator cuff.
 Grok Build honesty audit, written Dec 23 04:07 at c314a1e2. A second opinion, not orders: SPEC.md wins.
 
 I'll audit honesty against the spec and only what's already built. First I'll read the project rules, the plan, and the newest reports so I don't repeat known findings.

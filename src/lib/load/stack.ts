@@ -1,5 +1,5 @@
 // Stack machines: pins, steps and the pin list.
-import type { Unit } from '../../db/types';
+import type { Load, Unit } from '../../db/types';
 import { add, EPS, nearestCount, times, toInt } from './exact';
 
 // ---------------------------------------------------------------- stacks and dumbbells
@@ -77,3 +77,17 @@ export function stackValues(step: number, max: number): number[] {
   const count = Math.min(MAX_STACK_PINS, Math.max(1, Math.floor(toInt(max) / toInt(step) + EPS)));
   return Array.from({ length: count }, (_, i) => times(step, i + 1));
 }
+
+/**
+ * TF1 A (round 2): the pins of stack loads in `unit` (other units and other kinds left out), for "a
+ * pin already logged on this machine at this gym". Keyed at the 1e-9 resolution, so pinIn matches
+ * a pin however it was summed.
+ */
+export function loggedPins(loads: readonly (Load | undefined)[], unit: Unit): ReadonlySet<number> {
+  const out = new Set<number>();
+  for (const l of loads) if (l?.kind === 'stack' && l.unit === unit && l.stackValue !== undefined) out.add(toInt(l.stackValue));
+  return out;
+}
+
+/** The pin is one of `pins` (made by loggedPins). */
+export const pinIn = (pins: ReadonlySet<number>, pin: number): boolean => pins.has(toInt(pin));

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
-import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkCurrent, exerciseView, loggedRows, navIdle, quickWith, seedFinished, usePlan, watchErrors, pickPin } from './workout-helpers';
 import { DEVICE, shot as auditShot } from './helpers/auditShot';
 import { largestText } from './helpers/largeText';
 import { simulateSafeAreas } from './helpers/layout';
@@ -419,7 +419,7 @@ for (const kind of ['stack', 'plates'] as const) {
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await card.getByTestId('weight-cell').first().dispatchEvent('click'); // no harness scroll (see codex-se-offline-drafts)
         const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
-        await picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true }).tap();
+        await pickPin(picker, 'Pin at 15 lb');
         await picker.getByRole('button', { name: 'Add weight', exact: true }).tap();
         const added = page.getByRole('group', { name: 'Added weight on the pin', exact: true });
         await added.getByRole('button', { name: '2', exact: true }).tap();

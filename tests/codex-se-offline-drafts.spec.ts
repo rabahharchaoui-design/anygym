@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { pickPin } from './workout-helpers';
 import type { Session, WorkoutSet } from '../src/db/types';
 
 // Written against the built PLAN 1.6/1.7/1.10c controls. Do not run beside the port owner's suite.
@@ -82,8 +83,7 @@ test('SE: a stack with added weight keeps reps, pin and Log set reachable before
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await card.getByTestId('weight-cell').first().dispatchEvent('click');
     const picker = page.getByRole('dialog', { name: 'Pick the weight', exact: true });
-    const pin = picker.getByRole('radio', { name: 'Pin at 15 lb', exact: true });
-    await pin.tap();
+    await pickPin(picker, 'Pin at 15 lb');
     await picker.getByRole('button', { name: 'Add weight', exact: true }).tap();
     const added = page.getByRole('group', { name: 'Added weight on the pin', exact: true });
     await added.getByRole('button', { name: '2', exact: true }).tap();

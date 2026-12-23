@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import type { Gym, WorkoutSet } from '../src/db/types';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors, pickPin } from './workout-helpers';
 
 // Independent verification of PLAN 1.7i (tester): the data rules, hand driven.
 
@@ -373,7 +373,8 @@ test('(e) stack progression compares TOTAL: 100 + 25 beats 110 + 0; kg gym with 
   await page.getByRole('button', { name: 'Done', exact: true }).tap();
   // A new workout, the gym now kg with a 2.5 kg stack step.
   const gym = await activeGym(page);
-  await dbPut(page, { gyms: [{ ...gym, unit: 'kg', stackStep: 2.5 }] });
+  // TF1 A: the 2.5 kg step is this machine's answered step here (an unanswered step carries only pins logged here).
+  await dbPut(page, { gyms: [{ ...gym, unit: 'kg', stackStep: 2.5, equipmentWeights: { ...gym.equipmentWeights, 'leg-extension': { kind: 'stack_step', value: 2.5 } } }] });
   await dbPut(page, { sessions: [] });
   // Make the 125 lb session the only past one: drop the logged one so last time is the seeded session.
   const mine = (await dbAll<{ id: string }>(page, 'sessions')).filter((x) => !x.id.startsWith('seed-'));
@@ -454,7 +455,7 @@ test('(h) old stack set after the step changed: Save works, stored load unchange
   await quickWith(page, [['leg extension', 'Leg Extension']]);
   const view = exerciseView(page, 'leg-extension');
   await view.getByTestId('weight-cell').first().tap();
-  await weightSheet(page).getByRole('radio', { name: 'Pin at 15 lb' }).tap();
+  await pickPin(weightSheet(page), 'Pin at 15 lb');
   await weightSheet(page).getByRole('button', { name: 'Done' }).tap();
   await logOne(view);
   const saved = (await sets(page))[0]!;

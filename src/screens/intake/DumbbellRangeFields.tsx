@@ -17,6 +17,7 @@ const RANGE_WORDS: Record<NonNullable<DumbbellRangeProblems['min' | 'max' | 'ste
   'too-heavy': 'is more than any dumbbell weighs.',
   'too-small': 'is not a step dumbbells come in.',
   'misses-max': 'never lands on the heaviest.',
+  decimals: 'can have at most 2 decimals.',
 };
 const RANGE_LABEL = { min: 'Lightest', max: 'Heaviest', step: 'Goes up by' } as const;
 // G1b (Dec 13): no example numbers in the fields: an empty field is plainly empty, never a rack that

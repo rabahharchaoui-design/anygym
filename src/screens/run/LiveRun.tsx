@@ -17,6 +17,7 @@ import { LiveMap, type MapStat } from './LiveMap';
 import { LiveStats, nextMetric, type Metric } from './LiveStats';
 import { pageAfterSwipe, type Page } from './liveSwipe';
 import { RunSettingsSheet } from './RunSheets';
+import { coverInset, sameInset, type MapInset } from '../../lib/mapInset';
 import styles from './Live.module.css';
 import iv from './Intervals.module.css';
 
@@ -146,12 +147,11 @@ export function LiveRun({ live, wake, saveFailed, autosaveFailed, reduceMotion, 
   // Room the bar and the controls take, for the map's own centring.
   const barRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
-  const [inset, setInset] = useState({ top: 0, bottom: 0 });
+  const [inset, setInset] = useState<MapInset>({ top: 0, bottom: 0 });
   useLayoutEffect(() => {
     const measure = () => {
-      const top = Math.round(barRef.current?.getBoundingClientRect().bottom ?? 0);
-      const bottom = Math.round(window.innerHeight - (footRef.current?.getBoundingClientRect().top ?? window.innerHeight));
-      setInset((i) => (i.top === top && i.bottom === bottom ? i : { top, bottom }));
+      const next = coverInset(barRef.current?.getBoundingClientRect().bottom, footRef.current?.getBoundingClientRect().top, window.innerHeight);
+      setInset((i) => (sameInset(i, next) ? i : next));
     };
     measure();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;

@@ -90,6 +90,19 @@
   font-weight: 700;
 }
 
+/* TF1 A: the step is not answered yet, so these pins are a guess: secondary text on a dashed,
+   unlifted plate (readable, never the lifted look); the line above says why, a tap asks the step. */
+.row[data-unconfirmed] .plate {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--hairline);
+}
+
+.row[data-unconfirmed] .value {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
 .hole {
   position: absolute;
   right: var(--space-5);

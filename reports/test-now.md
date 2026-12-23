@@ -140,3 +140,6 @@ POL2 | Controls. Flip a toggle and a segmented switch: the knob stretches as it 
 FIT1 and FIT2 | Fit. Finish a workout: Nice work, the numbers, the week ring, XP, Done and Share all fit with no scroll. Short screens (summaries, confirmations, onboarding steps, sheets) show their main button without scrolling and nothing hides under a bar.
 DECK1 | More moves. Curate a pull day at a full gym: far more options per slot than before, skipped cards come back for a second pass, and cards show a demo where one exists.
 OG2 | Link card. Send the app's link to yourself in iMessage with ?v=3 added at the end: the icon and AnyGym sit side by side, balanced, with no empty strip.
+SWAP1 | Swap numbers. In a workout tap Replace on a heavy bench and pick a fly: the card shows the fly's own reps and rest (like 8 to 10 reps, 90 s rest), not 4 to 6. Back to the plan brings the old numbers back. Sets you already logged do not change.
+TF1 Day 5 | Fixed week. On a fixed weekly plan do Day 5 first: Today still says Week 1 with Day 1 next, and the week only moves on when every day is done.
+TF1 backup | Backup with a run going. Start a run, make a backup, then restore it: a message says your unfinished run is back, and Run shows it paused with Resume.

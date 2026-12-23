@@ -236,3 +236,22 @@ export async function fillWarmUpByHand(page: Page, view: Locator, row: Locator) 
   for (let i = 0; i < 5; i++) await view.getByRole('button', { name: 'More reps' }).tap();
   await view.getByRole('button', { name: 'Done', exact: true }).tap();
 }
+
+/**
+ * TF1 A: tap a stack pin. A machine whose step is not answered at this gym asks it first ("Weight
+ * steps"); `step` answers it (the gym default when left out) and the tapped pin is then picked.
+ */
+export async function pickPin(scope: Locator, name: string, step?: number) {
+  const page = scope.page();
+  const pin = scope.getByRole('radio', { name, exact: true });
+  await pin.tap();
+  const steps = page.getByRole('dialog', { name: 'Weight steps' });
+  const picked = scope.getByRole('radio', { name, exact: true, checked: true });
+  await expect(picked.or(steps)).toBeVisible();
+  if (await steps.isVisible()) {
+    const unit = name.endsWith('kg') ? 'kg' : 'lb';
+    await steps.getByRole('button', { name: `Goes up by ${step ?? (unit === 'kg' ? 2.5 : 5)} ${unit}` }).tap();
+    await expect(steps).toHaveCount(0);
+  }
+  await expect(picked).toBeVisible();
+}
