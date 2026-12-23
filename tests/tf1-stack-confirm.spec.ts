@@ -106,3 +106,29 @@ for (const big of [false, true]) {
     if (process.env.WTS_SHOTS) await page.screenshot({ path: `${process.env.WTS_SHOTS}/unanswered-${info.project.name.replace(/ /g, '-')}${big ? '-largest' : ''}.png` });
   });
 }
+
+test('a pin picked at gym A is not carried to gym B where the step is not answered: the cell says Pick', async ({ page }) => {
+  await quickWith(page, [['leg extension', 'Leg Extension']]);
+  const gymA = (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)!;
+  const gymB: Gym = { ...gymA, id: 'tf1-gym-b', name: 'Gym B', isActive: false, equipmentWeights: {}, equipmentCheckedAt: Date.now() };
+  await dbPut(page, { gyms: [{ ...gymA, equipmentWeights: { ...gymA.equipmentWeights, 'leg-extension': { kind: 'stack_step', value: 10 } } }, gymB] });
+  await page.reload();
+  const view = exerciseView(page, 'leg-extension');
+  await view.getByTestId('weight-cell').first().tap();
+  await pin(page, 40).tap();
+  await expect(stepsSheet(page)).toHaveCount(0);
+  await weightSheet(page).getByRole('button', { name: 'Done' }).tap();
+  await expect(weightSheet(page)).toHaveCount(0);
+  await expect(view.getByTestId('weight-cell').first()).toContainText('40');
+
+  await page.getByRole('button', { name: 'Back to the list' }).tap();
+  await page.getByTestId('gym-pill').tap();
+  await page.getByRole('dialog').getByTestId('gym-tf1-gym-b').tap();
+  await expect.poll(async () => (await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)?.id).toBe('tf1-gym-b');
+  await page.locator('[data-row="leg-extension"]').tap();
+  await expect(view.getByTestId('weight-cell').first()).toHaveText('Pick');
+  // The pins there ask the step first.
+  await view.getByTestId('weight-cell').first().tap();
+  await expect(pin(page, 40)).toHaveAttribute('data-unconfirmed', 'true');
+  await expect(pin(page, 40)).toHaveAttribute('aria-checked', 'false');
+});

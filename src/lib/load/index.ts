@@ -38,7 +38,7 @@ export { sleeveOf } from './setup';
 export type { LoadSetup } from './setup';
 export { solvePlates, lighterLoading, platesForSide, isKnownPlate } from './solver';
 export type { SolveOptions, Loading, SolveResult } from './solver';
-export { stackSplit, stackTotal, nearestStack, DISPLAY_STACK_MAX, isStackPin, MAX_STACK_PINS, validStackStep, morePins, stackValues } from './stack';
+export { stackSplit, stackTotal, nearestStack, DISPLAY_STACK_MAX, isStackPin, MAX_STACK_PINS, validStackStep, morePins, stackValues, loggedPins, pinIn } from './stack';
 export type { StackPick } from './stack';
 export { nearestLoadable, stepUp, resetWeight, stepDown, stepUpFrom, loadableAtMost, SAME_AFTER_CONVERTING } from './steps';
 export { collarsWeight, sumLoad, enabledPlates, smithBase, machineBase, hornsOf, sameHorns, countedAlike } from './sum';

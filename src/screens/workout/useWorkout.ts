@@ -32,7 +32,7 @@ import { applyTrim, trimmedPlan } from '../../lib/timeBudget';
 import { getProfile } from '../../db/intake';
 import { goalsOf } from '../../lib/intake/funnel';
 import { historyKeyFor } from '../../db/history';
-import { cellWeight, loadAt, pickedWeight, sameHorns, sameResistance, testSetLoad, type LoadSetup, type WarmUp } from '../../lib/load';
+import { cellWeight, loadAt, loggedPins, pickedWeight, sameHorns, sameResistance, testSetLoad, type LoadSetup, type WarmUp } from '../../lib/load';
 import {
   KEEP_NUMBER,
   START_LIGHT,
@@ -82,6 +82,8 @@ export type Workout = {
   progressionOf: (id: string) => Progression | undefined;
   /** The last workout's sets of this exercise exactly as done (LAST TIME column), or null. */
   lastSetsOf: (id: string) => PastSet[] | null;
+  /** TF1 A: the pins logged on this exercise's machine at this gym (earlier workouts here and this one). */
+  pinsHereOf: (id: string) => ReadonlySet<number>;
   /** Rest after a set: the user's pick, else the plan's (or the 90 s default). */
   restOf: (id: string) => number;
   userRestOf: (id: string) => number | undefined;
@@ -350,6 +352,14 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
     barOf,
     progressionOf,
     lastSetsOf: (id) => history.data?.get(id)?.last?.sets ?? null,
+    pinsHereOf: (id) => {
+      // Stack history is kept per gym (historyKeyFor), so earlier workouts here are this gym's own;
+      // this workout's sets count where they were lifted (a set's gymId after a move, PLAN 3.9).
+      const h = history.data?.get(id);
+      const here = sets.filter((x) => x.exerciseId === id && (x.gymId ?? gymId) === gymId).map((x) => x.load);
+      const past = [...(h?.past ?? []).flatMap((p) => p.sets.map((x) => x.load)), ...(h?.last?.sets ?? []).map((x) => x.load)];
+      return loggedPins([...here, ...past], gym.data?.unit ?? 'lb');
+    },
     restOf,
     userRestOf,
     restOffOf,

@@ -1,6 +1,6 @@
 // Which load input and equipment ids an exercise uses at a gym (PLAN 1.7). No weight math here:
 // every Load is built by load.ts.
-import { cableStationId, machineHornsFor, machineStartFor, stackStepFor } from '../../db/gyms';
+import { cableStationId, equipmentWeightFor, machineHornsFor, machineStartFor, stackStepFor } from '../../db/gyms';
 import { planExercise } from '../../data/planExercises';
 import type { BarId, Gym, Load, Unit } from '../../db/types';
 import {
@@ -18,6 +18,7 @@ import {
   sleeveOf,
   stackLoad,
   isStackPin,
+  pinIn,
   timedLoad,
   type Horns,
   type LoadSetup,
@@ -96,7 +97,8 @@ export function reusable(load: Load | undefined, kind: Load['kind'], gym: Pick<G
  * The load to prefill from an earlier set (this workout or the last one), rebuilt on this gym's
  * equipment today (SPEC 13.5: logging a repeat is one tap). Returns null when the earlier load
  * cannot be set up here exactly (other unit, a plate this gym lacks, a dumbbell out of range, an
- * unknown bar): the card then starts from the honest empty state instead of a guess.
+ * unknown bar): the card then starts from the honest empty state instead of a guess. `pinsHere`
+ * (the card passes it; TF1 A): pins logged on this machine at this gym, see the stack case.
  */
 export function prefillLoad(
   prev: Load | undefined,
@@ -105,6 +107,7 @@ export function prefillLoad(
   exerciseId: string,
   exerciseName: string,
   bar?: BarId,
+  pinsHere?: ReadonlySet<number>,
 ): Load | null {
   const load = reusable(prev, kind, gym);
   if (!load) return null;
@@ -132,9 +135,14 @@ export function prefillLoad(
       return kind === 'single' ? singleLoad(w, gym.unit) : dumbbellLoad(w, gym.unit);
     }
     case 'stack': {
-      const step = stackStepFor(gym, machineIdFor(exerciseId, exerciseName));
+      const machine = machineIdFor(exerciseId, exerciseName);
+      const step = stackStepFor(gym, machine);
       const pin = load.stackValue;
       if (pin === undefined || !isStackPin(pin, step)) return null;
+      // TF1 A (round 2): the step not answered at this gym, the default step proves nothing. Only a
+      // pin already logged on this machine here (`pinsHere`, loggedPins) is carried; any other (one
+      // picked at another gym, a raise on the default step) waits for a pick, which asks the step.
+      if (pinsHere && equipmentWeightFor(gym, machine)?.kind !== 'stack_step' && !pinIn(pinsHere, pin)) return null;
       return stackLoad(pin, gym.unit, load.added ?? 0);
     }
     case 'bodyweight':
@@ -160,6 +168,7 @@ export function currentLoad(
   bar?: BarId,
   pickUnit?: Unit,
   pickKind?: Load['kind'],
+  pinsHere?: ReadonlySet<number>,
 ): Load | null {
   // Picked in the other unit, or with a plate this gym has turned off: never rebuilt into a
   // different loggable weight (PLAN 1.7i). It waits for the user to pick again.
@@ -181,7 +190,7 @@ export function currentLoad(
     case 'timed':
       return timedLoad(gym.unit);
     default:
-      return prefillLoad(picked ?? undefined, kind, gym, exerciseId, exerciseName, bar);
+      return prefillLoad(picked ?? undefined, kind, gym, exerciseId, exerciseName, bar, pinsHere);
   }
 }
 
