@@ -7,13 +7,11 @@
 // moment of applying is held (the SKIP_WAITING message the app sends once it found nothing active),
 // a workout is started in the UI, then the message goes: exactly the claimed order.
 
-import { expect, test, type Page } from './fixtures';
+import { allowConsoleErrors, expect, test, type Page } from './fixtures';
 import { makeVersions, removeVersions, serveSwitchable, type Switchable, type Versions } from './helpers/twoVersions';
 import { idleScreensLoaded } from './helpers/offline';
 import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, pickExercises, seedFinished } from './workout-helpers';
 
-const PORT = Number(process.env.PW_PORT ?? 4173) + 23;
-test.use({ baseURL: `http://localhost:${PORT}/anygym/` });
 test.describe.configure({ mode: 'serial' });
 
 let versions: Versions;
@@ -22,7 +20,7 @@ let server: Switchable;
 test.beforeAll(async () => {
   if (test.info().project.name !== 'iPhone 15') return;
   versions = makeVersions();
-  server = await serveSwitchable(PORT, versions.a);
+  server = await serveSwitchable(versions.a);
 });
 test.afterAll(async () => {
   await server?.close();
@@ -51,7 +49,7 @@ test('a workout started between applying an update and its takeover still logs a
   await holdApply(page);
 
   // Version A, saved for offline use and controlling the page, its warm-ups in.
-  await page.goto('./');
+  await page.goto(server.url);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
@@ -74,19 +72,52 @@ test('a workout started between applying an update and its takeover still logs a
   await expect(view.getByTestId('set-todo').first()).toBeVisible();
   await navIdle(page);
 
-  // Now the new version activates and takes over the page.
+  // What this page already fetched of version A (a screen fetched before stays in memory).
+  const fetched = () => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name.split('/').pop() ?? ''));
+  const liftA = [...versions.renamed.keys()].find((f) => /^ExerciseHistory-.*\.js$/.test(f))!;
+  const before = await fetched();
+
+  // Now the new version activates and takes over the page; its activation deletes A's files.
   await page.evaluate(() => (window as unknown as { __releaseApply: () => void }).__releaseApply());
   await expect.poll(() => page.evaluate(() => (window as unknown as Record<string, unknown>).__tookOver === true)).toBe(true);
-  const oldFinishCached = await page.evaluate(async (f) => !!(await caches.match(`/anygym/assets/${f}`)), finishA);
-  test.info().annotations.push({ type: 'old Finish file still cached after takeover', description: String(oldFinishCached) });
+  await expect.poll(() => page.evaluate(async (f) => !!(await caches.match(`/anygym/assets/${f}`)), finishA)).toBe(false);
+  await page.evaluate(() => void ((window as unknown as Record<string, unknown>).__tf1Marker = 'same page'));
+  const diag: Record<string, unknown> = { finishFetchedBefore: before.includes(finishA), liftFetchedBefore: before.includes(liftA) };
 
-  // In the gym with no signal: log a set, then Finish.
+  // In the gym with no signal: log a set, open History and records, come back, Finish.
   await context.setOffline(true);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
+  await view.getByTestId('ex-info-open').tap();
+  await page.getByTestId('info-lift-history').tap();
+  await expect(page).toHaveURL(/#\/history\/exercise\//);
+  const failed = page.getByText('Could not open this screen. Check your signal.');
+  await expect(page.getByTestId('screen-wait')).toHaveCount(0);
+  diag.liftScreenFailed = await failed.isVisible();
+  diag.markerAfterLift = await page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? null);
+  console.log('TF1DIAG', JSON.stringify(diag));
+  if (process.env.TF1_DIAG) {
+    allowConsoleErrors(/ScreenLoadError/, /Importing a module script failed/, /Failed to load resource/);
+    await failed.getByRole('button').or(page.getByRole('button', { name: 'Try again' })).first().tap();
+    diag.afterTryAgain = { failed: await failed.isVisible(), marker: await page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? null), url: page.url() };
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/workout\//);
+    diag.setsOnScreen = await loggedRows(view).count();
+    await page.getByRole('button', { name: 'Finish' }).tap();
+    await expect(page).toHaveURL(/\/done$/);
+    await expect(failed.or(page.getByTestId('finish-title'))).toBeVisible({ timeout: 20_000 });
+    diag.finishFailed = await failed.isVisible();
+    diag.markerAtFinish = await page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? null);
+    diag.sessions = (await dbAll<{ endedAt?: number; id: string }>(page, 'sessions')).map((s) => [s.id.slice(0, 8), !!s.endedAt]);
+    diag.sets = (await dbAll(page, 'sets')).length;
+    console.log('TF1DIAG2', JSON.stringify(diag));
+    return;
+  }
+  await expect(failed).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to workout' }).tap();
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page).toHaveURL(/\/done$/);
-  await expect(page.getByText('Could not open this screen. Check your signal.')).toHaveCount(0);
+  await expect(failed).toHaveCount(0);
   await expect(page.getByTestId('finish-title')).toBeVisible({ timeout: 20_000 });
 
   // Nothing lost: the workout is ended with its set.

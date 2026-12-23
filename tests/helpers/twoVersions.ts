@@ -6,6 +6,7 @@
 
 import { cpSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 
@@ -59,10 +60,10 @@ export function makeVersions(dist = resolve(process.env.PW_DIST ?? 'dist')): Ver
   return { root, a, b, renamed };
 }
 
-export type Switchable = { use: (dir: string) => void; close: () => Promise<void> };
+export type Switchable = { url: string; use: (dir: string) => void; close: () => Promise<void> };
 
-/** Serves /anygym/ from `dir` on `port`; `use` switches the folder for every later request. */
-export async function serveSwitchable(port: number, dir: string): Promise<Switchable> {
+/** Serves /anygym/ from `dir` on a free port; `use` switches the folder for every later request. */
+export async function serveSwitchable(dir: string): Promise<Switchable> {
   let current = dir;
   const server: Server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
@@ -80,8 +81,10 @@ export async function serveSwitchable(port: number, dir: string): Promise<Switch
       res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
     }
   });
-  await new Promise<void>((ok, fail) => server.once('error', fail).listen(port, 'localhost', () => ok()));
+  await new Promise<void>((ok, fail) => server.once('error', fail).listen(0, 'localhost', () => ok()));
+  const { port } = server.address() as AddressInfo;
   return {
+    url: `http://localhost:${port}/anygym/`,
     use: (next) => void (current = next),
     close: () => new Promise<void>((ok) => server.close(() => ok())),
   };
