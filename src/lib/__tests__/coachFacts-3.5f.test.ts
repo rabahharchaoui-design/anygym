@@ -59,6 +59,14 @@ describe('3.5f (4) the curated list', () => {
     for (const r of FACT_ROLES) expect(COACH_FACTS.some((f) => f.role === r), r).toBe(true);
   });
 
+  it('no swap fact says the sets, reps or rest stay the same (a swapped in move gets its own, PLAN SWAP1)', () => {
+    for (const f of COACH_FACTS.filter((x) => ['swap', 'close', 'standin'].includes(x.role))) {
+      expect(`${f.line} ${f.more}`, f.id).not.toMatch(/\b(sets?|reps?|rest)\b[^.]*\b(stays?|same|unchanged|kept)\b/i);
+    }
+    const bad = { ...FACT_FILE, facts: FACT_FILE.facts.map((f) => (f.id === 'swap-close' ? { ...f, more: 'It does the same job. Your sets and rest stay the same.' } : f)) };
+    expect(validateFacts(bad, PATTERNS)).toEqual(['fact swap-close: a swap fact never says the sets, reps or rest stay the same']);
+  });
+
   it('G’s example is in it, word for word', () => {
     const f = factById('first-chest')!;
     expect(fill(f.line, { name: 'Barbell bench' })).toBe('Barbell bench first: you lift the most weight while fresh, the main driver of chest growth');
