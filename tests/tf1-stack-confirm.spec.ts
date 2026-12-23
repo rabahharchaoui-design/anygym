@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import type { Gym, WorkoutSet } from '../src/db/types';
+import { largestText } from './helpers/largeText';
 import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, watchErrors } from './workout-helpers';
 
 // TF1 A: a stack's pins can only be picked once the machine's step is answered at this gym. Before
@@ -22,6 +23,10 @@ test('an unanswered stack asks the step first; a pin the answer lacks is never p
   const errors = watchErrors(page);
   const view = await openLegExtension(page);
   await expect(pin(page, 35)).toHaveAttribute('data-unconfirmed', 'true');
+  // The dimmed pins say why, on screen and to VoiceOver; the unanswered link names the default.
+  const line = weightSheet(page).getByTestId('stack-sub');
+  await expect(line).toHaveText("First, confirm this machine's weight steps.");
+  await expect(pin(page, 35)).toHaveAccessibleDescription("First, confirm this machine's weight steps.");
 
   await pin(page, 35).tap();
   await expect(stepsSheet(page)).toBeVisible();
@@ -33,6 +38,8 @@ test('an unanswered stack asks the step first; a pin the answer lacks is never p
   await expect(pin(page, 35)).toHaveCount(0);
   await expect(weightSheet(page).getByTestId('stack-total')).toHaveText('–lb');
   await expect(weightSheet(page).getByRole('button', { name: 'Goes up by 10' })).toBeVisible();
+  await expect(line).toHaveText('Use the number next to the pin on the weight stack');
+  await expect(pin(page, 40)).not.toHaveAttribute('aria-describedby');
 
   // Answered now: one tap picks, no question.
   await pin(page, 40).tap();
@@ -78,3 +85,23 @@ test('a step already answered for this machine at this gym: a pin is one tap, ne
   await expect(stepsSheet(page)).toHaveCount(0);
   await expect(weightSheet(page).getByTestId('stack-total')).toHaveText('50lb');
 });
+
+for (const big of [false, true]) {
+  test(`the unanswered pins and their line fit the sheet with Done on screen${big ? ' (largest text)' : ''}`, async ({ page }, info) => {
+    await openLegExtension(page);
+    if (big) await largestText(page);
+    const line = weightSheet(page).getByTestId('stack-sub');
+    await expect(line).toHaveText("First, confirm this machine's weight steps.");
+    const viewport = page.viewportSize()!;
+    // Waits out the sheet's spring: Done whole on screen once it settles.
+    await expect(weightSheet(page).getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 });
+    // At the largest text the sheet's body scrolls (as before): the line is reached by scrolling.
+    if (big) await line.scrollIntoViewIfNeeded();
+    await expect(line).toBeInViewport({ ratio: 1 });
+    await expect(weightSheet(page).getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 });
+    const lineBox = (await line.boundingBox())!;
+    expect(lineBox.x + lineBox.width).toBeLessThanOrEqual(viewport.width);
+    // Review evidence (round 2): WTS_SHOTS=<dir> saves the state as shown.
+    if (process.env.WTS_SHOTS) await page.screenshot({ path: `${process.env.WTS_SHOTS}/unanswered-${info.project.name.replace(/ /g, '-')}${big ? '-largest' : ''}.png` });
+  });
+}

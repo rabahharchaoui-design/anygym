@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { equipmentWeightFor, stackStepFor } from '../../db/gyms';
 import type { Gym, Load } from '../../db/types';
 import { DISPLAY_STACK_MAX, formatAmount, formatWeight, isStackPin, morePins, stackLoad, stackValues } from '../../lib/load';
@@ -25,7 +25,12 @@ type Props = {
 const ROW = 48;
 
 /** SPEC 13.6 labels. */
-export const STACK_COPY = { title: 'Machine · pick the pin', helper: 'Use the number next to the pin on the weight stack' } as const;
+export const STACK_COPY = {
+  title: 'Machine · pick the pin',
+  helper: 'Use the number next to the pin on the weight stack',
+  /** TF1 A: in place of the helper while this machine's step is not answered at this gym. */
+  confirm: "First, confirm this machine's weight steps.",
+} as const;
 
 /**
  * Stack selector (SPEC 5.2): a vertical pin style list of stack plates; tap a plate to set the
@@ -56,6 +61,7 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
   // the pins are the gym default's guess, so none can be picked. A tap asks the step (the default
   // offered among the quick picks) and the tapped pin is applied once the answer has it.
   const wanted = useRef<number | null>(null);
+  const confirmId = useId();
   useEffect(() => {
     const v = wanted.current;
     if (!answered || v === null) return;
@@ -117,13 +123,14 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
         <p className={base.label} data-testid="picker-title">
           {STACK_COPY.title}
         </p>
-        <p className={base.helper} data-testid="stack-sub">
-          {own?.added ? `${formatAmount(own.stackValue!)} pin + ${formatAmount(own.added)} added` : STACK_COPY.helper}
+        <p className={base.helper} data-testid="stack-sub" id={confirmId}>
+          {!answered ? STACK_COPY.confirm : own?.added ? `${formatAmount(own.stackValue!)} pin + ${formatAmount(own.added)} added` : STACK_COPY.helper}
         </p>
       </div>
 
       <div className={styles.frameOuter}>
-        <Hint id="stack" className={styles.hint} point="down" />
+        {/* TF1 A: the step is asked first (no "tap the pin" meanwhile, it would cover the line saying so). */}
+        {answered && <Hint id="stack" className={styles.hint} point="down" />}
         <div className={styles.frame}>
           <div ref={listRef} className={styles.list} role="radiogroup" aria-label="Pin position">
             {pins.map((v, i) => {
@@ -135,6 +142,7 @@ export function StackSelector({ gym, machineId, value, onChange, padInSheet = fa
                   role="radio"
                   aria-checked={i === pinIndex}
                   data-unconfirmed={!answered || undefined}
+                  aria-describedby={answered ? undefined : confirmId}
                   aria-label={`Pin at ${formatWeight(v, unit)}`}
                   className={styles.row}
                   data-lifted={lifted}

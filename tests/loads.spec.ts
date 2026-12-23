@@ -345,6 +345,12 @@ test('first time hints on the loads page: one at a time, each once', async ({ pa
   // Gate 2: an empty dumbbell wheel gives one instruction (the line under it), no bubble; the
   // wheel bubble waits until a weight is there.
   await expect(page.getByTestId('wheel-prompt').first()).toHaveText('Scroll to your dumbbell');
+  // TF1 A: the stack asks its step first (its line says so, no bubble); once answered, its words.
+  const stack = section(page, 'stack');
+  await expect(stack.getByTestId('stack-sub')).toHaveText("First, confirm this machine's weight steps.");
+  await stack.getByRole('button', { name: 'Steps of 5 · Change', exact: true }).tap();
+  await page.getByRole('dialog', { name: 'Weight steps' }).getByRole('button', { name: 'Goes up by 5 lb' }).tap();
+  await expect(page.getByRole('dialog', { name: 'Weight steps' })).toHaveCount(0);
   await expect(hint).toHaveText('Tap the pin to pick the weight');
   await expect(hint).toHaveCount(1);
   await page.getByRole('heading', { level: 1, name: 'Loads' }).tap();
