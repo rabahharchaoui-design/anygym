@@ -1708,36 +1708,6 @@
    ],
    "goodFor": "Builds the front delts."
   },
-  "Side_Laterals_to_Front_Raise": {
-   "cues": [
-    {
-     "text": "Stand holding dumbbells at your sides.",
-     "from": [
-      0
-     ]
-    },
-    {
-     "text": "Elbows slightly bent, raise them in front to shoulder height.",
-     "from": [
-      1
-     ]
-    },
-    {
-     "text": "Sweep them out to the sides, then lower with control.",
-     "from": [
-      2,
-      3
-     ]
-    }
-   ],
-   "watchOut": {
-    "text": "Avoid swinging or cheating the weights up.",
-    "from": [
-     1
-    ]
-   },
-   "goodFor": "Builds the side delts."
-  },
   "Squats_-_With_Bands": {
    "cues": [
     {
