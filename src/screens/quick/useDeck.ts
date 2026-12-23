@@ -28,6 +28,9 @@ import type { Decision } from './Deck';
 import { UNDO_MS } from '../../lib/undoQueue';
 import { useToastTimeout } from '../../ui/useToastTimeout';
 import { useHide } from './useHide';
+import { deckSwapNumbers } from '../../lib/quickSwapRx';
+
+const RX_DEPS = { data: DECK_SWAP_DATA, profile: QUICK_DEPS.profile };
 
 export type Curating = {
   concept: Concept;
@@ -120,12 +123,14 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
   };
 
   const slotNames = useRef(new Map<string, string>());
+  // PLAN SWAP1: who the swapped-in move's numbers are for (the goals and experience every card is built with).
+  const person = { goals: base?.goals ?? [], experience: base?.experience };
   const replaceTop = (c: Curating, to: Option): Curating => {
     const item = c.items[c.index]!;
     if (!slotNames.current.has(item.slot)) slotNames.current.set(item.slot, item.name);
     // PLAN 3.5b: a superset whose new partner no longer suits it is done as two single moves.
     const items = safePairs(
-      c.items.map((it, i) => (i === c.index ? swapItem(item, to.id, QUICK_DEPS.name(to.id), countsEachSide(to.id), slotNames.current.get(item.slot), hangsBodyweight(requiresOf(DECK_SWAP_DATA, to.id)), to.close) : it)),
+      c.items.map((it, i) => (i === c.index ? swapItem(item, to.id, QUICK_DEPS.name(to.id), countsEachSide(to.id), slotNames.current.get(item.slot), hangsBodyweight(requiresOf(DECK_SWAP_DATA, to.id)), to.close, deckSwapNumbers(item, to.id, { person, deps: RX_DEPS, concept: { id: c.concept.id, plan: c.plan } })) : it)),
       QUICK_DEPS.profile,
     );
     // PLAN 3.5f: every why line is a curated fact, true of the workout as it is now.

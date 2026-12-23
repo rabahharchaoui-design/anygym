@@ -17,7 +17,7 @@ import { END_LINE, SHOW_SIX, SHOW_SIX_AFTER, rankSoft, type Dislikes } from '../
 import { Thumb } from './Thumb';
 import { LoadError } from '../../components/LoadError';
 import { Skeleton } from '../../ui/Skeleton';
-import type { SwapChoice, SwapChoices } from './useWorkout';
+import type { SwapChoice, SwapChoices } from './swapChoices';
 import styles from './SwapSheet.module.css';
 
 type Props = {
@@ -167,7 +167,7 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
                     label={(c) => `${c.name}. ${noteOf(c).why}`}
                     renderCard={(c, at) => {
                       const note = noteOf(c);
-                      return <ExerciseFace demo={c.photo} name={c.name} why={note.why} fact={note.fact} under={at.under} onInfo={() => setFact({ name: c.name, why: note.why, more: note.more, rows: [c.reason] })} />;
+                      return <ExerciseFace demo={c.photo} name={c.name} {...(c.sets ? { sets: c.sets } : {})} why={note.why} fact={note.fact} under={at.under} onInfo={() => setFact({ name: c.name, why: note.why, more: note.more, rows: [c.reason] })} />;
                     }}
                   />
                   <DeckButtons
@@ -185,6 +185,11 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
                         <span className={styles.text}>
                           <span className={styles.name}>{c.name}</span>
                           <span className={styles.reason}>{c.reason}</span>
+                          {c.sets && (
+                            <span className={`${styles.reason} num`} data-testid="choice-sets">
+                              {c.sets}
+                            </span>
+                          )}
                         </span>
                       </button>
                     </li>

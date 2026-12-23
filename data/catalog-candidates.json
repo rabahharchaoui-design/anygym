@@ -478,16 +478,14 @@
    ],
    "secondaryMuscles": [],
    "muscleOverride": {
-    "shoulders": "front",
-    "why": "pressing or pushing forward or overhead works the front delts"
+    "shoulders": "leave out",
+    "why": "not sure: no rule says which shoulder part, a person sets it (sh: in the curation)"
    },
    "regions": {
-    "primary": [
-     "front-deltoids"
-    ],
+    "primary": [],
     "secondary": []
    },
-   "muscleText": "Front delts",
+   "muscleText": "",
    "instructions": [
     "In a standing position, hold a pair of dumbbells at your side.",
     "Keeping your elbows slightly bent, raise the weights directly in front of you to shoulder height, avoiding any swinging or cheating.",
@@ -514,7 +512,7 @@
     },
     "muscles": {
      "source": "shoulders",
-     "ours": "Front delts",
+     "ours": "not sure",
      "agree": true,
      "how": "lateral delt works shoulders; the source's primary shoulders matches"
     },
@@ -529,7 +527,7 @@
      "note": "Both photos show the named move at thumbnail size."
     }
    },
-   "confidence": "high",
+   "confidence": "medium",
    "status": "candidate"
   },
   {
@@ -13773,8 +13771,8 @@
     "triceps"
    ],
    "muscleOverride": {
-    "shoulders": "rotator cuff",
-    "why": "turning the upper arm works the rotator cuff"
+    "shoulders": "leave out",
+    "why": "the shoulders only steady the body here"
    },
    "regions": {
     "primary": [
@@ -13785,7 +13783,7 @@
      "triceps"
     ]
    },
-   "muscleText": "Abs · Chest, rotator cuff, triceps",
+   "muscleText": "Abs · Chest, triceps",
    "instructions": [
     "Connect a standard handle to a tower, and position the cable to shoulder height.",
     "With your side to the cable, grab the handle with one hand and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable. Align outstretched arm with cable.",
@@ -13816,7 +13814,7 @@
     },
     "muscles": {
      "source": "abdominals · chest, shoulders, triceps",
-     "ours": "Abs · Chest, rotator cuff, triceps",
+     "ours": "Abs · Chest, triceps",
      "agree": true,
      "how": "core works abdominals or obliques or lower back; the source's primary abdominals matches"
     },
@@ -17763,18 +17761,14 @@
     "traps"
    ],
    "muscleOverride": {
-    "shoulders": "side",
-    "why": "raising the arm to the side works the side delts"
+    "shoulders": "leave out",
+    "why": "not sure: no rule says which shoulder part, a person sets it (sh: in the curation)"
    },
    "regions": {
-    "primary": [
-     "front-deltoids"
-    ],
-    "secondary": [
-     "trapezius"
-    ]
+    "primary": [],
+    "secondary": []
    },
-   "muscleText": "Side delts · Traps",
+   "muscleText": "",
    "instructions": [
     "In a standing position, hold a pair of dumbbells at your side. This will be your starting position.",
     "Keeping your elbows slightly bent, raise the weights directly in front of you to shoulder height, avoiding any swinging or cheating.",
@@ -17802,7 +17796,7 @@
     },
     "muscles": {
      "source": "shoulders · traps",
-     "ours": "Side delts · Traps",
+     "ours": "not sure",
      "agree": true,
      "how": "lateral delt works shoulders; the source's primary shoulders matches"
     },
@@ -17817,7 +17811,7 @@
      "note": "Both photos show the named move at thumbnail size."
     }
    },
-   "confidence": "high",
+   "confidence": "medium",
    "status": "candidate"
   },
   {

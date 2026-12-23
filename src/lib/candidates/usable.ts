@@ -14,7 +14,7 @@
 // (approved stays in, Wrong or Fix stays out): see deckCandidateIds. Pure.
 import type { EquipmentId } from '../../db/types';
 import type { Pattern } from '../swap';
-import { nameWordGear, sourceGear } from './rules';
+import { SHOULDER_NOT_SURE, nameWordGear, sourceGear } from './rules';
 import type { CandidateRecord } from './types';
 import type { CandidateReviewRow } from './review';
 
@@ -90,6 +90,7 @@ function muscleReasons(c: CandidateRecord): string[] {
   const out: string[] = [];
   if (c.checks.muscles.how.startsWith('corrected by hand')) out.push('muscles corrected by hand');
   if (c.muscleOverride?.why.startsWith('set by hand')) out.push('shoulder part set by hand');
+  if (c.muscleOverride?.why === SHOULDER_NOT_SURE) out.push('shoulder part not sure: the move raises the arm both ways, a person sets it');
   if (!c.regions.primary.length) out.push('no sure primary muscle');
   return out;
 }

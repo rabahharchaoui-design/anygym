@@ -1,5 +1,5 @@
 {
   "note": "Copy pasted code today. Only ever goes down: node scripts/dup-guard.mjs --update",
-  "clones": 40,
-  "percentage": 0.44
+  "clones": 38,
+  "percentage": 0.4
 }

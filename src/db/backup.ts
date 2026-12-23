@@ -20,7 +20,10 @@ import { UNDO_PREFIX } from './undoIntents';
 import { readSnapshot, tablesOf } from './backupSnapshot';
 import { LOG_CANCEL_PREFIX, MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX } from './workouts';
 import { heldRows, restoreHeldMutations } from './mutations';
-import type { Profile } from './types';
+import type { Profile, Run } from './types';
+import { RUN_LIVE_KEY } from './runs';
+import { deleteDiag } from './runDiag';
+import { openRunOf, restorableRuns } from '../lib/backupRun';
 
 export class ActiveWorkoutError extends Error {
   constructor() {
@@ -38,8 +41,18 @@ export class ActiveRunError extends ActiveWorkoutError {
   }
 }
 
-/** Only finished runs come in from a file: a run open in a backup taken mid run never restores as one in progress. */
-const restorable = (t: TableName, rows: unknown[]): unknown[] => (t === 'runs' ? (rows as Array<{ endedAt?: number }>).filter((r) => r.endedAt !== undefined) : rows);
+/**
+ * TF1 decision 12 (the owner, Dec 20): a run open in a backup taken mid run comes back as the run in
+ * progress (only the newest open one, never marked finished), with its saved state when the file has it.
+ */
+const restorable = (t: TableName, rows: unknown[]): unknown[] => (t === 'runs' ? restorableRuns(rows as Run[]) : rows);
+
+/** The restored run in progress's saved state: the file's, or none (a stale one of this phone never stays). */
+async function putRunLive(db: AnyGymDB, backup: Backup, run: Run): Promise<void> {
+  const live = backup.runLive?.runId === run.id ? backup.runLive.snapshot : null;
+  if (live) await db.kv.put(durableRow(RUN_LIVE_KEY, live));
+  else await db.kv.delete(RUN_LIVE_KEY);
+}
 
 /** Where drafts live (undefined: localStorage, through the drafts module's default; tests pass their own). */
 type DraftStorage = Parameters<typeof exportDrafts>[0];
@@ -74,13 +87,13 @@ export async function exportBackup(db: AnyGymDB = defaultDb, now = Date.now(), d
   const live = liveOf(before, drafts);
   // The held corrections are read INSIDE the snapshot (SV4, audit item 6), with the receipts that
   // judge them: one retained while this export ran is in the file, one a save in it superseded is not.
-  const { tables, tombstones, cancelled, held } = await readSnapshot(db, drafts);
+  const { tables, tombstones, cancelled, held, runSnapshot } = await readSnapshot(db, drafts);
   // A failed Log discarded while this export ran (PLAN 3.2c) is judged against the snapshot's
   // cancellation receipts: its marked copy is never exported (a restore would offer it for Retry).
   // The values stay, as an ordinary row under a fresh identity, like failedRows heals it.
   const liveDrafts = withoutCancelled(captured, cancelled);
   const active = tables.sessions.find(isActiveSession);
-  return buildBackup({ ...tables, tombstones }, liveDrafts, version, now, { ...(active && active.id === before?.id ? live : {}), pendingChanges: held });
+  return buildBackup({ ...tables, tombstones }, liveDrafts, version, now, { ...(active && active.id === before?.id ? live : {}), pendingChanges: held, runSnapshot });
 }
 
 /** The running rest and added rows of the workout in progress (PLAN 2.0c), as the app holds them. */
@@ -110,7 +123,8 @@ async function refuseIfActive(db: AnyGymDB): Promise<void> {
   if ((await db.runs.filter((r) => r.endedAt === undefined).count()) > 0) throw new ActiveRunError();
 }
 
-export type RestoreResult = { workouts: number; sets: number };
+/** `run`: a run not finished came back as the run in progress (TF1 decision 12). */
+export type RestoreResult = { workouts: number; sets: number; run?: true };
 
 /**
  * The restored drafts, stored durably INSIDE the restore transaction (PLAN 1.7i): the IndexedDB
@@ -131,6 +145,9 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
   // the failure, runs once more.
   const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
+    // Open bug (TF1, open-bugs-1201 #81): the runs leaving this phone, so their GPS diagnostics go too.
+    const kept = new Set((restorable('runs', backup.tables.runs) as Run[]).map((r) => r.id));
+    const gone = ((await db.runs.toCollection().primaryKeys()) as string[]).filter((id) => !kept.has(id));
     // PLAN 3.6d (audit A7): only what the file carries is replaced. A file from before 3.6d has no
     // coach tables: the phone's accepted targets and effort taps then stay as they are.
     for (const t of TABLE_NAMES) if (carries(backup.tables, t)) await db.table(t).clear();
@@ -154,8 +171,14 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
     const live = liveValues(backup);
     await db.kv.put(durableRow(REST_KEY, live.rest));
     await db.kv.put(durableRow(EXTRA_SETS_KEY, live.extra));
-    return { workouts: backup.tables.sessions.length, sets: backup.tables.sets.length };
+    const open = openRunOf(backup.tables.runs);
+    if (open) await putRunLive(db, backup, open);
+    return { workouts: backup.tables.sessions.length, sets: backup.tables.sets.length, ...(open ? { run: true as const } : {}), gone };
   }));
+  // The diagnostics live in their own database (db/runDiag.ts): removed after the restore committed;
+  // one that cannot be removed now is left to the diagnostics' own pruning (never undoes the restore).
+  await Promise.all(result.gone.map((id) => deleteDiag(id).catch(() => undefined)));
+  const { gone: _gone, ...restored } = result;
   replaceDrafts(backup.drafts, drafts);
   applyLive(backup, drafts);
   // Before anything can Try again or Finish (PLAN 2.0h): the backup's held changes are pending here.
@@ -166,7 +189,7 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
   // once. The restore itself has committed: a failure here is reported by the registry status (Today
   // shows Try again), never by undoing or repeating the restore.
   await loadPlanRegistry(db).catch((e: unknown) => console.warn('AnyGym plans unavailable after restore', e));
-  return result;
+  return restored;
 }
 
 /**
@@ -200,6 +223,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
     await refuseIfActive(db);
     const added = await sessionsToAdd(backup, db);
     let sets = 0;
+    let run: Run | undefined;
     for (const t of TABLE_NAMES) {
       const rows = restorable(t, backup.tables[t] ?? []) as Array<Record<string, unknown>>;
       if (rows.length === 0) continue;
@@ -213,7 +237,11 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       if (t === 'gyms' && (await db.gyms.filter((g) => g.isActive).count()) > 0) fresh = fresh.map((g) => ({ ...g, isActive: false }));
       if (fresh.length) await table.bulkAdd(fresh);
       if (t === 'sets') sets = fresh.length;
+      // TF1 decision 12: the file's run in progress comes in only when this phone has no run of that
+      // id (a copy here, finished or not, stays as it is: never a second copy, never its state).
+      if (t === 'runs') run = (fresh as unknown as Run[]).find((r) => r.endedAt === undefined);
     }
+    if (run) await putRunLive(db, backup, run);
     // Drafts of the workouts it added come along (the phone has none for them: they were not
     // here), stored durably in this same transaction (PLAN 1.7i).
     const incoming = Object.entries(backup.drafts).filter(([id]) => added.has(id));
@@ -228,7 +256,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       await db.kv.put(durableRow(REST_KEY, v.rest));
       await db.kv.put(durableRow(EXTRA_SETS_KEY, v.extra));
     }
-    return { workouts: added.size, sets, next, live, added };
+    return { workouts: added.size, sets, next, live, added, run: !!run };
   }));
   if (result.next) replaceDrafts(result.next, drafts);
   if (result.live) applyLive(backup, drafts);
@@ -238,7 +266,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
   dropHistorySummaries();
   // PLAN 3.5, 3.5e, 3.6w (1): approvals first, then the merged generated plans (as after Replace).
   await loadPlanRegistry(db).catch((e: unknown) => console.warn('AnyGym plans unavailable after restore', e));
-  return { workouts: result.workouts, sets: result.sets };
+  return { workouts: result.workouts, sets: result.sets, ...(result.run ? { run: true as const } : {}) };
 }
 
 // ---- profile: last backup and the reminder snooze ----

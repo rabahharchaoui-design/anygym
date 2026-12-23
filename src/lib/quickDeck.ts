@@ -6,6 +6,7 @@ import type { GeneratorInput } from './generator';
 import type { GymKit } from './picker';
 import { type Muscle, type Profile, canPair, isHeavy, liftWord } from './order';
 import { type Pattern, type SwapData, patternOf, requiresOf, supports, workoutIdOf } from './swap';
+import type { SlotNumbers } from './swapPrescription';
 
 /** Sure gear: the requirement is known and this gym has it (the deck never shows a maybe). */
 export const sureGear = (data: SwapData, id: string, gym: GymKit): boolean => {
@@ -151,12 +152,22 @@ export const optionKey = (name: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** The card after a swap: the slot's targets stay (sets, reps, rest), only the exercise changes. */
-export function swapItem(item: QuickItem, to: string, name: string, eachSide: boolean, slotName?: string, hangs = false, close = false): QuickItem {
+/**
+ * The card after a swap. Without `numbers` the slot's targets stay (sets, reps, rest), only the exercise
+ * changes; PLAN SWAP1: with them (lib/quickSwapRx.ts), the move's own numbers, and the card keeps its
+ * first move's numbers in `base` so the next swap starts from those.
+ */
+export function swapItem(item: QuickItem, to: string, name: string, eachSide: boolean, slotName?: string, hangs = false, close = false, numbers?: SlotNumbers): QuickItem {
   // Never "Same movement as X" on X itself (round 3, B1).
   const from = slotName ?? item.name;
   // PLAN 3.5f: the card's line is a fact from the curated list (quickNotes.ts withNotes reads `from`).
   const next: QuickItem = { ...item, id: to, name, swapped: true };
+  if (numbers) {
+    next.base = item.base ?? { id: item.id, ...numbersOf(item) };
+    delete next.reps;
+    delete next.seconds;
+    Object.assign(next, numbersOf(numbers));
+  }
   delete next.standsIn;
   if (to === item.slot || optionKey(from) === optionKey(name)) {
     delete next.from;
@@ -173,6 +184,9 @@ export function swapItem(item: QuickItem, to: string, name: string, eachSide: bo
   return next;
 }
 
+
+/** Only the numbers of a card (or of a prescription): sets, reps or hold, rest. */
+export const numbersOf = (n: SlotNumbers): SlotNumbers => ({ sets: n.sets, ...(n.reps !== undefined ? { reps: n.reps } : {}), ...(n.seconds !== undefined ? { seconds: n.seconds } : {}), restSec: n.restSec });
 
 /** A left swipe: one more soft dislike for the exercise swapped away. */
 export function learnSwap(d: Dislikes, id: string): Dislikes {

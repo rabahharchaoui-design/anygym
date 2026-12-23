@@ -51,6 +51,9 @@ export const FACT_WORDS = ['name', 'muscle', 'lift', 'from', 'partner', 'reason'
 export type FactWords = Partial<Record<(typeof FACT_WORDS)[number], string>>;
 
 /** The words a role always has (roleAt fills them); every other word may be missing. */
+const SWAP_ROLES: readonly string[] = ['swap', 'close', 'standin'];
+/** Sets, reps or rest said to stay, be kept or not change. */
+const KEPT_NUMBERS = /\b(sets?|reps?|rest|numbers)\b[^.]*\b(stays?|same|unchanged|kept|keeps?|do(es)? not change|don't change)\b/i;
 const SURE_WORDS: Record<FactRole, readonly string[]> = { first: [], angle: [], compound: [], finish: ['muscle', 'lift'], isolation: [], late: [], pair: ['partner'], circuit: [], hold: [], swap: ['from'], close: ['from'], standin: ['from', 'reason'], about: [], other: [], next: [], idea: [] };
 
 /** A card's note: the fact it came from and its two texts, words filled in. */
@@ -86,6 +89,8 @@ export function validateFacts(file: FactFile, patterns: readonly string[], equip
       if (/["“”]/.test(text)) out.push(`${at}: no quotes`);
     }
     for (const w of wordsIn(f.more)) if (!wordsIn(f.line).includes(w)) out.push(`${at}: more uses {${w}} the line does not`);
+    // PLAN SWAP1: a swapped in move gets its own reps and rest (lib/swapPrescription.ts), so no swap fact promises the numbers stay.
+    if (SWAP_ROLES.includes(f.role) && KEPT_NUMBERS.test(`${f.line} ${f.more}`)) out.push(`${at}: a swap fact never says the sets, reps or rest stay the same`);
     if (f.muscles !== undefined && (!['same', 'different'].includes(f.muscles) || (f.role !== 'pair' && f.role !== 'circuit'))) out.push(`${at}: muscles is same or different, on a pair or circuit fact`);
     const guards = [...(f.gear ?? []), ...(f.notGear ?? [])];
     if ((guards.length || f.notFor) && !['about', 'first'].includes(f.role)) out.push(`${at}: gear and notFor are for about or first facts`);

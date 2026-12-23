@@ -3,7 +3,7 @@
 Written by `DECK_CANDIDATES_OUT=reports/deck1-candidates.md npx vitest run src/lib/candidates/__tests__/usable-deck1.test.ts` from `src/lib/candidates/usable.ts` (candidateVerdicts).
 A candidate is usable only when every automatic check agrees (pattern against the source category, force and mechanic; gear and load exactly as the source and the name give them; muscles never set or corrected by hand, a sure primary region; both of its own photos in public/exc/<id>/, seen with no note and not on the pre check list; not the same movement and implement as a catalog move). A phone's own Review approvals and rejections still win both ways.
 
-Total 288: usable 88, held 200.
+Total 288: usable 87, held 201.
 
 ## Usable per pattern
 
@@ -16,7 +16,7 @@ Total 288: usable 88, held 200.
 | hinge | 2 |
 | horizontal pull | 5 |
 | horizontal push | 8 |
-| lateral delt | 2 |
+| lateral delt | 1 |
 | lunge | 1 |
 | rear delt | 1 |
 | squat | 6 |
@@ -38,8 +38,9 @@ Total 288: usable 88, held 200.
 | pattern disagrees with the source mechanic | 12 |
 | load set by hand | 11 |
 | load unknown | 9 |
-| no sure primary muscle | 4 |
+| no sure primary muscle | 6 |
 | pattern disagrees with the source category | 4 |
+| shoulder part not sure | 2 |
 | pattern disagrees with the source force | 2 |
 
 ## Every candidate
@@ -52,7 +53,7 @@ Total 288: usable 88, held 200.
 | Alternate_Hammer_Curl | biceps | usable |
 | Alternate_Heel_Touchers | core | usable |
 | Alternate_Incline_Dumbbell_Curl | biceps | usable |
-| Alternating_Deltoid_Raise | lateral delt | held: unsure at the photo pre check: Filed as a side delt raise but the photos show the arm going forward and overhead (front delts). |
+| Alternating_Deltoid_Raise | lateral delt | held: shoulder part not sure: the move raises the arm both ways, a person sets it; no sure primary muscle; unsure at the photo pre check: Filed as a side delt raise but the photos show the arm going forward and overhead (front delts). |
 | Alternating_Floor_Press | horizontal push | held: load unknown: the logger cannot count it |
 | Alternating_Hang_Clean | power | held: no deck slot: power is not a swap ladder; load unknown: the logger cannot count it |
 | Alternating_Kettlebell_Press | vertical push | held: load unknown: the logger cannot count it |
@@ -271,7 +272,7 @@ Total 288: usable 88, held 200.
 | Shoulder_Stretch | mobility | held: no deck slot: mobility is not a swap ladder; shoulder part set by hand |
 | Side-Lying_Floor_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
 | Side_Jackknife | core | usable |
-| Side_Laterals_to_Front_Raise | lateral delt | usable |
+| Side_Laterals_to_Front_Raise | lateral delt | held: shoulder part not sure: the move raises the arm both ways, a person sets it; no sure primary muscle |
 | Side_Leg_Raises | mobility | held: no deck slot: mobility is not a swap ladder; muscles corrected by hand; photo note: a hand on a chair for balance; a wall works |
 | Side_Lying_Groin_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
 | Side_Neck_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
