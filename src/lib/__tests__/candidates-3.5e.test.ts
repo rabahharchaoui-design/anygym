@@ -9,7 +9,7 @@ import { eligibleDemos } from '../exerciseInfo';
 import { PATTERNS, type PatternFile } from '../swap';
 import { buildCandidates, type BuildInput } from '../candidates/build';
 import { parseCuration, parseLine, type CurationFile } from '../candidates/curation';
-import { checkGear, shoulderRule, sourceGear } from '../candidates/rules';
+import { SHOULDER_NOT_SURE, checkGear, shoulderRule, sourceGear } from '../candidates/rules';
 import { BATCH, batchText, batchView, currentBatch, reviewOrder } from '../candidates/queue';
 import { groupRows, presetRows, sureLadderMoves, type Move } from '../candidates/coverage';
 import { coverageReport } from '../candidates/report';
@@ -72,7 +72,13 @@ describe('the candidate builder', () => {
       expect(LOADS).toContain(c.load);
       expect(c.styles.length).toBeGreaterThan(0);
       for (const s of c.styles) expect(STYLES).toContain(s);
-      // Sure muscles: at least one primary muscle named (rotator cuff work is text only, SPEC 4.5).
+      // Sure muscles: at least one primary muscle named (rotator cuff work is text only, SPEC 4.5), or,
+      // when no rule says which shoulder part, shoulders named nowhere and the move held (usable.ts).
+      if (c.muscleOverride?.why === SHOULDER_NOT_SURE) {
+        expect(c.muscleText, c.id).not.toMatch(/delts/i);
+        expect(candidateMuscles(c)?.text ?? '', c.id).toBe(c.muscleText);
+        continue;
+      }
       expect(candidateMuscles(c)?.primary.length, c.id).toBeGreaterThan(0);
       if (!c.regions.primary.length) expect(c.muscleText, c.id).toMatch(/^Rotator cuff/);
       expect(candidateMuscles(c)?.text).toBe(c.muscleText);
@@ -120,7 +126,10 @@ describe('the candidate builder', () => {
     expect(one('Dumbbell_X', src({ id: 'Dumbbell_X', equipment: 'barbell' })).problems.join()).toMatch(/name says "Dumbbell"/);
     expect(one('X', src({ primaryMuscles: ['biceps'] })).problems.join()).toMatch(/not a horizontal push muscle/);
     expect(one('X', src({ force: 'static', secondaryMuscles: ['shoulders'] }), 'biceps').problems.join()).toMatch(/not a biceps muscle/);
-    expect(one('X', src({ force: null, primaryMuscles: ['triceps'], secondaryMuscles: ['shoulders'] }), 'triceps').problems.join()).toMatch(/add sh:/);
+    // No rule says which shoulder part: kept with the shoulders named nowhere, never guessed (held by usable.ts).
+    const unsure = one('X', src({ force: null, primaryMuscles: ['triceps'], secondaryMuscles: ['shoulders'] }), 'triceps');
+    expect(unsure.problems).toEqual([]);
+    expect(unsure.candidates[0]).toMatchObject({ muscleText: 'Triceps', muscleOverride: { shoulders: 'leave out', why: SHOULDER_NOT_SURE } });
     expect(one('X', src({ equipment: 'machine' })).problems.join()).toMatch(/needs its gear named/);
     expect(one('X', src({ images: ['a.jpg'] })).problems.join()).toMatch(/two/);
     const inCatalog = buildCandidates({ entries: [entry('Pushups')], source: new Map([['Pushups', src({ id: 'Pushups' })]]), catalogIds: new Set(['Pushups']), patterns, photos: {} });

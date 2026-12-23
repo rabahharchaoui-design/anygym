@@ -4,10 +4,10 @@
 // agree is a problem, never written. No candidate may already be in the sure catalog.
 import type { EquipmentId } from '../../db/types';
 import type { Region } from '../bodyArt';
-import { resolveMuscles, type MuscleOverride } from '../muscles';
+import { resolveMuscles, type MuscleMapData, type MuscleOverride } from '../muscles';
 import type { Requires } from '../swap';
 import type { CurationEntry, MuscleFix } from './curation';
-import { GROUP_MUSCLES, checkGear, shoulderRule, sourceGear, usesShoulders } from './rules';
+import { GROUP_MUSCLES, SHOULDER_NOT_SURE, checkGear, shoulderRule, sourceGear, usesShoulders } from './rules';
 import { EXTRA_GROUPS, type CandidateGroup, type CandidateRecord, type PhotoCheck, type SourceExercise, type Style } from './types';
 
 export interface BuildInput {
@@ -82,16 +82,19 @@ function buildOne(e: CurationEntry, src: SourceExercise, input: BuildInput): Can
   let muscleOverride: MuscleOverride | undefined;
   if (usesShoulders(s)) {
     const rule = e.shoulders ? { part: e.shoulders, rule: 'set by hand in the curation after reading the instructions' } : shoulderRule(s, e.group);
-    if (!rule) return `${e.id}: lists shoulders and no rule says which part (add sh:)`;
-    muscleOverride = { shoulders: rule.part, why: rule.rule };
+    // No rule says which part: the move stays a candidate with no shoulder part and no muscles named,
+    // held (usable.ts) until a person sets the part (sh: in the curation). Never a guess.
+    muscleOverride = rule ? { shoulders: rule.part, why: rule.rule } : { shoulders: 'leave out', why: SHOULDER_NOT_SURE };
   }
-  const map = resolveMuscles(s, { exercises: muscleOverride ? { [s.id]: muscleOverride } : {} });
-  if (!map) return `${e.id}: no primary muscle can be named for sure`;
+  const resolved = resolveMuscles(s, { exercises: muscleOverride ? { [s.id]: muscleOverride } : {} });
+  const unsure = muscleOverride?.why === SHOULDER_NOT_SURE;
+  if (!resolved && !unsure) return `${e.id}: no primary muscle can be named for sure`;
+  const map = resolved ?? { primary: [], secondary: [], text: '' };
 
   const timed = e.timed || QUIET_LOAD.has(e.group) || (e.group === 'mobility' && s.force === 'static' && !e.reps);
   const load = timed ? 'timed' : (e.load ?? base?.load ?? 'unknown');
   const photo = photoCheck(e.id, input.photos);
-  const regions = (list: typeof map.primary): Region[] => [...new Set(list.flatMap((t) => t.regions))];
+  const regions = (list: MuscleMapData['primary']): Region[] => [...new Set(list.flatMap((t) => t.regions))];
   const rec: CandidateRecord = {
     id: s.id,
     name: s.name,
@@ -117,11 +120,11 @@ function buildOne(e: CurationEntry, src: SourceExercise, input: BuildInput): Can
     images: candidatePhotos(s.id),
     checks: {
       gear: { source: s.equipment ?? 'none', ours: requires.map((g) => g.join(' or ')).join(' + ') || 'nothing (body only)', agree: true, how: gear.how },
-      muscles: { source: `${src.primaryMuscles.join(', ')}${src.secondaryMuscles.length ? ` · ${src.secondaryMuscles.join(', ')}` : ''}`, ours: map.text, agree: true, how: fix ? `corrected by hand: ${fix.why}` : expect.length ? `${e.group} works ${expect.join(' or ')}; the source's primary ${hit.join(', ')} matches` : `${e.group}: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules` },
+      muscles: { source: `${src.primaryMuscles.join(', ')}${src.secondaryMuscles.length ? ` · ${src.secondaryMuscles.join(', ')}` : ''}`, ours: map.text || 'not sure', agree: true, how: fix ? `corrected by hand: ${fix.why}` : expect.length ? `${e.group} works ${expect.join(' or ')}; the source's primary ${hit.join(', ')} matches` : `${e.group}: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules` },
       pattern: { source: `${s.category}, force ${s.force ?? 'none'}, ${s.mechanic ?? 'no mechanic'}`, ours: e.group, agree: true, how: ladder ? `joins the ${e.group} swap ladder once approved, behind every sure move` : `${e.group} is not a swap ladder: shown in the review and the coverage report only` },
       photo,
     },
-    confidence: photo.confidence === 'contact-sheet' && !e.replace.length && !e.shoulders && !fix ? 'high' : 'medium',
+    confidence: photo.confidence === 'contact-sheet' && !e.replace.length && !e.shoulders && !fix && !unsure ? 'high' : 'medium',
     status: 'candidate',
   };
   return rec;

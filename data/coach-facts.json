@@ -52,8 +52,8 @@
     { "id": "hold-any", "role": "hold", "line": "A hold for your {muscle}: count the seconds, not the reps", "more": "Holding still trains a muscle to stay tight, which is the job it has in most lifts. End the hold when your position starts to slip." },
     { "id": "hold-plain", "role": "hold", "line": "A hold: count the seconds, not the reps", "more": "Holding still trains a muscle to stay tight, which is the job it has in most lifts. End the hold when your position starts to slip." },
 
-    { "id": "swap-same", "role": "swap", "line": "Same movement as {from}, so the workout stays balanced", "more": "It is the same kind of motion as the move you swapped away, so the day keeps its shape. Your sets, reps and rest stay the same." },
-    { "id": "swap-close", "role": "close", "line": "The closest move to {from} your gym has left", "more": "You have seen every move of the exact same kind this gym has, so this one does the same job as nearly as it can. Your sets and rest stay the same." },
+    { "id": "swap-same", "role": "swap", "line": "Same movement as {from}, so the workout stays balanced", "more": "It is the same kind of motion as the move you swapped away. It takes the same place in your workout, so the day keeps its shape." },
+    { "id": "swap-close", "role": "close", "line": "The closest move to {from} your gym has left", "more": "You have seen every move of the exact same kind this gym has. This one does the same job as nearly as it can." },
     { "id": "standin-any", "role": "standin", "line": "Instead of {from}: {reason}", "more": "It is the same kind of movement as the one your plan lists, so the day stays as written. Your plan itself is not changed." },
 
     { "id": "about-legpress", "role": "about", "patterns": ["squat"], "gear": ["leg_press"], "line": "A leg press for the front of your thighs, with your back supported", "more": "You lower the platform slowly until your knees reach 90 degrees and push through your heels back up. Your back stays on the pad the whole time." },
