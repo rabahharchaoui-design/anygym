@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 24 6:46 AM: AGREE with both, verified against the data and the photo; fixed and live in checkpoint c628527d (a candidate with no source instructions is held: Side Jackknife, usable 86; a cable core press leaves out chest and triceps as it already left out the shoulders).
 Grok Build honesty audit, written Dec 24 04:31 at 019173a0. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the spec, the plan, and the newest honesty reports so the audit only covers built behavior and skips findings already listed.
