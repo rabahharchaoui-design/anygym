@@ -5,49 +5,53 @@
   padding-bottom: var(--space-2);
 }
 
-.sheetTitle {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  text-align: center;
-}
-
+/* PLAN 7.4: the days as Monolith rows (the shared choice row look, ui/ChoiceCard): on the sheet, a
+   hairline under each, no fill and no box. The heading is every sheet's h2 (ui/Sheet). */
 .dayChoices {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  border-top: var(--divider);
 }
 
 .dayChoice {
-  min-height: 60px;
+  min-height: var(--row-min);
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--white) 4%, transparent);
-  border: 1px solid var(--glass-line);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: var(--divider);
+  border-radius: var(--radius-none);
+  background: none;
+  color: var(--text);
   text-align: left;
 }
 
-.dayChoice[aria-current='true'] {
-  border-color: var(--accent);
+/* The day Start opens now: its name in ice blue. */
+.dayChoice[aria-current='true'] .dayChoiceName {
+  color: var(--accent);
 }
 
-/* The day whose pip was tapped: picked out, one tap to confirm. */
+/* The day whose pip was tapped: picked out with the ice line under it, one tap to confirm. */
 .dayChoice[data-picked] {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.dayChoice[data-picked] .dayChoiceName {
+  color: var(--accent);
 }
 
 .dayChoiceName {
   flex: 1;
   min-width: 0;
+  font-size: calc(var(--text-base) + 1px);
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .dayChoiceTime {
   flex: none;
   color: var(--text-2);
   font-size: var(--text-sm);
+  font-weight: 600;
 }
-
