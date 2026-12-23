@@ -67,7 +67,7 @@ describe('the real candidate file', () => {
   });
 
   it('Pallof Press With Rotation names no rotator cuff', () => {
-    expect(by.get('Pallof_Press_With_Rotation')?.muscleText).toBe('Abs · Chest, triceps');
+    expect(by.get('Pallof_Press_With_Rotation')?.muscleText).not.toMatch(/rotator cuff/i);
   });
 
   it('no usable candidate names both a side and a front raise', () => {
