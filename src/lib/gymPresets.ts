@@ -4,7 +4,7 @@
 // prompts ask the rest, never a guess.
 import { EQUIPMENT_IDS, type EquipmentId, type Gym, type GymType } from '../db/types';
 import { EQUIPMENT_LABEL } from './intake/options';
-import { formatAmount } from './load';
+import { formatRackAmount } from './load';
 
 export type GymPresetId = 'hotel' | 'full' | 'home' | 'outdoors' | 'none';
 
@@ -74,7 +74,7 @@ export function equipmentSummary(gym: Pick<Gym, 'equipment' | 'dumbbellRange' | 
     if (id === 'dumbbells' && gym.dumbbellRange) {
       const r = gym.dumbbellRange;
       // Heaviest typed alone: one dumbbell, not a span from a lightest nobody typed.
-      const weights = r.heaviestOnly ? formatAmount(r.max) : `${formatAmount(r.min)} to ${formatAmount(r.max)}`;
+      const weights = r.heaviestOnly ? formatRackAmount(r.max) : `${formatRackAmount(r.min)} to ${formatRackAmount(r.max)}`;
       return `${label} ${weights} ${gym.unit}`;
     }
     return label;
