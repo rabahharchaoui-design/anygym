@@ -7,7 +7,7 @@ import type { Region } from '../bodyArt';
 import { resolveMuscles, type MuscleMapData, type MuscleOverride } from '../muscles';
 import type { Requires } from '../swap';
 import type { CurationEntry, MuscleFix } from './curation';
-import { GROUP_MUSCLES, SHOULDER_NOT_SURE, checkGear, shoulderRule, sourceGear, usesShoulders } from './rules';
+import { GROUP_MUSCLES, SHOULDER_NOT_SURE, checkGear, shoulderRule, sourceGear, steadyOnly, usesShoulders } from './rules';
 import { EXTRA_GROUPS, type CandidateGroup, type CandidateRecord, type PhotoCheck, type SourceExercise, type Style } from './types';
 
 export interface BuildInput {
@@ -65,7 +65,10 @@ function buildOne(e: CurationEntry, src: SourceExercise, input: BuildInput): Can
   // a muscle in both lists is primary only, and a repeated muscle is named once.
   const fix = input.muscles?.[e.id];
   const primary = unique(fix ? fix.primary : src.primaryMuscles);
-  const s: SourceExercise = { ...src, primaryMuscles: primary, secondaryMuscles: unique(fix ? fix.secondary : src.secondaryMuscles, primary) };
+  const listed: SourceExercise = { ...src, primaryMuscles: primary, secondaryMuscles: unique(fix ? fix.secondary : src.secondaryMuscles, primary) };
+  // Arm muscles a cable core move only steadies are left out by rule (rules.ts steadyOnly), like its shoulders.
+  const steady = fix ? null : steadyOnly(listed, e.group);
+  const s: SourceExercise = steady ? { ...listed, secondaryMuscles: listed.secondaryMuscles.filter((m) => !steady.muscles.includes(m)) } : listed;
   const ladder = !(EXTRA_GROUPS as readonly string[]).includes(e.group);
   if (ladder && !input.patterns.includes(e.group)) return `${e.id}: unknown pattern ${e.group}`;
   if (s.images.length < 2) return `${e.id}: the source has ${s.images.length} photos, a demo needs two`;
@@ -120,7 +123,7 @@ function buildOne(e: CurationEntry, src: SourceExercise, input: BuildInput): Can
     images: candidatePhotos(s.id),
     checks: {
       gear: { source: s.equipment ?? 'none', ours: requires.map((g) => g.join(' or ')).join(' + ') || 'nothing (body only)', agree: true, how: gear.how },
-      muscles: { source: `${src.primaryMuscles.join(', ')}${src.secondaryMuscles.length ? ` · ${src.secondaryMuscles.join(', ')}` : ''}`, ours: map.text || 'not sure', agree: true, how: fix ? `corrected by hand: ${fix.why}` : expect.length ? `${e.group} works ${expect.join(' or ')}; the source's primary ${hit.join(', ')} matches` : `${e.group}: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules` },
+      muscles: { source: `${src.primaryMuscles.join(', ')}${src.secondaryMuscles.length ? ` · ${src.secondaryMuscles.join(', ')}` : ''}`, ours: map.text || 'not sure', agree: true, how: (fix ? `corrected by hand: ${fix.why}` : expect.length ? `${e.group} works ${expect.join(' or ')}; the source's primary ${hit.join(', ')} matches` : `${e.group}: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules`) + (steady ? `; ${steady.muscles.join(' and ')} left out: ${steady.rule}` : '') },
       pattern: { source: `${s.category}, force ${s.force ?? 'none'}, ${s.mechanic ?? 'no mechanic'}`, ours: e.group, agree: true, how: ladder ? `joins the ${e.group} swap ladder once approved, behind every sure move` : `${e.group} is not a swap ladder: shown in the review and the coverage report only` },
       photo,
     },
