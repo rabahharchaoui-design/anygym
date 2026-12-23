@@ -84,37 +84,29 @@ test('a workout started between applying an update and its takeover still logs a
   await page.evaluate(() => void ((window as unknown as Record<string, unknown>).__tf1Marker = 'same page'));
   const diag: Record<string, unknown> = { finishFetchedBefore: before.includes(finishA), liftFetchedBefore: before.includes(liftA) };
 
-  // In the gym with no signal: log a set, open History and records, come back, Finish.
+  // In the gym with no signal: log a set, open History and records (never fetched by this page).
   await context.setOffline(true);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   await view.getByTestId('ex-info-open').tap();
   await page.getByTestId('info-lift-history').tap();
   await expect(page).toHaveURL(/#\/history\/exercise\//);
-  const failed = page.getByText('Could not open this screen. Check your signal.');
   await expect(page.getByTestId('screen-wait')).toHaveCount(0);
-  diag.liftScreenFailed = await failed.isVisible();
-  diag.markerAfterLift = await page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? null);
-  console.log('TF1DIAG', JSON.stringify(diag));
-  if (process.env.TF1_DIAG) {
-    allowConsoleErrors(/ScreenLoadError/, /Importing a module script failed/, /Failed to load resource/);
-    await failed.getByRole('button').or(page.getByRole('button', { name: 'Try again' })).first().tap();
-    diag.afterTryAgain = { failed: await failed.isVisible(), marker: await page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? null), url: page.url() };
-    await page.goBack();
-    await expect(page).toHaveURL(/#\/workout\//);
-    diag.setsOnScreen = await loggedRows(view).count();
-    await page.getByRole('button', { name: 'Finish' }).tap();
-    await expect(page).toHaveURL(/\/done$/);
-    await expect(failed.or(page.getByTestId('finish-title'))).toBeVisible({ timeout: 20_000 });
-    diag.finishFailed = await failed.isVisible();
-    diag.markerAtFinish = await page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? null);
-    diag.sessions = (await dbAll<{ endedAt?: number; id: string }>(page, 'sessions')).map((s) => [s.id.slice(0, 8), !!s.endedAt]);
-    diag.sets = (await dbAll(page, 'sets')).length;
-    console.log('TF1DIAG2', JSON.stringify(diag));
-    return;
+  const failed = page.getByText('Could not open this screen. Check your signal.');
+  const gone = await failed.isVisible();
+  test.info().annotations.push({ type: 'History and records failed before Try again', description: String(gone) });
+  if (gone) {
+    // Its file is gone with the old version (the bug as found): the import failure is expected here.
+    allowConsoleErrors(/^console: ScreenLoadError: screen file could not load$/, /Importing a module script failed/, /Failed to load resource/);
+    // Try again reloads into the new version, offline, under the workout (TF1 fix).
+    await page.getByRole('button', { name: 'Try again' }).tap();
+    await expect.poll(() => page.evaluate(() => (window as unknown as Record<string, unknown>).__tf1Marker ?? 'reloaded')).toBe('reloaded');
   }
   await expect(failed).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to workout' }).tap();
+  await expect(page.getByTestId('screen-wait')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Back/ }).first().tap();
+  await expect(page).toHaveURL(/#\/workout\//);
+  await expect(loggedRows(exerciseView(page, 'barbell-back-squat'))).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish' }).tap();
   await expect(page).toHaveURL(/\/done$/);
   await expect(failed).toHaveCount(0);
