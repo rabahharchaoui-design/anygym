@@ -131,7 +131,7 @@ test.describe('1.10c verify', () => {
     await picker(page).getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(logBtn(page)).toBeEnabled();
     await card.getByTestId('weight-cell').first().tap();
-    await picker(page).getByRole('button', { name: /Steps of 5/ }).tap();
+    await picker(page).getByRole('button', { name: 'Goes up by 5', exact: true }).tap();
     await page.getByRole('dialog', { name: 'Weight steps' }).getByRole('button', { name: 'Goes up by 10 lb', exact: true }).tap();
     await expect(picker(page).getByRole('radio', { checked: true })).toHaveCount(0);
     await picker(page).getByRole('button', { name: 'Close', exact: true }).tap();

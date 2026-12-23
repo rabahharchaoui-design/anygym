@@ -130,7 +130,7 @@ test('changing machine step cannot log the old pin when it no longer exists', as
   await pickerDone(page);
   await expect(logButton(page)).toHaveAccessibleName('Log set 1: 15 lb × 8');
   await openPicker(page, card);
-  await picker(page).getByRole('button', { name: 'Steps of 5 · Change' }).tap();
+  await picker(page).getByRole('button', { name: 'Goes up by 5', exact: true }).tap();
   const step = page.getByRole('dialog', { name: 'Weight steps' });
   await step.getByRole('button', { name: 'Goes up by 10 lb', exact: true }).tap();
   await expect(step).toHaveCount(0);
