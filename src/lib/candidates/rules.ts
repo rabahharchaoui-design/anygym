@@ -155,7 +155,8 @@ export function shoulderRule(s: SourceExercise, group: CandidateGroup): { part: 
   if (/rear|reverse fl|face pull|pull apart/.test(n)) return { part: 'rear', rule: 'a rear or reverse move works the rear delts' };
   if (sideAndFront(n, s.instructions)) return null; // both a side and a front raise: a person sets the part
   if (/lateral|laterals|upright/.test(n)) return { part: 'side', rule: 'raising the arm to the side works the side delts' };
-  if (/rotation/.test(n)) return { part: 'rotator cuff', rule: 'turning the upper arm works the rotator cuff' };
+  // Turning the upper arm (internal or external rotation), never a torso twist ("Pallof Press With Rotation").
+  if (/internal rotation|external rotation/.test(n)) return { part: 'rotator cuff', rule: 'turning the upper arm works the rotator cuff' };
   if (/front .*raise|front raise/.test(n)) return { part: 'front', rule: 'raising the arm forward works the front delts' };
   if (QUIET.has(group)) return { part: 'leave out', rule: 'the shoulders only steady the body here' };
   if (s.force === 'push') return { part: 'front', rule: 'pressing or pushing forward or overhead works the front delts' };

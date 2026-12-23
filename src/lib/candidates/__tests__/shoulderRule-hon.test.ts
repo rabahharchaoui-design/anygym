@@ -43,6 +43,14 @@ describe('shoulderRule: a side and front raise in one move has no sure part', ()
   });
 });
 
+describe('shoulderRule: rotation means turning the upper arm, never a torso twist', () => {
+  it('"External Rotation" is the rotator cuff; "Pallof Press With Rotation" (a core move) only steadies the shoulders', () => {
+    expect(shoulderRule(src('External_Rotation_with_Band'), 'accessory')?.part).toBe('rotator cuff');
+    expect(shoulderRule(src('Cable_Internal_Rotation'), 'accessory')?.part).toBe('rotator cuff');
+    expect(shoulderRule(src('Pallof_Press_With_Rotation'), 'core')?.part).toBe('leave out');
+  });
+});
+
 describe('the real candidate file', () => {
   const by = new Map(FILE.candidates.map((c) => [c.id, c]));
   const catalog = (catalogFile as { exercises: CatalogMove[] }).exercises.map(({ id, name, equipment }) => ({ id, name, equipment }));
@@ -56,6 +64,10 @@ describe('the real candidate file', () => {
     const v = verdicts.get(c.id)!;
     expect(v.usable).toBe(false);
     expect(v.usable ? '' : v.reasons.join()).toMatch(/shoulder part not sure/);
+  });
+
+  it('Pallof Press With Rotation names no rotator cuff', () => {
+    expect(by.get('Pallof_Press_With_Rotation')?.muscleText).toBe('Abs · Chest, triceps');
   });
 
   it('no usable candidate names both a side and a front raise', () => {
