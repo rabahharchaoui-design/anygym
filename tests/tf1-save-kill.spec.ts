@@ -1,12 +1,13 @@
 import { expect, test } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
-import { checkCurrent, dbAll, holdWrites, loggedRows, squat, watchErrors } from './workout-helpers';
+import { checkCurrent, dbAll, loggedRows, squat, watchErrors } from './workout-helpers';
 
 // TF1 (bughunt 1223-1229 #2): the app is killed after a Log's journal entry is stored and before its
-// set is written. Simulated without sleeps: the set write is held by a test transaction, the journal
-// entry is waited for, then the page reloads (memory, the held write and the log queue are gone,
-// exactly what an iOS kill leaves). On return the set is never shown as saved and the person is told
-// once, with the same words as a failed Log; Try again saves exactly what was checked.
+// set is written. What such a kill leaves is made without sleeps: the set's IndexedDB add is refused
+// once (so the journal entry and the submitted row stay, no set), then the page reloads (memory and
+// the log queue are gone). A held write cannot be used: the app's own reads queue behind it and hold
+// the journal back too. On return the set is never shown as saved and the person is told once, in
+// the words of a failed Log; Try again saves exactly what was checked.
 
 test.beforeEach(() => test.skip(test.info().project.name !== 'iPhone 15', 'TF1 kill runs on iPhone 15'));
 
@@ -16,9 +17,20 @@ test('a Log killed between its journal and its set write: on return it is not sh
   const errors = watchErrors(page);
   let view = await squat(page);
   const reps = Number((await view.getByTestId('reps-cell').first().textContent()) ?? '');
-  await holdWrites(page);
+  await page.evaluate(() => {
+    const add = IDBObjectStore.prototype.add;
+    let fail = true;
+    IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
+      if (this.name === 'sets' && fail) {
+        fail = false;
+        throw new DOMException('injected write failure', 'UnknownError');
+      }
+      return add.apply(this, args);
+    };
+  });
   await checkCurrent(view).tap();
-  await expect.poll(async () => (await dbAll(page, 'journal')).length).toBe(1);
+  await expect(page.getByText('Could not save that set')).toBeVisible();
+  expect(await dbAll(page, 'journal')).toHaveLength(1);
   expect(await ownSets(page)).toHaveLength(0);
 
   await page.reload(); // the kill
