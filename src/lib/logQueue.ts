@@ -47,6 +47,12 @@ export type LogQueue = {
   busy: (sessionId: string) => boolean;
   /** Waits until no write of this workout is running (Finish). Never rejects. */
   settle: (sessionId: string) => Promise<void>;
+  /**
+   * TF1 (a reload into a new version): waits until no write of any workout is claimed, queued or
+   * running. True when every one waited for landed; false when one failed, or after `ms` with
+   * one still running (then nothing may be thrown away). Never rejects.
+   */
+  allLanded: (ms: number) => Promise<boolean>;
   /** Finish started: no new write of this workout starts (synchronous). */
   close: (sessionId: string) => void;
   /** Finish failed or was refused: writes work again. */
@@ -83,16 +89,18 @@ export function createLogQueue(): LogQueue {
   const tails = new Map<string, Promise<unknown>>();
   const listeners = new Map<string, Set<Landed>>();
   const shut = new Set<string>();
-  const others = new Map<string, Set<Promise<unknown>>>();
+  /** Other writes (mutate) still running, by workout: each resolves true when it landed. */
+  const others = new Map<string, Set<Promise<boolean>>>();
   type Claim = { landed: boolean; seen: boolean; running: boolean; promise: Promise<boolean> };
   const claims = new Map<string, Map<string, Claim>>();
   const claimRunning = (key: string, id: string) => claims.get(key)?.get(id)?.running ?? false;
-  /** Every write of a workout still claimed, queued or running. */
-  const runningOf = (sessionId: string): Array<Promise<unknown>> => {
-    const out: Array<Promise<unknown>> = [];
-    for (const [k, ids] of inflight) if (sessionOf(k) === sessionId) out.push(...ids.values());
-    for (const [k, rows] of claims) if (sessionOf(k) === sessionId) for (const c of rows.values()) if (c.running) out.push(c.promise);
-    out.push(...(others.get(sessionId) ?? []));
+  /** Every write of a workout (or of every workout) still claimed, queued or running; each resolves true when it landed. */
+  const runningOf = (sessionId?: string): Array<Promise<boolean>> => {
+    const mine = (s: string) => sessionId === undefined || s === sessionId;
+    const out: Array<Promise<boolean>> = [];
+    for (const [k, ids] of inflight) if (mine(sessionOf(k))) out.push(...ids.values());
+    for (const [k, rows] of claims) if (mine(sessionOf(k))) for (const c of rows.values()) if (c.running) out.push(c.promise);
+    for (const [s, set] of others) if (mine(s)) out.push(...set);
     return out;
   };
 
@@ -138,12 +146,12 @@ export function createLogQueue(): LogQueue {
     },
     mutate(sessionId, write) {
       if (shut.has(sessionId)) return null;
-      const set = others.get(sessionId) ?? new Set<Promise<unknown>>();
+      const set = others.get(sessionId) ?? new Set<Promise<boolean>>();
       others.set(sessionId, set);
       const p = write();
       const done = p.then(
-        () => undefined,
-        () => undefined,
+        () => true,
+        () => false,
       );
       set.add(done);
       void done.then(() => {
@@ -158,6 +166,20 @@ export function createLogQueue(): LogQueue {
         const running = runningOf(sessionId);
         if (!running.length) return;
         await Promise.all(running);
+      }
+    },
+    async allLanded(ms) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<false>((resolve) => (timer = setTimeout(() => resolve(false), ms)));
+      try {
+        for (;;) {
+          const running = runningOf();
+          if (!running.length) return true;
+          const all = Promise.all(running).then((oks) => oks.every(Boolean));
+          if (!(await Promise.race([all, late]))) return false;
+        }
+      } finally {
+        clearTimeout(timer);
       }
     },
     close: (sessionId) => void shut.add(sessionId),
