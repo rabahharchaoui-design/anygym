@@ -1,0 +1,25 @@
+STATUS: HANDLED by Claude Dec 24 3:26 AM: item 1 AGREE (read logQueue.ts:171: allLanded only sees writes running now, so a write that failed earlier no longer blocks the takeover reload); a builder is fixing it now, it ships as soon as it is verified since the first fix is live. Item 2: WRONG as far as tested: the tap's submitted mark is written to the drafts mirror in the tap's own step and IndexedDB runs overlapping transactions in start order across tabs, so a Finish started after the tap sees it and a Finish that committed first makes the set write fail visibly ('Could not save that set', values kept); pinned by src/screens/workout/__tests__/tf1-save-crossctx.test.ts (both orders, two connections). The mirror-write-fails case is a double failure and ends in the same visible message. Item 3: the two-contexts-same-draft-id case is the known SV5 design note in PLAN (the differing input is kept in Finish's pending snapshot, reachable through Undo): a product call FOR G, not changed before beta.
+I found three **MAJOR** save-safety issues in the built workout flows. All appeared in earlier reports and remain **STILL OPEN** in the current checkout. They depend on timing, overlapping app contexts, or storage failure; I traced them in source but did not reproduce them on a physical iPhone.
+
+1. **MAJOR — STILL OPEN: Update recovery can reload after a failed write whose only copy is in memory.**  
+   [LazyScreen.tsx:177](/Users/rabah/projects/anygym/src/components/LazyScreen.tsx:177), [logQueue.ts:171](/Users/rabah/projects/anygym/src/lib/logQueue.ts:171), [drafts.ts:132](/Users/rabah/projects/anygym/src/lib/drafts.ts:132)
+
+   After a service-worker takeover, **Try again** can reload during a workout. It waits for writes currently in `logQueue`, but a failed write is removed from that queue. If its draft or correction also failed to persist, `allLanded()` can return true after the failure, and the reload destroys the remaining in-memory input. Draft mirror writes themselves are also outside this queue.
+
+   **Exact fix:** Before this reload, stop admitting workout changes, wait for draft, Log and mutation writes, then verify that every unresolved submission and correction has a durable recoverable copy. If that verification fails, keep the page open and offer retry or an explicit discard choice. Test both delayed and already-failed writes.
+
+2. **MAJOR — STILL OPEN: Finish can omit a Log submitted in another app context.**  
+   [useLogRow.ts:53](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:53), [rowLog.ts:223](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:223), [workoutFinish.ts:108](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:108)
+
+   Log marks the draft immediately, but its IndexedDB mirror and journal registration are asynchronous and do not share Finish’s session lock. If another context finishes before either record reaches IndexedDB, Finish can see no unresolved submission. The delayed Log then encounters an ended workout, so that set is absent from the finished workout. The same vulnerability exists if the mirror write fails before registration.
+
+   **Exact fix:** Admit each Log under the same cross-context lock as Finish, verify that the workout is active, and durably register its complete payload before treating it as accepted. Finish must check those registrations under the same coordination. If Finish wins, retain the entered values and tell the user the Log was not accepted. Provide cross-context coordination when Web Locks is unavailable.
+
+3. **MAJOR — STILL OPEN: A conflicting journaled Log can be treated as saved because its ID already exists.**  
+   [rowLog.ts:83](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:83), [workoutFinish.ts:122](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122)
+
+   Two contexts can submit different values under the same draft ID. Recovery skips a journal entry whenever that ID is already committed, and Finish’s journal check also accepts the existing ID without comparing the journal payload. If the differing submission survives only in the journal, its values can be omitted from the finished workout. PLAN’s SV5 note also records a mixed-context case where differing input is retained only in Finish’s pending snapshot, reachable through Undo, rather than presented before Finish.
+
+   **Exact fix:** Reconcile every journal payload against the saved set or receipt using the existing fingerprint and lineage rules, rather than ID alone. Preserve a mismatch as a distinct unresolved submission, show it before Finish, and refuse Finish until it is saved or explicitly discarded.
+
+I traced Log, Edit, Delete, Undo, Finish, update recovery and restart paths, including failed IndexedDB writes. The previously reported missing warning after an interrupted Log now has a return-time warning and retry path; the reported retry/Undo order collision and stale-delete correction issue also have corresponding fixes, so I have not repeated them. I did not run fault-injection tests or verify iOS termination and service-worker timing on a device. No files were edited.

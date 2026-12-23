@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Po
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import type { DumbbellRange, Load, Unit } from '../../db/types';
-import { dumbbellLoad, dumbbellsInRange, formatAmount, formatWeight, heldWeightOf, singleLoad } from '../../lib/load';
+import { dumbbellLoad, dumbbellsInRange, formatRackAmount, formatRackWeight, heldWeightOf, singleLoad } from '../../lib/load';
 import { SPRING } from '../../ui/motion';
 import { tick } from '../../ui/haptics';
 import { DumbbellPicture, KettlebellPicture, PlatePicture, UprightDumbbellPicture } from './PickerArt';
@@ -226,7 +226,7 @@ function Wheel({ unit, range, list, mode, value, onChange, exerciseName = '', pl
     <div className={base.root}>
       <div className={base.readout}>
         <p className={`${base.total} num`} aria-live="polite" data-testid="wheel-total">
-          {shown == null ? <span className={base.placeholder}>–</span> : formatAmount(shown)}
+          {shown == null ? <span className={base.placeholder}>–</span> : formatRackAmount(shown)}
           <span className={base.unit}>{unit}</span>
         </p>
         <div className={styles.titleRow}>
@@ -265,7 +265,7 @@ function Wheel({ unit, range, list, mode, value, onChange, exerciseName = '', pl
                 type="button"
                 role="option"
                 aria-selected={i === selectedIndex}
-                aria-label={formatWeight(w, unit)}
+                aria-label={formatRackWeight(w, unit)}
                 tabIndex={-1}
                 className={styles.item}
                 data-centered={i === centered}
@@ -278,7 +278,7 @@ function Wheel({ unit, range, list, mode, value, onChange, exerciseName = '', pl
                   tap(i);
                 }}
               >
-                <span className="num">{formatAmount(w)}</span>
+                <span className="num">{formatRackAmount(w)}</span>
               </button>
             ))}
             <span className={styles.spacer} aria-hidden="true" />

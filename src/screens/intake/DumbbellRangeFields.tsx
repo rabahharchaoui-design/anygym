@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { SlidingToggle } from '../../ui/SlidingToggle';
 import { Button } from '../../ui/Button';
 import type { DumbbellRange, Unit } from '../../db/types';
-import { dumbbellRangeProblems, formatAmount, formatInOther, formatWeight, otherUnit, parseDumbbellRange, type DumbbellRangeProblems } from '../../lib/load';
+import { dumbbellRangeProblems, formatInOther, formatRackAmount, formatRackWeight, otherUnit, parseDumbbellRange, type DumbbellRangeProblems } from '../../lib/load';
 import rangeStyles from './IntakeRange.module.css';
 import fieldStyles from './IntakeFields.module.css';
 
@@ -43,7 +43,7 @@ function stillNeeded(text: Text): string {
 export function DumbbellRangeFields({ range, unit, onRange, onNone }: { range: DumbbellRange | undefined; unit: Unit; onRange: (r: DumbbellRange | undefined) => void; onNone?: () => void }) {
   // A heaviest typed alone is stored as one dumbbell. Show the heaviest, and leave the other two empty.
   const only = range?.heaviestOnly === true;
-  const [text, setText] = useState<Text>({ min: range && !only ? formatAmount(range.min) : '', max: range ? formatAmount(range.max) : '', step: range && !only ? formatAmount(range.step) : '' });
+  const [text, setText] = useState<Text>({ min: range && !only ? formatRackAmount(range.min) : '', max: range ? formatRackAmount(range.max) : '', step: range && !only ? formatRackAmount(range.step) : '' });
   // The unit the heaviest is typed in; the lightest and the steps are always the gym's.
   const [maxUnit, setMaxUnit] = useState<Unit>(unit);
   const parsed = parseDumbbellRange(text.min, text.max, text.step, unit, maxUnit);
@@ -113,7 +113,7 @@ export function DumbbellRangeFields({ range, unit, onRange, onNone }: { range: D
           {first ? `${RANGE_LABEL[first]}: ${RANGE_WORDS[problems[first]!]}` : ''}
         </p>
         <p className={rangeStyles.rangeCap} data-testid="range-cap">
-          {parsed && !first ? `Heaviest here: ${formatWeight(parsed.max, unit)}, ${formatInOther(parsed.max, unit)}` : !first && onNone ? stillNeeded(text) : ''}
+          {parsed && !first ? `Heaviest here: ${formatRackWeight(parsed.max, unit)}, ${formatInOther(parsed.max, unit)}` : !first && onNone ? stillNeeded(text) : ''}
         </p>
       </div>
     </fieldset>

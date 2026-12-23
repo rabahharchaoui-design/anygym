@@ -30,8 +30,9 @@ import { MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATI
 import { mutationKey, newestPerKey } from './mutationNewest';
 import { MEMORY_PREFIX, MUTATION_FALLBACK_KEY, isEntry, phone, readFallback, writeFallback, type KV } from './mutationFallback';
 import { saveFreeingRoom } from '../lib/storageFull';
+import { operationId } from './operationId';
 
-export { MUTATION_FALLBACK_KEY, mutationKey };
+export { MUTATION_FALLBACK_KEY, mutationKey, operationId };
 
 /**
  * The set is deleted (its tombstone is stored) while a change to it is applied (PLAN 2.0f): the
@@ -77,29 +78,16 @@ const memoryOf = (db: AnyGymDB) => {
   return m;
 };
 
-/**
- * A globally unique operation id (PLAN 2.0k): crypto.randomUUID(), else a version 4 UUID from
- * crypto.getRandomValues, else from Math.random. Never a clock plus a per tab counter, which two
- * tabs can share.
- */
-export function operationId(): string {
-  const c = (globalThis as { crypto?: Crypto }).crypto;
-  try {
-    if (typeof c?.randomUUID === 'function') return c.randomUUID();
-  } catch {
-    /* insecure context: below */
-  }
-  const b = new Uint8Array(16);
-  try {
-    if (typeof c?.getRandomValues === 'function') c.getRandomValues(b);
-    else throw new Error('no crypto');
-  } catch {
-    for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
-  }
-  b[6] = (b[6]! & 0x0f) | 0x40;
-  b[8] = (b[8]! & 0x3f) | 0x80;
-  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+/** TF1 (bughunt Dec 24 03:06 #1): held copies no store took; only memory has them until saved or given up. */
+const fragile = new WeakMap<AnyGymDB, Set<string>>();
+
+/** True while a change the user made exists only in this page's memory (a reload would lose it). */
+export function changesOnlyInMemory(db: AnyGymDB = defaultDb): boolean {
+  const ids = fragile.get(db);
+  if (!ids) return false;
+  const mem = memoryOf(db);
+  for (const id of ids) if (!mem.has(id)) ids.delete(id);
+  return ids.size > 0;
 }
 
 /** Forgets memory and fallback copies matching `drop` (a fallback that cannot be written is left). */
@@ -340,6 +328,10 @@ async function register(sessionId: string, exerciseId: string, m: MutationIntent
       }
       // localStorage may refuse it too: IndexedDB keeps it across a kill when it can (PLAN 2.0j).
       await db.kv.bulkPut(heldRows([held])).then(() => { durable = true; }, () => undefined);
+      if (!durable) {
+        const ids = fragile.get(db) ?? new Set<string>();
+        fragile.set(db, ids.add(memId));
+      }
       // Retry: the old copy goes only once its replacement is durably written, never before.
       if (replaces !== undefined && durable) await forget(db, ls, (x) => x.id === replaces);
       throw err;
