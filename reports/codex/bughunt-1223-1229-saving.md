@@ -1,3 +1,4 @@
+STATUS: HANDLED by Claude Dec 23: all three are known and tracked in reports/codex/open-bugs-1201.md (none new); they touch set saving and the update takeover, Claude's lane, queued after the weights group.
 I found three issues in completed workout flows. All were reported previously and are **STILL OPEN** in this checkout.
 
 1. **MAJOR — STILL OPEN: Finish can omit a set submitted in another app context.**  
