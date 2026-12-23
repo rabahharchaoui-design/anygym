@@ -1,9 +1,10 @@
 import { expect, test, type Page } from './fixtures';
-import { dbAll, dbPut, exerciseView, quickWith } from './workout-helpers';
+import { dbAll, dbPut } from './workout-helpers';
 
-// TF1 B: clearing the dumbbell rack in the gym check on switch clears the saved rack (as Settings
-// does): Looks right waits for a rack or No dumbbells, the old rack never comes back by itself, and
-// the workout never offers its weights.
+// TF1 B (round 2): a half typed dumbbell rack in the gym check on switch never touches the saved
+// rack. Looks right waits (with its reason) until the fields hold a valid rack or dumbbells are off,
+// so the check is never confirmed on a rack the fields do not show; closing keeps the old rack and
+// the check asks again.
 
 type Gym = { id: string; name: string; isActive: boolean; unit: string; equipment: string[]; dumbbellRange: { min: number; max: number; step: number } | null; equipmentCheckedAt?: number; [key: string]: unknown };
 const gymOf = async (page: Page, id: string) => (await dbAll<Gym>(page, 'gyms')).find((g) => g.id === id)!;
@@ -33,42 +34,61 @@ async function openCheck(page: Page) {
   return { check, hotel };
 }
 
-test('clearing the heaviest disables Looks right and clears the saved rack; a new rack enables it', async ({ page }) => {
+const RACK = { min: 5, max: 50, step: 5 };
+
+test('typing "1" then "10" over the heaviest: Looks right waits on "1", the rack saves 5/10/5 with no null between', async ({ page }) => {
+  const { check, hotel } = await openCheck(page);
+  const ok = page.getByTestId('gym-check-ok');
+  const max = check.getByTestId('range-max');
+  await max.fill('1');
+  await expect(ok).toBeDisabled();
+  await expect(page.getByRole('note').filter({ hasText: 'Finish the dumbbells, or turn them off' })).toBeVisible();
+  expect((await gymOf(page, hotel.id)).dumbbellRange).toEqual(RACK);
+  await max.pressSequentially('0');
+  await expect.poll(async () => (await gymOf(page, hotel.id)).dumbbellRange).toEqual({ min: 5, max: 10, step: 5 });
+  await expect(ok).toBeEnabled();
+  await ok.tap();
+  await expect(page.getByTestId('gym-pill').first()).toContainText('Rack Hotel');
+  expect((await gymOf(page, hotel.id)).equipmentCheckedAt).toEqual(expect.any(Number));
+});
+
+test('closing the sheet mid edit keeps the old rack, leaves the check unconfirmed, and it asks again', async ({ page }) => {
   const { check, hotel } = await openCheck(page);
   await check.getByTestId('range-max').fill('');
   await expect(page.getByTestId('gym-check-ok')).toBeDisabled();
-  await expect.poll(async () => (await gymOf(page, hotel.id)).dumbbellRange).toBeNull();
+  await page.keyboard.press('Escape');
+  await expect(check).toHaveCount(0);
+  const after = await gymOf(page, hotel.id);
+  expect(after.dumbbellRange).toEqual(RACK);
+  expect(after.equipment).toContain('dumbbells');
+  expect(after.equipmentCheckedAt).toBeUndefined();
 
-  // Dumbbells off and on again: the cleared rack is not brought back.
+  await page.getByTestId('gym-pill').first().tap();
+  await page.getByTestId('gym-tf1-rack-hotel').tap();
+  await expect(page.getByTestId('gym-check')).toBeVisible();
+  await expect(page.getByTestId('gym-check').getByTestId('range-max')).toHaveValue('50');
+  await expect(page.getByTestId('gym-check-ok')).toBeEnabled();
+});
+
+test('Not now mid edit switches with the old rack and asks again; dumbbells off then on brings the saved rack back', async ({ page }) => {
+  const { check, hotel } = await openCheck(page);
+  await check.getByTestId('range-step').fill('');
+  await expect(page.getByTestId('gym-check-ok')).toBeDisabled();
+  // Turning dumbbells off is the way to say none: Looks right is free again, as before.
   const dumbbells = check.getByTestId('equip-dumbbells');
   await dumbbells.tap();
   await expect.poll(async () => (await gymOf(page, hotel.id)).equipment).not.toContain('dumbbells');
   await expect(page.getByTestId('gym-check-ok')).toBeEnabled();
   await dumbbells.tap();
   await expect.poll(async () => (await gymOf(page, hotel.id)).equipment).toContain('dumbbells');
-  expect((await gymOf(page, hotel.id)).dumbbellRange).toBeNull();
-  await expect(page.getByTestId('gym-check-ok')).toBeDisabled();
-
-  await check.getByTestId('range-min').fill('10');
-  await check.getByTestId('range-max').fill('40');
-  await check.getByTestId('range-step').fill('10');
-  await expect.poll(async () => (await gymOf(page, hotel.id)).dumbbellRange).toEqual({ min: 10, max: 40, step: 10 });
+  await expect(check.getByTestId('range-step')).toHaveValue('5');
+  expect((await gymOf(page, hotel.id)).dumbbellRange).toEqual(RACK);
   await expect(page.getByTestId('gym-check-ok')).toBeEnabled();
-  await page.getByTestId('gym-check-ok').tap();
-  await expect(page.getByTestId('gym-pill').first()).toContainText('Rack Hotel');
-});
 
-test('an incomplete rack typed in the check is never used by the workout', async ({ page }) => {
-  const { check, hotel } = await openCheck(page);
-  await check.getByTestId('range-step').fill('');
-  await expect(page.getByTestId('gym-check-ok')).toBeDisabled();
-  await expect.poll(async () => (await gymOf(page, hotel.id)).dumbbellRange).toBeNull();
+  await check.getByTestId('range-min').fill('');
   await page.getByTestId('gym-check-later').tap();
   await expect(page.getByTestId('gym-pill').first()).toContainText('Rack Hotel');
-
-  await quickWith(page, [['dumbbell bench', 'Dumbbell Bench Press']]);
-  await exerciseView(page, 'dumbbell-bench-press').getByTestId('weight-cell').first().tap();
-  const sheet = page.getByRole('dialog', { name: 'Pick the weight' });
-  await expect(sheet.getByText('No dumbbells set for this gym')).toBeVisible();
-  await expect(sheet.getByRole('button', { name: '50 lb', exact: true })).toHaveCount(0);
+  const after = await gymOf(page, hotel.id);
+  expect(after.dumbbellRange).toEqual(RACK);
+  expect(after.equipmentCheckedAt).toBeUndefined();
 });
