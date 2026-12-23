@@ -95,8 +95,10 @@ test('a workout started between applying an update and its takeover still logs a
   await expect(page.getByTestId('screen-wait')).toHaveCount(0);
   const failed = page.getByText('Could not open this screen. Check your signal.');
   const gone = await failed.isVisible();
-  test.info().annotations.push({ type: 'History and records failed before Try again', description: String(gone) });
-  if (gone) {
+  // The precondition as found: the file is gone with the old version (if a later change keeps old
+  // files for a live page, this line is what to update).
+  expect(gone).toBe(true);
+  {
     // Its file is gone with the old version (the bug as found): the import failure is expected here.
     allowConsoleErrors(/^console: ScreenLoadError: screen file could not load$/, /Importing a module script failed/, /Failed to load resource/);
     // Try again reloads into the new version, offline, under the workout (TF1 fix).
@@ -105,7 +107,9 @@ test('a workout started between applying an update and its takeover still logs a
   }
   await expect(failed).toHaveCount(0);
   await expect(page.getByTestId('screen-wait')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Back/ }).first().tap();
+  await expect(page.getByText('History and records').first()).toBeVisible();
+  // Back to the workout (the phone's Back: one history entry), the logged set still there.
+  await page.goBack();
   await expect(page).toHaveURL(/#\/workout\//);
   await expect(loggedRows(exerciseView(page, 'barbell-back-squat'))).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish' }).tap();

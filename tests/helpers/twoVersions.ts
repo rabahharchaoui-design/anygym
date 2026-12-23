@@ -86,7 +86,10 @@ export async function serveSwitchable(dir: string): Promise<Switchable> {
   return {
     url: `http://localhost:${port}/anygym/`,
     use: (next) => void (current = next),
-    close: () => new Promise<void>((ok) => server.close(() => ok())),
+    close: () => new Promise<void>((ok) => {
+      server.close(() => ok());
+      server.closeAllConnections();
+    }),
   };
 }
 
