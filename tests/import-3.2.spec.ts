@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from './fixtures';
+import { watchTouches } from './helpers/touch';
+import { tapOpens } from './workout-helpers';
 import type { Session, WorkoutSet } from '../src/db/types';
 
 // PLAN 3.2 / SPEC 9.3 and 4.3: imported names matched to plan and catalog exercises (exact names
@@ -65,6 +67,10 @@ test.describe('3.2 import: catalog mapping', () => {
     test.setTimeout(60_000);
     const errors = watch(page);
     await openReview(page);
+    // A tap that closes a sheet guards its spot for 350 ms (SPEC 13.3, lib/tapGuard): a test's next tap can
+    // land inside that window and be swallowed as the second half of a double tap. tapOpens makes such a
+    // tap again, once, only when the page saw the two downs that close together.
+    await watchTouches(page);
     const region = (name: string) => page.getByRole('region', { name, exact: true });
 
     // Grouped by exercise, every set.
@@ -123,16 +129,15 @@ test.describe('3.2 import: catalog mapping', () => {
     await expect(region('Dumbbell Bench Press').getByText('In your file: Bench')).toBeVisible();
 
     // Mystery machine: a catalog exercise from the search, then how it is loaded.
-    await confirm.tap();
-    await expect(pick).toBeVisible();
+    await tapOpens(page, confirm, pick);
     await pick.getByRole('searchbox', { name: 'Search exercises' }).fill('ab crunch');
     await expect(pick.getByTestId('pick-catalog')).toBeVisible();
     await pick.getByTestId('pick-catalog').getByRole('button', { name: 'Ab Crunch Machine', exact: true }).tap();
     await expect(pick).toHaveCount(0);
     await expect(region('Ab Crunch Machine').getByTestId('import-match')).toContainText('Matched: Ab Crunch Machine · picked by you');
     await expect(confirm).toHaveText('Answer 1 question');
-    await confirm.tap();
     const kind = page.getByRole('dialog', { name: 'How do you load this?' });
+    await tapOpens(page, confirm, kind);
     await kind.getByRole('button', { name: /Machine with a pin/ }).tap();
     await expect(kind).toHaveCount(0);
     await expect(confirm).toHaveText('Import 15 sets');
@@ -150,8 +155,8 @@ test.describe('3.2 import: catalog mapping', () => {
     await expect(region('Leg Extension').getByTestId('import-match')).toContainText('picked by you');
 
     // Fix the unsure squat inline.
-    await unsure.filter({ hasText: 'Hard to read' }).tap();
     const sheet = page.getByRole('dialog', { name: 'Check this set' });
+    await tapOpens(page, unsure.filter({ hasText: 'Hard to read' }), sheet);
     await sheet.getByRole('button', { name: 'Looks right' }).tap();
     await expect(sheet).toHaveCount(0);
     await expect(unsure.filter({ hasText: 'Hard to read' })).toHaveCount(0);
