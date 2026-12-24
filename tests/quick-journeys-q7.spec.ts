@@ -106,11 +106,9 @@ async function longJourney(page: Page, motion: boolean) {
   const moved = await rowIds(page);
   expect([...moved].sort()).toEqual([...beforeMove].sort());
 
-  // The crunch out, then the abs finisher on (it only fits once both free core moves are free).
-  const crunch = row(page, 'crunch');
-  await crunch.getByTestId('review-remove').scrollIntoViewIfNeeded();
-  await crunch.getByTestId('review-remove').click();
-  await expect(crunch).toHaveCount(0);
+  // The abs finisher on. PLAN D1 batch 4: the chest day no longer holds the crunch and three core moves
+  // have a sure demo, so it builds at once (it used to need the crunch taken out first).
+  await expect(row(page, 'crunch')).toHaveCount(0);
   const noCrunch = await rowIds(page);
   const finisher = page.getByTestId('review-finisher');
   await finisher.scrollIntoViewIfNeeded();
