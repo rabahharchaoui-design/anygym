@@ -190,6 +190,9 @@ for (const large of [false, true]) {
     await expect(legs.getByTestId('target-missing')).toHaveText('Legs does not fit 15 min here. Try another time.');
     expect(await legs.evaluate((e) => e.tagName)).not.toBe('BUTTON');
     // The chips and the top of the rows stay where they were (no jump under the finger).
+    // Measured once the chip's press has let go: it springs back from scale(0.97) over 120 ms (base.css
+    // .pressable), and a box read mid way is up to 0.7 px lower at the same layout place.
+    await expect.poll(() => page.getByTestId('min-15').evaluate((e) => e.getAnimations().length)).toBe(0);
     expect((await page.getByTestId('min-15').boundingBox())!.y).toBeCloseTo(chipBefore.y, 0);
     expect((await page.getByTestId('target-rows').boundingBox())!.y).toBeCloseTo(rowsBefore.y, 0);
     await shotIn(page, SHOTS, `targets-15${large ? '-largest' : ''}`);
