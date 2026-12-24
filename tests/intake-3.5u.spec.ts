@@ -293,6 +293,9 @@ test.describe('someone who finished the intake before this', () => {
       const skip = page.getByTestId('skip');
       if ((await cta(page).count()) && (await cta(page).isEnabled())) await cta(page).tap();
       else if (await skip.count()) await skip.tap();
+      // TF1 decision 13 round 2: this phone's first gym says no place (an older full gym may have been
+      // "Mix of everything"), so the place question reads unanswered: answer it, as the person would.
+      else if (step === 'place') await page.getByTestId('q-place-full').tap();
       else await page.locator(`[data-testid^="q-${step}-"][aria-pressed="true"], [data-testid^="q-${step}-"][aria-checked="true"], [data-testid^="q-${step}-"][data-picked]`).first().tap();
       await expect(page.getByTestId('intake')).not.toHaveAttribute('data-step', step);
     }

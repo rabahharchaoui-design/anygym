@@ -8,7 +8,7 @@ import { generatorInputOf } from '../intake/yourPlan';
 
 // audit-audit-theme-intake-and-onboarding-20261203.md finding 1; SPEC 7.3 and 14:
 // a brand-new lifter's proposed plan prescribes 2 to 3 working sets per exercise.
-it.fails('proposes beginner working-set counts for a new lifter at a full gym', () => {
+it('proposes beginner working-set counts for a new lifter at a full gym', () => {
   const answers: IntakeAnswers = { goal: 'muscle', experience: 'new', days: 5, minutes: 75,
     place: 'full', equipment: presetEquipment('full'), focus: ['balance'], style: 'mix', cardio: 'little' };
   const pick = pickPlan(PLANS, SWAP_DATA, answers);

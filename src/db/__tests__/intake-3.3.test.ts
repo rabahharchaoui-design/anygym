@@ -64,8 +64,9 @@ describe('who sees the intake (PLAN 3.3)', () => {
     expect(p.intakeDoneAt).toBe(5000);
     expect(await needsIntake(db)).toBe(false);
     expect((await getProfile(db))!.intake).toEqual(answers);
-    // A redo starts from them, with its units read from the gym and this phone.
-    expect(await redoAnswers({ distance: 'km', measure: 'cm', body: 'female' }, db)).toEqual({ ...answers, units: answers.units });
+    // A redo starts from them, with its units read from the gym and this phone, and (TF1 decision 13)
+    // the place, equipment and rack of the gym active now (the hotel preset rack the intake set up).
+    expect(await redoAnswers({ distance: 'km', measure: 'cm', body: 'female' }, db)).toEqual({ ...answers, units: answers.units, equipmentFor: 'hotel', dumbbellRange: { min: 2, max: 24, step: 2 } });
   });
 });
 

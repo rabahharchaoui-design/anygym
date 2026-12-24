@@ -7,7 +7,7 @@ import { normalizeFocusPicks } from '../plan/focus';
 import { scheduleStyleOf } from '../plan/schedule';
 import { comingWeekdays } from '../plan/weekdays';
 import type { Plan } from '../plans';
-import { estimateDayMinutes } from '../plans';
+import { estimateDayMinutes, itemTarget } from '../plans';
 import type { SwapData } from '../swap';
 import { GYM_TYPE_OF, goalsOf, type IntakeAnswers } from './funnel';
 import { EASY_ON, labelOf, WEEKDAYS, type GoalId, type PlaceAnswer } from './options';
@@ -22,9 +22,36 @@ export type WeekSlot = { label: string; dayName: string; dayIndex: number };
 
 export type PlanPick = { kind: 'plan'; plan: Plan; others: Plan[]; fit: PlanFit } | ({ kind: 'none' } & NoPlanWords);
 
-/** Plans that can run at this gym (swaps included), in shipped order, with how. */
+/** SPEC 7.3: a brand new lifter does 2 to 3 working sets of an exercise. */
+export const NEW_LIFTER_MAX_SETS = 3;
+
+/** The most working sets the plan asks of one exercise in any week (warm ups, holds and timed rounds aside). */
+export function mostWorkingSets(plan: Plan): number {
+  let most = 0;
+  for (const day of plan.days) {
+    for (const block of day.blocks) {
+      if (block.warmup) continue;
+      for (const it of block.items) {
+        for (let w = 0; w < Math.max(1, it.weeks?.length ?? 0); w++) {
+          const t = itemTarget(block, it, w);
+          if (t.reps !== undefined && !t.rounds) most = Math.max(most, t.sets);
+        }
+      }
+    }
+  }
+  return most;
+}
+
+/**
+ * The owner's decision 9 (Dec 20): a brand new lifter is never offered a plan that asks more working
+ * sets than SPEC 7.3 gives them (the Classic 5 Day Split, the Six Week Volume Builder); they get a
+ * beginner plan instead. Only the offer: a plan they chose themselves on the Plan tab stays theirs.
+ */
+export const offeredTo = (plan: Plan, a: Pick<IntakeAnswers, 'experience'>): boolean => a.experience !== 'new' || mostWorkingSets(plan) <= NEW_LIFTER_MAX_SETS;
+
+/** Plans that can run at this gym (swaps included) and may be offered to this person, in shipped order, with how. */
 export function fittingPlans(plans: readonly Plan[], data: SwapData, a: IntakeAnswers): Array<{ plan: Plan; fit: PlanFit }> {
-  return plans.map((plan) => ({ plan, fit: planFit(data, plan, a) })).filter((x) => x.fit.fits);
+  return plans.filter((plan) => offeredTo(plan, a)).map((plan) => ({ plan, fit: planFit(data, plan, a) })).filter((x) => x.fit.fits);
 }
 
 const MUSCLE_GOALS = new Set(['muscle', 'tone']);
