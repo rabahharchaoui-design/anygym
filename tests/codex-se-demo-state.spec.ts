@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
-import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, pastDoubleTap, quickWith, seedFinished, usePlan, watchErrors, watchTaps } from './workout-helpers';
 
 test.use({ viewport: { width: 375, height: 667 } });
 test.beforeEach(({ browserName }) => {
@@ -41,6 +41,7 @@ test('SE 130% text: the current plan set stays exposed with rest running', async
   await page.getByTestId('row-barbell-back-squat').tap();
   const view = exerciseView(page, 'barbell-back-squat');
   await expect(view.getByTestId('set-todo')).toHaveCount(4);
+  await watchTaps(page);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   await expect(page.getByTestId('rest-timer')).toBeVisible();
@@ -67,6 +68,10 @@ test('SE 130% text: the current plan set stays exposed with rest running', async
     await exposed(control);
   }
   await exposed(page.getByRole('button', { name: 'Skip', exact: true }));
+  // The next line's ✓ now sits on the first one's spot: a tap there within 350 ms of the first is a
+  // double tap and logs nothing by design (PLAN 3.5g). A lifter taps it after a rest; the test only
+  // waits out the double tap, by the page's own event times.
+  await pastDoubleTap(page);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(2);
   await noSideScroll(page);
