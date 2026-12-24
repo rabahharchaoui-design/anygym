@@ -7,6 +7,8 @@ test.use({ intake: 'fresh' });
 
 test('height unit flips keep the entry exactly, even at the top of the wheels @matrix', async ({ page }) => {
   await page.goto('./');
+  // The app's own first draft is written before ours (as intake-3.3 does), so the reload resumes ours.
+  await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
   await page.evaluate(() => localStorage.setItem('anygym.intakeDraft', JSON.stringify({
     step: 'about', answers: { goal: 'muscle', units: { weight: 'lb', distance: 'mi', measure: 'in', body: 'male' }, place: 'full', equipmentFor: 'full', days: 5 },
   })));
@@ -35,6 +37,8 @@ test('height unit flips keep the entry exactly, even at the top of the wheels @m
 
 test('a height spun in centimeters comes back to the same centimeters @matrix', async ({ page }) => {
   await page.goto('./');
+  // The app's own first draft is written before ours (as intake-3.3 does), so the reload resumes ours.
+  await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
   await page.evaluate(() => localStorage.setItem('anygym.intakeDraft', JSON.stringify({
     step: 'about', answers: { goal: 'muscle', units: { weight: 'kg', distance: 'km', measure: 'cm', body: 'male' }, place: 'full', equipmentFor: 'full', days: 5 },
   })));
