@@ -119,8 +119,11 @@ export function useGeo(auto = true): Geo {
     rememberAsked();
     // A second try after "denied": the watch starts fresh and the phone answers again.
     setState((s) => (s.permission === 'denied' ? { ...s, permission: 'unknown', problem: null } : s));
+    // Grok run audit Dec 24: Try again after "No GPS signal" really tries again. The old watch
+    // stops, so start() begins a fresh one and clears the problem ("Finding GPS" at once).
+    stop();
     start();
-  }, [start]);
+  }, [start, stop]);
 
   return { ...state, ask };
 }
