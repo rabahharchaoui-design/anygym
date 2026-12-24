@@ -1,15 +1,21 @@
 /* ---------------------------------------------------------------- exercise menu */
 
+/* PLAN 7.4: the menu as Monolith rows on the sheet (hairlines, no filled boxes), like every list. */
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border-top: var(--divider);
 }
 
 .menuPair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+}
+
+/* Move up and Move down share a row, split by a hairline. */
+.menuPair > .menuItem + .menuItem {
+  padding-left: var(--space-4);
+  border-left: var(--divider);
 }
 
 .menuItem {
@@ -18,23 +24,24 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 8px var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  border: 1px solid var(--hairline);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-none);
+  background: none;
+  border: 0;
+  border-bottom: var(--divider);
   text-align: left;
 }
 
 /* A row that opens a page shows a chevron on its right (critic B4). */
 .menuItem[data-chevron] {
   position: relative;
-  padding-right: calc(var(--space-4) + 20px);
+  padding-right: calc(var(--space-2) + 20px);
 }
 
 .menuItem[data-chevron]::after {
   content: '';
   position: absolute;
-  right: var(--space-4);
+  right: var(--space-1);
   top: 50%;
   width: 8px;
   height: 8px;

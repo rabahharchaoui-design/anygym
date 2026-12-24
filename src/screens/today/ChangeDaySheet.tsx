@@ -22,7 +22,7 @@ export function ChangeDaySheet({ open, onClose, plan, state, onPick, picked, tit
   return (
     <Sheet open={open} onClose={onClose} label="Change day" scroll>
       <div className={styles.sheetBody}>
-        <h2 className={styles.sheetTitle}>{title}</h2>
+        <h2>{title}</h2>
         <div className={styles.dayChoices}>
           {plan.days.map((d, i) => (
             <button

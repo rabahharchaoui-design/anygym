@@ -11,35 +11,6 @@
 
 /* ---------------------------------------------------------------- buttons */
 
-.logButton {
-  width: 100%;
-  min-height: 56px;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent);
-  padding: 0 var(--space-4);
-  font-family: var(--font-display);
-  font-size: clamp(16px, 5vw, 20px);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.logButton:disabled {
-  background: var(--surface-1);
-  color: var(--text-2);
-}
-
-.secondaryButton {
-  width: 100%;
-  min-height: 48px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--hairline);
-  background: transparent;
-  color: var(--text);
-  font-weight: 600;
-  font-size: 17px;
-}
-
 .deleteButton {
   width: 100%;
   min-height: 52px;
@@ -114,13 +85,13 @@
 .sheetTitle {
   font-size: var(--text-xl);
   font-weight: 700;
-  text-align: center;
 }
 
 .sheetSub {
   margin: calc(var(--space-2) * -1) 0 0;
   color: var(--text-2);
-  text-align: center;
+  /* PLAN 7.4: left, under the left aligned sheet title (ui/Sheet h2). */
+  text-align: left;
   overflow-wrap: anywhere;
 }
 
