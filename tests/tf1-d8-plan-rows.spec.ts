@@ -30,13 +30,13 @@ test('saved plan rows say their length and the day they were made, and fit at th
   await page.getByTestId('tab-plan').tap();
   const today = await page.evaluate(() => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
   const newer = page.getByTestId(`plan-${mine!.id}`);
-  await expect(newer.getByTestId('plan-meta')).toHaveText(new RegExp(`^4 days · Full gym · About \\d+ min · Made ${today}$`));
+  await expect(newer.getByTestId('meta-line')).toHaveText(new RegExp(`^4 days · Full gym · About \\d+ min · Made ${today}$`));
   await expect(newer).toContainText('Your plan');
-  await expect(page.getByTestId('plan-mine-older').getByTestId('plan-meta')).toHaveText(/^4 days · Full gym · About \d+ min$/);
+  await expect(page.getByTestId('plan-mine-older').getByTestId('meta-line')).toHaveText(/^4 days · Full gym · About \d+ min$/);
   await largestTextExact(page);
   const overflow = await page.locator('[data-testid^="plan-mine"]').evaluateAll((rows) => rows.flatMap((row) => {
     const r = row.getBoundingClientRect();
-    const meta = row.querySelector<HTMLElement>('[data-testid="plan-meta"]')!;
+    const meta = row.querySelector<HTMLElement>('[data-testid="meta-line"]')!;
     return r.right > window.innerWidth + 0.5 || r.left < -0.5 || meta.scrollWidth > meta.clientWidth + 0.5 ? [row.getAttribute('data-testid')] : [];
   }));
   expect(overflow).toEqual([]);

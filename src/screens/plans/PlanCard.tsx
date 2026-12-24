@@ -26,7 +26,7 @@ export function PlanCard({ plan, to, active, detail }: { plan: Plan; to: string;
     >
       <span className={styles.planText}>
         <span className={styles.planName}>{plan.name}</span>
-        <span className={`${styles.planMeta} num`} data-testid="plan-meta">{[planMeta(plan), detail].filter(Boolean).join(' · ')}</span>
+        <span className={`${styles.planMeta} num`} data-testid="meta-line">{[planMeta(plan), detail].filter(Boolean).join(' · ')}</span>
         {/* The same words as the plan screen's headline (lib/plan/focusPriority.ts focusHeadline): the picks with the most extra. */}
         {headline && (
           <span className={styles.planMeta} data-testid="plan-focus">
