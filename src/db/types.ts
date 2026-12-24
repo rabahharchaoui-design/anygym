@@ -119,7 +119,16 @@ export type Gym = {
    * (or made it with + New gym, which asks). Missing: never confirmed, so switching to it asks first.
    */
   equipmentCheckedAt?: number;
+  /**
+   * TF1 decision 13 (additive, not indexed): where this gym is, as the person said it (the intake's
+   * place question, or the + New gym card). Missing: not said (older gyms, No equipment), so a type
+   * 'none' gym is never assumed to be outdoors. Read only through lib/intake/gymPlace.ts.
+   */
+  place?: GymPlace;
 };
+
+/** The intake's place answers (lib/intake/options.ts PLACES), as a gym records them. */
+export type GymPlace = 'full' | 'hotel' | 'home' | 'outdoors' | 'mix';
 
 export type { Profile, PlanState } from './profileTypes';
 

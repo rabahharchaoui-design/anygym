@@ -92,3 +92,23 @@ test('Not now mid edit switches with the old rack and asks again; dumbbells off 
   expect(after.dumbbellRange).toEqual(RACK);
   expect(after.equipmentCheckedAt).toBeUndefined();
 });
+
+test('a half typed rack stays held when another equipment tile is tapped (bug hunt Dec 24, item 2)', async ({ page }) => {
+  const { check, hotel } = await openCheck(page);
+  const ok = page.getByTestId('gym-check-ok');
+  await check.getByTestId('range-max').fill('');
+  await expect(ok).toBeDisabled();
+  const kettlebells = check.getByTestId('equip-kettlebells');
+  const before = await kettlebells.getAttribute('aria-pressed');
+  await kettlebells.tap();
+  await expect(kettlebells).not.toHaveAttribute('aria-pressed', before!);
+  await expect.poll(async () => (await gymOf(page, hotel.id)).equipment.includes('kettlebells')).toBe(before !== 'true');
+  // The fields still show no heaviest: Looks right waits, and the saved rack is untouched.
+  await expect(check.getByTestId('range-max')).toHaveValue('');
+  await expect(ok).toBeDisabled();
+  await expect(page.getByRole('note').filter({ hasText: 'Finish the dumbbells, or turn them off' })).toBeVisible();
+  expect((await gymOf(page, hotel.id)).dumbbellRange).toEqual(RACK);
+  // A valid rack frees it again.
+  await check.getByTestId('range-max').fill('50');
+  await expect(ok).toBeEnabled();
+});

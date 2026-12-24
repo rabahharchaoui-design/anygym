@@ -10,9 +10,9 @@ import { XIcon } from '../../ui/icons';
 
 const REMOVE_CUE = { remove: <XIcon width={24} height={24} strokeWidth={2.6} /> };
 
-const amount = (it: QuickItem) => setsText({ sets: it.sets, ...(it.reps !== undefined ? { reps: it.reps } : {}), ...(it.seconds !== undefined ? { seconds: it.seconds } : {}) });
-
-export const itemLine = (it: QuickItem): string => `${amount(it)}${it.reps !== undefined ? ' reps' : ''}${it.eachSide ? ' each side' : ''}`;
+/** "3 sets × 8 to 12 reps each side": the one target formatter (lib/plans setsText), as in the plan viewer. */
+export const itemLine = (it: QuickItem): string =>
+  setsText({ sets: it.sets, ...(it.reps !== undefined ? { reps: it.reps } : {}), ...(it.seconds !== undefined ? { seconds: it.seconds } : {}) }, true, false, it.eachSide === true);
 
 export function Card({ item, position, of, under, onInfo }: { item: QuickItem; position: number; of: number; under?: boolean; onInfo?: () => void }) {
   return <ExerciseFace demo={demoFor(item.id)} name={item.name} sets={itemLine(item)} why={item.why} position={`${position} of ${of}`} {...(item.fact ? { fact: item.fact } : {})} {...(under ? { under } : {})} {...(onInfo ? { onInfo } : {})} cues={REMOVE_CUE} />;

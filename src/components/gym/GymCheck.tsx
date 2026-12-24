@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EQUIPMENT_IDS, type DumbbellRange, type Gym } from '../../db/types';
+import { EQUIPMENT_IDS, type DumbbellRange, type Gym, type Unit } from '../../db/types';
 import { EquipmentStep } from '../../screens/intake/Steps';
 import { Button } from '../../ui/Button';
 import { SheetFooter } from '../../ui/Sheet';
@@ -34,14 +34,17 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
   // TF1 B: a half typed rack never touches the saved one. Nothing is written until the fields hold
   // a valid rack, and Looks right waits meanwhile, so the check is never confirmed on a rack the
   // fields do not show. Closing keeps the old rack and the check asks again next time.
-  const [unfinished, setUnfinished] = useState(false);
+  // The flag belongs to the fields as typed: it is cleared only when they really start over, that is
+  // dumbbells turned off (the fields go; on again they start from the saved rack) or a unit change
+  // (the fields are drawn again from the saved rack). Another tile tapped leaves it (bug hunt Dec 24).
+  const [unfinishedIn, setUnfinishedIn] = useState<Unit | null>(null);
+  const unfinished = unfinishedIn === gym.unit;
   const onRange = (r: DumbbellRange | undefined) => {
-    setUnfinished(!r);
+    setUnfinishedIn(r ? null : gym.unit);
     if (r) edit.onRange(r);
   };
-  // Dumbbells off or on again: the fields start over from the saved rack.
   const onChange = (next: Parameters<typeof edit.onChange>[0]) => {
-    setUnfinished(false);
+    if (!next.includes('dumbbells')) setUnfinishedIn(null);
     edit.onChange(next);
   };
   // No guessed rack: with dumbbells on, the heaviest is typed (or dumbbells turned off) before Looks right.

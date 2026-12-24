@@ -808,7 +808,9 @@ test('B2 (3.5u): brand new has one action, Looks good; nothing starts', async ({
   await drafted(page, 'reveal', { goal: 'muscle', days: 5, place: 'full', experience: 'new', units: US });
   await expect(revealPrimary(page)).toHaveText('Looks good');
   await expect(page.getByTestId('reveal-secondary')).toHaveCount(0);
-  await expect(page.getByTestId('reveal-reason')).toContainText('It expects some experience, so start light.');
+  // TF1 decision 9 (the owner, Dec 20): no longer the Classic 5 Day Split; a plan built for a beginner.
+  await expect(page.getByTestId('reveal-reason')).toContainText('Built to add muscle');
+  await expect(page.getByTestId('reveal-plan-five-day-split')).toHaveCount(0);
   await revealPrimary(page).tap();
   await expect(page).toHaveURL(/#\/$/);
   expect(await dbAll(page, 'sessions')).toEqual([]);

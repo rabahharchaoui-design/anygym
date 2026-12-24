@@ -121,6 +121,27 @@ export const exerciseView = (page: Page, id: string) => page.getByTestId(`exerci
 /** The ✓ of the current (first not logged) row. */
 export const checkCurrent = (scope: Page | Locator) => scope.getByTestId('check-current');
 export const loggedRows = (scope: Page | Locator) => scope.getByTestId('set-row');
+/** Starts noting the page's last tap: the click's own event time, the one the app's same spot guard reads. */
+export const watchTaps = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __lastTap?: number; __tapsOn?: boolean };
+    if (w.__tapsOn) return;
+    w.__tapsOn = true;
+    window.addEventListener('click', (e) => (w.__lastTap = e.timeStamp), { capture: true, passive: true });
+  });
+/**
+ * Resolves once the page's own clock is SAME_SPOT_MS past the last tap seen since watchTaps. A ✓ on the
+ * same spot sooner is the second half of a double tap and logs nothing by design (PLAN 3.5g); a
+ * lifter's next set comes after a rest, far later. No tap seen yet never resolves (the test fails).
+ */
+export async function pastDoubleTap(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => {
+      const t = (window as unknown as { __lastTap?: number }).__lastTap;
+      return t === undefined ? -1 : performance.now() - t;
+    }))
+    .toBeGreaterThanOrEqual(SAME_SPOT_MS);
+}
 /**
  * Logs the current row the way a lifter does: the n-th set (n > 1) is never tapped within SAME_SPOT_MS
  * of the last ✓. Since M17 the view scrolls the next row's ✓ under the last one's spot at once, and a tap

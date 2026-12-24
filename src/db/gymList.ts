@@ -21,6 +21,8 @@ export async function addGym(input: NewGym, db: AnyGymDB = defaultDb, now = Date
   const gym = makeGym({ name, type: preset.type, unit: input.unit, ...(city ? { city } : {}) }, now);
   // PLAN G1: + New gym asks what the place has, so a gym made here is already confirmed.
   gym.equipmentCheckedAt = now;
+  // TF1 decision 13: the card picked says where it is; No equipment says nothing about where.
+  if (input.preset !== 'none') gym.place = input.preset;
   if (input.equipment) {
     const on = new Set(input.equipment);
     gym.equipment = EQUIPMENT_IDS.filter((id) => on.has(id));

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { LoadError } from '../../components/LoadError';
+import { PLAN_READ_FAILED } from '../../lib/plan/savedPlanWords';
 import { TopBar } from '../../ui/TopBar';
 import { BackButton } from '../../ui/BackButton';
 import { Button } from '../../ui/Button';
@@ -275,7 +276,7 @@ export function QuickScreen() {
     return (
       <div className={styles.screen} data-stage="choose">
         <TopBar title="Quick workout" leading={<BackButton onPress={() => go('/', { kind: 'pop' })} label="Back to Today" />} />
-        <LoadError text="Could not read your plan" onRetry={readAgain} />
+        <LoadError text={PLAN_READ_FAILED} onRetry={readAgain} />
       </div>
     );
   // Preview (PLAN 3.5f): while the plan day is read, never the choose screen for a moment.

@@ -247,25 +247,30 @@ function secSpan(v: PlanReps): string {
   return `${lo === hi ? lo : span(v)} sec`;
 }
 
+/** The words a one sided move's count carries, wherever a target is written (workout and plan viewer alike). */
+const EACH_SIDE = ' each side';
+
 /** "8 to 12 reps", "20 reps each side", "45 sec", "60 to 90 sec", or '' when the plan says nothing. */
 export function amountText(t: Pick<ItemTarget, 'reps' | 'seconds'>, eachSide = false): string {
-  if (t.reps !== undefined) return `${span(t.reps)} reps${eachSide ? ' each side' : ''}`;
+  if (t.reps !== undefined) return `${span(t.reps)} reps${eachSide ? EACH_SIDE : ''}`;
   if (t.seconds !== undefined) return secSpan(t.seconds);
   return '';
 }
 
 /**
  * "4 sets × 8 to 12", "5 sets × 6", "3 sets × 60 to 90 sec", "45 sec", "10 sets", "80 sec each side". With `reps`:
- * "4 sets × 8 to 12 reps" (the plan viewer, where nothing else says what the number counts).
+ * "4 sets × 8 to 12 reps" (the plan viewer, where nothing else says what the number counts). With
+ * `eachSide` (a one sided move, bug hunt Dec 24): "3 sets × 8 to 12 reps each side", "45 sec each side".
  */
-export function setsText(t: ItemTarget, reps = false, stretch = false): string {
+export function setsText(t: ItemTarget, reps = false, stretch = false, eachSide = false): string {
+  const side = eachSide ? EACH_SIDE : '';
   const loneHold = t.sets === 1 && t.reps === undefined && t.seconds !== undefined && !t.rounds;
-  if (loneHold) return secSpan(t.seconds!);
+  if (loneHold) return `${secSpan(t.seconds!)}${side}`;
   // PLAN 3.6g2: a stretch of the stretch block is held twice, once for each side: "80 sec each side", never lifting words.
-  if (stretch && t.sets === 2 && t.reps === undefined && t.seconds !== undefined) return `${secSpan(t.seconds)} each side`;
+  if (stretch && t.sets === 2 && t.reps === undefined && t.seconds !== undefined) return `${secSpan(t.seconds)}${EACH_SIDE}`;
   const sets = t.rounds ? `${t.sets} ${t.sets === 1 ? 'round' : 'rounds'}` : `${t.sets} ${t.sets === 1 ? 'set' : 'sets'}`;
-  if (t.reps !== undefined) return `${sets} × ${span(t.reps)}${reps ? ' reps' : ''}`;
-  if (t.seconds !== undefined) return `${sets} × ${secSpan(t.seconds)}`;
+  if (t.reps !== undefined) return `${sets} × ${span(t.reps)}${reps ? ' reps' : ''}${side}`;
+  if (t.seconds !== undefined) return `${sets} × ${secSpan(t.seconds)}${side}`;
   return sets;
 }
 
@@ -276,7 +281,7 @@ export function setsText(t: ItemTarget, reps = false, stretch = false): string {
  */
 export function itemLine(block: PlanBlock, it: PlanItem, weekIndex = 0, withRest = true): string {
   const rest = withRest ? planRest(block) : undefined;
-  const parts = [setsText(itemTarget(block, it, weekIndex), true, block.mobility === true)];
+  const parts = [setsText(itemTarget(block, it, weekIndex), true, block.mobility === true, it.eachSide === true)];
   if (rest !== undefined) parts.push(`${rest} s rest`);
   return parts.join(' · ');
 }
@@ -300,7 +305,7 @@ export function weekTable(it: PlanItem): WeekTable | null {
   if (!rows?.length) return null;
   const sets = rows.map((r) => r.sets);
   const reps = rows.map((r) => r.reps);
-  const side = it.eachSide ? ' each side' : '';
+  const side = it.eachSide ? EACH_SIDE : '';
   if (rows.every((r) => r.rounds)) {
     const hold = it.seconds !== undefined ? ` · ${span(it.seconds)} sec each` : '';
     return { caption: `Rounds each week${hold}`, cells: sets.map(String) };
