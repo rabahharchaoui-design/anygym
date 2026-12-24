@@ -5,9 +5,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Exercises: 307
 - With a How to section that is not empty (demo, cues or muscles): 267 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 221 of 307 (72%)
+- Demo coverage: 231 of 307 (75%)
 - Cue coverage: 266 of 307 (87%)
-- Buckets: demo and cues 221, demo without cues 0, words only (cues or muscles, no demo) 46, nothing sure 40
+- Buckets: demo and cues 231, demo without cues 0, words only (cues or muscles, no demo) 36, nothing sure 40
 
 ## Missing
 
@@ -29,7 +29,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - chest-fly (Chest Fly): no sure match, no cues
 - cross-body-mountain-climber (Cross Body Mountain Climber): no sure match, no cues
 - curl-up-crunch (Curl Up Crunch): no sure match, no cues
-- dead-bug (Dead Bug): hidden by review, 3 cues
 - deadlift (Deadlift): hidden by review, 3 cues
 - decline-bench-sit-up (Decline Bench Sit Up): no sure match, no cues
 - dumbbell-bench-press (Dumbbell Bench Press): hidden by review, 3 cues
@@ -44,14 +43,12 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - knee-hug (Knee Hug): no sure match, no cues
 - leg-curl (Leg Curl): no sure match, no cues
 - lying-straight-leg-raise (Lying Straight Leg Raise): no sure match, no cues
-- machine-seated-chest-fly (Machine Seated Chest Fly): hidden by review, 3 cues
 - narrow-grip-lat-pulldown (Narrow Grip Lat Pulldown): no sure match, no cues
 - oblique-crunch (Oblique Crunch): no sure match, no cues
 - plank (Plank): no sure match, no cues
 - plate-russian-twist (Plate Russian Twist): no sure match, no cues
 - rear-delt-fly (Rear Delt Fly): no sure match, no cues
 - reverse-bicep-curl (Reverse Bicep Curl): no sure match, no cues
-- romanian-deadlift (Romanian Deadlift): hidden by review, 3 cues
 - russian-twist (Russian Twist): no sure match, no cues
 - single-leg-romanian-deadlift (Single Leg Romanian Deadlift): no sure match, no cues
 - spider-plank (Spider Plank): no sure match, no cues
@@ -71,16 +68,11 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Barbell_Walking_Lunge (Barbell Walking Lunge): hidden by review, 3 cues
 - Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench (Bent Over Dumbbell Rear Delt Raise With Head On Bench): hidden by review, 3 cues
 - Bodyweight_Walking_Lunge (Bodyweight Walking Lunge): hidden by review, 3 cues
-- Butterfly (Butterfly): hidden by review, 3 cues
 - Cable_Crunch (Cable Crunch): hidden by review, 3 cues
 - Calf_Raises_-_With_Bands (Calf Raises - With Bands): hidden by review, 3 cues
-- Dead_Bug (Dead Bug): hidden by review, 3 cues
 - Dumbbell_Bench_Press (Dumbbell Bench Press): hidden by review, 3 cues
 - Dumbbell_Bicep_Curl (Dumbbell Bicep Curl): hidden by review, 3 cues
 - Dumbbell_Flyes (Dumbbell Flyes): hidden by review, 3 cues
-- Dumbbell_Lunges (Dumbbell Lunges): hidden by review, 3 cues
-- Dumbbell_Rear_Lunge (Dumbbell Rear Lunge): hidden by review, 3 cues
-- Dumbbell_Step_Ups (Dumbbell Step Ups): hidden by review, 3 cues
 - Glute_Kickback (Glute Kickback): hidden by review, 3 cues
 - Hanging_Leg_Raise (Hanging Leg Raise): hidden by review, 3 cues
 - Incline_Dumbbell_Flyes (Incline Dumbbell Flyes): hidden by review, 3 cues
@@ -91,7 +83,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Plank (Plank): hidden by review, 3 cues
 - Pull_Through (Pull Through): hidden by review, 3 cues
 - Reverse_Crunch (Reverse Crunch): hidden by review, 3 cues
-- Romanian_Deadlift (Romanian Deadlift): hidden by review, 3 cues
 - Rope_Jumping (Rope Jumping): hidden by review, 3 cues
 - Russian_Twist (Russian Twist): hidden by review, 3 cues
 - Side_Bridge (Side Bridge): hidden by review, no cues
@@ -99,7 +90,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Smith_Machine_Stiff-Legged_Deadlift (Smith Machine Stiff-Legged Deadlift): hidden by review, 3 cues
 - Smith_Single-Leg_Split_Squat (Smith Single-Leg Split Squat): hidden by review, 3 cues
 - Split_Squats (Split Squats): hidden by review, 3 cues
-- Standing_Barbell_Calf_Raise (Standing Barbell Calf Raise): hidden by review, 3 cues
 - Standing_Leg_Curl (Standing Leg Curl): hidden by review, 3 cues
 - Sumo_Deadlift (Sumo Deadlift): hidden by review, 3 cues
 - Thigh_Adductor (Thigh Adductor): hidden by review, 3 cues
@@ -179,7 +169,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | cross-body-mountain-climber | nothing | no sure match | 0 | none (no sure match) |
 | crunch | animation | shown | 3 | Crunches (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | curl-up-crunch | nothing | no sure match | 0 | none (no sure match) |
-| dead-bug | words | hidden by review | 3 | Dead_Bug (yuhonas/free-exercise-db, Unlicense (public domain)) |
+| dead-bug | animation | shown | 3 | Dead_Bug (photos: Lance Goyke, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain)) |
 | deadlift | words | hidden by review | 3 | Barbell_Deadlift (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | decline-bench-sit-up | nothing | no sure match | 0 | none (no sure match) |
 | dumbbell-arnold-shoulder-press | animation | shown | 3 | Arnold_Dumbbell_Press (yuhonas/free-exercise-db, Unlicense (public domain)) |
@@ -212,7 +202,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | machine-leg-press | animation | shown | 3 | Narrow_Stance_Leg_Press (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | machine-lying-leg-curl | animation | shown | 3 | Lying_Leg_Curls (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | machine-seated-calf-raise | animation | shown | 3 | Seated_Calf_Raise (yuhonas/free-exercise-db, Unlicense (public domain)) |
-| machine-seated-chest-fly | words | hidden by review | 3 | Butterfly (yuhonas/free-exercise-db, Unlicense (public domain)) |
+| machine-seated-chest-fly | animation | shown | 3 | Butterfly (photos: Antoni Shkraba, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain)) |
 | machine-seated-leg-extension | animation | shown | 3 | Leg_Extensions (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | machine-seated-reverse-fly | animation | shown | 3 | Reverse_Machine_Flyes (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | narrow-grip-lat-pulldown | nothing | no sure match | 0 | none (no sure match) |
@@ -222,7 +212,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | plate-russian-twist | nothing | no sure match | 0 | none (no sure match) |
 | rear-delt-fly | nothing | no sure match | 0 | none (no sure match) |
 | reverse-bicep-curl | nothing | no sure match | 0 | none (no sure match) |
-| romanian-deadlift | words | hidden by review | 3 | Romanian_Deadlift (yuhonas/free-exercise-db, Unlicense (public domain)) |
+| romanian-deadlift | animation | shown | 3 | Romanian_Deadlift (photos: cottonbro studio, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain)) |
 | russian-twist | nothing | no sure match | 0 | none (no sure match) |
 | single-arm-dumbbell-row | animation | shown | 3 | One-Arm_Dumbbell_Row (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | single-leg-romanian-deadlift | nothing | no sure match | 0 | none (no sure match) |
@@ -262,7 +252,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Bodyweight_Squat | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Bodyweight_Walking_Lunge | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Butt_Lift_Bridge | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Butterfly | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Butterfly | animation | shown | 3 | photos: Antoni Shkraba, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Cable_Chest_Press | animation | shown | 3 | photos: Avid Fitness, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Cable_Crossover | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Cable_Crunch | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
@@ -276,17 +266,17 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Close-Grip_Front_Lat_Pulldown | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Concentration_Curls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Crunches | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Dead_Bug | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Dead_Bug | animation | shown | 3 | photos: Lance Goyke, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dips_-_Triceps_Version | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Bench_Press | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Bicep_Curl | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Flyes | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Dumbbell_Lunges | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Dumbbell_Rear_Lunge | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Dumbbell_Lunges | animation | shown | 3 | photos: John Coleman, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
+| Dumbbell_Rear_Lunge | animation | shown | 3 | photos: John Coleman, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Shoulder_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Shrug | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Squat | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Dumbbell_Step_Ups | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Dumbbell_Step_Ups | animation | shown | 3 | photos: John Coleman, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | EZ-Bar_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | EZ-Bar_Skullcrusher | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Face_Pull | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
@@ -333,7 +323,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Reverse_Crunch | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Reverse_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Reverse_Machine_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Romanian_Deadlift | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Romanian_Deadlift | animation | shown | 3 | photos: cottonbro studio, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Rope_Jumping | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Russian_Twist | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Barbell_Military_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
@@ -357,7 +347,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Smith_Single-Leg_Split_Squat | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Split_Squat_with_Dumbbells | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Split_Squats | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Standing_Barbell_Calf_Raise | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Standing_Barbell_Calf_Raise | animation | shown | 3 | photos: Amanda King, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Standing_Biceps_Cable_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Standing_Calf_Raises | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Standing_Dumbbell_Calf_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |

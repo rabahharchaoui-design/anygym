@@ -1,3 +1,4 @@
+STATUS: HANDLED by Claude Dec 25 3:32 AM: three known items: 1 and 2 are product calls FOR G; 3 is fixed where a rack weight is picked or shown in the rack (live), a logged set line still rounds (logged minor).
 I found three issues in completed functionality that remain in the current source. All were reported previously.
 
 1. **MAJOR — STILL OPEN: Machine settings can describe a different physical station.**  

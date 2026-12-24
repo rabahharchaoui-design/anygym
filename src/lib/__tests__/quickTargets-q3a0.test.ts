@@ -32,12 +32,24 @@ describe('Q3a0: targets that build at a full gym', () => {
 });
 
 describe('Q3a0: not available, with the reason', () => {
-  it('Abs: fewer than 3 sure core moves today, so not available (never padded with other moves)', () => {
+  it('Abs: not available while fewer than 3 core moves have a sure demo (never padded with other moves)', () => {
+    const fewer: QuickDeps = { ...QUICK_DEPS, usable: (id) => QUICK_DEPS.usable(id) && id !== 'dead-bug' && id !== 'Dead_Bug' };
     for (const minutes of [15, 30, 45, 60]) {
-      const r = build('abs', kitOf('full'), minutes);
+      const r = build('abs', kitOf('full'), minutes, fewer);
       expect(r).toMatchObject({ ok: false, target: 'abs', reason: 'few-moves' });
       if (!r.ok) expect(r.words).toBe(missingWords('abs', 'few-moves', minutes));
     }
+  });
+  it('Abs builds since D1 batch 4 gave Dead Bug its demo: crunch, sit-up and dead bug, core moves only, at any gym', () => {
+    for (const place of ['full', 'hotel', 'home'] as const)
+      for (const minutes of [15, 30, 45, 60]) {
+        const r = build('abs', kitOf(place), minutes);
+        expect(r.ok, `${place} ${minutes}`).toBe(true);
+        if (r.ok) {
+          expect(r.concept.items.map((i) => i.id)).toContain('dead-bug');
+          for (const it of r.concept.items) expect(QUICK_DEPS.profile(it.id).pattern, it.id).toBe('core');
+        }
+      }
   });
   it('Abs builds core moves only once more core demos are approved (a fake approved set)', () => {
     const more = new Set(['Hanging_Leg_Raise', 'Cable_Crunch', 'Reverse_Crunch', 'dead-bug']);
@@ -51,9 +63,12 @@ describe('Q3a0: not available, with the reason', () => {
     expect(build('push', kitOf('hotel'), 45)).toMatchObject({ ok: true, concept: { title: 'Push day' } });
     expect(build('pull', kitOf('hotel'), 45)).toMatchObject({ ok: true, concept: { title: 'Pull day' } });
   });
-  it('a full gym at 15 min: Chest does not fit, and says to try another time', () => {
-    const r = build('chest', kitOf('full'), 15);
-    expect(r).toMatchObject({ ok: false, reason: 'no-fit', words: 'Chest does not fit 15 min here. Try another time.' });
+  // PLAN D1 batch 4: Butterfly's demo (the plan's machine chest fly) now shows, so Chest fits 15 min
+  // (bench press and the machine fly); Back is the full gym target that still does not.
+  it('a full gym at 15 min: Back does not fit, and says to try another time', () => {
+    const r = build('back', kitOf('full'), 15);
+    expect(r).toMatchObject({ ok: false, reason: 'no-fit', words: 'Back does not fit 15 min here. Try another time.' });
+    expect(build('chest', kitOf('full'), 15)).toMatchObject({ ok: true, concept: { title: 'Chest day' } });
   });
   it('a home gym: no pull moves we can show, so Pull is not available', () => {
     expect(build('pull', kitOf('home'), 45)).toMatchObject({ ok: false, reason: 'few-moves', words: 'Not enough moves we can show you here for a pull workout.' });

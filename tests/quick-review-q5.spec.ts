@@ -7,9 +7,9 @@
 import { expect, test, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { largestTextExact as largestText } from './helpers/largeText';
-import { card, dbAll, deckItems, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
+import { card, dbAll, deckItems, pastIntake, pickTarget, PROFILE, waitForTargets } from './helpers/quick';
 import { doubleTap, stillBox, touchDragVertical, touchStroke, waitOutCloseGuard } from './helpers/touch';
-import { watchErrors } from './workout-helpers';
+import { dbPut, watchErrors } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/q5';
 const ON = ['iPhone 15', 'iPhone SE', '320 floor', 'iPhone 17 Pro Max'];
@@ -191,9 +191,14 @@ test.describe('Q5: the review list under the deck', () => {
     expect(await page.getByTestId('add-option').evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')))).not.toContain(pick);
   });
 
-  test('the abs finisher is not shown when the lib cannot build one (today every target already has the crunch) @matrix', async ({ page }) => {
+  // PLAN D1 batch 4: Dead Bug's demo made three core moves we can show, and the chest and push days now
+  // end on the machine fly, not the crunch, so the finisher builds there. To keep checking that it is
+  // not shown when the lib cannot build one, the person has hidden sit-up and dead bug for good: the
+  // crunch is the only core move left, one short of the finisher's two.
+  test('the abs finisher is not shown when the lib cannot build one (sit-up and dead bug hidden: one core move left) @matrix', async ({ page }) => {
     only();
     await pastIntake(page);
+    await dbPut(page, { profile: [{ ...PROFILE, dislikes: { never: ['dead-bug', 'Dead_Bug', 'Sit-Up'] } }] });
     for (const t of ['chest', 'push'] as const) {
       // The tab's kept deck goes BEFORE the page is left. The second pass's goto is the URL already open
       // (the chest deck keeps #/quick?min=45), which WebKit loads afresh: that page brings the kept deck
@@ -204,7 +209,7 @@ test.describe('Q5: the review list under the deck', () => {
       await page.reload();
       await waitForTargets(page);
       await pickTarget(page, t);
-      await expect(page.locator('[data-testid="review-row"][data-exercise="crunch"]')).toHaveCount(1);
+      await expect(page.locator('[data-testid="review-row"][data-exercise="dead-bug"], [data-testid="review-row"][data-exercise="Sit-Up"]')).toHaveCount(0);
       await expect(page.getByTestId('review-add')).toBeAttached();
       await expect(page.getByTestId('review-finisher')).toHaveCount(0);
       await expect(page.getByText('Not enough core moves')).toHaveCount(0);
@@ -215,13 +220,9 @@ test.describe('Q5: the review list under the deck', () => {
     only();
     await pastIntake(page);
     await openChest(page);
-    // Today every target ends with a crunch, one of the two core moves with a sure demo: with it taken
-    // out, both are free and the lib can build the finisher (the unit tests name the rule).
-    const crunch = page.locator('[data-testid="review-row"][data-exercise="crunch"]');
-    await crunch.getByTestId('review-remove').scrollIntoViewIfNeeded();
-    await crunch.getByTestId('review-remove').click();
-    await expect(crunch).toHaveCount(0);
-    // Now the lib can build it: the row appears.
+    // PLAN D1 batch 4: the chest day ends on the machine fly now and three core moves have a sure demo
+    // (crunch, sit-up, dead bug), all free: the lib builds the finisher straight away (two of them).
+    await expect(page.locator('[data-testid="review-row"][data-exercise="crunch"]')).toHaveCount(0);
     await expect(page.getByTestId('review-finisher')).toBeVisible();
     const before = await rowIds(page);
     const mins = await minutes(page);

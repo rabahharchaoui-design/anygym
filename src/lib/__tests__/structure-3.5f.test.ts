@@ -107,10 +107,12 @@ describe('3.5f (3) smart structure on every place preset at 15, 30, 45, 60', () 
       if (iso !== -1) expect(iso, `${c.label} isolation after the lifts`).toBeGreaterThan(lastCompound);
     }
     // G's example: a 30 min chest day at a full gym: a barbell press first, a second angle, then a fly.
-    // PLAN D0: no chest fly has a sure demo until D1 (G hid all three), so no fly is shown, never a wrong one.
+    // PLAN D0 hid every chest fly demo; PLAN D1 batch 4 gave Butterfly (the machine chest fly) approved
+    // pictures, so G's fly is back, after the two presses.
     const chest = BUILT.find((c) => c.label === 'full 1_2y 30 chest')!.card.items;
     expect(chest.slice(0, 2).map((it) => it.pattern)).toEqual(['horizontal push', 'horizontal push']);
-    expect(chest.some((it) => it.pattern === 'chest isolation')).toBe(false);
+    const fly = chest.findIndex((it) => it.pattern === 'chest isolation');
+    expect(fly, chest.map((it) => it.id).join(', ')).toBeGreaterThanOrEqual(2);
     expect(chest[0]!.name).toMatch(/Barbell/);
     expect(angleOf(P(chest[0]!.id))).not.toBe(angleOf(P(chest[1]!.id)));
     // No barbell: the best gear the gym has with a sure demo leads. PLAN D0: G hid the dumbbell bench

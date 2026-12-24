@@ -1,4 +1,4 @@
-// PLAN D1 (batch 1, approved by the owner Dec 25): demo pictures that are not from free-exercise-db.
+// PLAN D1 (batches 1 to 4, owner decisions of Dec 25): demo pictures that are not from free-exercise-db.
 // Each replaced exercise has one credit entry in src/data/demoCredits.json with everything its
 // licence asks for (CC BY: author, title, source, licence and the changes made). An entry is added
 // only after the owner approves the pictures; scripts/demo-review.ts then un-hides that demo and
@@ -7,8 +7,17 @@ import { BANNED_HOSTS, SEQUENCE_LICENSES, https, text } from './demoSequence';
 
 export const CREDITS_FORMAT = 'anygym-demo-credits-v1';
 
-/** D1's rule: public domain, CC0 or CC BY only (never NC, ND or SA). */
-export const CREDIT_LICENSES = SEQUENCE_LICENSES;
+/**
+ * D1's rule: public domain, CC0 or CC BY only (never NC, ND or SA). The Pexels License is the one
+ * named exception: the owner's pre-launch decision of Dec 25 (relayed in the inbox) allows
+ * Pexels-licensed clips. Every such entry must carry its exact pexels.com video page URL and the
+ * Pexels licence URL. Anything else stays refused.
+ */
+export const PEXELS_LICENSE = 'Pexels License';
+export const PEXELS_LICENSE_URL = 'https://www.pexels.com/license/';
+export const CREDIT_LICENSES = [...SEQUENCE_LICENSES, PEXELS_LICENSE] as const;
+/** An exact Pexels video page: https://www.pexels.com/video/<words>-<numeric id>/ */
+const PEXELS_VIDEO_PAGE = /^https:\/\/www\.pexels\.com\/video\/[a-z0-9-]+-\d+\/$/;
 export type CreditLicense = (typeof CREDIT_LICENSES)[number];
 
 export interface DemoCredit {
@@ -43,7 +52,11 @@ export function creditProblem(raw: unknown): string | null {
   if (c.kind !== 'video' && c.kind !== 'photo') return `kind must be video or photo, got ${String(c.kind)}`;
   if (!https(c.sourceUrl)) return 'no https source URL';
   if (!https(c.licenseUrl)) return 'no https licence URL';
-  if (!CREDIT_LICENSES.includes(c.license as CreditLicense)) return `licence ${String(c.license)} is not public domain, CC0 or CC BY`;
+  if (!CREDIT_LICENSES.includes(c.license as CreditLicense)) return `licence ${String(c.license)} is not public domain, CC0, CC BY or the Pexels License`;
+  if (c.license === PEXELS_LICENSE) {
+    if (!PEXELS_VIDEO_PAGE.test(c.sourceUrl)) return 'a Pexels entry needs its exact pexels.com video page URL';
+    if (c.licenseUrl !== PEXELS_LICENSE_URL) return `a Pexels entry's licence URL is ${PEXELS_LICENSE_URL}`;
+  }
   if (!text(c.approved) || !/^\d{4}-\d{2}-\d{2}$/.test(c.approved)) return 'no approval date';
   const host = new URL(c.sourceUrl).hostname.toLowerCase();
   if (BANNED_HOSTS.some((b) => host.includes(b))) return `source ${host} is never used`;

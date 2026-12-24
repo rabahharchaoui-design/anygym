@@ -1,3 +1,4 @@
+STATUS: HANDLED by Claude Dec 25 3:32 AM: one known item (two app contexts, same draft id: the SV5 design note), answered on bughunt-1224-0650-saving.md; FOR G, no code change.
 1. **MAJOR — STILL OPEN, not reproduced: A conflicting Log may be omitted at Finish.**  
    [rowLog.ts:85](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:85), [workoutFinish.ts:122](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122)
 
