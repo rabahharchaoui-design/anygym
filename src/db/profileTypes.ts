@@ -44,6 +44,8 @@ export type Profile = {
    * a restored older backup): never shown.
    */
   welcomeTour?: 'pending' | 'done';
+  /** TF1 (additive, not indexed): the week (weekKey) whose automatic "Which days this week?" was closed. */
+  weeklyScheduleClosedWeek?: string;
   weeklySchedule?: import('../lib/plan/schedule').WeeklySchedule;
   /**
    * PLAN 7.2 (additive, not indexed): You → Rest timer default, in seconds (30 to 300, 30 s steps). The

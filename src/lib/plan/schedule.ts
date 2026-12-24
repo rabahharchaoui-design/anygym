@@ -19,10 +19,10 @@ export const weekdaysLeft = (now: number): WeekdayId[] => WEEK.slice(todayAt(now
 /**
  * "Which days this week?" opens by itself once in a new week. Not straight after the intake when the
  * week is nearly over (fewer days left than the plan has): the row on Today still opens it, and next
- * Monday it asks.
+ * Monday it asks. Closed this week (TF1, `closedWeek`): not again until next week.
  */
-export function asksWeeklySchedule(input: { answers: IntakeAnswers | undefined; saved: WeeklySchedule | undefined; now: number; intakeDoneAt?: number; planDays: number }): boolean {
-  if (!needsWeeklySchedule(input.answers, input.saved, input.now)) return false;
+export function asksWeeklySchedule(input: { answers: IntakeAnswers | undefined; saved: WeeklySchedule | undefined; now: number; intakeDoneAt?: number; closedWeek?: string; planDays: number }): boolean {
+  if (!needsWeeklySchedule(input.answers, input.saved, input.now) || input.closedWeek === weekKey(input.now)) return false;
   const fresh = input.intakeDoneAt !== undefined && weekKey(input.intakeDoneAt) === weekKey(input.now);
   return !(fresh && weekdaysLeft(input.now).length < input.planDays);
 }
