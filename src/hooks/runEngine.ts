@@ -33,7 +33,7 @@ const WATCH: PositionOptions = { enableHighAccuracy: true, maximumAge: 0 };
 
 export type { EngineState, FinishedRun } from './runEngineState';
 
-let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false, discardFailed: false };
+let state: EngineState = { ready: false, live: null, finished: null, wake: 'off', saveFailed: false, autosaveFailed: false, readFailed: false, discardFailed: false, ending: false };
 const listeners = new Set<() => void>();
 let watchId: number | null = null;
 /** When the watch last started: a lost signal is asked for again from here (PLAN 4.4b 6). */
@@ -75,7 +75,8 @@ const set = (patch: Partial<EngineState>) => {
 const wake = createRunWake((w) => state.wake !== w && set({ wake: w }));
 
 function dispatch(action: LiveAction) {
-  if (!state.live) return;
+  // TF1: while End is being saved the run shown is the one being saved; nothing changes it.
+  if (!state.live || state.ending) return;
   const before = state.live;
   const live = liveStep(before, action);
   if (live === before) return;
@@ -94,7 +95,7 @@ function queue(job: () => Promise<void>): Promise<void> {
 
 function save() {
   const live = state.live;
-  if (!live) return;
+  if (!live || state.ending) return;
   runDiagLog.flush();
   const now = Date.now();
   const face = liveMovingMs(live.tracker, now);
@@ -318,6 +319,7 @@ export const runEngine = {
     // PLAN R7 (4): a full phone frees cached pictures once and tries the first save once more.
     void queue(() => saveFreeingRoom(() => startRunRow(liveRow(live), JSON.stringify(toSnapshot(live, Date.now()))), freePhotoCache)).catch(() => {
       dirty = true;
+      if (state.live?.id === live.id && !state.autosaveFailed) set({ autosaveFailed: true }); // TF1: told now
     });
     attach();
     if (earlyTrouble) dispatch({ type: 'gps', trouble: earlyTrouble });
@@ -344,7 +346,7 @@ export const runEngine = {
   /** Ends the run: stops listening, writes the finished row, hands it to the summary. */
   async end(): Promise<void> {
     const live = state.live;
-    if (!live) return;
+    if (!live || state.ending) return; // TF1: a second End while the first is saved is the same End.
     const now = Date.now();
     // The time since the last position counts, as the screen showed it (PLAN 4.4a).
     const paused = liveStep(live, { type: 'pause', now });
@@ -352,11 +354,13 @@ export const runEngine = {
     detach();
     dirty = false;
     runDiagLog.flush();
+    // TF1: the screen shows the stopped run, its controls out of use, until the write settles.
+    set({ live: paused, ending: true });
     try {
       // PLAN R7 (4): the finished run wins over cached pictures (free them once, try once more).
       await queue(() => saveFreeingRoom(() => finishRunRow(run), freePhotoCache));
       runDiagLog.flush(true);
-      set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false });
+      set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false, ending: false });
       // PLAN 5.3: the run badges, stored on the save (the summary's read awards them again if this fails).
       void awardRunOnSave(run.id);
       const pace = rowPace(run);
@@ -365,7 +369,7 @@ export const runEngine = {
     } catch {
       // Not saved: the run stays, paused, and can be ended again.
       dirty = true;
-      set({ live: paused, saveFailed: true });
+      set({ live: paused, saveFailed: true, ending: false });
       attach();
       // PLAN R3 (3): the new watch's first callback may be the last position handed back as new.
       guardReplay();

@@ -25,4 +25,6 @@ export type EngineState = {
   readFailed: boolean;
   /** TF1-run: Discard of the finished run could not delete it: the summary stays, Discard tries again. */
   discardFailed: boolean;
+  /** TF1: End is being saved: the stopped run shows, its controls out of use, until the write settles. */
+  ending: boolean;
 };
