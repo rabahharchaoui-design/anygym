@@ -94,6 +94,9 @@ function muscleReasons(c: CandidateRecord): string[] {
   if (!c.regions.primary.length) out.push('no sure primary muscle');
   // A source row with no steps has nothing to check its muscles against (Side Jackknife's only muscle, abs, is a guess).
   if (!c.instructions.some((l) => l.trim())) out.push('no source instructions: nothing to check the muscles against');
+  // Honesty Dec 25: the source's own name or steps say the obliques ("the main emphasis is on your obliques")
+  // but its muscles do not list them: its "abdominals" is not a sure abs label until a person sets it.
+  if (!c.primaryMuscles.includes('obliques') && /\bobliques?\b/i.test(`${c.name} ${c.instructions.join(' ')}`)) out.push('obliques named in its own name or steps but not among its muscles');
   return out;
 }
 
