@@ -15,8 +15,10 @@ const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? [...ne
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Bodyweight and height bounds the pickers can show. */
-export const BODYWEIGHT_RANGE: Record<Unit, { min: number; max: number }> = { kg: { min: 30, max: 250 }, lb: { min: 66, max: 550 } };
-export const HEIGHT_CM = { min: 120, max: 230 } as const;
+// TF1: each unit's range is the other's converted (250 kg is 551 lb; 3 ft 0 in to 7 ft 11 in is 91 to
+// 241 cm), so a unit flip never clamps an entry away. Wider only: every older answer still reads.
+export const BODYWEIGHT_RANGE: Record<Unit, { min: number; max: number }> = { kg: { min: 30, max: 250 }, lb: { min: 66, max: 551 } };
+export const HEIGHT_CM = { min: 91, max: 241 } as const;
 export const HEIGHT_FT = { min: 3, max: 7 } as const;
 
 function units(v: unknown): UnitsAnswer | undefined {
