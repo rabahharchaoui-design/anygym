@@ -24,7 +24,8 @@ describe('Quick empty state facts (FS1)', () => {
     const sure = allIds().filter((id) => requiresOf(data, id) !== null && sureGear(data, id, NOTHING) && demoFor(id) !== null);
     // One exercise each (crunch and Crunches are the same move).
     const distinct = [...new Set(sure.map((id) => data.sameAs(id)))].sort();
-    expect(distinct).toEqual(['Bodyweight_Squat', 'Butt_Lift_Bridge', 'Crunches', 'Handstand_Push-Ups', 'Incline_Push-Up', 'Jackknife_Sit-Up', 'Pushups', 'Single_Leg_Glute_Bridge', 'Sit-Up']);
+    // PLAN D1 batch 4: Dead Bug's replacement pictures are shown.
+    expect(distinct).toEqual(['Bodyweight_Squat', 'Butt_Lift_Bridge', 'Crunches', 'Dead_Bug', 'Handstand_Push-Ups', 'Incline_Push-Up', 'Jackknife_Sit-Up', 'Pushups', 'Single_Leg_Glute_Bridge', 'Sit-Up']);
   });
 
   it('a gym with no equipment builds for a lifter past the first months, so the words never blame bodyweight demos', () => {
@@ -34,13 +35,14 @@ describe('Quick empty state facts (FS1)', () => {
   // PLAN Q3c (a deliberate change): the gate asks the eight target rows now, not the older style cards.
   // Until Q3c a new lifter (or no experience answer) at a gym with no equipment was "Not enough here"
   // although the Push and Legs rows each build a bodyweight workout; now Quick opens on those rows.
-  it('a new lifter or no experience answer at a gym with no equipment can build: Push and Legs, bodyweight', () => {
+  // PLAN D1 batch 4: Dead Bug's demo gives Abs its third sure core move, so Abs builds here too.
+  it('a new lifter or no experience answer at a gym with no equipment can build: Push, Legs and Abs, bodyweight', () => {
     for (const b of [base({ experience: 'new' }), base()]) {
       expect(canBuild(b, QUICK_DEPS)).toBe(true);
       const input = { base: b, minutes: 30 as const, recent: [] };
       const rows = Object.fromEntries((['push', 'pull', 'legs', 'chest', 'back', 'full', 'abs'] as const).map((t) => [t, buildTarget({ id: t, builds: t }, input, QUICK_DEPS)]));
-      expect(Object.entries(rows).filter(([, r]) => r.ok).map(([t]) => t)).toEqual(['push', 'legs']);
-      for (const t of ['push', 'legs'] as const) {
+      expect(Object.entries(rows).filter(([, r]) => r.ok).map(([t]) => t)).toEqual(['push', 'legs', 'abs']);
+      for (const t of ['push', 'legs', 'abs'] as const) {
         const r = rows[t]!;
         if (!r.ok) throw new Error(t);
         // Every move is one we can show and needs no gear at all.
