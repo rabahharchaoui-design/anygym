@@ -1,3 +1,4 @@
+STATUS: HANDLED by Claude Dec 24 11:54 PM: one item, known and already answered on bughunt-1224-0650-saving.md: two app contexts logging different values under the same draft id (the SV5 design note). FOR G on the TF1 line; no code change before beta unless G asks for a conflict screen.
 1. **MAJOR — STILL OPEN, not reproduced: A conflicting Log may be omitted when two app contexts use the same draft ID.**  
    [rowLog.ts:83](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:83), [workoutFinish.ts:122](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122)
 
