@@ -8,7 +8,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types';
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
 import type { PlaceAnswer } from '../lib/intake/options';
-import { placeOfGym } from '../lib/intake/gymPlace';
+import { kitPlaceOf, placeOfGym } from '../lib/intake/gymPlace';
 
 export const INTAKE_DONE_KEY = 'anygym.intakeDone';
 export const INTAKE_DRAFT_KEY = 'anygym.intakeDraft';
@@ -225,12 +225,9 @@ export async function redoStart(current: Pick<UnitsAnswer, 'distance' | 'measure
   delete answers.dumbbellRange;
   if (!gym) return { answers };
   delete answers.place;
-  delete answers.equipmentFor;
   const place = placeOfGym(gym);
-  if (place) {
-    answers.place = place;
-    answers.equipmentFor = place;
-  }
+  if (place) answers.place = place;
+  answers.equipmentFor = kitPlaceOf(gym);
   answers.equipment = [...gym.equipment];
   if (gym.dumbbellRange) answers.dumbbellRange = { ...gym.dumbbellRange };
   return { answers, gymId: gym.id };

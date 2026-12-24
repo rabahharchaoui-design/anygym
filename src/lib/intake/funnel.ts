@@ -246,7 +246,10 @@ export function setAnswer(a: IntakeAnswers, screen: AnswerId, value: unknown): I
   const skipped = unskip(next, screen);
   if (skipped) next.skipped = skipped;
   else delete next.skipped;
-  if (screen === 'place' && value !== a.equipmentFor) {
+  // A new place presets the equipment, unless the kit was given for a place with the same preset (Full gym
+  // and Mix; Outdoors and a no-equipment gym): then the kit and rack stay (TF1 decision 13, a redo's gym).
+  const sameKind = (place: PlaceAnswer) => a.equipmentFor !== undefined && GYM_TYPE_OF[place] === GYM_TYPE_OF[a.equipmentFor];
+  if (screen === 'place' && value !== a.equipmentFor && !sameKind(value as PlaceAnswer)) {
     const place = value as PlaceAnswer;
     next.equipment = presetEquipment(place);
     next.equipmentFor = place;

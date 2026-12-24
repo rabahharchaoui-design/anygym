@@ -66,7 +66,8 @@ describe('decision 13: a redo starts from the active gym', () => {
     await switchedTo({ preset: 'none', name: 'Room', unit: 'lb', equipment: [], dumbbellRange: null });
     const a = await redoAnswers(UNITS, db);
     expect(a.place).toBeUndefined();
-    expect(a.equipmentFor).toBeUndefined();
+    // Only what the kit was given for (never shown): answering Outdoors keeps the gym's kit.
+    expect(a.equipmentFor).toBe('outdoors');
     expect(a.equipment).toEqual([]);
   });
 
@@ -92,6 +93,14 @@ describe('decision 13: a redo starts from the active gym', () => {
     await saveIntake({ ...oldAnswers, place: 'mix', equipmentFor: 'mix' }, db);
     expect((await db.gyms.get(gym.id))!.place).toBe('mix');
     expect((await redoAnswers(UNITS, db)).place).toBe('mix');
+  });
+
+  it('an older full gym with no recorded place leaves the place unanswered (it may have been Mix of everything)', async () => {
+    const gym = makeGym({ name: 'Club', type: 'full', unit: 'lb', isActive: true }, 1);
+    await db.gyms.add(gym);
+    const a = await redoAnswers(UNITS, db);
+    expect(a.place).toBeUndefined();
+    expect(a.equipment).toEqual(gym.equipment);
   });
 
   it('a full gym with dumbbells but no rack keeps its dumbbells and gets no made up rack', async () => {
