@@ -5,6 +5,7 @@ import { PlusIcon, UndoIcon, XIcon } from '../../../ui/icons';
 import { SwipeDeck, type Decision } from '../../../components/deck/SwipeDeck';
 import { DeckButtons } from '../../../components/deck/DeckButtons';
 import type { QuickBuilder } from '../../../hooks/useQuickBuilder';
+import { overLine } from '../../../lib/quickBuilder';
 import { itemLine } from '../DeckCard';
 import { BuilderCard } from './BuilderCard';
 import { TimeMeter } from './TimeMeter';
@@ -23,6 +24,8 @@ export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onSta
   const [fling, setFling] = useState<{ kind: Decision; n: number } | null>(null);
   const v = b.view;
   if (!v) return null;
+  // TF1: a shorter time after picking. Start and Search wait, with the reason, until Undo or more time.
+  const over = v.start === 'over';
   const s = v.suggestion;
   const top = s?.card ?? v.current;
   const bump = (kind: Decision) => setFling((f) => ({ kind, n: (f?.n ?? 0) + 1 }));
@@ -34,13 +37,15 @@ export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onSta
         <div className={quick.deckHeadText}>
           <h1 className={quick.deckTitle}>Build your own</h1>
         </div>
-        <button type="button" className={`${styles.search} pressable`} onClick={onSearch} data-testid="builder-search">
+        <button type="button" className={`${styles.search} pressable`} onClick={onSearch} disabled={over} data-testid="builder-search">
           Search the list
         </button>
       </header>
       <TimeMeter minutes={v.minutes} budget={budget} share={v.share} meta={v.meta} coverage={b.coverage} />
       <div className={styles.line} aria-live="polite" data-testid="builder-line">
-        {s ? (
+        {over ? (
+          <span className={styles.lineText} role="status" data-testid="builder-over">{overLine(v.over, budget)}</span>
+        ) : s ? (
           <span className={styles.upNext} data-testid="up-next">
             <span className={styles.mark} aria-hidden="true" />
             Up next
@@ -78,14 +83,14 @@ export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onSta
       ) : (
         <section className={styles.end} data-testid="builder-end" data-ended={v.ended ?? ''}>
           <h2 className={styles.endTitle}>{v.ended === 'time' ? `Nothing else fits in ${budget} min` : 'That was every move here'}</h2>
-          <p className={styles.endText}>{v.kept.length ? 'Start with what you added, or search the list for something else.' : 'Search the list to pick from every exercise.'}</p>
+          <p className={styles.endText}>{over ? null : v.kept.length ? 'Start with what you added, or search the list for something else.' : 'Search the list to pick from every exercise.'}</p>
         </section>
       )}
       <BottomCTA
         className={`${quick.cta} ${v.start === 'hidden' ? styles.away : ''}`}
         onPress={onStart}
         variant={v.start === 'full' ? 'primary' : 'secondary'}
-        disabled={v.start === 'hidden'}
+        disabled={v.start === 'hidden' || over}
         testId="builder-start"
         commit
         above={error ? <p className={quick.error} role="status">{error}</p> : null}
