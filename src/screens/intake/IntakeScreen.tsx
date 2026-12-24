@@ -176,9 +176,9 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
   // PLAN 3.5w: the save runs in the next task, out of the screen change's own update (the page is
   // captured sooner). Not later than that: a reload right after a step must come back to it.
   useEffect(() => {
-    const id = window.setTimeout(() => void writeIntakeDraft(redo ? draftText(state, only, start?.gymId) : serializeDraft(state), undefined, redo), 0);
+    const id = window.setTimeout(() => void writeIntakeDraft(redo ? draftText(state, only, start) : serializeDraft(state), undefined, redo), 0);
     return () => window.clearTimeout(id);
-  }, [state, redo, only, start?.gymId]);
+  }, [state, redo, only, start]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const apply = useCallback((action: FunnelAction, kind: NavKind) => {

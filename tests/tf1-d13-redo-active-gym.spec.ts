@@ -76,3 +76,61 @@ test('a No equipment gym is not called outdoors: the redo leaves the place unans
   expect(answers.equipment).toEqual([]);
   expect((await dbAll<Gym>(page, 'gyms')).find((g) => g.id === now.id)).toEqual(now);
 });
+
+// Round 2 (tester, Dec 24): the SAME gym edited after a redo draft was kept. Its later kit wins; a draft
+// left on the reveal never writes its old kit over the edit.
+test('a redo draft kept at the same gym takes the gym kit edited since, and the reveal never writes the old kit back', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('tab-plan')).toBeVisible();
+  await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
+  const [gym] = await dbAll<Gym>(page, 'gyms');
+  const homeAnswers = { ...FULL_ANSWERS, place: 'home', equipmentFor: 'home', equipment: ['dumbbells'], dumbbellRange: { min: 5, max: 50, step: 5 } };
+  await dbPut(page, { gyms: [{ ...gym!, type: 'home', place: 'home', equipment: ['dumbbells'], dumbbellRange: { min: 5, max: 50, step: 5 } }], profile: [{ id: 'me', createdAt: 1, defaultUnit: 'lb', intake: homeAnswers, intakeDoneAt: 1 }] });
+  await page.reload();
+  await expect(page.getByTestId('tab-plan')).toBeVisible();
+  // 1. Open the redo: a draft is kept at this gym. Leave.
+  await page.goto('./#/welcome?redo=1');
+  await step(page, 'goal');
+  await expect.poll(async () => (await redoDraft(page)).gymId).toBe(gym!.id);
+  await page.goto('./#/settings');
+  // 2. The gym is edited: bands and a pull up bar, no dumbbells.
+  const edited = { ...gym!, type: 'home', place: 'home', equipment: ['resistance_bands', 'pull_up_bar'], dumbbellRange: null };
+  await dbPut(page, { gyms: [edited] });
+  // The draft was left on the equipment step.
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('anygym.intakeRedoDraft')!);
+    localStorage.setItem('anygym.intakeRedoDraft', JSON.stringify({ ...d, step: 'equipment' }));
+  });
+  await page.reload();
+  await expect(page.getByTestId('tab-plan')).toBeVisible();
+  // 3. Reopen: the equipment step shows the gym as it is now.
+  await page.goto('./#/welcome?redo=1');
+  await step(page, 'equipment');
+  await expect(page.getByTestId('equip-resistance_bands')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('equip-pull_up_bar')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('equip-dumbbells')).toHaveAttribute('aria-pressed', 'false');
+  // 4. Back to dumbbells only; a redo kept on the reveal with dumbbells and a rack picked; then the same edit.
+  await page.goto('./#/settings');
+  await dbPut(page, { gyms: [{ ...edited, equipment: ['dumbbells'], dumbbellRange: { min: 5, max: 50, step: 5 } }] });
+  // An older draft on the first step (the kept one also lives in IndexedDB, so it is replaced, not removed).
+  await page.evaluate((a) => localStorage.setItem('anygym.intakeRedoDraft', JSON.stringify({ step: 'goal', answers: a })), homeAnswers);
+  await page.reload();
+  await expect(page.getByTestId('tab-plan')).toBeVisible();
+  await page.goto('./#/welcome?redo=1');
+  await step(page, 'goal');
+  await expect.poll(async () => (await redoDraft(page)).answers?.equipment).toEqual(['dumbbells']);
+  await page.goto('./#/settings');
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('anygym.intakeRedoDraft')!);
+    localStorage.setItem('anygym.intakeRedoDraft', JSON.stringify({ ...d, step: 'reveal', answers: { ...d.answers, equipment: ['dumbbells', 'barbell_rack'] } }));
+  });
+  await dbPut(page, { gyms: [edited] });
+  await page.reload();
+  await expect(page.getByTestId('tab-plan')).toBeVisible();
+  await page.goto('./#/welcome?redo=1');
+  await step(page, 'reveal');
+  await navIdle(page);
+  await expect.poll(async () => (await redoDraft(page)).answers?.equipment).toEqual(['resistance_bands', 'pull_up_bar']);
+  // The reveal saved the answers as it opened: the gym is still the edited one.
+  expect((await dbAll<Gym>(page, 'gyms')).find((g) => g.id === gym!.id)).toEqual(edited);
+});

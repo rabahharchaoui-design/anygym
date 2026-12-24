@@ -38,7 +38,7 @@ describe('redo drafts and the active gym (decision 13)', () => {
   const start = { answers: { ...home.answers, equipment: [...home.answers.equipment], units: { ...home.answers.units } }, gymId: home.gymId };
 
   it('a whole redo left at another gym takes the active gym answers and keeps the rest', () => {
-    const d = draftFor(draftText(fullDraft, undefined, 'old-gym'), undefined, start)!;
+    const d = draftFor(draftText(fullDraft, undefined, { ...start, gymId: 'old-gym' }), undefined, start)!;
     expect(d.step).toBe('experience');
     expect(d.answers).toMatchObject({ goal: 'muscle', days: 4, place: 'home', equipmentFor: 'home', equipment: ['resistance_bands'] });
     expect(d.answers.dumbbellRange).toBeUndefined();
@@ -51,28 +51,49 @@ describe('redo drafts and the active gym (decision 13)', () => {
     expect(d.answers.place).toBe('home');
   });
 
-  it('a whole redo left at the gym active now keeps what the person changed in it', () => {
-    const d = draftFor(draftText(fullDraft, undefined, 'home-gym'), undefined, start)!;
+  it('a whole redo left at the gym active now, the gym unchanged since, keeps what the person changed in it', () => {
+    const d = draftFor(draftText(fullDraft, undefined, start), undefined, start)!;
     expect(d.answers.place).toBe('full');
     expect(d.answers.equipment).toEqual(['barbell_rack']);
+    // The order the gym lists its kit in never counts as a change.
+    const reordered = { ...start, answers: { ...start.answers, equipment: [...start.answers.equipment].reverse() } };
+    expect(draftFor(draftText(fullDraft, undefined, start), undefined, reordered)!.answers.place).toBe('full');
+  });
+
+  // Round 2 (tester, Dec 24): the same gym edited after the draft was kept.
+  it('the same gym with a different kit, rack, place or unit since: the gym answers of now win, the rest is kept', () => {
+    const kept = draftText(fullDraft, undefined, start);
+    const changes: Array<Partial<IntakeAnswers>> = [
+      { equipment: ['resistance_bands', 'pull_up_bar'] },
+      { equipment: ['resistance_bands', 'dumbbells'], dumbbellRange: { min: 2, max: 20, step: 2 } },
+      { place: undefined, equipmentFor: undefined },
+      { units: { weight: 'lb', distance: 'mi', measure: 'in' } },
+    ];
+    for (const change of changes) {
+      const now = { ...start, answers: { ...start.answers, ...change } };
+      const d = draftFor(kept, undefined, now)!;
+      expect(d.answers.equipment, JSON.stringify(change)).toEqual(now.answers.equipment);
+      expect(d.answers.place).toBe(now.answers.place);
+      expect(d.answers).toMatchObject({ goal: 'muscle', days: 4 });
+    }
   });
 
   it('a Focus areas draft always takes the active gym (that visit never asks about the gym)', () => {
     const focus: FunnelState = { ...fullDraft, step: 'focus' };
-    const d = draftFor(draftText(focus, 'focus', 'home-gym'), 'focus', start)!;
+    const d = draftFor(draftText(focus, 'focus', start), 'focus', start)!;
     expect(d.answers.place).toBe('home');
   });
 
   it('a gym with no place said leaves the place unanswered, never the draft one', () => {
     const none = { answers: { equipment: [], units: { weight: 'lb', distance: 'mi', measure: 'in' } } as IntakeAnswers, gymId: 'room' };
-    const d = draftFor(draftText(fullDraft, undefined, 'old-gym'), undefined, none)!;
+    const d = draftFor(draftText(fullDraft, undefined, { ...start, gymId: 'old-gym' }), undefined, none)!;
     expect(d.answers.place).toBeUndefined();
     expect(d.answers.equipmentFor).toBeUndefined();
     expect(d.answers.equipment).toEqual([]);
   });
 
   it('the draft text says the gym it started at', () => {
-    expect(JSON.parse(draftText(fullDraft, 'focus', 'g1'))).toMatchObject({ only: 'focus', gymId: 'g1', step: 'experience' });
+    expect(JSON.parse(draftText(fullDraft, 'focus', { ...start, gymId: 'g1' }))).toMatchObject({ only: 'focus', gymId: 'g1', step: 'experience', gymKit: expect.any(String) });
     expect(JSON.parse(draftText(fullDraft, undefined))).toEqual(fullDraft);
   });
 });

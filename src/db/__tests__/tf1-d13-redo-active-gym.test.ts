@@ -10,6 +10,7 @@ import { saveGeneratedPlan } from '../savedPlans';
 import { generate } from '../../data/generator';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
+import { draftFor, draftText } from '../../lib/intake/redoDraft';
 
 // The owner's decision 13 (Dec 20): redoing the questions, or changing focus, rebuilds from the gym
 // that is active now (its equipment, its place), not the gym saved with the older answers. A
@@ -114,5 +115,35 @@ describe('decision 13: a redo starts from the active gym', () => {
     expect(await db.gyms.get(gym.id)).toEqual(gym);
     expect(await db.planState.get('active')).toEqual(state);
     expect((await db.plans.toArray()).map((p) => p.id)).toEqual([mine.id]);
+  });
+
+  // Round 2 (tester, Dec 24): a draft kept on the reveal at the same gym, the gym edited after.
+  it('a stale draft at the same gym never writes its old kit over a later edit of the gym', async () => {
+    const gym = await ensureFirstGym(db);
+    await saveIntake({ ...oldAnswers, place: 'home', equipmentFor: 'home', equipment: ['dumbbells'], dumbbellRange: { min: 5, max: 50, step: 5 } }, db);
+    // The redo opens and its draft is kept on the reveal with dumbbells and a rack picked.
+    const first = await redoStart(UNITS, db);
+    const kept = draftText({ step: 'reveal', answers: { ...first.answers, equipment: ['dumbbells', 'barbell_rack'] } }, undefined, first);
+    // The gym is edited: bands and a pull up bar.
+    await db.gyms.update(gym.id, { equipment: ['resistance_bands', 'pull_up_bar'], dumbbellRange: null });
+    const edited = (await db.gyms.get(gym.id))!;
+    // The redo opens again on that draft, and the reveal saves the answers as it opens.
+    const again = await redoStart(UNITS, db);
+    const draft = draftFor(kept, undefined, again)!;
+    expect(draft.answers.equipment).toEqual(['resistance_bands', 'pull_up_bar']);
+    await saveIntake(draft.answers, db, 50, { start: again.answers });
+    expect(await db.gyms.get(gym.id)).toEqual(edited);
+  });
+
+  it('the same draft with the gym left as it was keeps the kit the person picked, and the reveal saves it (their answer)', async () => {
+    const gym = await ensureFirstGym(db);
+    await saveIntake({ ...oldAnswers, place: 'home', equipmentFor: 'home', equipment: ['dumbbells'], dumbbellRange: { min: 5, max: 50, step: 5 } }, db);
+    const first = await redoStart(UNITS, db);
+    const kept = draftText({ step: 'reveal', answers: { ...first.answers, equipment: ['dumbbells', 'kettlebells'] } }, undefined, first);
+    const again = await redoStart(UNITS, db);
+    const draft = draftFor(kept, undefined, again)!;
+    expect(draft.answers.equipment).toEqual(['dumbbells', 'kettlebells']);
+    await saveIntake(draft.answers, db, 50, { start: again.answers });
+    expect((await db.gyms.get(gym.id))!.equipment).toEqual(['dumbbells', 'kettlebells']);
   });
 });
