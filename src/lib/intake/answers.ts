@@ -43,6 +43,11 @@ export type IntakeAnswers = {
   bodyweight?: Bodyweight;
   height?: Height;
   age?: AgeRangeId;
+  /**
+   * TF1 review c: what the person themself entered before a unit flip, so a flip back (even after
+   * leaving the step) gives it exactly. Draft only: never saved on the profile (saveIntake drops it).
+   */
+  entered?: { height?: Height; bodyweight?: Bodyweight };
   /** Skip the rest was tapped here: Back from the reveal returns here (never saved on the profile). */
   skipRestFrom?: ScreenId;
   /** Answers the user skipped (empty on purpose). */

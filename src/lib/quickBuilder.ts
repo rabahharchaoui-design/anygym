@@ -96,7 +96,8 @@ export function builderPool(input: QuickInput, deps0: QuickDeps): BuilderPool {
 export type BuilderStep = { kind: 'add' | 'skip'; id: string; from: 'deck' | 'suggestion' };
 
 /** Start: hidden with nothing kept; shown once something is; the main button once the minutes are full. */
-export type StartState = 'hidden' | 'ready' | 'full';
+/** 'over': the picks run past the minutes (a shorter time chosen after picking): Start waits for Undo or more time. */
+export type StartState = 'hidden' | 'ready' | 'full' | 'over';
 
 export type Suggestion = { card: BuilderCard; reason: string; fact: string };
 
@@ -113,6 +114,8 @@ export type BuilderView = {
   /** How many cards are left that still fit. */
   left: number;
   start: StartState;
+  /** Minutes past the chosen time (0 when the picks fit, FIT_SLACK included). */
+  over: number;
   /** The time meter's fill, 0 to 1 (the estimate over the chip, never past full). */
   share: number;
   /** Nothing left to show: 'time' (moves are left, none fits the minutes), 'moves' (every move was answered); null while there is a card. */
@@ -141,6 +144,7 @@ export function builderView(pool: BuilderPool, steps: readonly BuilderStep[], bu
     if (idea && card) suggestion = { card, reason: idea.reason, fact: idea.fact };
   }
   const full = kept.length > 0 && (minutes >= budget - FIT_SLACK || deck.length === 0);
+  const over = fits(minutes, budget) ? 0 : Math.max(1, Math.round(minutes - budget));
   return {
     kept,
     minutes,
@@ -148,11 +152,15 @@ export function builderView(pool: BuilderPool, steps: readonly BuilderStep[], bu
     current: suggestion ? null : (deck[0] ?? null),
     suggestion,
     left: deck.length,
-    start: kept.length === 0 ? 'hidden' : full ? 'full' : 'ready',
+    start: kept.length === 0 ? 'hidden' : over ? 'over' : full ? 'full' : 'ready',
+    over,
     share: budget > 0 ? Math.min(1, minutes / budget) : 0,
     ended: deck.length ? null : pool.cards.some((c) => !answered.has(c.item.id)) ? 'time' : 'moves',
   };
 }
+
+/** The line while the picks run past a shorter time: nothing starts or is added until the person chooses. */
+export const overLine = (over: number, budget: number): string => `About ${over} min over your ${budget}. Undo picks or go back for more time.`;
 
 /** The concept Start stores (startBuilt): a non plan Quick workout, so the plan never moves on (M19a). */
 export const builtConcept = (view: Pick<BuilderView, 'kept'>): Pick<Concept, 'items'> & { id: 'focus'; variant: 'custom' } => ({ id: 'focus', variant: 'custom', items: view.kept });

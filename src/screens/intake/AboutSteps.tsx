@@ -7,8 +7,9 @@ import { WheelColumn } from '../../ui/WheelColumn';
 import type { Unit } from '../../db/types';
 import { AGE_RANGES, type AgeRangeId } from '../../lib/intake/options';
 import { HEIGHT_CM, HEIGHT_FT, type Height, type IntakeAnswers } from '../../lib/intake/funnel';
-import { flipBodyweight, RULER_START } from '../../lib/intake/ruler';
-import { cmToFtIn, formatBodyweight, ftInToCm } from '../../lib/load';
+import { RULER_START } from '../../lib/intake/ruler';
+import { bodyweightAs, bodyweightOrigin, heightAs, heightOrigin } from '../../lib/intake/measureFlip';
+import { formatBodyweight } from '../../lib/load';
 import { BodyweightRuler } from './BodyweightRuler';
 // PLAN YOU1: the same limit as the You tab's Name row (sanitize still reads older answers up to 40).
 import { NAME_MAX } from '../../lib/profileName';
@@ -25,7 +26,7 @@ export function AboutStep({
   onAge,
   measure,
 }: {
-  answers: Pick<IntakeAnswers, 'name' | 'height' | 'age'>;
+  answers: Pick<IntakeAnswers, 'name' | 'height' | 'age' | 'entered'>;
   onName: (v: string | undefined) => void;
   onHeight: (v: Height) => void;
   onAge: (v: AgeRangeId | undefined) => void;
@@ -56,6 +57,7 @@ export function AboutStep({
         <span className={fieldStyles.fieldLabel}>Height</span>
         <HeightStep
           value={answers.height}
+          entered={answers.entered?.height}
           measure={measure}
           onChange={onHeight}
           beside={
@@ -79,10 +81,13 @@ export function AboutStep({
 /** One huge number with its unit over the ruler; the unit toggle flips the number through load.ts. */
 export function BodyweightStep({
   value,
+  entered,
   unit: defaultUnit,
   onChange,
 }: {
   value: { value: number; unit: Unit } | undefined;
+  /** The person's own entry before a flip (the draft's `entered.bodyweight`). */
+  entered?: { value: number; unit: Unit } | undefined;
   unit: Unit;
   onChange: (v: { value: number; unit: Unit }) => void;
 }) {
@@ -93,9 +98,11 @@ export function BodyweightStep({
   const flip = (to: Unit) => {
     if (to === unit) return;
     setShownUnit(to);
-    if (value) onChange({ value: flipBodyweight(value.value, value.unit, to), unit: to });
+    // TF1: from the person's own entry (kept with the draft), so flipping back gives it exactly.
+    if (value) onChange(bodyweightAs(bodyweightOrigin(entered, value), to));
     else setStart(RULER_START[to]);
   };
+  const pick = (v: number) => onChange({ value: v, unit });
   return (
     <div className={fieldStyles.measure}>
       <SlidingToggle block label="Weight unit" testId="bw-unit" options={[{ value: 'kg', label: 'Kilograms' }, { value: 'lb', label: 'Pounds' }]} value={unit} onChange={flip} />
@@ -103,7 +110,7 @@ export function BodyweightStep({
         {formatBodyweight(current)}
         <span className={fieldStyles.bigUnit}>{unit}</span>
       </p>
-      <BodyweightRuler unit={unit} value={current} touched={!!value} onChange={(v) => onChange({ value: v, unit })} />
+      <BodyweightRuler unit={unit} value={current} touched={!!value} onChange={pick} />
       <p className={fieldStyles.measureHint} data-hidden={!!value || undefined}>
         Slide or tap to confirm
       </p>
@@ -122,7 +129,7 @@ const START_IN = { ft: 5, in: 7 };
  * beside the wheels, under the unit toggle (About you's Age, PLAN FIT2); the pair stacks when the row
  * has no room for two 10 em columns (the 320 floor, the largest text).
  */
-export function HeightStep({ value, measure, onChange, beside }: { value: Height | undefined; measure: 'cm' | 'in'; onChange: (v: Height) => void; beside?: ReactNode }) {
+export function HeightStep({ value, entered, measure, onChange, beside }: { value: Height | undefined; entered?: Height | undefined; measure: 'cm' | 'in'; onChange: (v: Height) => void; beside?: ReactNode }) {
   const [shown, setShown] = useState<'cm' | 'in'>(value?.unit ?? measure);
   const unit = value?.unit ?? shown;
   const cm = value?.unit === 'cm' ? value.cm : START_CM;
@@ -130,13 +137,10 @@ export function HeightStep({ value, measure, onChange, beside }: { value: Height
   const flip = (to: 'cm' | 'in') => {
     if (to === unit) return;
     setShown(to);
-    if (!value) return;
-    if (to === 'cm' && value.unit === 'in') onChange({ unit: 'cm', cm: Math.min(HEIGHT_CM.max, Math.max(HEIGHT_CM.min, ftInToCm(value.ft, value.in))) });
-    if (to === 'in' && value.unit === 'cm') {
-      const f = cmToFtIn(value.cm);
-      onChange({ unit: 'in', ft: Math.min(HEIGHT_FT.max, Math.max(HEIGHT_FT.min, f.ft)), in: f.in });
-    }
+    // TF1: from the person's own entry (kept with the draft), so flipping back gives it exactly.
+    if (value) onChange(heightAs(heightOrigin(entered, value), to));
   };
+  const pick = onChange;
   return (
     <div className={fieldStyles.measureTight}>
       <SlidingToggle block label="Height unit" testId="height-unit" options={[{ value: 'cm', label: 'Centimeters' }, { value: 'in', label: 'Feet and inches' }]} value={unit} onChange={flip} />
@@ -144,11 +148,11 @@ export function HeightStep({ value, measure, onChange, beside }: { value: Height
         <div className={fieldStyles.measureTight}>
           <div className={fieldStyles.wheels} data-testid="height-wheels">
             {unit === 'cm' ? (
-              <WheelColumn rows={3} items={CM_ITEMS} value={cm} picked={!!value} label="Height in centimeters" testId="wheel-cm" onChange={(v) => onChange({ unit: 'cm', cm: v })} />
+              <WheelColumn rows={3} items={CM_ITEMS} value={cm} picked={!!value} label="Height in centimeters" testId="wheel-cm" onChange={(v) => pick({ unit: 'cm', cm: v })} />
             ) : (
               <>
-                <WheelColumn rows={3} items={FT_ITEMS} value={ftIn.ft} picked={!!value} label="Feet" testId="wheel-ft" onChange={(v) => onChange({ unit: 'in', ft: v, in: ftIn.in })} />
-                <WheelColumn rows={3} items={IN_ITEMS} value={ftIn.in} picked={!!value} label="Inches" testId="wheel-in" onChange={(v) => onChange({ unit: 'in', ft: ftIn.ft, in: v })} />
+                <WheelColumn rows={3} items={FT_ITEMS} value={ftIn.ft} picked={!!value} label="Feet" testId="wheel-ft" onChange={(v) => pick({ unit: 'in', ft: v, in: ftIn.in })} />
+                <WheelColumn rows={3} items={IN_ITEMS} value={ftIn.in} picked={!!value} label="Inches" testId="wheel-in" onChange={(v) => pick({ unit: 'in', ft: ftIn.ft, in: v })} />
               </>
             )}
           </div>

@@ -234,7 +234,7 @@ describe('the bodyweight ruler', () => {
     expect(valueAt(TICK_PX * 1.4, 'kg')).toBe(30.5);
     expect(valueAt(TICK_PX * 1.6, 'kg')).toBe(31);
     expect(valueAt(-500, 'kg')).toBe(30);
-    expect(valueAt(1e9, 'lb')).toBe(550);
+    expect(valueAt(1e9, 'lb')).toBe(551);
     for (const unit of ['kg', 'lb'] as const) {
       for (let t = 0; t < tickCount(unit); t += 7) {
         const v = valueAt(t * TICK_PX + 3, unit);

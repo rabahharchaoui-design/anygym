@@ -179,7 +179,7 @@ export const SWAP_SHEET_MAX = 4;
 
 /** The one line reason on a candidate: "No barbell here · uses dumbbells", "Same movement · just your body". */
 export function swapReason(data: SwapData, slotId: string, c: Candidate, gym: GymKit): string {
-  const main = c.requires[0]?.[0];
+  const main = c.requires[0]?.find((id) => has(id, gym)); // TF1: the gear this gym has, not the first listed
   const how = main ? `uses ${GEAR[main].uses}` : 'just your body';
   const slotNeeds = requiresOf(data, slotId);
   const missing = slotNeeds ? missingWord(slotNeeds, gym) : null;

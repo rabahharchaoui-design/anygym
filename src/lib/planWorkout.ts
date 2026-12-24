@@ -67,7 +67,7 @@ export function dayWorkout(plan: Plan, dayIndex: number, weekIndex = 0): Workout
         pairSize: b.items.length,
         sets: t.sets,
         restSec: blockRest(b),
-        setsText: setsText(t, false, b.mobility === true),
+        setsText: setsText(t, false, b.mobility === true, it.eachSide === true),
         line: itemLine(b, it, weekIndex),
         amount: amountText(t, it.eachSide),
       };
@@ -241,6 +241,8 @@ export function quickEntry(
   restSec?: number,
   /** PLAN 3.5a: the targets a built Quick workout gave it (sets, reps or hold, rest; 3.5b: its superset or circuit). */
   target?: { sets: number; reps?: PlanReps; seconds?: PlanSeconds; restSec: number; pair?: { group: number; index: number; size: number } },
+  /** A one sided move (Dec 24 leftover): its target says "each side", as the plan's rows do. */
+  eachSide = false,
 ): WorkoutEntry {
   const timed = loadType === 'timed';
   const t: ItemTarget = target
@@ -259,10 +261,11 @@ export function quickEntry(
     pairSize: 1,
     sets: t.sets,
     restSec: rest ?? QUICK_DEFAULT.restSec,
-    setsText: setsText(t),
-    line: setsText(t),
-    amount: amountText(t),
+    setsText: setsText(t, false, false, eachSide),
+    line: setsText(t, false, false, eachSide),
+    amount: amountText(t, eachSide),
   };
+  if (eachSide) e.eachSide = true;
   if (t.reps !== undefined) e.reps = t.reps;
   if (t.seconds !== undefined) e.seconds = t.seconds;
   if (rest !== undefined) e.statedRest = rest;

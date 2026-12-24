@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnyGymDB, SCHEMA_VERSION, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11 } from '../schema';
 import { ensureFirstGym } from '../bootstrap';
 import { choosePlan, setFinishNextDay, setNextDay } from '../planState';
-import { readSchedule, saveWeeklySchedule } from '../schedule';
+import { dismissWeeklySchedule, readSchedule, saveWeeklySchedule } from '../schedule';
 import { readTraining, readTrainingLog } from '../training';
 import { startPlanDay } from '../workoutStart';
 import { finishWorkout } from '../workoutFinish';
@@ -41,6 +41,19 @@ async function trained(id: string, exerciseId: string, opts: Partial<Session> = 
   for (let i = 0; i < 3; i++) await db.sets.add({ id: `${id}-set-${i}`, sessionId: id, exerciseId, order: i, kind: 'work', reps: 8, load, uncertain: false, ...setOpts });
 }
 describe('saved schedules and starts', () => {
+  // TF1 carry-over 4 (open bug: the weekly question reopened after a refresh): closing it is kept for the week.
+  it('remembers a closed weekly question until the next week, and saving days still works', async () => {
+    const monday = new Date(2026, 10, 9, 9).getTime();
+    await db.profile.update('me', { intake: { scheduleStyle: 'weekly' }, intakeDoneAt: 1 });
+    expect((await readSchedule(monday, db)).asksWeek).toBe(true);
+    await dismissWeeklySchedule((await readSchedule(monday, db)).weekKey, db);
+    expect((await readSchedule(monday + 3_600_000, db)).asksWeek).toBe(false);
+    expect((await readSchedule(monday + 3_600_000, db)).needsWeek).toBe(true);
+    const nextMonday = monday + 7 * 86_400_000;
+    expect((await readSchedule(nextMonday, db)).asksWeek).toBe(true);
+    await saveWeeklySchedule(['mon'], nextMonday, db);
+    expect((await readSchedule(nextMonday, db)).needsWeek).toBe(false);
+  });
   it('saves weekly days offline once, and a failed write remains unanswered for retry', async () => {
     await db.profile.update('me', { intake: { scheduleStyle: 'weekly' } });
     expect((await readSchedule(now, db)).needsWeek).toBe(true);

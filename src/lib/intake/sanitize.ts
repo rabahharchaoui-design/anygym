@@ -15,8 +15,10 @@ const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? [...ne
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Bodyweight and height bounds the pickers can show. */
-export const BODYWEIGHT_RANGE: Record<Unit, { min: number; max: number }> = { kg: { min: 30, max: 250 }, lb: { min: 66, max: 550 } };
-export const HEIGHT_CM = { min: 120, max: 230 } as const;
+// TF1: each unit's range is the other's converted (250 kg is 551 lb; 3 ft 0 in to 7 ft 11 in is 91 to
+// 241 cm), so a unit flip never clamps an entry away. Wider only: every older answer still reads.
+export const BODYWEIGHT_RANGE: Record<Unit, { min: number; max: number }> = { kg: { min: 30, max: 250 }, lb: { min: 66, max: 551 } };
+export const HEIGHT_CM = { min: 91, max: 241 } as const;
 export const HEIGHT_FT = { min: 3, max: 7 } as const;
 
 function units(v: unknown): UnitsAnswer | undefined {
@@ -48,6 +50,16 @@ function bodyweight(v: unknown): Bodyweight | undefined {
   if (!unit || !finite(o.value)) return undefined;
   const r = BODYWEIGHT_RANGE[unit];
   return o.value >= r.min && o.value <= r.max ? { value: o.value, unit } : undefined;
+}
+
+/** A draft's remembered entries (TF1 review c), each read like the answer itself. */
+function entered(v: unknown): IntakeAnswers['entered'] {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const out = { height: height(o.height), bodyweight: bodyweight(o.bodyweight) };
+  if (!out.height) delete out.height;
+  if (!out.bodyweight) delete out.bodyweight;
+  return out.height || out.bodyweight ? out : undefined;
 }
 
 function height(v: unknown): Height | undefined {
@@ -94,6 +106,7 @@ export function sanitizeAnswers(v: unknown): IntakeAnswers {
     height: height(o.height),
     // Older answers: the two youngest ranges are now one.
     age: oneOf(ids(AGE_RANGES), o.age === 'under_18' || o.age === '18_24' ? 'under_25' : o.age),
+    entered: entered(o.entered),
     skipRestFrom: oneOf([...PERSONAL_GROUP].filter((s) => !HIDDEN_SCREENS.has(s)), o.skipRestFrom),
     skipped: manyOf(ANSWER_IDS, o.skipped),
   };

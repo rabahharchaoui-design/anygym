@@ -300,7 +300,7 @@ export function TodayScreen() {
           </section>
         )}
         {/* PLAN 3.6f: a week to week schedule says its days right under the day. */}
-        {data.ready && !failed && <WeekScheduleSheet schedule={schedule} active={!!active} />}
+        {data.ready && !failed && <WeekScheduleSheet schedule={schedule} active={!!active} onNotice={(text) => setToast({ id: Date.now(), text })} />}
         {data.ready && !failed && <FixedDaysSheet schedule={schedule} />}
         {/* PLAN 5.1 (SPEC 17): this week against the goal and the weekly streak, under Start. */}
         {data.ready && !failed && !week.error && <WeekGoal week={week.ready ? (week.data ?? null) : null} />}

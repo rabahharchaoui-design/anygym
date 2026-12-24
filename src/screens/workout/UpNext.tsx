@@ -4,7 +4,7 @@ import { focusMuscles } from '../../lib/plan/focus';
 import { getProfile } from '../../db/intake';
 import { useLive } from '../../hooks/useLive';
 import { profileFor, upNextPool } from '../../data/order';
-import { SWAP_DATA } from '../../data/patterns';
+import { SWAP_DATA, countsEachSide } from '../../data/patterns';
 import { demoFor } from '../../data/exerciseInfo';
 import { restFor, upNextIdeas, type Goal, type Idea } from '../../lib/order';
 import { quickEntry } from '../../lib/planWorkout';
@@ -80,7 +80,7 @@ export function UpNextCard({ w, ideas, onAdd }: Props) {
       </section>
     );
   }
-  const line = (i: UpNextIdea) => `${quickEntry(i.profile.id, i.profile.name, w.loadTypeOf(i.profile.id), 0).setsText} · ${i.restSec} s rest`;
+  const line = (i: UpNextIdea) => `${quickEntry(i.profile.id, i.profile.name, w.loadTypeOf(i.profile.id), 0, undefined, undefined, countsEachSide(i.profile.id)).setsText} · ${i.restSec} s rest`;
   return (
     <section className={styles.card} aria-label="Up next" data-testid="up-next">
       <button

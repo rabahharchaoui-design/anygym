@@ -10,7 +10,7 @@ import { quickDepsFor, quickTitleOf, type QuickInput } from '../quick';
 import { sureGear } from '../quickDeck';
 import { FIT_SLACK, fits } from '../quickShow';
 import { upNextIdeas } from '../upNext';
-import { addFits, builderPool, builderView, builtConcept, type BuilderPool, type BuilderStep } from '../quickBuilder';
+import { addFits, builderPool, builderView, builtConcept, overLine, type BuilderPool, type BuilderStep } from '../quickBuilder';
 
 const kitOf = (place: 'full' | 'hotel' | 'home'): GymKit => ({ equipment: presetEquipment(place), dumbbellRange: equipmentPreset(GYM_TYPE_OF[place], 'lb').dumbbellRange });
 const input = (gym: GymKit, extra: Partial<QuickInput['base']> = {}): QuickInput => ({ base: { goals: ['muscle'], gym, experience: '1_2y', ...extra }, minutes: 45, recent: [] });
@@ -200,5 +200,27 @@ describe('Q8: the last add may run over the chip by FIT_SLACK, never more (the s
     // The meter's fill stops at full even when the total is over the chip.
     expect(v.share).toBe(Math.min(1, v.minutes / 15));
     if (v.minutes > 15) expect(v.share).toBe(1);
+  });
+});
+
+// TF1 carry-over (open bug Dec 6): going Back and picking fewer minutes keeps every pick. The view
+// says how far over the new time it is and blocks Start ('over') until Undo or more time fixes it.
+describe('Q8 budget cut after picking', () => {
+  it('a shorter time over the picks blocks Start and names the overrun; Undo or more time clears it', () => {
+    const pool = builderPool(input(kitOf('full')), QUICK_DEPS);
+    const steps = adds(pool, 6, 45);
+    const at45 = builderView(pool, steps, 45);
+    expect(at45.minutes).toBeGreaterThan(15 + FIT_SLACK);
+    const at15 = builderView(pool, steps, 15);
+    expect(at15.start).toBe('over');
+    expect(at15.over).toBe(at15.minutes - 15);
+    expect(overLine(at15.over, 15)).toBe(`About ${at15.over} min over your 15. Undo picks or go back for more time.`);
+    expect(at45.over).toBe(0);
+    expect(at45.start).not.toBe('over');
+    let undone = steps.slice();
+    while (builderView(pool, undone, 15).start === 'over') undone = undone.slice(0, -1);
+    const fixed = builderView(pool, undone, 15);
+    expect(fits(fixed.minutes, 15)).toBe(true);
+    expect(fixed.over).toBe(0);
   });
 });

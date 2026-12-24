@@ -7,6 +7,9 @@ import { cap } from '../words';
 import { plural } from '../words';
 import type { ResolvedDay, RestDay } from './schedule';
 
+/** TF1: closing "Which days this week?" could not be saved; it closed anyway (the G1c pattern). */
+export const WEEK_CLOSE_UNSAVED = 'Could not save that. It asks again next time.';
+
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** "later today", "tomorrow morning", "Monday afternoon": when a rested day is ready, never a clock time. */
