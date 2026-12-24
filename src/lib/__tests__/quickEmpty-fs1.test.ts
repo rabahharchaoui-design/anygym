@@ -24,7 +24,8 @@ describe('Quick empty state facts (FS1)', () => {
     const sure = allIds().filter((id) => requiresOf(data, id) !== null && sureGear(data, id, NOTHING) && demoFor(id) !== null);
     // One exercise each (crunch and Crunches are the same move).
     const distinct = [...new Set(sure.map((id) => data.sameAs(id)))].sort();
-    expect(distinct).toEqual(['Bodyweight_Squat', 'Butt_Lift_Bridge', 'Crunches', 'Handstand_Push-Ups', 'Incline_Push-Up', 'Jackknife_Sit-Up', 'Pushups', 'Single_Leg_Glute_Bridge', 'Sit-Up']);
+    // PLAN D1 batch 1: Russian_Twist (catalog equipment: body only) shows its replacement pictures again.
+    expect(distinct).toEqual(['Bodyweight_Squat', 'Butt_Lift_Bridge', 'Crunches', 'Handstand_Push-Ups', 'Incline_Push-Up', 'Jackknife_Sit-Up', 'Pushups', 'Russian_Twist', 'Single_Leg_Glute_Bridge', 'Sit-Up']);
   });
 
   it('a gym with no equipment builds for a lifter past the first months, so the words never blame bodyweight demos', () => {
