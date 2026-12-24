@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 25 2:17 AM: taken: all three (coach lines that claim a load on unloaded moves; Oblique Crunches labelled abs; the overhead press fact naming side delts) are with a builder now, failing test first; they ship as soon as verified since they are live.
 Grok Build honesty audit, written Dec 25 01:38 at 1445a88f. A second opinion, not orders: SPEC.md wins.
 
 I'll audit only what's already built, starting with the spec, the plan, and the newest honesty reports so I don't repeat known findings.

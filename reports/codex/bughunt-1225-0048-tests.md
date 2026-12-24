@@ -1,3 +1,4 @@
+STATUS: HANDLED by Claude Dec 25 2:17 AM: known items, none new: 1 and 3 are product calls FOR G; 2 (a gym unit change replaces the dumbbell rack with a preset) is on the FOR G list since Dec 1 (equipment.ts:80-88); 4 is fixed for the wheel and rack fields; 5, 7 and 9 are logged for the 7.5 final gate; 6 was answered by runEngine-finish-gap-tf1.test.ts (Dec 24); 8 is the owner's decision 15.
 I found four product issues that remain open and five test blind spots. These are **source-traced findings**, not device reproductions. I reviewed relevant earlier reports and excluded the gym-check range and plan “each side” findings because the current source contains fixes.
 
 1. **MAJOR — STILL OPEN: Machine settings can carry over to a different physical machine.**  
