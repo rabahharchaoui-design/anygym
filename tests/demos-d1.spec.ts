@@ -1,32 +1,37 @@
-// PLAN D1 batch 1 (owner approved Dec 25): Cable Chest Press and Machine Bicep Curl show their
-// replacement pictures again (Russian Twist was taken back out: a ball demo for a body only move),
-// in the workout's How to section and in exercise info, both
-// frames loaded, never the equipment drawing in their place; Settings, About credits each source.
-import { mkdirSync } from 'node:fs';
+// PLAN D1: every replaced demo (an entry in src/data/demoCredits.json: batch 1, then the moves of
+// batches 2 to 4 that passed the gate) shows its pictures in the day list, the workout's How to
+// section and exercise info, both frames loaded, never the equipment drawing in their place; and
+// Settings, About credits each source. Held moves stay hidden (tests/demo-review-d0.spec.ts).
+import { mkdirSync, readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from './fixtures';
 import { dbAll, dbPut, exerciseView, watchErrors } from './workout-helpers';
 import { largestText } from './helpers/largeText';
 
-const SESSION = 'd1-batch1';
-const MOVES = [
-  { id: 'Cable_Chest_Press', name: 'Cable Chest Press', author: 'Avid Fitness', title: 'Seated Cable Chest Press', source: 'https://www.youtube.com/watch?v=ejeOnsAIXw4', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/', changes: 'Resized and cropped.' },
-  { id: 'Machine_Bicep_Curl', name: 'Machine Bicep Curl', author: 'Colossus Fitness', title: 'How to PROPERLY Bicep Curl Machine Press (LEARN FAST)', source: 'https://www.youtube.com/watch?v=QElooWsIgSs', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/', changes: 'Resized and cropped.' },
-];
-const DIR = 'reports/d1/batch1';
+type Credit = { exercise: string; title: string; author: string; site: string; sourceUrl: string; license: string; licenseUrl: string; changes: string };
+const credits = (JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')) as { credits: Record<string, Credit> }).credits;
+const MOVES = Object.entries(credits).map(([id, c]) => ({ id, name: c.exercise, author: c.author, title: c.title, source: c.sourceUrl, license: c.license, licenseUrl: c.licenseUrl, changes: `${c.changes.charAt(0).toUpperCase()}${c.changes.slice(1)}.` }));
+const BATCH1 = ['Cable_Chest_Press', 'Machine_Bicep_Curl'];
+const SESSION = 'd1-demos';
+/** Batch 1's pictures stay where the owner saw them; batches 2 to 4: one sheet picture per move. */
+const dirFor = (id: string) => (BATCH1.includes(id) ? 'reports/d1/batch1' : 'reports/d1/batch2-4');
+
+test('nine replaced demos are credited', () => {
+  expect(MOVES.map((m) => m.id).sort()).toEqual(['Butterfly', 'Cable_Chest_Press', 'Dead_Bug', 'Dumbbell_Lunges', 'Dumbbell_Rear_Lunge', 'Dumbbell_Step_Ups', 'Machine_Bicep_Curl', 'Romanian_Deadlift', 'Standing_Barbell_Calf_Raise']);
+});
 
 /** The owner's pictures: iPhone 15 only, at CSS pixels so each PNG stays small. */
-async function shot(page: Page, name: string, target?: Locator) {
+async function shot(page: Page, dir: string, name: string, target?: Locator) {
   if (test.info().project.name !== 'iPhone 15') return;
-  mkdirSync(DIR, { recursive: true });
-  const opts = { path: `${DIR}/${name}.png`, scale: 'css' as const, animations: 'disabled' as const };
+  mkdirSync(dir, { recursive: true });
+  const opts = { path: `${dir}/${name}.png`, scale: 'css' as const, animations: 'disabled' as const };
   await (target ? target.screenshot(opts) : page.screenshot(opts));
 }
 
-async function seedWorkout(page: Page) {
+async function seedWorkout(page: Page, ids: string[]) {
   await page.goto('./');
   await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
   const gym = (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!;
-  await dbPut(page, { sessions: [{ id: SESSION, gymId: gym.id, startedAt: Date.now(), imported: false, exerciseIds: MOVES.map((m) => m.id) }] });
+  await dbPut(page, { sessions: [{ id: SESSION, gymId: gym.id, startedAt: Date.now(), imported: false, exerciseIds: ids }] });
 }
 
 /** Every picture in the box finished loading with real pixels (no broken image). */
@@ -38,20 +43,18 @@ async function allLoaded(box: Locator, count: number) {
   }
 }
 
-test('each replaced demo shows in the day list, the workout How to and exercise info', async ({ page }) => {
-  const errors = watchErrors(page);
-  await seedWorkout(page);
+for (const m of MOVES) {
+  test(`${m.name}: its replaced demo shows in the day list, the workout How to and exercise info`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await seedWorkout(page, [m.id]);
 
-  // The day list: each row's tile is its own photo, not the equipment drawing.
-  await page.goto(`./#/workout/${SESSION}`);
-  for (const m of MOVES) {
+    // The day list: the row's tile is its own photo, not the equipment drawing.
+    await page.goto(`./#/workout/${SESSION}`);
     const tile = page.getByTestId(`row-${m.id}`).getByTestId('thumb');
-    await expect(tile, m.id).toHaveAttribute('data-photo', '');
-    await expect(tile.locator('svg'), m.id).toHaveCount(0);
+    await expect(tile).toHaveAttribute('data-photo', '');
+    await expect(tile.locator('svg')).toHaveCount(0);
     await allLoaded(tile, 2);
-  }
 
-  for (const m of MOVES) {
     await page.goto(`./#/workout/${SESSION}/${m.id}`);
     const view = exerciseView(page, m.id);
     await expect(view).toBeVisible();
@@ -64,12 +67,12 @@ test('each replaced demo shows in the day list, the workout How to and exercise 
     // How to: the two frames of the new pictures, loaded; no empty state, no "coming soon".
     await view.getByTestId('howto-chip').tap();
     const demo = view.getByTestId('howto-demo');
-    await expect(demo, m.id).toBeVisible();
+    await expect(demo).toBeVisible();
     await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('[data-frame]')).toHaveCount(2);
     await allLoaded(demo, 2);
-    for (const gone of ['howto-empty', 'howto-no-demo', 'howto-offline']) await expect(view.getByTestId(gone), `${m.id} ${gone}`).toHaveCount(0);
-    await shot(page, `${m.id}-workout`);
+    for (const gone of ['howto-empty', 'howto-no-demo', 'howto-offline']) await expect(view.getByTestId(gone), gone).toHaveCount(0);
+    if (BATCH1.includes(m.id)) await shot(page, dirFor(m.id), `${m.id}-workout`);
 
     // Exercise info: Start and End, both loaded, no "Demo coming soon".
     await view.getByTestId('ex-head').getByRole('button', { name: `How to do ${m.name}` }).tap();
@@ -81,16 +84,16 @@ test('each replaced demo shows in the day list, the workout How to and exercise 
     await expect(frames.locator('img[alt$="start position"]')).toHaveCount(1);
     await expect(frames.locator('img[alt$="end position"]')).toHaveCount(1);
     await expect(sheet.getByTestId('demo-soon')).toHaveCount(0);
-    await shot(page, `${m.id}-sheet`);
+    await shot(page, dirFor(m.id), `${m.id}-sheet`);
     await sheet.getByRole('button', { name: 'Back to workout' }).tap();
     await expect(sheet).toHaveCount(0);
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
 test('Settings, About credits each source: author, title, licence, changes, and links that open them', async ({ page }) => {
   const errors = watchErrors(page);
-  await seedWorkout(page);
+  await seedWorkout(page, []);
   await page.goto('./#/settings');
   const credits = page.getByTestId('demo-credits');
   await credits.scrollIntoViewIfNeeded();
@@ -110,13 +113,18 @@ test('Settings, About credits each source: author, title, licence, changes, and 
       expect(box.height).toBeGreaterThanOrEqual(48);
     }
   }
-  await shot(page, 'settings-credits', credits);
+  await shot(page, 'reports/d1/batch2-4', 'settings-credits', credits);
 
   // The largest text: the credits wrap, nothing scrolls sideways, every link still a 48 pt target.
   await largestText(page);
   await credits.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  for (const link of await credits.getByRole('link').all()) {
+  // The list is long now: every link scrolls into view in turn, the last one included.
+  const links = await credits.getByRole('link').all();
+  expect(links.length).toBe(MOVES.length * 2);
+  for (const link of links) {
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport();
     const box = (await link.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
