@@ -7,12 +7,8 @@ import { BANNED_HOSTS, SEQUENCE_LICENSES, https, text } from './demoSequence';
 
 export const CREDITS_FORMAT = 'anygym-demo-credits-v1';
 
-/**
- * D1's rule is public domain, CC0 or CC BY. The Pexels License is the one addition: the owner
- * approved the Russian twist pictures under it on Dec 25 (free to use and change, credit optional;
- * credited anyway).
- */
-export const CREDIT_LICENSES = [...SEQUENCE_LICENSES, 'Pexels License'] as const;
+/** D1's rule: public domain, CC0 or CC BY only (never NC, ND or SA). */
+export const CREDIT_LICENSES = SEQUENCE_LICENSES;
 export type CreditLicense = (typeof CREDIT_LICENSES)[number];
 
 export interface DemoCredit {
@@ -47,7 +43,7 @@ export function creditProblem(raw: unknown): string | null {
   if (c.kind !== 'video' && c.kind !== 'photo') return `kind must be video or photo, got ${String(c.kind)}`;
   if (!https(c.sourceUrl)) return 'no https source URL';
   if (!https(c.licenseUrl)) return 'no https licence URL';
-  if (!CREDIT_LICENSES.includes(c.license as CreditLicense)) return `licence ${String(c.license)} is not public domain, CC0, CC BY or the Pexels License`;
+  if (!CREDIT_LICENSES.includes(c.license as CreditLicense)) return `licence ${String(c.license)} is not public domain, CC0 or CC BY`;
   if (!text(c.approved) || !/^\d{4}-\d{2}-\d{2}$/.test(c.approved)) return 'no approval date';
   const host = new URL(c.sourceUrl).hostname.toLowerCase();
   if (BANNED_HOSTS.some((b) => host.includes(b))) return `source ${host} is never used`;

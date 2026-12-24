@@ -21,19 +21,19 @@ describe('demo review applied to the catalog', async () => {
     expect(DEMO_REVIEW_OK).toBe(true);
   });
 
-  it('102 catalog demos shown, 36 hidden: as G judged them, plus the 3 D1 batch 1 replacements', () => {
+  it('101 catalog demos shown, 37 hidden: as G judged them, plus the 2 D1 batch 1 replacements', () => {
     const shown = ids.filter((id) => infoForCatalog(id).demo !== null);
-    expect(shown.length).toBe(102);
-    expect(ids.length - shown.length).toBe(36);
-    expect([...replaced].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl', 'Russian_Twist']);
+    expect(shown.length).toBe(101);
+    expect(ids.length - shown.length).toBe(37);
+    expect([...replaced].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl']);
     for (const id of ids) expect(photoEligibility(id) !== 'none', id).toBe(shownByReview(id));
   });
 
-  it('spot checks: Barbell_Squat shown, Barbell_Deadlift hidden, Russian_Twist shown again with its D1 pictures', () => {
+  it('spot checks: Barbell_Squat shown, Barbell_Deadlift and Russian_Twist hidden, Cable_Chest_Press shown with its D1 pictures', () => {
     expect(infoForCatalog('Barbell_Squat').demo).not.toBeNull();
     expect(infoForCatalog('Barbell_Deadlift').demo).toBeNull();
-    expect(infoForCatalog('Russian_Twist').demo).not.toBeNull();
-    expect(infoForCatalog('Standing_Leg_Curl').demo).toBeNull();
+    expect(infoForCatalog('Russian_Twist').demo).toBeNull();
+    expect(infoForCatalog('Cable_Chest_Press').demo).not.toBeNull();
     // Hidden from people, still there for the owner to look at in #/review.
     expect(ownerPreviewForCatalog('Barbell_Deadlift').demo).not.toBeNull();
   });

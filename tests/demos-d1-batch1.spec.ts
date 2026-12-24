@@ -1,5 +1,6 @@
-// PLAN D1 batch 1 (owner approved Dec 25): Cable Chest Press, Machine Bicep Curl and Russian Twist
-// show their replacement pictures again, in the workout's How to section and in exercise info, both
+// PLAN D1 batch 1 (owner approved Dec 25): Cable Chest Press and Machine Bicep Curl show their
+// replacement pictures again (Russian Twist was taken back out: a ball demo for a body only move),
+// in the workout's How to section and in exercise info, both
 // frames loaded, never the equipment drawing in their place; Settings, About credits each source.
 import { mkdirSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from './fixtures';
@@ -10,7 +11,6 @@ const SESSION = 'd1-batch1';
 const MOVES = [
   { id: 'Cable_Chest_Press', name: 'Cable Chest Press', author: 'Avid Fitness', title: 'Seated Cable Chest Press', source: 'https://www.youtube.com/watch?v=ejeOnsAIXw4', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/', changes: 'Resized and cropped.' },
   { id: 'Machine_Bicep_Curl', name: 'Machine Bicep Curl', author: 'Colossus Fitness', title: 'How to PROPERLY Bicep Curl Machine Press (LEARN FAST)', source: 'https://www.youtube.com/watch?v=QElooWsIgSs', license: 'CC BY 3.0', licenseUrl: 'https://creativecommons.org/licenses/by/3.0/', changes: 'Resized and cropped.' },
-  { id: 'Russian_Twist', name: 'Russian Twist', author: 'Kampus Production', title: 'An Elderly Man Doing Ab Workout', source: 'https://www.pexels.com/video/an-elderly-man-doing-ab-workout-6892537/', license: 'Pexels License', licenseUrl: 'https://www.pexels.com/license/', changes: 'Resized.' },
 ];
 const DIR = 'reports/d1/batch1';
 

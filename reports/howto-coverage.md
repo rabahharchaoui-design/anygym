@@ -5,9 +5,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Exercises: 310
 - With a How to section that is not empty (demo, cues or muscles): 270 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 225 of 310 (73%)
+- Demo coverage: 224 of 310 (72%)
 - Cue coverage: 269 of 310 (87%)
-- Buckets: demo and cues 225, demo without cues 0, words only (cues or muscles, no demo) 45, nothing sure 40
+- Buckets: demo and cues 224, demo without cues 0, words only (cues or muscles, no demo) 46, nothing sure 40
 
 ## Missing
 
@@ -93,6 +93,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Reverse_Crunch (Reverse Crunch): hidden by review, 3 cues
 - Romanian_Deadlift (Romanian Deadlift): hidden by review, 3 cues
 - Rope_Jumping (Rope Jumping): hidden by review, 3 cues
+- Russian_Twist (Russian Twist): hidden by review, 3 cues
 - Side_Bridge (Side Bridge): hidden by review, no cues
 - Single-Leg_Leg_Extension (Single-Leg Leg Extension): hidden by review, 3 cues
 - Smith_Machine_Stiff-Legged_Deadlift (Smith Machine Stiff-Legged Deadlift): hidden by review, 3 cues
@@ -334,7 +335,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Reverse_Machine_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Romanian_Deadlift | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Rope_Jumping | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Russian_Twist | animation | shown | 3 | photos: Kampus Production, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
+| Russian_Twist | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Barbell_Military_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Cable_Rows | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Calf_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |

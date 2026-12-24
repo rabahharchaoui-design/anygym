@@ -21,8 +21,9 @@ const blob = (bytes: Buffer) => createHash('sha1').update(`blob ${bytes.length}\
 const files = (id: string) => readdirSync(`public/ex/${id}`).filter((f) => /\.(jpg|webp)$/.test(f)).sort();
 const fromFreeExerciseDb = (id: string, f: string) => original[`${id}/${f}`] === blob(readFileSync(`public/ex/${id}/${f}`));
 
-const BATCH1 = ['Cable_Chest_Press', 'Machine_Bicep_Curl', 'Russian_Twist'];
-const STILL_HIDDEN = ['Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench', 'Calf_Raises_-_With_Bands', 'Machine_Triceps_Extension', 'Natural_Glute_Ham_Raise', 'Standing_Leg_Curl'];
+const BATCH1 = ['Cable_Chest_Press', 'Machine_Bicep_Curl'];
+// Russian_Twist's replacement showed a medicine ball for a body only move: taken back out (Dec 25).
+const STILL_HIDDEN = ['Russian_Twist', 'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench', 'Calf_Raises_-_With_Bands', 'Machine_Triceps_Extension', 'Natural_Glute_Ham_Raise', 'Standing_Leg_Curl'];
 
 describe('demo picture credits (src/data/demoCredits.json)', () => {
   it('every exercise whose pictures are not from free-exercise-db has a complete credit', () => {
@@ -72,7 +73,6 @@ describe('demo picture credits (src/data/demoCredits.json)', () => {
     expect(creditLines(credits).map(creditText)).toEqual([
       'Cable Chest Press: Frames from the video "Seated Cable Chest Press" by Avid Fitness on YouTube. License: CC BY 3.0. Resized and cropped.',
       'Machine Bicep Curl: Frames from the video "How to PROPERLY Bicep Curl Machine Press (LEARN FAST)" by Colossus Fitness on YouTube. License: CC BY 3.0. Resized and cropped.',
-      'Russian Twist: Frames from the video "An Elderly Man Doing Ab Workout" by Kampus Production on Pexels. License: Pexels License. Resized.',
     ]);
     const cable = creditLines(credits)[0]!;
     expect(cable.sourceUrl).toBe('https://www.youtube.com/watch?v=ejeOnsAIXw4');
@@ -90,7 +90,7 @@ describe('creditProblem refuses an incomplete or unlicensed entry', () => {
     expect(creditProblem(rest)).not.toBeNull();
   });
   it('NC, ND and SA licences, plain http and banned sites', () => {
-    for (const license of ['CC BY-NC 4.0', 'CC BY-SA 4.0', 'CC BY-ND 4.0', 'All rights reserved']) expect(creditProblem({ ...good, license })).toMatch(/licence/);
+    for (const license of ['CC BY-NC 4.0', 'CC BY-SA 4.0', 'CC BY-ND 4.0', 'All rights reserved', 'Pexels License']) expect(creditProblem({ ...good, license })).toMatch(/licence/);
     expect(creditProblem({ ...good, sourceUrl: 'http://example.com/x' })).toMatch(/source URL/);
     expect(creditProblem({ ...good, sourceUrl: 'https://musclewiki.com/x' })).toMatch(/never used/);
     expect(creditProblem({ ...good, extra: 1 })).toMatch(/unknown field/);

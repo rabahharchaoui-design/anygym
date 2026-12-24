@@ -11,7 +11,7 @@ const catalog = JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exerc
 const cueFile = JSON.parse(readFileSync('data/exercise-cues.json', 'utf8')) as { exercises: Record<string, { cues: { text: string }[] }> };
 const NAME = new Map(catalog.exercises.map((e) => [e.id, e.name]));
 // PLAN D1: G hid 39; the ones whose pictures were replaced and approved (src/data/demoCredits.json)
-// show again, so the shipped list is what stays hidden (36 after batch 1).
+// show again, so the shipped list is what stays hidden (37 after batch 1).
 const replaced = new Set(Object.keys((JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')) as { credits: object }).credits));
 const HIDDEN = Object.keys(review.decisions).filter((id) => review.decisions[id]!.verdict !== 'approved' && !replaced.has(id));
 
@@ -47,7 +47,7 @@ async function seedWorkout(page: Page, ids: string[]): Promise<string> {
 test('every demo G hid shows the honest empty state with its cues in the exercise screen', async ({ page }) => {
   test.skip(test.info().project.name !== 'iPhone 15', 'one phone: the hidden exercises are the point, not the layout');
   test.setTimeout(240_000);
-  expect(HIDDEN.length).toBe(36);
+  expect(HIDDEN.length).toBe(37);
   expect([...HIDDEN].sort()).toEqual((JSON.parse(readFileSync('src/data/demoHidden.json', 'utf8')) as { hidden: string[] }).hidden);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -85,15 +85,14 @@ test('every demo G hid shows the honest empty state with its cues in the exercis
 
 test('an approved demo shows its photos, a hidden one in the same workout does not', async ({ page }) => {
   test.skip(test.info().project.name !== 'iPhone 15', 'one phone');
-  // D1 batch 1 replaced Russian_Twist's pictures (shown again); Machine_Triceps_Extension is still a hidden wrong demo.
-  const sid = await seedWorkout(page, ['Barbell_Squat', 'Barbell_Deadlift', 'Machine_Triceps_Extension']);
+  const sid = await seedWorkout(page, ['Barbell_Squat', 'Barbell_Deadlift', 'Russian_Twist']);
   await page.goto(`./#/workout/${sid}/Barbell_Squat`);
   const squat = page.getByTestId('exercise-Barbell_Squat');
   // PLAN M17: the photos are in exercise info (board 03), one tap from the name.
   await squat.getByRole('button', { name: /^How to do / }).tap();
   const info = page.getByTestId('exercise-info');
   await expect(info.locator('img[alt$="start position"]')).toHaveJSProperty('complete', true);
-  for (const id of ['Barbell_Deadlift', 'Machine_Triceps_Extension']) {
+  for (const id of ['Barbell_Deadlift', 'Russian_Twist']) {
     await page.goto(`./#/workout/${sid}/${id}`);
     await expect(page.getByTestId(`exercise-${id}`).getByTestId('ex-head')).toBeVisible();
     await expect(page.locator('img[alt$="start position"]')).toHaveCount(0);
