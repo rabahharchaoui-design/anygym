@@ -32,7 +32,9 @@ export function readTracker(state: TrackerState): TrackerReading {
     distanceM: state.distanceM,
     movingSec,
     elapsedSec: state.lastGood && state.firstT !== null ? (state.lastGood.t - state.firstT) / 1000 : 0,
-    currentPace: state.manual || state.still ? null : (speedPace(state.speeds ?? [], state.lastGood) ?? currentPace(state.pace)),
+    // Grok run audit Dec 25: no track yet (settling fixes) or resumed with no new position: the
+    // screen says "Looking for GPS" (lib/run/liveNote), so no pace, never one from held fixes.
+    currentPace: state.manual || state.still || state.lastRecorded === null || state.afterPause ? null : (speedPace(state.speeds ?? [], state.lastGood) ?? currentPace(state.pace)),
     averagePace: averagePace(movingSec - (state.heldMs ?? 0) / 1000, state.timedM),
     splits: readSplits(state.splits),
   };
