@@ -1,8 +1,8 @@
 import { expect, test, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
-import { card, pastIntake, pickTarget, readRow, readRows, TARGETS, targetIds, targetRow, targetRows, waitForTargets } from './helpers/quick';
+import { card, pastIntake, PROFILE, pickTarget, readRow, readRows, TARGETS, targetIds, targetRow, targetRows, waitForTargets } from './helpers/quick';
 import { simulateSafeAreas } from './helpers/layout';
-import { bar185, seedFinished } from './workout-helpers';
+import { bar185, dbPut, seedFinished } from './workout-helpers';
 
 // PLAN Q3a1 (SPEC 20.3): Quick's choose screen is the eight target rows from useQuickTargets, giant
 // type in Monolith, "Your plan" on top. Recommended, "Trained yesterday" and "not available" come
@@ -82,6 +82,12 @@ test.beforeEach(async ({ page }) => simulateSafeAreas(page));
 test.describe('Q3a1 Quick target rows', () => {
   test('no history: the eight rows in menu order, no tags, Best for today is Full body with the steer line, Abs not available and inert @matrix', async ({ page }) => {
     await pastIntake(page);
+    // PLAN D1 batch 4: Dead Bug got its demo, so Abs builds from crunch, sit-up and dead bug. To keep
+    // checking that a target which cannot be built says why and opens nothing, the person has hidden
+    // dead bug for good ("never show me this"): two sure core moves are left, too few for Abs. Same
+    // means as the unit test (src/lib/__tests__/quickTargets-q3a0.test.ts drops dead bug from the pool).
+    await dbPut(page, { profile: [{ ...PROFILE, dislikes: { never: ['dead-bug', 'Dead_Bug'] } }] });
+    await page.reload();
     await openQuick(page);
     expect(await targetIds(page)).toEqual([...TARGETS]);
     const rows = await readRows(page);
@@ -94,7 +100,7 @@ test.describe('Q3a1 Quick target rows', () => {
     const best = rows[0]!;
     expect(best).toMatchObject({ title: 'Best for today', fact: NO_HISTORY_LINE, builds: 'Full body', available: true, button: true });
     expect(best.meta).toMatch(/^\d+ exercises? · ~\d+ min$/);
-    // Abs: honestly not available until D1 (the builder's own words), plain words, not a button.
+    // Abs: honestly not available with dead bug hidden (the builder's own words), plain words, not a button.
     const abs = rows[7]!;
     expect(abs).toMatchObject({ id: 'abs', title: 'Abs', available: false, button: false, missing: 'Not enough moves we can show you here for an abs workout.', meta: '' });
     await targetRow(page, 'abs').tap();
