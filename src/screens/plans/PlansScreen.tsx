@@ -4,7 +4,8 @@ import { useNav } from '../../ui/nav';
 import { PLANS, basePlanOf, isGeneratedId, planById } from '../../data/plans';
 import { PLACE_TILES } from '../../data/places';
 import { getPlanState } from '../../db/planState';
-import { savedPlanIds } from '../../db/savedPlans';
+import { savedPlanRows, type SavedPlanRow } from '../../db/savedPlans';
+import { savedPlanDetail } from '../../lib/plan/savedPlanWords';
 import { useProfile } from '../../hooks/useProfile';
 import { useLive } from '../../hooks/useLive';
 import { useSchedule } from '../../hooks/useSchedule';
@@ -20,9 +21,12 @@ import styles from './Plans.module.css';
 const count = (n: number) => `${n} ${n === 1 ? 'plan' : 'plans'}`;
 
 /** The saved generated plans that run here, in the order given, with the one in use first when its row is not read yet. */
-function yourPlans(ids: readonly string[], inUse: Plan | undefined): Plan[] {
-  const list = ids.map((id) => planById(id)).filter((p): p is Plan => !!p);
-  return inUse && !list.some((p) => p.id === inUse.id) ? [inUse, ...list] : list;
+function yourPlans(rows: readonly SavedPlanRow[], inUse: Plan | undefined): Array<{ plan: Plan; createdAt?: number }> {
+  const list = rows.flatMap((r) => {
+    const plan = planById(r.id);
+    return plan ? [{ plan, createdAt: r.createdAt }] : [];
+  });
+  return inUse && !list.some((x) => x.plan.id === inUse.id) ? [{ plan: inUse }, ...list] : list;
 }
 
 /**
@@ -42,7 +46,7 @@ export function PlansScreen() {
   const registry = usePlanRegistry();
   // The owner's decision 8 (Dec 20): every plan built from their answers stays here to pick again, in
   // use or not (newest first). One the registry could not read is left out; the line above says so.
-  const saved = useLive(() => savedPlanIds(), [], { key: 'savedPlanIds' });
+  const saved = useLive(() => savedPlanRows(), [], { key: 'savedPlanRows' });
   const activeBase = basePlanOf(activeId);
   const mine = yourPlans(saved.data ?? [], isGeneratedId(activeId) ? activeBase : undefined);
   const unread = !!activeId && !plan && registry.state !== 'ready';
@@ -65,9 +69,9 @@ export function PlansScreen() {
           {/* PLAN 3.5: the plans built from their answers. */}
           <h2 className={styles.sectionTitle}>{mine.length === 1 ? 'Your plan' : 'Your plans'}</h2>
           <ul className={styles.list}>
-            {mine.map((p) => (
+            {mine.map(({ plan: p, createdAt }) => (
               <li key={p.id}>
-                <PlanCard plan={p} to={planLink(`/plans/${p.id}`, activeBase?.id === p.id ? activeId : undefined)} active={activeBase?.id === p.id} />
+                <PlanCard plan={p} detail={savedPlanDetail(p, createdAt)} to={planLink(`/plans/${p.id}`, activeBase?.id === p.id ? activeId : undefined)} active={activeBase?.id === p.id} />
               </li>
             ))}
           </ul>

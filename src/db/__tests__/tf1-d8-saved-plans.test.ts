@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AnyGymDB } from '../schema';
-import { saveGeneratedPlan, savedPlanIds } from '../savedPlans';
+import { saveGeneratedPlan, savedPlanRows } from '../savedPlans';
+
+const savedPlanIds = async (db: AnyGymDB) => (await savedPlanRows(db)).map((r) => r.id);
 import { choosePlan } from '../planState';
 import { setAlwaysUse } from '../swaps';
 import { generate } from '../../data/generator';
@@ -55,6 +57,8 @@ describe('decision 8: saved generated plans after a curated pick', () => {
     const b = await saveGeneratedPlan(built(4), db, 2000);
     await saveGeneratedPlan(built(3), db, 3000);
     expect(await savedPlanIds(db)).toEqual([b.id, a.id]);
+    // Round 2: with the day each was saved, for its row.
+    expect(await savedPlanRows(db)).toEqual([{ id: b.id, createdAt: 2000 }, { id: a.id, createdAt: 1000 }]);
   });
 
   it('a phone that lost the plan from the list gets it back from its saved row (never a made up plan)', async () => {
