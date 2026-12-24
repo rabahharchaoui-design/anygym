@@ -15,7 +15,7 @@ type Props = { to: string; testId: string; title: string; sub?: string; note?: R
 export function HistoryRow({ to, testId, title, sub, note, facts, day }: Props) {
   const go = useNav();
   return (
-    <li className={styles.item} data-day={day}>
+    <li className={styles.item} data-day={day} data-scroll-anchor={to}>
       <Link
         to={to}
         className={`${styles.row} pressable`}

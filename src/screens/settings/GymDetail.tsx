@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { TopBar } from '../../ui/TopBar';
 import { SavedField } from '../../ui/SavedField';
@@ -32,7 +32,14 @@ export function GymDetail() {
   const count = useLive(() => db.gyms.count(), []);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [saveError, setSaveError] = useState(false);
-  const g = gym.data;
+  // Open bug (Dec 20): a gym deleted here makes its own read come back empty before the move back to
+  // Gyms (which carries the "Deleted · Undo" receipt) has been applied; redirecting then went back
+  // without the receipt and the Undo was lost. While this page's own delete leads back, the gym is
+  // still drawn as it was and only the move with the receipt goes back.
+  const leaving = useRef(false);
+  const last = useRef(gym.data);
+  if (gym.data) last.current = gym.data;
+  const g = gym.data ?? (leaving.current ? last.current : undefined);
 
   useToastTimeout(toast, setToast);
 
@@ -44,11 +51,13 @@ export function GymDetail() {
   };
 
   const remove = async () => {
+    leaving.current = true;
     try {
       const receipt = await deleteGym(gymId);
       setToast(null);
       go('/settings/gyms', { kind: 'pop', replace: true, state: { gymDeleted: receipt } });
     } catch (err) {
+      leaving.current = false;
       setToast({
         id: ++toastSeq,
         text: err instanceof GymInUseError ? 'Workouts were logged here, so it stays' : err instanceof LastGymError ? 'You need at least one gym' : 'Could not delete it. Try again.',

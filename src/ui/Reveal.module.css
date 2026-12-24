@@ -1,0 +1,12 @@
+/* PLAN POL1: the skeleton's copy over the arriving content, in the box the skeleton had (ui/Reveal.tsx). */
+.ghost {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  margin: 0;
+}
+
+/* The copy fills the box itself: the skeleton's own margin is already in the box's place. */
+.ghost > * {
+  margin: 0 !important;
+}

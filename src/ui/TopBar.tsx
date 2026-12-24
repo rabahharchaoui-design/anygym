@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { titleEm } from './titleFit';
 import styles from './TopBar.module.css';
 
@@ -40,7 +40,9 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
   const barRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
+  // PLAN POL1: before paint, so a screen shown again where it was scrolled (ui/ScrollSpot) draws its
+  // collapsed bar in the first frame, never the large title over scrolled content.
+  useLayoutEffect(() => {
     const bar = barRef.current;
     const big = titleRef.current;
     const scroller = bar?.closest<HTMLElement>('[data-scroller]');
@@ -110,7 +112,7 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
           <div className={styles.trailing}>{trailing}</div>
         </div>
       </header>
-      <div className={styles.head}>
+      <div className={styles.head} data-topbar-head="">
         {above}
         {large}
         {children}

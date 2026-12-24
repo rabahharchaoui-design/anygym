@@ -12,6 +12,8 @@ export const DUR = {
   press: 80,
   /** A quick fade (a reduced motion crossfade's second half, a label swap). */
   quick: 120,
+  /** PLAN POL1: content fading in over the skeleton it replaces (opacity only, 120 to 160 ms). */
+  reveal: 140,
   /** PLAN Q6: every Quick moment under Reduce Motion: one plain opacity fade, no movement. */
   reduced: 150,
   /** PLAN MP1: one content block rising into place on a new screen (8 to 12 px, under the 350 ms budget). */
@@ -100,6 +102,19 @@ export const MOTION = {
 
 /** PLAN MP1: the staggered entrance (ui/entrance.ts). Last block starts at maxSteps * stepMs. */
 export const ENTRANCE = { stepMs: DUR.stagger, itemMs: DUR.enter, risePx: 10, maxSteps: 3, maxItems: 8, capMs: 400 } as const;
+
+/**
+ * PLAN POL1: a deleted row folds away (it fades and shrinks to leaveScale where it was) while the rows
+ * below glide up into the gap by transform (FLIP, ui/collapse.ts), then the layout simply is; Undo is
+ * the exact reverse. Transform and opacity only, on the drawer curve.
+ */
+export const COLLAPSE = { ms: DUR.nav, leaveScale: 0.96 } as const;
+
+/** PLAN POL1: COLLAPSE as a Motion tween (Quick's review list, whose rows are Motion's). */
+export const COLLAPSE_TWEEN: Transition = { type: 'tween', duration: COLLAPSE.ms / 1000, ease: [...EASE.drawer] };
+
+/** PLAN POL1: a Quick review card picked up by its handle grows this much; its deeper shadow fades in. */
+export const LIFT = { scale: 1.03 } as const;
 
 /**
  * PLAN POL2 (the owner's request of Dec 18, pass 2): a toggle's moving knob or line stretches along

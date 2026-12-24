@@ -7,6 +7,7 @@ import { countLine, shortLine, type Concept } from '../../lib/quick';
 import { TARGET_TITLE } from '../../lib/quickCards';
 import type { TargetRow } from '../../lib/quickTargets';
 import { Skeleton } from '../../ui/Skeleton';
+import { Reveal } from '../../ui/Reveal';
 import { TypeRow } from '../../ui/TypeRow';
 import styles from './Quick.module.css';
 
@@ -22,15 +23,24 @@ type Props = {
   onPick: (key: string, concept: Concept) => void;
 };
 
-export function TargetRows({ plan, rows, onPick }: Props) {
-  if (!rows)
-    return (
-      <div className={styles.targets} data-testid="targets-loading">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} height={64} />
-        ))}
-      </div>
-    );
+const LOADING = (
+  <div className={styles.targets} data-testid="targets-loading">
+    {Array.from({ length: 8 }, (_, i) => (
+      <Skeleton key={i} height={64} />
+    ))}
+  </div>
+);
+
+/** PLAN POL1: on a first open the rows fade in over their skeleton (ui/Reveal). */
+export function TargetRows(props: Props) {
+  return (
+    <Reveal waiting={!props.rows} skeleton={LOADING}>
+      {props.rows && <Rows {...props} rows={props.rows} />}
+    </Reveal>
+  );
+}
+
+function Rows({ plan, rows, onPick }: Props & { rows: readonly TargetRow[] }) {
   return (
     <div className={styles.targets} data-testid="target-rows">
       {plan && (

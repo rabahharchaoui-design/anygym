@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { Reorder, useDragControls } from 'motion/react';
+import { AnimatePresence, MotionConfig, Reorder, useDragControls, useIsPresent } from 'motion/react';
 import { GripVertical } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import { XIcon } from '../../ui/icons';
-import { FADE, GLIDE } from '../../ui/motion';
+import { COLLAPSE, COLLAPSE_TWEEN, GLIDE, INSTANT, LIFT } from '../../ui/motion';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { blockLabel, type QuickItem } from '../../lib/quick';
 import { itemLine } from './DeckCard';
@@ -38,6 +38,9 @@ export function ReviewList({ review, done }: Props) {
     review.move(from, to < from ? -1 : 1);
   };
   const movingAt = moving ? keys.indexOf(moving) : -1;
+  // PLAN POL1: Reduce Motion: a removed row is gone at once (no copy kept in the list) and Motion moves
+  // nothing, not even for the one frame of a layout change.
+  const reduce = useReducedMotionLive();
   return (
     <section className={styles.review} data-after-deck="" data-testid={done ? 'ready-list' : 'review-list'} {...(done ? { 'aria-label': 'Ready to go' } : { 'aria-labelledby': 'review-title' })}>
       {/* Every card decided: the screen's title says "Ready to go" and the list is the screen. */}
@@ -46,11 +49,17 @@ export function ReviewList({ review, done }: Props) {
           Your list
         </h2>
       )}
-      <Reorder.Group as="ol" axis="y" values={keys} onReorder={onReorder} className={styles.rows}>
-        {items.map((it, i) => (
-          <Row key={keyOf(it)} k={keyOf(it)} item={it} block={blockLabel(items, i)} done={done} onDragStart={() => (dragged.current = keyOf(it))} onDragEnd={() => (dragged.current = null)} onMove={() => setMoving(keyOf(it))} canRemove={review.canRemove} onRemove={() => review.remove(i)} />
-        ))}
+      <MotionConfig reducedMotion={reduce ? 'always' : 'never'}>
+      <Reorder.Group as="ol" axis="y" values={keys} onReorder={onReorder} className={styles.rows} data-reduce={reduce || undefined}>
+        {/* PLAN POL1: a removed row folds away (out of the flow at once) while the rows below glide up
+            by transform; Undo grows it back in its place. */}
+        <AnimatePresence initial={false} mode={reduce ? 'sync' : 'popLayout'}>
+          {items.map((it, i) => (
+            <Row key={keyOf(it)} k={keyOf(it)} item={it} block={blockLabel(items, i)} done={done} onDragStart={() => (dragged.current = keyOf(it))} onDragEnd={() => (dragged.current = null)} onMove={() => setMoving(keyOf(it))} canRemove={review.canRemove} onRemove={() => review.remove(i)} />
+          ))}
+        </AnimatePresence>
       </Reorder.Group>
+      </MotionConfig>
       <Button variant="link" className={styles.link} onClick={() => setAdding(true)} data-testid="review-add" disabled={!review.offer.length}>
         {review.offer.length ? 'Add an exercise' : 'Nothing else fits here to add'}
       </Button>
@@ -85,8 +94,36 @@ type RowProps = { k: string; item: QuickItem; block: string | null; done: boolea
 function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, onRemove }: RowProps) {
   const drag = useDragControls();
   const reduce = useReducedMotionLive();
+  // PLAN POL1: picked up: the card lifts (LIFT, its shadow layer fades in) until it settles on the drop.
+  const [lifted, setLifted] = useState(false);
+  // A removed row still folding away is no part of the list any more (no test id, hidden, no taps).
+  const present = useIsPresent();
   return (
-    <Reorder.Item as="li" value={k} dragListener={false} dragControls={drag} transition={reduce ? FADE : GLIDE} onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
+    <Reorder.Item
+      as="li"
+      value={k}
+      dragListener={false}
+      dragControls={drag}
+      // PLAN POL1: Reduce Motion: rows are simply in their new places, nothing moves.
+      transition={reduce ? INSTANT : GLIDE}
+      initial={reduce ? false : { opacity: 0, scale: COLLAPSE.leaveScale }}
+      animate={{ opacity: 1, scale: 1, transition: reduce ? INSTANT : COLLAPSE_TWEEN }}
+      exit={reduce ? undefined : { opacity: 0, scale: COLLAPSE.leaveScale, transition: COLLAPSE_TWEEN }}
+      whileDrag={reduce ? undefined : { scale: LIFT.scale }}
+      onDragStart={() => {
+        setLifted(true);
+        onDragStart();
+      }}
+      onDragEnd={() => {
+        setLifted(false);
+        onDragEnd();
+      }}
+      data-dragging={lifted || undefined}
+      className={styles.row}
+      data-testid={present ? 'review-row' : undefined}
+      data-exercise={present ? item.id : undefined}
+      data-block={block ?? undefined}
+      {...(present ? {} : { 'aria-hidden': true, inert: '' })}>
       <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => drag.start(e)} onClick={onMove}>
         <GripVertical aria-hidden width={20} height={20} />
       </button>
