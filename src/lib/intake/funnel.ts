@@ -7,7 +7,8 @@ import { validDumbbellRange } from '../load';
 import { type GoalId, type PlaceAnswer } from './options';
 
 export type { IntakeAnswers, DistanceUnit, MeasureUnit, UnitsAnswer, Bodyweight, Height } from './answers';
-import type { IntakeAnswers, UnitsAnswer } from './answers';
+import type { Bodyweight, Height, IntakeAnswers, UnitsAnswer } from './answers';
+import { enteredAfter } from './measureFlip';
 export { sanitizeAnswers, BODYWEIGHT_RANGE, HEIGHT_CM, HEIGHT_FT } from './sanitize';
 import { sanitizeAnswers } from './sanitize';
 import { normalizeFocusPicks } from '../plan/focus';
@@ -259,6 +260,8 @@ export function setAnswer(a: IntakeAnswers, screen: AnswerId, value: unknown): I
   if (screen === 'units' && (value as UnitsAnswer).weight !== a.units?.weight) delete next.dumbbellRange;
   if (screen === 'equipment' && !(value as EquipmentId[]).includes('dumbbells')) delete next.dumbbellRange;
   if (screen === 'cardio' && value === 'none') delete next.cardioFavorites;
+  // TF1 review c: the person's own height or bodyweight, kept with the draft for exact unit flips.
+  if (screen === 'height' || screen === 'bodyweight') next.entered = enteredAfter(a, screen, value as Height | Bodyweight | undefined);
   return clean(next);
 }
 

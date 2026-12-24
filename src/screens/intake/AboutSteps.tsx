@@ -8,7 +8,7 @@ import type { Unit } from '../../db/types';
 import { AGE_RANGES, type AgeRangeId } from '../../lib/intake/options';
 import { HEIGHT_CM, HEIGHT_FT, type Height, type IntakeAnswers } from '../../lib/intake/funnel';
 import { RULER_START } from '../../lib/intake/ruler';
-import { bodyweightAs, heightAs } from '../../lib/intake/measureFlip';
+import { bodyweightAs, bodyweightOrigin, heightAs, heightOrigin } from '../../lib/intake/measureFlip';
 import { formatBodyweight } from '../../lib/load';
 import { BodyweightRuler } from './BodyweightRuler';
 // PLAN YOU1: the same limit as the You tab's Name row (sanitize still reads older answers up to 40).
@@ -26,7 +26,7 @@ export function AboutStep({
   onAge,
   measure,
 }: {
-  answers: Pick<IntakeAnswers, 'name' | 'height' | 'age'>;
+  answers: Pick<IntakeAnswers, 'name' | 'height' | 'age' | 'entered'>;
   onName: (v: string | undefined) => void;
   onHeight: (v: Height) => void;
   onAge: (v: AgeRangeId | undefined) => void;
@@ -57,6 +57,7 @@ export function AboutStep({
         <span className={fieldStyles.fieldLabel}>Height</span>
         <HeightStep
           value={answers.height}
+          entered={answers.entered?.height}
           measure={measure}
           onChange={onHeight}
           beside={
@@ -80,29 +81,28 @@ export function AboutStep({
 /** One huge number with its unit over the ruler; the unit toggle flips the number through load.ts. */
 export function BodyweightStep({
   value,
+  entered,
   unit: defaultUnit,
   onChange,
 }: {
   value: { value: number; unit: Unit } | undefined;
+  /** The person's own entry before a flip (the draft's `entered.bodyweight`). */
+  entered?: { value: number; unit: Unit } | undefined;
   unit: Unit;
   onChange: (v: { value: number; unit: Unit }) => void;
 }) {
   const [shownUnit, setShownUnit] = useState<Unit>(value?.unit ?? defaultUnit);
   const [start, setStart] = useState<number>(value?.value ?? RULER_START[value?.unit ?? defaultUnit]);
-  // TF1: what the person entered on the ruler; a flip converts from it, so flipping back gives it exactly.
-  const [entered, setEntered] = useState(value);
   const unit = value?.unit ?? shownUnit;
   const current = value?.value ?? start;
   const flip = (to: Unit) => {
     if (to === unit) return;
     setShownUnit(to);
-    if (value) onChange(bodyweightAs(entered ?? value, to));
+    // TF1: from the person's own entry (kept with the draft), so flipping back gives it exactly.
+    if (value) onChange(bodyweightAs(bodyweightOrigin(entered, value), to));
     else setStart(RULER_START[to]);
   };
-  const pick = (v: number) => {
-    setEntered({ value: v, unit });
-    onChange({ value: v, unit });
-  };
+  const pick = (v: number) => onChange({ value: v, unit });
   return (
     <div className={fieldStyles.measure}>
       <SlidingToggle block label="Weight unit" testId="bw-unit" options={[{ value: 'kg', label: 'Kilograms' }, { value: 'lb', label: 'Pounds' }]} value={unit} onChange={flip} />
@@ -129,22 +129,18 @@ const START_IN = { ft: 5, in: 7 };
  * beside the wheels, under the unit toggle (About you's Age, PLAN FIT2); the pair stacks when the row
  * has no room for two 10 em columns (the 320 floor, the largest text).
  */
-export function HeightStep({ value, measure, onChange, beside }: { value: Height | undefined; measure: 'cm' | 'in'; onChange: (v: Height) => void; beside?: ReactNode }) {
+export function HeightStep({ value, entered, measure, onChange, beside }: { value: Height | undefined; entered?: Height | undefined; measure: 'cm' | 'in'; onChange: (v: Height) => void; beside?: ReactNode }) {
   const [shown, setShown] = useState<'cm' | 'in'>(value?.unit ?? measure);
-  // TF1: what the person spun on the wheels; a flip converts from it, so flipping back gives it exactly.
-  const [entered, setEntered] = useState(value);
   const unit = value?.unit ?? shown;
   const cm = value?.unit === 'cm' ? value.cm : START_CM;
   const ftIn = value?.unit === 'in' ? { ft: value.ft, in: value.in } : START_IN;
   const flip = (to: 'cm' | 'in') => {
     if (to === unit) return;
     setShown(to);
-    if (value) onChange(heightAs(entered ?? value, to));
+    // TF1: from the person's own entry (kept with the draft), so flipping back gives it exactly.
+    if (value) onChange(heightAs(heightOrigin(entered, value), to));
   };
-  const pick = (h: Height) => {
-    setEntered(h);
-    onChange(h);
-  };
+  const pick = onChange;
   return (
     <div className={fieldStyles.measureTight}>
       <SlidingToggle block label="Height unit" testId="height-unit" options={[{ value: 'cm', label: 'Centimeters' }, { value: 'in', label: 'Feet and inches' }]} value={unit} onChange={flip} />

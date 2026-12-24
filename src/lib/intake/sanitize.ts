@@ -52,6 +52,16 @@ function bodyweight(v: unknown): Bodyweight | undefined {
   return o.value >= r.min && o.value <= r.max ? { value: o.value, unit } : undefined;
 }
 
+/** A draft's remembered entries (TF1 review c), each read like the answer itself. */
+function entered(v: unknown): IntakeAnswers['entered'] {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const out = { height: height(o.height), bodyweight: bodyweight(o.bodyweight) };
+  if (!out.height) delete out.height;
+  if (!out.bodyweight) delete out.bodyweight;
+  return out.height || out.bodyweight ? out : undefined;
+}
+
 function height(v: unknown): Height | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
@@ -96,6 +106,7 @@ export function sanitizeAnswers(v: unknown): IntakeAnswers {
     height: height(o.height),
     // Older answers: the two youngest ranges are now one.
     age: oneOf(ids(AGE_RANGES), o.age === 'under_18' || o.age === '18_24' ? 'under_25' : o.age),
+    entered: entered(o.entered),
     skipRestFrom: oneOf([...PERSONAL_GROUP].filter((s) => !HIDDEN_SCREENS.has(s)), o.skipRestFrom),
     skipped: manyOf(ANSWER_IDS, o.skipped),
   };
