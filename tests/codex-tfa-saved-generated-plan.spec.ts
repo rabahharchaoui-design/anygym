@@ -6,7 +6,6 @@ test.use({ intake: 'fresh', viewport: { width: 393, height: 852 } });
 // audit-audit-screen-plans-20261129.md finding 1: SPEC 7.3 and 14 give the person
 // a generated plan; after saving it, they must be able to choose it again from Plans.
 test('a saved generated plan remains selectable after choosing a curated plan @matrix', async ({ page }) => {
-  test.fail();
   await page.goto('./');
   await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
   await page.evaluate(() => localStorage.setItem('anygym.intakeDraft', JSON.stringify({
@@ -38,6 +37,10 @@ test('a saved generated plan remains selectable after choosing a curated plan @m
   await page.getByTestId('tab-plan').tap();
   const savedPlan = page.getByTestId(`plan-${generated!.id}`);
   await expect(savedPlan, 'the saved generated plan remains in the Plan list').toBeVisible();
+  // Decision 8: listed once, not marked as the plan in use, and nothing was copied or deleted.
+  await expect(savedPlan).toHaveCount(1);
+  await expect(savedPlan).not.toContainText('Your plan');
+  expect((await dbAll<{ source: string }>(page, 'plans')).filter((p) => p.source === 'generated')).toHaveLength(1);
   await savedPlan.tap();
   await page.getByRole('button', { name: 'Use this plan' }).tap();
   await expect(page).toHaveURL(/#\/$/);

@@ -19,5 +19,15 @@ export async function saveGeneratedPlan(raw: Record<string, unknown>, db: AnyGym
   return registerSavedPlan(raw) ?? plan;
 }
 
+/**
+ * The owner's decision 8 (Dec 20): every generated plan saved on this phone, newest first, read from
+ * the plans table (never only the one in use), so a plan the person built stays theirs to pick again
+ * after they try a curated one. Each id once; nothing is written.
+ */
+export async function savedPlanIds(db: AnyGymDB = defaultDb): Promise<string[]> {
+  const rows = await db.plans.filter((p) => p.source === 'generated' && !!p.definition).toArray();
+  return rows.sort((a, b) => b.createdAt - a.createdAt).map((r) => r.id);
+}
+
 /** App start (and after a restore): approvals, then every saved generated plan (db/planRegistry.ts). */
 export const loadSavedPlans = (db: AnyGymDB = defaultDb): Promise<number> => loadPlanRegistry(db);

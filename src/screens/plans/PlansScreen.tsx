@@ -4,11 +4,13 @@ import { useNav } from '../../ui/nav';
 import { PLANS, basePlanOf, isGeneratedId, planById } from '../../data/plans';
 import { PLACE_TILES } from '../../data/places';
 import { getPlanState } from '../../db/planState';
+import { savedPlanIds } from '../../db/savedPlans';
 import { useProfile } from '../../hooks/useProfile';
 import { useLive } from '../../hooks/useLive';
 import { useSchedule } from '../../hooks/useSchedule';
 import { registryWords, usePlanRegistry } from '../../hooks/usePlanRegistry';
 import { LoadError } from '../../components/LoadError';
+import type { Plan } from '../../lib/plans';
 import { PlanCard } from './PlanCard';
 import { PlanWeek } from './PlanWeek';
 import { nextWord, planLine, planWeekRows } from './weekRows';
@@ -16,6 +18,12 @@ import { planLink } from './planWords';
 import styles from './Plans.module.css';
 
 const count = (n: number) => `${n} ${n === 1 ? 'plan' : 'plans'}`;
+
+/** The saved generated plans that run here, in the order given, with the one in use first when its row is not read yet. */
+function yourPlans(ids: readonly string[], inUse: Plan | undefined): Plan[] {
+  const list = ids.map((id) => planById(id)).filter((p): p is Plan => !!p);
+  return inUse && !list.some((p) => p.id === inUse.id) ? [inUse, ...list] : list;
+}
 
 /**
  * The Plan tab (SPEC 8.6, PLAN M6, board 10): "Plan" giant, one small line naming the plan in use,
@@ -28,11 +36,15 @@ export function PlansScreen() {
   const schedule = useSchedule(true);
   const activeId = state.data?.planId;
   const go = useNav();
-  const mine = isGeneratedId(activeId) ? basePlanOf(activeId) : undefined;
   const plan = planById(activeId);
   // Open bug (Dec 10, SPEC 13.1): a plan in use that the saved-plan registry could not read is a failed
   // read, never "no plan": say so with Try again (re-renders when the registry fills), and never "Pick one".
   const registry = usePlanRegistry();
+  // The owner's decision 8 (Dec 20): every plan built from their answers stays here to pick again, in
+  // use or not (newest first). One the registry could not read is left out; the line above says so.
+  const saved = useLive(() => savedPlanIds(), [], { key: 'savedPlanIds' });
+  const activeBase = basePlanOf(activeId);
+  const mine = yourPlans(saved.data ?? [], isGeneratedId(activeId) ? activeBase : undefined);
   const unread = !!activeId && !plan && registry.state !== 'ready';
   const sched = schedule.data;
   const flexible = sched?.style !== 'fixed';
@@ -48,14 +60,16 @@ export function PlansScreen() {
       </TopBar>
       {registry.state === 'failed' && <LoadError text={registryWords(registry.missing)} onRetry={registry.retry} />}
       {plan && rows && <PlanWeek rows={rows} next={nextWord(flexible, !!sched?.restDay)} to={viewer} label={plan.weeks ? `Week ${(state.data?.weekIndex ?? 0) + 1}` : flexible ? 'This rotation' : 'This week'} />}
-      {mine && (
+      {mine.length > 0 && (
         <section className={styles.section}>
-          {/* PLAN 3.5: the plan built from their answers, when it is the one in use. */}
-          <h2 className={styles.sectionTitle}>Your plan</h2>
+          {/* PLAN 3.5: the plans built from their answers. */}
+          <h2 className={styles.sectionTitle}>{mine.length === 1 ? 'Your plan' : 'Your plans'}</h2>
           <ul className={styles.list}>
-            <li>
-              <PlanCard plan={mine} to={planLink(`/plans/${mine.id}`, activeId)} active />
-            </li>
+            {mine.map((p) => (
+              <li key={p.id}>
+                <PlanCard plan={p} to={planLink(`/plans/${p.id}`, activeBase?.id === p.id ? activeId : undefined)} active={activeBase?.id === p.id} />
+              </li>
+            ))}
           </ul>
         </section>
       )}
