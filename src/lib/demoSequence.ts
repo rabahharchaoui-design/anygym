@@ -15,7 +15,7 @@ export const MAX_DEMO_FRAMES = 4;
 /** D1's licence rule: public domain, CC0 or CC BY only (never NC, ND or SA). */
 export const SEQUENCE_LICENSES = ['Public domain', 'CC0 1.0', 'CC BY 2.0', 'CC BY 2.5', 'CC BY 3.0', 'CC BY 4.0'] as const;
 /** D1: sources that are never used, whatever a page says. */
-const BANNED_HOSTS = ['wger', 'exercisedb', 'musclewiki', 'bodybuilding.com'];
+export const BANNED_HOSTS = ['wger', 'exercisedb', 'musclewiki', 'bodybuilding.com'];
 
 /** Where a sequence comes from (D1: author, title, file URL and licence URL, credited in Settings). */
 export interface DemoSource {
@@ -37,8 +37,8 @@ export interface DemoSequence {
 /** Each declared id: its accepted sequence, or the plain reason it was refused. */
 export type SequenceEntry = { ok: true; sequence: DemoSequence } | { ok: false; reason: string };
 
-const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
-const https = (v: unknown): v is string => {
+export const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+export const https = (v: unknown): v is string => {
   if (!text(v)) return false;
   try {
     return new URL(v).protocol === 'https:';

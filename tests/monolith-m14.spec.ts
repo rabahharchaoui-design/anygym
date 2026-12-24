@@ -39,6 +39,7 @@ const YOU_ROWS = [
   'report-problem',
   'app-version',
   'about-voice',
+  'demo-credits',
 ];
 
 const SHOTS = 'reports/monolith/m14';

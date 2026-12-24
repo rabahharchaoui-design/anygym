@@ -1,7 +1,8 @@
 // PLAN D0: G's hand review of the demos, applied to the photo gate (pure part).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyHiddenList, DemoReviewError, hiddenList, parseDemoReview } from '../demoReview';
+import { applyHiddenList, DemoReviewError, hiddenList, parseDemoReview, unhideReplaced } from '../demoReview';
+import { parseDemoCredits } from '../demoCredits';
 
 const SHA = 'f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5';
 const IDS = new Set(['A', 'B', 'C', 'D']);
@@ -86,12 +87,15 @@ describe("G's Nov 19 review file", () => {
 });
 
 describe('the shipped hidden list (src/data/demoHidden.json)', () => {
-  it('is what scripts/demo-review.ts makes from the review file today (run npm run demo-review)', () => {
+  it('is what scripts/demo-review.ts makes from the review file and the D1 replacements today (run npm run demo-review)', () => {
     const raw = JSON.parse(readFileSync('data/reviews/demo-review-2026-11-19.json', 'utf8'));
     const catalog = JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { source: { sha: string }; exercises: { id: string }[] };
     const ids = new Set(catalog.exercises.map((e) => e.id));
-    const want = `${JSON.stringify(hiddenList(parseDemoReview(raw, catalog.source.sha, ids), ids), null, 1)}\n`;
+    const replaced = parseDemoCredits(JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')), ids);
+    const want = `${JSON.stringify(unhideReplaced(hiddenList(parseDemoReview(raw, catalog.source.sha, ids), ids), replaced.keys()), null, 1)}\n`;
     expect(readFileSync('src/data/demoHidden.json', 'utf8')).toBe(want);
-    expect(JSON.parse(want).hidden).toHaveLength(39);
+    // G hid 39 on Nov 19; D1 batch 1 (owner approved Dec 25) replaced 3 of them.
+    expect([...replaced.keys()].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl', 'Russian_Twist']);
+    expect(JSON.parse(want).hidden).toHaveLength(36);
   });
 });

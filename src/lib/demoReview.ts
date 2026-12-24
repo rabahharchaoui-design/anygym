@@ -78,3 +78,12 @@ export function applyHiddenList(eligible: ReadonlyMap<string, ShownKind>, list: 
   }
   return out;
 }
+
+/**
+ * PLAN D1: an exercise whose demo was replaced by pictures the owner approved (it has a credit in
+ * src/data/demoCredits.json) is no longer hidden. Only removes ids; the sha and order stay.
+ */
+export function unhideReplaced(list: HiddenList, replaced: Iterable<string>): HiddenList {
+  const done = new Set(replaced);
+  return { catalogSha: list.catalogSha, hidden: list.hidden.filter((id) => !done.has(id)) };
+}

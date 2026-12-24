@@ -7,6 +7,9 @@ const bytes = (p: string) => createHash('sha256').update(readFileSync(p)).digest
 const MUSCLE_FILES = ['data/catalog.json', 'data/muscle-overrides.json', 'data/exercise-map.json', 'data/exercise-cues.json'];
 const raw = JSON.parse(readFileSync('data/reviews/demo-review-2026-11-19.json', 'utf8')) as { decisions: Record<string, { verdict: string; note?: string }> };
 const verdict = (id: string) => raw.decisions[id]!.verdict;
+// PLAN D1: a demo whose pictures were replaced and approved by the owner (a credit entry) shows again.
+const replaced = new Set(Object.keys((JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')) as { credits: object }).credits));
+const shownByReview = (id: string) => verdict(id) === 'approved' || replaced.has(id);
 
 describe('demo review applied to the catalog', async () => {
   const before = Object.fromEntries(MUSCLE_FILES.map((p) => [p, bytes(p)]));
@@ -18,24 +21,26 @@ describe('demo review applied to the catalog', async () => {
     expect(DEMO_REVIEW_OK).toBe(true);
   });
 
-  it('99 catalog demos shown, 39 hidden, exactly as G judged them', () => {
+  it('102 catalog demos shown, 36 hidden: as G judged them, plus the 3 D1 batch 1 replacements', () => {
     const shown = ids.filter((id) => infoForCatalog(id).demo !== null);
-    expect(shown.length).toBe(99);
-    expect(ids.length - shown.length).toBe(39);
-    for (const id of ids) expect(photoEligibility(id) !== 'none', id).toBe(verdict(id) === 'approved');
+    expect(shown.length).toBe(102);
+    expect(ids.length - shown.length).toBe(36);
+    expect([...replaced].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl', 'Russian_Twist']);
+    for (const id of ids) expect(photoEligibility(id) !== 'none', id).toBe(shownByReview(id));
   });
 
-  it('spot checks: Barbell_Squat shown, Barbell_Deadlift and Russian_Twist hidden', () => {
+  it('spot checks: Barbell_Squat shown, Barbell_Deadlift hidden, Russian_Twist shown again with its D1 pictures', () => {
     expect(infoForCatalog('Barbell_Squat').demo).not.toBeNull();
     expect(infoForCatalog('Barbell_Deadlift').demo).toBeNull();
-    expect(infoForCatalog('Russian_Twist').demo).toBeNull();
+    expect(infoForCatalog('Russian_Twist').demo).not.toBeNull();
+    expect(infoForCatalog('Standing_Leg_Curl').demo).toBeNull();
     // Hidden from people, still there for the owner to look at in #/review.
     expect(ownerPreviewForCatalog('Barbell_Deadlift').demo).not.toBeNull();
   });
 
   it('a hidden demo keeps its text cues and muscles (the honest empty state)', () => {
     const cues = JSON.parse(readFileSync('data/exercise-cues.json', 'utf8')) as { exercises: Record<string, { cues: { text: string }[] }> };
-    for (const id of ids.filter((i) => verdict(i) !== 'approved')) {
+    for (const id of ids.filter((i) => !shownByReview(i))) {
       const info = infoForCatalog(id);
       expect(info.demo, id).toBeNull();
       expect(info.cues, id).toEqual((cues.exercises[id]?.cues ?? []).map((c) => c.text));
