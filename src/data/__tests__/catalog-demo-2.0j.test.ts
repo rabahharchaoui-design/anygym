@@ -17,8 +17,10 @@ const handChecked = (JSON.parse(readFileSync('data/catalog-demos.json', 'utf8'))
 const keptIds = new Set([...audit.filter((a) => a.verdict === 'keep').map((a) => a.catalogId), ...handChecked.map((e) => e.catalogId)]);
 const rejectedIds = new Set(audit.filter((a) => a.verdict !== 'keep').map((a) => a.catalogId));
 const review = (JSON.parse(readFileSync('data/reviews/demo-review-2026-11-19.json', 'utf8')) as { decisions: Record<string, { verdict: string }> }).decisions;
-/** Shown after D0: G approved it, or G never judged it and the audit kept it. */
-const shownIds = new Set(CATALOG.map((c) => c.id).filter((id) => (review[id] ? review[id].verdict === 'approved' : keptIds.has(id))));
+// PLAN D1: a demo whose pictures were replaced and approved by the owner (a credit entry) shows again.
+const replaced = new Set(Object.keys((JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')) as { credits: object }).credits));
+/** Shown after D0: G approved it, or G never judged it and the audit kept it; after D1 also a replaced one. */
+const shownIds = new Set(CATALOG.map((c) => c.id).filter((id) => replaced.has(id) || (review[id] ? review[id].verdict === 'approved' : keptIds.has(id))));
 
 describe('catalog photo eligibility', () => {
   it('the hand checked list only adds catalog exercises no audit rejected, each with its reason', () => {

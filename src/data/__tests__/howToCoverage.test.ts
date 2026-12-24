@@ -7,6 +7,7 @@ import { loadCues } from '../cues';
 import catalog from '../../../data/catalog.json';
 import candidateFile from '../../../data/catalog-candidates.json';
 import hidden from '../demoHidden.json';
+import credits from '../demoCredits.json';
 import { HOW_TO_MATCHES, howToInfo, infoForExercise } from '../exerciseInfo';
 import { EXERCISE_MAP } from '../muscles';
 import { howToBucket, sureParts } from '../../lib/howTo';
@@ -18,6 +19,12 @@ const REPORT = 'reports/howto-coverage.md';
 const CATALOG = (catalog as { source: { repo: string; license: string }; exercises: { id: string; name: string }[] });
 const LICENSE = `${CATALOG.source.repo}, ${CATALOG.source.license}`;
 const HIDDEN = new Set((hidden as { hidden: string[] }).hidden);
+// PLAN D1: replaced demo pictures name their own source; the cues stay free-exercise-db's.
+const CREDITS = credits.credits as Record<string, { author: string; license: string }>;
+const sourceOf = (catalogId: string) => {
+  const c = CREDITS[catalogId];
+  return c ? `photos: ${c.author}, ${c.license}; cues: ${LICENSE}` : LICENSE;
+};
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 const NAMED = [...CATALOG.exercises.map((e) => e.name), ...(candidateFile as { candidates: { name: string }[] }).candidates.map((c) => c.name)];
 
@@ -42,7 +49,7 @@ function rows(): CoverageRow[] {
       demo: info.demo ? 'shown' : catalogId && HIDDEN.has(catalogId) ? 'hidden by review' : 'no sure match',
       fallback: e.match === 'none' && !matched ? (e.reason ?? 'No sure catalog match.') : null,
       match: matched ? `${matched.catalogId}: ${matched.reason}` : null,
-      source: catalogId ? `${catalogId} (${LICENSE})` : 'none (no sure match)',
+      source: catalogId ? `${catalogId} (${sourceOf(catalogId)})` : 'none (no sure match)',
       candidates: bucket === 'nothing' ? sameName(e.name) : [],
     });
   }
@@ -56,7 +63,7 @@ function rows(): CoverageRow[] {
       demo: info.demo ? 'shown' : HIDDEN.has(c.id) ? 'hidden by review' : 'no sure match',
       fallback: null,
       match: null,
-      source: LICENSE,
+      source: sourceOf(c.id),
       candidates: [],
     });
   }

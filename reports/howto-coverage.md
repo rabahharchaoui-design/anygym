@@ -5,9 +5,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Exercises: 307
 - With a How to section that is not empty (demo, cues or muscles): 267 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 219 of 307 (71%)
+- Demo coverage: 221 of 307 (72%)
 - Cue coverage: 266 of 307 (87%)
-- Buckets: demo and cues 219, demo without cues 0, words only (cues or muscles, no demo) 48, nothing sure 40
+- Buckets: demo and cues 221, demo without cues 0, words only (cues or muscles, no demo) 46, nothing sure 40
 
 ## Missing
 
@@ -72,7 +72,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench (Bent Over Dumbbell Rear Delt Raise With Head On Bench): hidden by review, 3 cues
 - Bodyweight_Walking_Lunge (Bodyweight Walking Lunge): hidden by review, 3 cues
 - Butterfly (Butterfly): hidden by review, 3 cues
-- Cable_Chest_Press (Cable Chest Press): hidden by review, 3 cues
 - Cable_Crunch (Cable Crunch): hidden by review, 3 cues
 - Calf_Raises_-_With_Bands (Calf Raises - With Bands): hidden by review, 3 cues
 - Dead_Bug (Dead Bug): hidden by review, 3 cues
@@ -87,7 +86,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Incline_Dumbbell_Flyes (Incline Dumbbell Flyes): hidden by review, 3 cues
 - Internal_Rotation_with_Band (Internal Rotation with Band): hidden by review, 3 cues
 - Leverage_Chest_Press (Leverage Chest Press): hidden by review, 3 cues
-- Machine_Bicep_Curl (Machine Bicep Curl): hidden by review, 3 cues
 - Machine_Triceps_Extension (Machine Triceps Extension): hidden by review, 3 cues
 - Natural_Glute_Ham_Raise (Natural Glute Ham Raise): hidden by review, 3 cues
 - Plank (Plank): hidden by review, 3 cues
@@ -265,7 +263,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Bodyweight_Walking_Lunge | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Butt_Lift_Bridge | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Butterfly | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Cable_Chest_Press | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Cable_Chest_Press | animation | shown | 3 | photos: Avid Fitness, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Cable_Crossover | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Cable_Crunch | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Cable_Rear_Delt_Fly | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
@@ -319,7 +317,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Lying_Leg_Curls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Lying_T-Bar_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Machine_Bench_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Machine_Bicep_Curl | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Machine_Bicep_Curl | animation | shown | 3 | photos: Colossus Fitness, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Machine_Shoulder_Military_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Machine_Triceps_Extension | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Narrow_Stance_Leg_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
