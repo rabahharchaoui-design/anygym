@@ -75,8 +75,11 @@ describe('3.5f (3) smart structure on every place preset at 15, 30, 45, 60', () 
       // Nothing on the card is a bigger lift.
       for (const it of c.card.items) expect(P(it.id).load, `${c.label} ${it.id}`).toBeLessThanOrEqual(p.load);
       // The best gear: it is the ladder's first move this gym can do for one of the area's main patterns.
-      const best = AREA_RULES[c.area].main.map((pattern) => bestOf(c, pattern)).filter(Boolean);
-      expect(best, `${c.label} best gear`).toContain(first.id);
+      // When that lift's full rest cannot hold the day in the minutes (a barbell row at 15), the next
+      // big lift for the area leads (one more sure demo never takes a day away), never a bigger one.
+      const best = AREA_RULES[c.area].main.map((pattern) => bestOf(c, pattern)).filter((id): id is string => !!id);
+      if (!best.includes(first.id)) expect(Math.max(...best.map((id) => P(id).load)), `${c.label} best gear`).toBeGreaterThanOrEqual(p.load);
+      if (c.minutes > 15) expect(best, `${c.label} best gear`).toContain(first.id);
     }
   });
 

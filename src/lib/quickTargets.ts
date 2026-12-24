@@ -68,11 +68,13 @@ function buildOne(target: TrainTargetId, input: QuickInput, deps: QuickDeps): Co
   }
   if (target === 'push') return focusCard('chest', input, deps, FALLBACK_RULES.chest);
   if (target === 'pull') return focusCard('back', input, deps, FALLBACK_RULES.back);
+  // The first variant that builds; with no heavy lift only when none builds with one (styleCards).
   if (target === 'full') {
-    for (const v of STYLES.circuit.variants) {
-      const c = styleCard(STYLES.circuit, v, input, deps);
-      if (c) return c;
-    }
+    for (const noHeavy of [false, true])
+      for (const v of STYLES.circuit.variants) {
+        const c = styleCard(STYLES.circuit, v, input, deps, noHeavy);
+        if (c) return c;
+      }
     return null;
   }
   return absCard(input, deps);

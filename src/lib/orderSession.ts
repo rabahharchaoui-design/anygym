@@ -192,6 +192,30 @@ const ROLE_ORDER: Record<SessionRole, number> = { main: 0, angle: 1, isolation: 
  */
 export function structureSession(input: SessionInput): SessionPlan | null {
   const rule = input.rule ?? AREA_RULES[input.area];
+  // 1. The biggest compound the gym has for the area: the best candidate of each main pattern, the biggest of those.
+  const mains = rule.main.map((pattern) => input.pool(pattern).find((x) => x.role === 'lift' && isCompound(x))).filter((p): p is Profile => !!p);
+  const mainP = mains.reduce<Profile | undefined>((best, p) => (!best || p.load > best.load ? p : best), undefined);
+  if (!mainP) return null;
+  const session = sessionLedBy(input, mainP);
+  if (session) return session;
+  // When the minutes cannot hold the least hard sets at that lift's full rest (a barbell row at 15
+  // min), the next big lift for the area leads (biggest first, then the best gear): one more sure
+  // demo never takes a day away that the gym could build before (a Smith row day at 15 min).
+  const others = rule.main
+    .flatMap((pattern) => input.pool(pattern))
+    .filter((x, i, all) => x.role === 'lift' && isCompound(x) && x.id !== mainP.id && all.findIndex((y) => y.id === x.id) === i)
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => b.p.load - a.p.load || a.i - b.i);
+  for (const { p } of others) {
+    const led = sessionLedBy(input, p);
+    if (led) return led;
+  }
+  return null;
+}
+
+/** One session led by `mainP` (rules 2 to 6 around it), or null when the minutes cannot hold it. */
+function sessionLedBy(input: SessionInput, mainP: Profile): SessionPlan | null {
+  const rule = input.rule ?? AREA_RULES[input.area];
   const goal = input.goal ?? 'muscle';
   const used = new Set<string>();
   const firstOf = (patterns: readonly Pattern[], ok: (p: Profile) => boolean = () => true): Profile | undefined => {
@@ -206,10 +230,6 @@ export function structureSession(input: SessionInput): SessionPlan | null {
     return { id: p.id, pattern: p.pattern!, role, profile: p, compound, sets: Math.min(input.sets.max, compound ? input.sets.compound : input.sets.isolation), reps: compound ? input.reps.compound : input.reps.isolation, restSec: restFor(p, goal) };
   };
 
-  // 1. The biggest compound the gym has for the area: the best candidate of each main pattern, the biggest of those.
-  const mains = rule.main.map((pattern) => input.pool(pattern).find((x) => x.role === 'lift' && isCompound(x))).filter((p): p is Profile => !!p);
-  const mainP = mains.reduce<Profile | undefined>((best, p) => (!best || p.load > best.load ? p : best), undefined);
-  if (!mainP) return null;
   used.add(mainP.id);
   const main = single(mainP, 'main');
 

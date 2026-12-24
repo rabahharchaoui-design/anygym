@@ -9,7 +9,7 @@ import { CARDIO_ITEM_MINUTES, cardioGear, cardioItem, cardioSlots } from './quic
 import type { CardioMove } from './cardio';
 import { withNotes } from './quickNotes';
 import { quickMinutes } from './quickStyles';
-import { type Muscle, muscleWord, patternTargets } from './order';
+import { type Muscle, isHeavy, muscleWord, patternTargets } from './order';
 import { type Pattern, requiresOf, workoutIdOf } from './swap';
 import { TIRED_MS, leavesOut, mainWords, muscleRestLine, restedLine, sureRest, targetsOf, trainedWithin, wordList } from './quickWhy';
 import { RECENT_MS } from './quickDeck';
@@ -58,8 +58,11 @@ export function restedFirst(base: GeneratorInput, recent: readonly Muscle[], dep
   return { ...base, soft };
 }
 
-/** A style card, or null when the gym, the never list or the minutes leave too little for its name to be true. */
-export function styleCard(style: StyleDef, variant: StyleDef['variants'][number], input: QuickInput, deps: QuickDeps): Concept | null {
+/**
+ * A style card, or null when the gym, the never list or the minutes leave too little for its name to be true.
+ * `noHeavy`: built with no heavy lift at all (styleCards: only when no variant builds with one).
+ */
+export function styleCard(style: StyleDef, variant: StyleDef['variants'][number], input: QuickInput, deps: QuickDeps, noHeavy = false): Concept | null {
   if (style.minMinutes !== undefined && input.minutes < style.minMinutes) return null;
   const base = restedFirst(input.base, input.recent, deps);
   // PLAN 3.5j: a sure cardio warm up (and Cardio and core's finisher) takes its minutes and its place
@@ -83,7 +86,8 @@ export function styleCard(style: StyleDef, variant: StyleDef['variants'][number]
     return { ...b, minutes, cardio, lead, tail };
   };
   // A card the warm up leaves too little time for is offered as it was, without one.
-  const attempt = (d: QuickDeps) => once(d, slots) ?? (slots.length && style.id !== 'cardioCore' ? once(d, []) : null);
+  const tried = (d: QuickDeps) => once(d, slots) ?? (slots.length && style.id !== 'cardioCore' ? once(d, []) : null);
+  const attempt = (d: QuickDeps) => tried(noHeavy ? { ...d, usable: (id) => d.usable(id) && !isHeavy(d.profile(id)) } : d);
   // 3.5d (9), 3.5g: muscles trained in the last 48 h stay out of every style card (the Full body
   // circuit and the Pairs too). A card that cannot be built without them is not offered at all.
   const trainedTired = trainedWithin(input.lastTrained, input.now ?? Date.now(), TIRED_MS);
@@ -140,6 +144,18 @@ export function styleCard(style: StyleDef, variant: StyleDef['variants'][number]
     ...(built.short ? { short: built.short } : {}),
     ...(newerOf(input.base) ? { newer: true } : {}),
   };
+}
+
+/**
+ * Every variant of a style that builds, in order. A heavy lead keeps its full rest (SPEC 22 rule 6),
+ * so with a short time or a strength goal it can leave no room for what the name needs: when no
+ * variant builds with one, they are built with no heavy lift at all (a lunge leads), so a heavier
+ * lift getting a sure demo never takes the style away.
+ */
+export function styleCards(style: StyleDef, variants: StyleDef['variants'], input: QuickInput, deps: QuickDeps): Concept[] {
+  const built = (noHeavy: boolean) => variants.map((v) => styleCard(style, v, input, deps, noHeavy)).filter((c): c is Concept => c !== null);
+  const cards = built(false);
+  return cards.length || style.maxHeavy === undefined ? cards : built(true);
 }
 
 export const newerOf = (base: Pick<GeneratorInput, 'experience'>) => base.experience === undefined || base.experience === 'new' || base.experience === 'months' || base.experience === 'break';

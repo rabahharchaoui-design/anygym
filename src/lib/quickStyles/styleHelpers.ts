@@ -49,8 +49,10 @@ export function mainPair(ps: readonly Profile[], items: readonly { group?: numbe
   return a !== null && b !== null && a !== b;
 }
 
+/** The knee and hip dominant patterns a real leg lift comes from. */
+export const LEG_LIFTS: ReadonlySet<Pattern> = new Set<Pattern>(['squat', 'hinge', 'lunge', 'glutes']);
 /** 3.5b round 4 (B4): a real leg move: knee or hip dominant and a compound (never a back extension or a leg extension alone). */
-export const realLegs = (p: Profile): boolean => p.pattern !== null && ['squat', 'hinge', 'lunge', 'glutes'].includes(p.pattern) && isCompound(p);
+export const realLegs = (p: Profile): boolean => p.pattern !== null && LEG_LIFTS.has(p.pattern) && isCompound(p);
 
 /** Fill patterns after a variant's own slots: the card reaches the minutes with what the gym surely has (3.5b round 4, B1). */
 export const UPPER_FILL: Slot[] = [s('horizontal push', true), s('horizontal pull', true), s('vertical push', true), s('vertical pull', true), s('lateral delt', true), s('biceps', true), s('triceps', true), s('chest isolation', true), s('rear delt', true)];

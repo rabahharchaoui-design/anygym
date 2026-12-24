@@ -4,6 +4,7 @@ import { isCompound, isHeavy } from '../order';
 import { quickMinutes, SLACK } from './estimate';
 import type { Built, BuildDeps, BuildSpec, Work } from './buildTypes';
 import { groupUp, hangsBodyweight, minutesOfWork, restMovable, unitsOf } from './layout';
+import { allowedBy, missingNeeds, needTries } from './needs';
 import { structureCounts } from './styleHelpers';
 import type { GroupedItem } from './types';
 
@@ -19,7 +20,7 @@ export function buildCard(spec: BuildSpec, deps: BuildDeps, budget: number): Bui
   // 3.5b round 4: one option once ("Leg Press" and "Machine Leg Press" are one leg press at a gym).
   const sameAs = (id: string) => optionWord(deps.name(id));
   const gen = { ...deps, usable, data: { ...deps.data, sameAs } };
-  const generate = () => generateDay({ ...spec.input, minutes: undefined }, gen, { name: spec.name, slots: spec.slots, want: spec.want });
+  const generate = (slots = spec.slots) => generateDay({ ...spec.input, minutes: undefined }, gen, { name: spec.name, slots, want: spec.want });
   let r = generate();
   // At most `maxHeavy` heavy lifts: the ones filling the earliest slots stay (a "squat first" circuit
   // keeps its squat) and every other heavy lift is out, so the other slots refill with lighter moves.
@@ -39,6 +40,26 @@ export function buildCard(spec: BuildSpec, deps: BuildDeps, budget: number): Bui
       gen.usable = (id) => gone(id) && (kept.has(id) || !heavy(id));
       r = generate();
     }
+  }
+  // The areas the card's name needs stay in reach of the move count (needs.ts): a missing one's slots
+  // are tried up front in turn (then with its patterns held to its kind), and a try is taken only
+  // when it leaves fewer needs missing. A card that has them all is never rebuilt.
+  const missing = (items: readonly { id: string }[]) => missingNeeds(spec.needs ?? [], items.map((it) => deps.profile(it.id))).length;
+  for (let guard = 0; r.ok && spec.needs && guard < spec.needs.length; guard++) {
+    const now = r;
+    let better: typeof r | null = null;
+    for (const t of needTries(spec.slots, spec.needs, now.items.map((it) => deps.profile(it.id)))) {
+      const plain = gen.usable;
+      gen.usable = (id) => plain(id) && allowedBy(t.strict, deps.profile(id));
+      const again = generate(t.slots);
+      gen.usable = plain;
+      if (again.ok && missing(again.items) < missing(now.items)) {
+        better = again;
+        break;
+      }
+    }
+    if (!better) break;
+    r = better;
   }
   if (!r.ok) return null;
   let items: Work[] = r.items.map((it) => {

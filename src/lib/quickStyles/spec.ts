@@ -23,5 +23,6 @@ export function styleSpec(style: StyleDef, variant: StyleDef['variants'][number]
   if (style.sets) spec.sets = style.sets(newer);
   if (style.only) spec.only = style.only;
   if (style.maxHeavy !== undefined) spec.maxHeavy = style.maxHeavy;
+  if (style.needs) spec.needs = style.needs;
   return spec;
 }
