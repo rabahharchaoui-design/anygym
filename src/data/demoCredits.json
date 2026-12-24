@@ -1,0 +1,30 @@
+{
+ "format": "anygym-demo-credits-v1",
+ "about": "PLAN D1: one entry per exercise whose pictures in public/ex/<id>/ are not from free-exercise-db. An entry is added only after the owner approves the pictures from before and after shots; it un-hides that demo (scripts/demo-review.ts) and is credited in Settings, About. Every field is required (src/lib/demoCredits.ts).",
+ "credits": {
+  "Cable_Chest_Press": {
+   "exercise": "Cable Chest Press",
+   "kind": "video",
+   "title": "Seated Cable Chest Press",
+   "author": "Avid Fitness",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=ejeOnsAIXw4",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized and cropped",
+   "approved": "2026-12-25"
+  },
+  "Machine_Bicep_Curl": {
+   "exercise": "Machine Bicep Curl",
+   "kind": "video",
+   "title": "How to PROPERLY Bicep Curl Machine Press (LEARN FAST)",
+   "author": "Colossus Fitness",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=QElooWsIgSs",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized and cropped",
+   "approved": "2026-12-25"
+  }
+ }
+}

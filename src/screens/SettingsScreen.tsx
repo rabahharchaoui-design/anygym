@@ -32,6 +32,7 @@ import { phoneLocale, unitsForLocale } from '../lib/intake/region';
 import { CoachSettings } from './settings/CoachSettings';
 import { RestDefaultSetting } from './settings/RestDefaultSetting';
 import { BackupRows } from './settings/BackupRows';
+import { DemoCredits } from './settings/DemoCredits';
 import { useRunVoice } from '../hooks/useRunVoice';
 import { getActiveSession } from '../db/workouts';
 import { finishFirst } from '../lib/finishFirst';
@@ -265,7 +266,8 @@ export function SettingsScreen() {
             </span>
           </p>
           <p className={styles.note}>Everything you log stays on this phone and works offline. Only reports you send and crash reports leave it.</p>
-          <p className={styles.note}>Exercise photos and instructions: free-exercise-db (public domain). Muscle map drawing: react-native-body-highlighter by ELABBASSI Hicham (MIT).</p>
+          <p className={styles.note}>Most exercise photos and all exercise instructions: free-exercise-db (public domain). Muscle map drawing: react-native-body-highlighter by ELABBASSI Hicham (MIT).</p>
+          <DemoCredits className={styles.note} />
           <p className={styles.note} data-testid="about-voice">Run coach voice: recorded with Kokoro, an open text to speech model (Apache 2.0). Only the recordings are in the app.</p>
         </div>
       </section>

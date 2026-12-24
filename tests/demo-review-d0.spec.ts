@@ -10,7 +10,10 @@ const review = JSON.parse(readFileSync('data/reviews/demo-review-2026-11-19.json
 const catalog = JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exercises: { id: string; name: string }[] };
 const cueFile = JSON.parse(readFileSync('data/exercise-cues.json', 'utf8')) as { exercises: Record<string, { cues: { text: string }[] }> };
 const NAME = new Map(catalog.exercises.map((e) => [e.id, e.name]));
-const HIDDEN = Object.keys(review.decisions).filter((id) => review.decisions[id]!.verdict !== 'approved');
+// PLAN D1: G hid 39; the ones whose pictures were replaced and approved (src/data/demoCredits.json)
+// show again, so the shipped list is what stays hidden (37 after batch 1).
+const replaced = new Set(Object.keys((JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')) as { credits: object }).credits));
+const HIDDEN = Object.keys(review.decisions).filter((id) => review.decisions[id]!.verdict !== 'approved' && !replaced.has(id));
 
 /** An open workout holding the given exercises, written straight to the database once the app made its gym. */
 async function seedWorkout(page: Page, ids: string[]): Promise<string> {
@@ -42,9 +45,10 @@ async function seedWorkout(page: Page, ids: string[]): Promise<string> {
 }
 
 test('every demo G hid shows the honest empty state with its cues in the exercise screen', async ({ page }) => {
-  test.skip(test.info().project.name !== 'iPhone 15', 'one phone: the 39 exercises are the point, not the layout');
+  test.skip(test.info().project.name !== 'iPhone 15', 'one phone: the hidden exercises are the point, not the layout');
   test.setTimeout(240_000);
-  expect(HIDDEN.length).toBe(39);
+  expect(HIDDEN.length).toBe(37);
+  expect([...HIDDEN].sort()).toEqual((JSON.parse(readFileSync('src/data/demoHidden.json', 'utf8')) as { hidden: string[] }).hidden);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const sid = await seedWorkout(page, HIDDEN);
