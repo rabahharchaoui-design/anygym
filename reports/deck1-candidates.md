@@ -3,7 +3,7 @@
 Written by `DECK_CANDIDATES_OUT=reports/deck1-candidates.md npx vitest run src/lib/candidates/__tests__/usable-deck1.test.ts` from `src/lib/candidates/usable.ts` (candidateVerdicts).
 A candidate is usable only when every automatic check agrees (pattern against the source category, force and mechanic; gear and load exactly as the source and the name give them; muscles never set or corrected by hand, a sure primary region; both of its own photos in public/exc/<id>/, seen with no note and not on the pre check list; not the same movement and implement as a catalog move). A phone's own Review approvals and rejections still win both ways.
 
-Total 288: usable 86, held 202.
+Total 288: usable 83, held 205.
 
 ## Usable per pattern
 
@@ -12,7 +12,7 @@ Total 288: usable 86, held 202.
 | biceps | 17 |
 | calves | 1 |
 | chest isolation | 1 |
-| core | 24 |
+| core | 21 |
 | hinge | 2 |
 | horizontal pull | 5 |
 | horizontal push | 8 |
@@ -40,6 +40,7 @@ Total 288: usable 86, held 202.
 | load unknown | 9 |
 | no sure primary muscle | 6 |
 | pattern disagrees with the source category | 4 |
+| obliques named in its own name or steps but not among its muscles | 3 |
 | shoulder part not sure | 2 |
 | pattern disagrees with the source force | 2 |
 | no source instructions | 2 |
@@ -182,7 +183,7 @@ Total 288: usable 86, held 202.
 | Knee_Across_The_Body | mobility | held: no deck slot: mobility is not a swap ladder |
 | Knee_Hip_Raise_On_Parallel_Bars | core | held: gear named by hand: the source says "other" |
 | Knee_Tuck_Jump | power | held: no deck slot: power is not a swap ladder; muscles corrected by hand |
-| Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists | core | usable |
+| Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists | core | held: obliques named in its own name or steps but not among its muscles |
 | Kneeling_Cable_Triceps_Extension | triceps | held: unsure at the photo pre check: He kneels at a bench; only the cable is listed. |
 | Kneeling_Forearm_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
 | Lateral_Bound | power | held: no deck slot: power is not a swap ladder; unsure at the photo pre check: Listed with inner thighs as the main muscle for a side jump. |
@@ -199,8 +200,8 @@ Total 288: usable 86, held 202.
 | Middle_Back_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
 | Mountain_Climbers | cardio | held: no deck slot: cardio is not a swap ladder; shoulder part set by hand |
 | Narrow_Stance_Squats | squat | usable |
-| Oblique_Crunches | core | usable |
-| Oblique_Crunches_-_On_The_Floor | core | usable |
+| Oblique_Crunches | core | held: obliques named in its own name or steps but not among its muscles |
+| Oblique_Crunches_-_On_The_Floor | core | held: obliques named in its own name or steps but not among its muscles |
 | On_Your_Side_Quad_Stretch | mobility | held: no deck slot: mobility is not a swap ladder |
 | One-Arm_Flat_Bench_Dumbbell_Flye | chest isolation | usable |
 | One-Arm_Incline_Lateral_Raise | lateral delt | usable |

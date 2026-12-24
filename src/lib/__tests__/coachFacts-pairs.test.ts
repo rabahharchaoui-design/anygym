@@ -2,12 +2,13 @@
 // shows only when the workout really pairs those two kinds of lift. Hips-first (a hinge, a glute lift,
 // a press) has no squat, so the glute lift never says "Squats lean on the front of your legs...".
 import { describe, expect, it } from 'vitest';
-import { COACH_FACTS, FACT_FILE } from '../../data/coachFacts';
+import { COACH_FACTS, FACT_FILE, moveFactsOf } from '../../data/coachFacts';
 import { profileFor } from '../../data/order';
 import { notesFor, roleAt, validateFacts, type NoteItem } from '../coachFacts';
 import { PATTERNS } from '../swap';
 
-const item = (id: string): NoteItem => ({ profile: profileFor(id) });
+// The move's facts as the app passes them (QUICK_DEPS.moveFactsOf): a fact about weight needs a loaded move.
+const item = (id: string): NoteItem => ({ profile: profileFor(id), move: moveFactsOf(id) });
 const notes = (ids: string[]) => notesFor(COACH_FACTS, ids.map(item));
 
 describe('pairing facts only where the workout has the pair', () => {
