@@ -18,6 +18,9 @@ import styles from './Builder.module.css';
 // in (the main button when the minutes are full), Undo, and "Search the list" to the search picker.
 // The deck runs in its builder mode (deckMode.ts): no Swap, no hold, an edge dead zone.
 
+/** The over line's id: VoiceOver reads it with the grey Start and Search (TF1 review a). */
+const OVER_ID = 'builder-over-line';
+
 type Props = { b: QuickBuilder; budget: number; reduced: boolean; error: string; onBack: () => void; onSearch: () => void; onStart: () => void };
 
 export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onStart }: Props) {
@@ -37,14 +40,14 @@ export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onSta
         <div className={quick.deckHeadText}>
           <h1 className={quick.deckTitle}>Build your own</h1>
         </div>
-        <button type="button" className={`${styles.search} pressable`} onClick={onSearch} disabled={over} data-testid="builder-search">
+        <button type="button" className={`${styles.search} pressable`} onClick={onSearch} disabled={over} aria-describedby={over ? OVER_ID : undefined} data-testid="builder-search">
           Search the list
         </button>
       </header>
       <TimeMeter minutes={v.minutes} budget={budget} share={v.share} meta={v.meta} coverage={b.coverage} />
       <div className={styles.line} aria-live="polite" data-testid="builder-line">
         {over ? (
-          <span className={styles.lineText} role="status" data-testid="builder-over">{overLine(v.over, budget)}</span>
+          <span className={styles.lineText} role="status" id={OVER_ID} data-testid="builder-over">{overLine(v.over, budget)}</span>
         ) : s ? (
           <span className={styles.upNext} data-testid="up-next">
             <span className={styles.mark} aria-hidden="true" />
@@ -91,6 +94,7 @@ export function BuilderDeck({ b, budget, reduced, error, onBack, onSearch, onSta
         onPress={onStart}
         variant={v.start === 'full' ? 'primary' : 'secondary'}
         disabled={v.start === 'hidden' || over}
+        {...(over ? { describedBy: OVER_ID } : {})}
         testId="builder-start"
         commit
         above={error ? <p className={quick.error} role="status">{error}</p> : null}
