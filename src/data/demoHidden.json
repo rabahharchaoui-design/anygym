@@ -6,14 +6,11 @@
   "Barbell_Walking_Lunge",
   "Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench",
   "Bodyweight_Walking_Lunge",
-  "Butterfly",
   "Cable_Crunch",
   "Calf_Raises_-_With_Bands",
-  "Dead_Bug",
   "Dumbbell_Bench_Press",
   "Dumbbell_Bicep_Curl",
   "Dumbbell_Flyes",
-  "Dumbbell_Rear_Lunge",
   "Glute_Kickback",
   "Hanging_Leg_Raise",
   "Incline_Dumbbell_Flyes",
@@ -31,7 +28,6 @@
   "Smith_Machine_Stiff-Legged_Deadlift",
   "Smith_Single-Leg_Split_Squat",
   "Split_Squats",
-  "Standing_Barbell_Calf_Raise",
   "Standing_Leg_Curl",
   "Thigh_Adductor"
  ]

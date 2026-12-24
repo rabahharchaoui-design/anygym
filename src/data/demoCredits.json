@@ -73,6 +73,54 @@
    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
    "changes": "resized",
    "approved": "2026-12-25"
+  },
+  "Butterfly": {
+   "exercise": "Butterfly",
+   "kind": "video",
+   "title": "A Man Working Out in the Gym",
+   "author": "Antoni Shkraba",
+   "site": "Pexels",
+   "sourceUrl": "https://www.pexels.com/video/a-man-working-out-in-the-gym-4921620/",
+   "license": "Pexels License",
+   "licenseUrl": "https://www.pexels.com/license/",
+   "changes": "resized",
+   "approved": "2026-12-25"
+  },
+  "Dead_Bug": {
+   "exercise": "Dead Bug",
+   "kind": "video",
+   "title": "Dead Bug",
+   "author": "Lance Goyke",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=YR3hSpEhmak",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized",
+   "approved": "2026-12-25"
+  },
+  "Dumbbell_Rear_Lunge": {
+   "exercise": "Dumbbell Rear Lunge",
+   "kind": "video",
+   "title": "Dumbbell Reverse Lunge",
+   "author": "John Coleman",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=vM1TR-J6xQs",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized",
+   "approved": "2026-12-25"
+  },
+  "Standing_Barbell_Calf_Raise": {
+   "exercise": "Standing Barbell Calf Raise",
+   "kind": "video",
+   "title": "How to do a Barbell Calf Raise",
+   "author": "Amanda King",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=pSNbzQ06O_w",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized",
+   "approved": "2026-12-25"
   }
  }
 }
