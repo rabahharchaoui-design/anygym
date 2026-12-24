@@ -5,9 +5,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Exercises: 307
 - With a How to section that is not empty (demo, cues or muscles): 267 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 221 of 307 (72%)
+- Demo coverage: 224 of 307 (73%)
 - Cue coverage: 266 of 307 (87%)
-- Buckets: demo and cues 221, demo without cues 0, words only (cues or muscles, no demo) 46, nothing sure 40
+- Buckets: demo and cues 224, demo without cues 0, words only (cues or muscles, no demo) 43, nothing sure 40
 
 ## Missing
 
@@ -51,7 +51,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - plate-russian-twist (Plate Russian Twist): no sure match, no cues
 - rear-delt-fly (Rear Delt Fly): no sure match, no cues
 - reverse-bicep-curl (Reverse Bicep Curl): no sure match, no cues
-- romanian-deadlift (Romanian Deadlift): hidden by review, 3 cues
 - russian-twist (Russian Twist): no sure match, no cues
 - single-leg-romanian-deadlift (Single Leg Romanian Deadlift): no sure match, no cues
 - spider-plank (Spider Plank): no sure match, no cues
@@ -91,7 +90,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Plank (Plank): hidden by review, 3 cues
 - Pull_Through (Pull Through): hidden by review, 3 cues
 - Reverse_Crunch (Reverse Crunch): hidden by review, 3 cues
-- Romanian_Deadlift (Romanian Deadlift): hidden by review, 3 cues
 - Rope_Jumping (Rope Jumping): hidden by review, 3 cues
 - Russian_Twist (Russian Twist): hidden by review, 3 cues
 - Side_Bridge (Side Bridge): hidden by review, no cues
@@ -101,7 +99,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Split_Squats (Split Squats): hidden by review, 3 cues
 - Standing_Barbell_Calf_Raise (Standing Barbell Calf Raise): hidden by review, 3 cues
 - Standing_Leg_Curl (Standing Leg Curl): hidden by review, 3 cues
-- Sumo_Deadlift (Sumo Deadlift): hidden by review, 3 cues
 - Thigh_Adductor (Thigh Adductor): hidden by review, 3 cues
 
 ### Accepted same movement matches for match none plan rows (data/howto-matches.json)
@@ -222,7 +219,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | plate-russian-twist | nothing | no sure match | 0 | none (no sure match) |
 | rear-delt-fly | nothing | no sure match | 0 | none (no sure match) |
 | reverse-bicep-curl | nothing | no sure match | 0 | none (no sure match) |
-| romanian-deadlift | words | hidden by review | 3 | Romanian_Deadlift (yuhonas/free-exercise-db, Unlicense (public domain)) |
+| romanian-deadlift | animation | shown | 3 | Romanian_Deadlift (photos: cottonbro studio, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain)) |
 | russian-twist | nothing | no sure match | 0 | none (no sure match) |
 | single-arm-dumbbell-row | animation | shown | 3 | One-Arm_Dumbbell_Row (yuhonas/free-exercise-db, Unlicense (public domain)) |
 | single-leg-romanian-deadlift | nothing | no sure match | 0 | none (no sure match) |
@@ -333,7 +330,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Reverse_Crunch | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Reverse_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Reverse_Machine_Flyes | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Romanian_Deadlift | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Romanian_Deadlift | animation | shown | 3 | photos: cottonbro studio, Pexels License; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Rope_Jumping | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Russian_Twist | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Seated_Barbell_Military_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
@@ -369,7 +366,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Stiff-Legged_Barbell_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Stiff-Legged_Dumbbell_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Straight-Arm_Pulldown | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Sumo_Deadlift | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Sumo_Deadlift | animation | shown | 3 | photos: Lance Goyke, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Thigh_Abductor | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Thigh_Adductor | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Trap_Bar_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |

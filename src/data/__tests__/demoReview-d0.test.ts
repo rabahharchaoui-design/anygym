@@ -21,11 +21,11 @@ describe('demo review applied to the catalog', async () => {
     expect(DEMO_REVIEW_OK).toBe(true);
   });
 
-  it('101 catalog demos shown, 37 hidden: as G judged them, plus the 2 D1 batch 1 replacements', () => {
+  it('103 catalog demos shown, 35 hidden: as G judged them, plus the 4 D1 replacements (batches 1 and 2)', () => {
     const shown = ids.filter((id) => infoForCatalog(id).demo !== null);
-    expect(shown.length).toBe(101);
-    expect(ids.length - shown.length).toBe(37);
-    expect([...replaced].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl']);
+    expect(shown.length).toBe(103);
+    expect(ids.length - shown.length).toBe(35);
+    expect([...replaced].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl', 'Romanian_Deadlift', 'Sumo_Deadlift']);
     for (const id of ids) expect(photoEligibility(id) !== 'none', id).toBe(shownByReview(id));
   });
 

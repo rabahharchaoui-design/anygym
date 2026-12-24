@@ -94,8 +94,8 @@ describe('the shipped hidden list (src/data/demoHidden.json)', () => {
     const replaced = parseDemoCredits(JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')), ids);
     const want = `${JSON.stringify(unhideReplaced(hiddenList(parseDemoReview(raw, catalog.source.sha, ids), ids), replaced.keys()), null, 1)}\n`;
     expect(readFileSync('src/data/demoHidden.json', 'utf8')).toBe(want);
-    // G hid 39 on Nov 19; D1 batch 1 (owner approved Dec 25) replaced 2 of them.
-    expect([...replaced.keys()].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl']);
-    expect(JSON.parse(want).hidden).toHaveLength(37);
+    // G hid 39 on Nov 19; D1 replaced 4 of them (batches 1 and 2).
+    expect([...replaced.keys()].sort()).toEqual(['Cable_Chest_Press', 'Machine_Bicep_Curl', 'Romanian_Deadlift', 'Sumo_Deadlift']);
+    expect(JSON.parse(want).hidden).toHaveLength(35);
   });
 });

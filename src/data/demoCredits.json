@@ -1,6 +1,6 @@
 {
  "format": "anygym-demo-credits-v1",
- "about": "PLAN D1: one entry per exercise whose pictures in public/ex/<id>/ are not from free-exercise-db. An entry is added only after the owner approves the pictures from before and after shots; it un-hides that demo (scripts/demo-review.ts) and is credited in Settings, About. Every field is required (src/lib/demoCredits.ts).",
+ "about": "PLAN D1: one entry per exercise whose pictures in public/ex/<id>/ are not from free-exercise-db. An entry is added only after the pictures pass the D1 gate (licence and source confirmed, the same movement, implement and position as the catalog entry, both ends from one camera angle, no burned in text) and the owner's approval; it un-hides that demo (scripts/demo-review.ts) and is credited in Settings, About. Every field is required (src/lib/demoCredits.ts). Licences: public domain, CC0 or CC BY, plus the Pexels License as the one named exception (the owner's pre-launch decision of Dec 25); every Pexels entry carries its exact pexels.com video page URL.",
  "credits": {
   "Cable_Chest_Press": {
    "exercise": "Cable Chest Press",
@@ -24,6 +24,30 @@
    "license": "CC BY 3.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
    "changes": "resized and cropped",
+   "approved": "2026-12-25"
+  },
+  "Romanian_Deadlift": {
+   "exercise": "Romanian Deadlift",
+   "kind": "video",
+   "title": "A Woman Lifting A Barbell",
+   "author": "cottonbro studio",
+   "site": "Pexels",
+   "sourceUrl": "https://www.pexels.com/video/a-woman-lifting-a-barbell-7674502/",
+   "license": "Pexels License",
+   "licenseUrl": "https://www.pexels.com/license/",
+   "changes": "resized and cropped",
+   "approved": "2026-12-25"
+  },
+  "Sumo_Deadlift": {
+   "exercise": "Sumo Deadlift",
+   "kind": "video",
+   "title": "Sumo Deadlift",
+   "author": "Lance Goyke",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=6yq8I2b7ft4",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized",
    "approved": "2026-12-25"
   }
  }

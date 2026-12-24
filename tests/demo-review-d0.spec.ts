@@ -11,7 +11,7 @@ const catalog = JSON.parse(readFileSync('data/catalog.json', 'utf8')) as { exerc
 const cueFile = JSON.parse(readFileSync('data/exercise-cues.json', 'utf8')) as { exercises: Record<string, { cues: { text: string }[] }> };
 const NAME = new Map(catalog.exercises.map((e) => [e.id, e.name]));
 // PLAN D1: G hid 39; the ones whose pictures were replaced and approved (src/data/demoCredits.json)
-// show again, so the shipped list is what stays hidden (37 after batch 1).
+// show again, so the shipped list is what stays hidden (35 after batches 1 and 2).
 const replaced = new Set(Object.keys((JSON.parse(readFileSync('src/data/demoCredits.json', 'utf8')) as { credits: object }).credits));
 const HIDDEN = Object.keys(review.decisions).filter((id) => review.decisions[id]!.verdict !== 'approved' && !replaced.has(id));
 
@@ -47,7 +47,7 @@ async function seedWorkout(page: Page, ids: string[]): Promise<string> {
 test('every demo G hid shows the honest empty state with its cues in the exercise screen', async ({ page }) => {
   test.skip(test.info().project.name !== 'iPhone 15', 'one phone: the hidden exercises are the point, not the layout');
   test.setTimeout(240_000);
-  expect(HIDDEN.length).toBe(37);
+  expect(HIDDEN.length).toBe(35);
   expect([...HIDDEN].sort()).toEqual((JSON.parse(readFileSync('src/data/demoHidden.json', 'utf8')) as { hidden: string[] }).hidden);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -102,7 +102,9 @@ test('an approved demo shows its photos, a hidden one in the same workout does n
 test('plans are unaffected: a plan row whose demo G hid stays in the workout with the empty state and its cues', async ({ page }) => {
   test.skip(test.info().project.name !== 'iPhone 15', 'one phone');
   // The 8 plan rows that map exactly to a hidden catalog demo; each keeps its match, muscles and cues.
-  const rows: Array<[string, string]> = [['deadlift', 'Barbell_Deadlift'], ['romanian-deadlift', 'Romanian_Deadlift'], ['dumbbell-bench-press', 'Dumbbell_Bench_Press'], ['dead-bug', 'Dead_Bug']];
+  // PLAN D1: a row whose catalog demo got approved replacement pictures shows them now; the rest stay hidden.
+  const rows = ([['deadlift', 'Barbell_Deadlift'], ['romanian-deadlift', 'Romanian_Deadlift'], ['dumbbell-bench-press', 'Dumbbell_Bench_Press'], ['dead-bug', 'Dead_Bug']] as Array<[string, string]>).filter(([, c]) => HIDDEN.includes(c));
+  expect(rows.length).toBeGreaterThanOrEqual(2);
   const sid = await seedWorkout(page, rows.map(([p]) => p));
   await page.goto(`./#/workout/${sid}`);
   for (const [planId] of rows) await expect(page.getByTestId(`row-${planId}`)).toBeVisible();
