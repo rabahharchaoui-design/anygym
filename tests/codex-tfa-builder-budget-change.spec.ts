@@ -28,9 +28,16 @@ test('shortening the time cannot silently start an over-budget selection @matrix
   await expect(startButton).toBeDisabled();
   await expect(page.getByTestId('builder-search')).toBeDisabled();
   await expect(page.getByTestId('builder-over')).toHaveText(/^About \d+ min over your 15\. Undo picks or go back for more time\.$/);
+  // Review a: VoiceOver reads the reason with the grey Start and Search, not just "dimmed".
+  const why = /^About \d+ min over your 15\. Undo picks or go back for more time\.$/;
+  await expect(startButton).toHaveAccessibleDescription(why);
+  await expect(page.getByTestId('builder-search')).toHaveAccessibleDescription(why);
+  // Review b: Undo, the way out, meets the app's 48 pt floor.
+  expect((await page.getByTestId('builder-undo').boundingBox())!.height).toBeGreaterThanOrEqual(48);
   for (let i = 0; i < 10 && await startButton.isDisabled(); i++) await page.getByTestId('builder-undo').tap();
   await expect(startButton).toBeEnabled();
   await expect(page.getByTestId('builder-over')).toHaveCount(0);
   await expect(page.getByTestId('builder-search')).toBeEnabled();
+  await expect(startButton).toHaveAccessibleDescription('');
   expect(await meterMinutes(page)).toBeLessThanOrEqual(17);
 });
