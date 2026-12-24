@@ -5,9 +5,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Exercises: 307
 - With a How to section that is not empty (demo, cues or muscles): 267 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 224 of 307 (73%)
+- Demo coverage: 226 of 307 (74%)
 - Cue coverage: 266 of 307 (87%)
-- Buckets: demo and cues 224, demo without cues 0, words only (cues or muscles, no demo) 43, nothing sure 40
+- Buckets: demo and cues 226, demo without cues 0, words only (cues or muscles, no demo) 41, nothing sure 40
 
 ## Missing
 
@@ -77,9 +77,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Dumbbell_Bench_Press (Dumbbell Bench Press): hidden by review, 3 cues
 - Dumbbell_Bicep_Curl (Dumbbell Bicep Curl): hidden by review, 3 cues
 - Dumbbell_Flyes (Dumbbell Flyes): hidden by review, 3 cues
-- Dumbbell_Lunges (Dumbbell Lunges): hidden by review, 3 cues
 - Dumbbell_Rear_Lunge (Dumbbell Rear Lunge): hidden by review, 3 cues
-- Dumbbell_Step_Ups (Dumbbell Step Ups): hidden by review, 3 cues
 - Glute_Kickback (Glute Kickback): hidden by review, 3 cues
 - Hanging_Leg_Raise (Hanging Leg Raise): hidden by review, 3 cues
 - Incline_Dumbbell_Flyes (Incline Dumbbell Flyes): hidden by review, 3 cues
@@ -278,12 +276,12 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Dumbbell_Bench_Press | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Bicep_Curl | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Flyes | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Dumbbell_Lunges | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Dumbbell_Lunges | animation | shown | 3 | photos: John Coleman, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Rear_Lunge | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Shoulder_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Shrug | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Dumbbell_Squat | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Dumbbell_Step_Ups | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Dumbbell_Step_Ups | animation | shown | 3 | photos: John Coleman, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | EZ-Bar_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | EZ-Bar_Skullcrusher | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Face_Pull | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |

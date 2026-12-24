@@ -49,6 +49,30 @@
    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
    "changes": "resized",
    "approved": "2026-12-25"
+  },
+  "Dumbbell_Lunges": {
+   "exercise": "Dumbbell Lunges",
+   "kind": "video",
+   "title": "Dumbbell Lunge",
+   "author": "John Coleman",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=_6gt7po35FE",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized",
+   "approved": "2026-12-25"
+  },
+  "Dumbbell_Step_Ups": {
+   "exercise": "Dumbbell Step Ups",
+   "kind": "video",
+   "title": "Dumbbell Step-Ups",
+   "author": "John Coleman",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=nuPdlmWaX4s",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized",
+   "approved": "2026-12-25"
   }
  }
 }

@@ -25,12 +25,14 @@ const fromFreeExerciseDb = (id: string, f: string) => original[`${id}/${f}`] ===
 const REPLACED = [
   ...['Cable_Chest_Press', 'Machine_Bicep_Curl'],
   ...['Romanian_Deadlift', 'Sumo_Deadlift'],
+  ...['Dumbbell_Lunges', 'Dumbbell_Step_Ups'],
 ].sort();
 // Held with a reason (.d1-status.md): Russian_Twist showed a medicine ball for a body only move, and
 // the batch 1 moves with no clip; batches 2 to 4 below.
 const STILL_HIDDEN = [
   ...['Russian_Twist', 'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench', 'Calf_Raises_-_With_Bands', 'Machine_Triceps_Extension', 'Natural_Glute_Ham_Raise', 'Standing_Leg_Curl'],
   ...['Barbell_Deadlift', 'Dumbbell_Bench_Press', 'Dumbbell_Bicep_Curl', 'Dumbbell_Flyes', 'Plank'],
+  ...['Hanging_Leg_Raise', 'Incline_Dumbbell_Flyes', 'Side_Bridge'],
 ];
 
 describe('demo picture credits (src/data/demoCredits.json)', () => {
