@@ -5,7 +5,7 @@ import { PLANS, basePlanOf, isGeneratedId, planById } from '../../data/plans';
 import { PLACE_TILES } from '../../data/places';
 import { getPlanState } from '../../db/planState';
 import { savedPlanRows, type SavedPlanRow } from '../../db/savedPlans';
-import { savedPlanDetail } from '../../lib/plan/savedPlanWords';
+import { PLAN_READ_FAILED, savedPlanDetail } from '../../lib/plan/savedPlanWords';
 import { useProfile } from '../../hooks/useProfile';
 import { useLive } from '../../hooks/useLive';
 import { useSchedule } from '../../hooks/useSchedule';
@@ -59,9 +59,11 @@ export function PlansScreen() {
     <>
       <TopBar title="Plan" giant>
         <p className={styles.lead} data-testid="plan-line">
-          {plan && state.data ? `You're on: ${planLine(plan, state.data.weekIndex, sched?.style === 'fixed' ? profile.data?.intake?.weekdays : undefined)}` : state.ready && !unread ? "Pick one. Each day's workout is ready for you." : ' '}
+          {plan && state.data ? `You're on: ${planLine(plan, state.data.weekIndex, sched?.style === 'fixed' ? profile.data?.intake?.weekdays : undefined)}` : state.ready && !state.error && !unread ? "Pick one. Each day's workout is ready for you." : ' '}
         </p>
       </TopBar>
+      {/* Bug hunt Dec 24: the plan in use could not be read: a failed read with Try again, never "Pick one". */}
+      {state.error && <LoadError text={PLAN_READ_FAILED} onRetry={state.retry} />}
       {registry.state === 'failed' && <LoadError text={registryWords(registry.missing)} onRetry={registry.retry} />}
       {plan && rows && <PlanWeek rows={rows} next={nextWord(flexible, !!sched?.restDay)} to={viewer} label={plan.weeks ? `Week ${(state.data?.weekIndex ?? 0) + 1}` : flexible ? 'This rotation' : 'This week'} />}
       {mine.length > 0 && (
