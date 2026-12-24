@@ -32,7 +32,7 @@ import {
   type ScreenId,
 } from '../../lib/intake/funnel';
 import { phoneLocale, unitsForLocale } from '../../lib/intake/region';
-import { getProfile, INTAKE_DRAFT_KEY, INTAKE_REDO_DRAFT_KEY, intakeDoneHere, readIntakeDraft, redoAnswers, writeIntakeDraft } from '../../db/intake';
+import { getProfile, INTAKE_DRAFT_KEY, intakeDoneHere, readIntakeDraft, redoStart, writeIntakeDraft, type RedoStart } from '../../db/intake';
 import { NO_HANDLERS, stepBody, type StepHandlers } from './stepBody';
 import { NoPlanNotice } from './NoPlan';
 import { PlanSoFar, PlanSoFarLine, STRIP_SCREENS, useStripFit } from './PlanSoFar';
@@ -102,9 +102,9 @@ function subOf(step: ScreenId, _a?: IntakeAnswers): string | undefined {
   return COPY[step].why || undefined;
 }
 
-function readDraftText(redo = false): string | null {
+function readDraftText(): string | null {
   try {
-    return localStorage.getItem(redo ? INTAKE_REDO_DRAFT_KEY : INTAKE_DRAFT_KEY);
+    return localStorage.getItem(INTAKE_DRAFT_KEY);
   } catch {
     // Blocked storage: the draft is read from IndexedDB kv, just after.
     return null;
@@ -120,14 +120,21 @@ export function IntakeScreen() {
   const redo = params.get('redo') === '1';
   const only = redo ? ONLY.find((s) => s === params.get('only')) : undefined;
   // A fresh start resumes its draft at once when localStorage has it; else it looks in IndexedDB
-  // first (a blocked localStorage). A redo loads the saved answers first.
-  const [state, setState] = useState<FunnelState | null>(() => (redo ? draftFor(readDraftText(true), only) : readDraft()));
+  // first (a blocked localStorage). A redo loads the saved answers and the active gym first (TF1
+  // decision 13), so a kept draft never shows another gym's answers even for a frame.
+  const [state, setState] = useState<FunnelState | null>(() => (redo ? null : readDraft()));
+  const [start, setStart] = useState<RedoStart>();
   const [leave, setLeave] = useState(false);
   useEffect(() => {
     let alive = true;
     if (redo) {
-      redoAnswers({ ...unitsForLocale(phoneLocale()), ...(bodyPref.picked() ? { body: bodyPref.get() } : {}) })
-        .then(async (a) => { const draft = draftFor(await readIntakeDraft(undefined, true), only); if (alive) setState(draft ?? (only ? { step: only, answers: a } : startState(a))); })
+      redoStart({ ...unitsForLocale(phoneLocale()), ...(bodyPref.picked() ? { body: bodyPref.get() } : {}) })
+        .then(async (s) => {
+          const draft = draftFor(await readIntakeDraft(undefined, true), only, s);
+          if (!alive) return;
+          setStart(s);
+          setState(draft ?? (only ? { step: only, answers: s.answers } : startState(s.answers)));
+        })
         .catch(() => alive && setState(startState(withUnits({}))));
     } else if (!readDraft()) {
       readIntakeDraft()
@@ -146,10 +153,10 @@ export function IntakeScreen() {
   }, [redo, only]);
   if (leave) return <Navigate to="/" replace />;
   if (!state) return <div className={styles.frame} />;
-  return <Funnel initial={state} redo={redo} only={only} />;
+  return <Funnel initial={state} redo={redo} only={only} start={start} />;
 }
 
-function Funnel({ initial, redo, only }: { initial: FunnelState; redo: boolean; only?: ScreenId }) {
+function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: boolean; only?: ScreenId; start?: RedoStart }) {
   const go = useNav();
   const [state, setState] = useState(initial);
   const ref = useRef(state);
@@ -162,15 +169,16 @@ function Funnel({ initial, redo, only }: { initial: FunnelState; redo: boolean; 
   useStripFit(scroller);
   useMoreBelow(scroller);
   // What a gym is compared with when saving: a redo's starting answers, then what was last saved.
-  const baseline = useRef<IntakeAnswers | undefined>(undefined);
+  // TF1 decision 13: a redo's start is the active gym, so answers that only repeat it never rewrite it.
+  const baseline = useRef<IntakeAnswers | undefined>(start?.answers);
 
   // Every answer is kept as it is given (a draft; a redo keeps its own copy only in memory).
   // PLAN 3.5w: the save runs in the next task, out of the screen change's own update (the page is
   // captured sooner). Not later than that: a reload right after a step must come back to it.
   useEffect(() => {
-    const id = window.setTimeout(() => void writeIntakeDraft(redo ? draftText(state, only) : serializeDraft(state), undefined, redo), 0);
+    const id = window.setTimeout(() => void writeIntakeDraft(redo ? draftText(state, only, start?.gymId) : serializeDraft(state), undefined, redo), 0);
     return () => window.clearTimeout(id);
-  }, [state, redo, only]);
+  }, [state, redo, only, start?.gymId]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const apply = useCallback((action: FunnelAction, kind: NavKind) => {

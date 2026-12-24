@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draftFor, draftText } from '../redoDraft';
-import type { FunnelState } from '../funnel';
+import type { FunnelState, IntakeAnswers } from '../funnel';
 
 // TF1-intake (open-bugs-1201 "Settings Schedule resumes an older unfinished redo that sits at its reveal"):
 // a redo draft is resumed only by the visit that wrote it.
@@ -25,5 +25,54 @@ describe('redo drafts (TF1-intake)', () => {
   it('nothing or nonsense resumes nothing', () => {
     expect(draftFor(null, 'weekdays')).toBeNull();
     expect(draftFor('{', undefined)).toBeNull();
+  });
+});
+
+// TF1 decision 13 (review Dec 21, second finding): a kept draft never brings back another gym's answers.
+describe('redo drafts and the active gym (decision 13)', () => {
+  const home = { answers: { place: 'home', equipmentFor: 'home', equipment: ['resistance_bands'], units: { weight: 'kg', distance: 'mi', measure: 'in' } } as const, gymId: 'home-gym' };
+  const fullDraft: FunnelState = {
+    step: 'experience',
+    answers: { goal: 'muscle', days: 4, place: 'full', equipmentFor: 'full', equipment: ['barbell_rack'], dumbbellRange: { min: 5, max: 50, step: 5 }, units: { weight: 'lb', distance: 'km', measure: 'cm' } },
+  };
+  const start = { answers: { ...home.answers, equipment: [...home.answers.equipment], units: { ...home.answers.units } }, gymId: home.gymId };
+
+  it('a whole redo left at another gym takes the active gym answers and keeps the rest', () => {
+    const d = draftFor(draftText(fullDraft, undefined, 'old-gym'), undefined, start)!;
+    expect(d.step).toBe('experience');
+    expect(d.answers).toMatchObject({ goal: 'muscle', days: 4, place: 'home', equipmentFor: 'home', equipment: ['resistance_bands'] });
+    expect(d.answers.dumbbellRange).toBeUndefined();
+    // The weight unit is the gym's; the other units stay as the person left them.
+    expect(d.answers.units).toEqual({ weight: 'kg', distance: 'km', measure: 'cm' });
+  });
+
+  it('an older draft that does not say its gym is treated the same way', () => {
+    const d = draftFor(JSON.stringify(fullDraft), undefined, start)!;
+    expect(d.answers.place).toBe('home');
+  });
+
+  it('a whole redo left at the gym active now keeps what the person changed in it', () => {
+    const d = draftFor(draftText(fullDraft, undefined, 'home-gym'), undefined, start)!;
+    expect(d.answers.place).toBe('full');
+    expect(d.answers.equipment).toEqual(['barbell_rack']);
+  });
+
+  it('a Focus areas draft always takes the active gym (that visit never asks about the gym)', () => {
+    const focus: FunnelState = { ...fullDraft, step: 'focus' };
+    const d = draftFor(draftText(focus, 'focus', 'home-gym'), 'focus', start)!;
+    expect(d.answers.place).toBe('home');
+  });
+
+  it('a gym with no place said leaves the place unanswered, never the draft one', () => {
+    const none = { answers: { equipment: [], units: { weight: 'lb', distance: 'mi', measure: 'in' } } as IntakeAnswers, gymId: 'room' };
+    const d = draftFor(draftText(fullDraft, undefined, 'old-gym'), undefined, none)!;
+    expect(d.answers.place).toBeUndefined();
+    expect(d.answers.equipmentFor).toBeUndefined();
+    expect(d.answers.equipment).toEqual([]);
+  });
+
+  it('the draft text says the gym it started at', () => {
+    expect(JSON.parse(draftText(fullDraft, 'focus', 'g1'))).toMatchObject({ only: 'focus', gymId: 'g1', step: 'experience' });
+    expect(JSON.parse(draftText(fullDraft, undefined))).toEqual(fullDraft);
   });
 });

@@ -6,8 +6,9 @@ import { equipmentPreset } from './gyms';
 import { setGymUnit } from './equipment';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types';
-import { GYM_TYPE_OF, needsDumbbellRange, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
+import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
 import type { PlaceAnswer } from '../lib/intake/options';
+import { placeOfGym } from '../lib/intake/gymPlace';
 
 export const INTAKE_DONE_KEY = 'anygym.intakeDone';
 export const INTAKE_DRAFT_KEY = 'anygym.intakeDraft';
@@ -121,6 +122,8 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
         const next: Gym = {
           ...gym,
           type,
+          // TF1 decision 13: the place said here is kept, so a redo can tell outdoors from a bodyweight room.
+          place: answers.place,
           name: gym.name === DEFAULT_GYM_NAME ? GYM_NAMES[answers.place] : gym.name,
           equipment: [...equipment],
           dumbbellRange: dumbbellRangeFor(gym, type, equipment, answers, baseline?.place === answers.place),
@@ -195,12 +198,17 @@ export async function intakeToResume(db: AnyGymDB = defaultDb): Promise<boolean>
   return !started;
 }
 
+/** A redo's starting answers and the gym they were read from (none: no gym on the phone). */
+export type RedoStart = { answers: IntakeAnswers; gymId?: string };
+
 /**
- * What a redo starts from (Settings → Answer the questions again): the saved answers, with what can
- * have changed since read from where it lives now: the weight unit and dumbbell range from the
- * active gym, the other units from the profile, the body from this phone's preference (`current`).
+ * What a redo starts from (Settings → Answer the questions again, Schedule, Focus areas): the saved
+ * answers, with what can have changed since read from where it lives now: the units from the active
+ * gym and the profile, the body from this phone's preference (`current`), and (TF1 decision 13) the
+ * place, equipment and dumbbell range from the gym that is active now, never the gym the old answers
+ * were saved with. A gym that does not say its place leaves the place unanswered (gymPlace.ts).
  */
-export async function redoAnswers(current: Pick<UnitsAnswer, 'distance' | 'measure' | 'body'>, db: AnyGymDB = defaultDb): Promise<IntakeAnswers> {
+export async function redoStart(current: Pick<UnitsAnswer, 'distance' | 'measure' | 'body'>, db: AnyGymDB = defaultDb): Promise<RedoStart> {
   const p = await getProfile(db);
   const gyms = await db.gyms.orderBy('createdAt').toArray();
   const gym = gyms.find((g) => g.isActive) ?? gyms[0];
@@ -215,9 +223,20 @@ export async function redoAnswers(current: Pick<UnitsAnswer, 'distance' | 'measu
     },
   };
   delete answers.dumbbellRange;
-  if (needsDumbbellRange(answers) && gym?.dumbbellRange) answers.dumbbellRange = gym.dumbbellRange;
-  return answers;
+  if (!gym) return { answers };
+  delete answers.place;
+  delete answers.equipmentFor;
+  const place = placeOfGym(gym);
+  if (place) {
+    answers.place = place;
+    answers.equipmentFor = place;
+  }
+  answers.equipment = [...gym.equipment];
+  if (gym.dumbbellRange) answers.dumbbellRange = { ...gym.dumbbellRange };
+  return { answers, gymId: gym.id };
 }
+
+export const redoAnswers = async (current: Pick<UnitsAnswer, 'distance' | 'measure' | 'body'>, db: AnyGymDB = defaultDb): Promise<IntakeAnswers> => (await redoStart(current, db)).answers;
 
 /**
  * Settings → My profile: distance and body measurement units, changeable any time (PLAN 3.3). The
