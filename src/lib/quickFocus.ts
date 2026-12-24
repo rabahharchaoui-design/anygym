@@ -89,7 +89,7 @@ export function focusCard(area: SessionArea, input: QuickInput, deps0: QuickDeps
   // (data/coach-facts.json, chosen by id: never made up here).
   const line = near
     ? noteById(deps.facts, 'idea-fewer', { muscle: muscleWord(own.muscles[0]!), name: first.name }).why
-    : (muscleRestLine(items, deps, sureRest(input.lastTrained, input.lastHelped), input.now ?? Date.now()) ?? noteById(deps.facts, 'idea-structure').why);
+    : (muscleRestLine(items, deps, sureRest(input.lastTrained, input.lastHelped), input.now ?? Date.now()) ?? noteById(deps.facts, ideaOf(items.map((it) => deps.profileOf(it.id, it.name)))).why);
   return {
     id: 'focus',
     variant: near ? near.id : (day0?.id ?? area),
@@ -108,6 +108,13 @@ export function focusCard(area: SessionArea, input: QuickInput, deps0: QuickDeps
     ...(newer ? { newer: true } : {}),
   };
 }
+
+/** The structure line that is true of the day: a second big lift and a small move, one of them, or the other. */
+const ideaOf = (ps: readonly Profile[]): string => {
+  const second = ps.filter(isCompound).length > 1;
+  const finish = ps.some((p) => !isCompound(p));
+  return second && finish ? 'idea-structure' : second ? 'idea-angle' : 'idea-finish';
+};
 
 /** Every area day that can be built, the person's focus areas first (a nearest day only once: two areas may both lead to a push day). */
 export function focusCards(input: QuickInput, deps: QuickDeps): Concept[] {

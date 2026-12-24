@@ -42,6 +42,11 @@ export type CoachFact = {
    * the next fact that is true for it. validateFacts: every fact with such words carries it.
    */
   loaded?: true;
+  /**
+   * Words that call this the day's main lift (biggest, a big lift): never on a card whose lead is not
+   * the biggest lift for its target at this gym (NoteItem.lighter: a bigger one was left out for time).
+   */
+  main?: true;
   /** The card face: one short plain line. */
   line: string;
   /** Behind the info button: two sentences. */
@@ -59,6 +64,9 @@ export type FactWords = Partial<Record<(typeof FACT_WORDS)[number], string>>;
 /** The words a role always has (roleAt fills them); every other word may be missing. */
 const SWAP_ROLES: readonly string[] = ['swap', 'close', 'standin'];
 /** Words that claim an added weight (Honesty Dec 25). */
+/** Words that call a move the day's main lift, on the roles a workout's own lifts get. */
+const MAIN_WORDS = /\b(biggest|big lifts?)\b/i;
+const MAIN_ROLES: readonly string[] = ['first', 'angle', 'compound'];
 export const LOAD_WORDS = /\b(weights?|heavy|heavier|heaviest|light|lighter|lift the most|lift a little less|plates?)\b/i;
 /** Roles whose fact is picked without the move's facts (by id, or for a swap card). */
 const UNCHECKED_ROLES: readonly string[] = ['next', 'idea', 'swap', 'close', 'standin'];
@@ -102,6 +110,8 @@ export function validateFacts(file: FactFile, patterns: readonly string[], equip
     // Honesty Dec 25: words that assume an added weight only on a move known to be loaded, and never on a
     // fact picked without its move (Up next, ideas, swaps), which could not check it.
     if (LOAD_WORDS.test(`${f.line} ${f.more}`) && !f.loaded) out.push(`${at}: words about weight need loaded`);
+    if (MAIN_ROLES.includes(f.role) && MAIN_WORDS.test(`${f.line} ${f.more}`) && !f.main) out.push(`${at}: words about the main lift need main`);
+    if (f.main && !MAIN_ROLES.includes(f.role)) out.push(`${at}: main is for first, angle or compound facts`);
     if (f.loaded && UNCHECKED_ROLES.includes(f.role)) out.push(`${at}: a ${f.role} fact is picked without its move, so it cannot be loaded`);
     // PLAN SWAP1: a swapped in move gets its own reps and rest (lib/swapPrescription.ts), so no swap fact promises the numbers stay.
     if (SWAP_ROLES.includes(f.role) && KEPT_NUMBERS.test(`${f.line} ${f.more}`)) out.push(`${at}: a swap fact never says the sets, reps or rest stay the same`);
@@ -114,7 +124,7 @@ export function validateFacts(file: FactFile, patterns: readonly string[], equip
   // Every role has a fact for any pattern that needs only the words that role always has, so every card always gets one.
   for (const role of FACT_ROLES) {
     const sure = new Set<string>(['name', ...SURE_WORDS[role]]);
-    if (!file.facts.some((f) => f.role === role && !f.patterns && !f.muscles && !guarded(f) && wordsIn(f.line).every((w) => sure.has(w)))) out.push(`role ${role}: no plain fact`);
+    if (!file.facts.some((f) => f.role === role && !f.patterns && !f.muscles && !guarded(f) && !f.main && wordsIn(f.line).every((w) => sure.has(w)))) out.push(`role ${role}: no plain fact`);
   }
   return out;
 }
@@ -136,9 +146,9 @@ function fitsMove(f: CoachFact, move: MoveFacts | null): boolean {
  * whose muscles `together` makes true), else the first for any pattern. Always one
  * (validateFacts: every role has a plain fact).
  */
-export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null, together: Together | null = null, move: MoveFacts | null = null): CoachFact {
+export function pickFact(facts: readonly CoachFact[], role: FactRole, pattern: Pattern | null, words: FactWords, earlier: Pattern | null = null, together: Together | null = null, move: MoveFacts | null = null, lighter = false): CoachFact {
   const paired = (f: CoachFact) => !f.pairs || (!!pattern && !!earlier && pattern !== earlier && f.pairs.includes(pattern) && f.pairs.includes(earlier));
-  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f) && (!f.muscles || f.muscles === together) && fitsMove(f, move);
+  const can = (f: CoachFact) => f.role === role && wordsIn(f.line).every((w) => !!words[w as keyof FactWords]) && paired(f) && (!f.muscles || f.muscles === together) && fitsMove(f, move) && !(f.main && lighter);
   const fact = facts.find((f) => can(f) && !!pattern && !!f.patterns?.includes(pattern)) ?? facts.find((f) => can(f) && !f.patterns) ?? facts.find((f) => f.role === 'other' && wordsIn(f.line).length === 0);
   if (!fact) throw new Error(`No coach fact for ${role}`);
   return fact;
@@ -173,6 +183,8 @@ export type NoteItem = {
   standsIn?: { from: string; reason: string };
   /** The catalog's sure main muscles (empty or missing: not known for sure). */
   primaries?: readonly string[];
+  /** Its workout's lead is not the biggest lift for the target at this gym: no main lift words (CoachFact.main). */
+  lighter?: boolean;
 };
 
 /**
@@ -231,7 +243,7 @@ export function notesFor(facts: readonly CoachFact[], items: readonly NoteItem[]
   return items.map((it, i) => {
     const { role, words, earlier, together } = roleAt(items, i);
     // A fact about lifting weight fits only a move known to be loaded (CoachFact.loaded); the others fall through.
-    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null, together ?? null, it.move ?? null), words);
+    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null, together ?? null, it.move ?? null, !!it.lighter), words);
   });
 }
 

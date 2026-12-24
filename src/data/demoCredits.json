@@ -38,6 +38,18 @@
    "changes": "resized and cropped",
    "approved": "2026-12-25"
   },
+  "Sumo_Deadlift": {
+   "exercise": "Sumo Deadlift",
+   "kind": "video",
+   "title": "Sumo Deadlift",
+   "author": "Lance Goyke",
+   "site": "YouTube",
+   "sourceUrl": "https://www.youtube.com/watch?v=6yq8I2b7ft4",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "resized and cropped",
+   "approved": "2026-12-25"
+  },
   "Dumbbell_Lunges": {
    "exercise": "Dumbbell Lunges",
    "kind": "video",

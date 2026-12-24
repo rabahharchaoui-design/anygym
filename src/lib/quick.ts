@@ -22,7 +22,7 @@ import type { PlanDay } from './plans';
 import { requiresOf, workoutIdOf, type Pattern } from './swap';
 import type { DayTrim } from './timeBudget';
 import { chooseBatch, hangsBodyweight, realLegs, STYLE_ORDER, STYLES, type Batch, type StyleId } from './quickStyles';
-import { freshCards, styleCard } from './quickCards';
+import { freshCards, styleCards } from './quickCards';
 import { distinctCards, ownLines } from './quickDistinct';
 import { quickAvoids } from './quickShow';
 import type { CoachFact, MoveFacts } from './coachFacts';
@@ -90,6 +90,8 @@ export type QuickItem = {
   group?: number;
   /** 3.5b round 4 (M10): the person swapped it in on the deck (the card says "Swapped in" only then). */
   swapped?: true;
+  /** The workout's lead is not the biggest lift for its target at this gym (a bigger one did not fit): its notes never call a move the main lift. */
+  lighter?: true;
   /** PLAN SWAP1: the card's first move and its numbers, before any swap: every swap is worked out from these. */
   base?: SlotNumbers & { id: string };
 };
@@ -267,7 +269,7 @@ export function buildStyleCards(input: QuickInput, deps0: QuickDeps): Map<StyleI
     // 3.5b round 4 (B2): sore knees or hips never get a legs only Easy start.
     const sore = (input.base.easyOn ?? []).some((j) => j === 'knees' || j === 'hips');
     const variants = style.variants.filter((v) => !(id === 'easy' && v.key === 'legs' && sore));
-    const cards = variants.map((v) => styleCard(style, v, input, deps)).filter((c): c is Concept => c !== null);
+    const cards = styleCards(style, variants, input, deps);
     if (cards.length) styles.set(id, cards);
   }
   return styles;

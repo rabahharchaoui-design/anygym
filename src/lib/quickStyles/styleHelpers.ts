@@ -2,6 +2,7 @@
 import type { Slot } from '../generatorRules';
 import { isCompound, isHeavy, type Profile } from '../order';
 import type { Pattern, Requires } from '../swap';
+import { kindOf } from '../generator/pick';
 
 export const s = (pattern: Pattern, variant = false): Slot => (variant ? { pattern, variant: true } : { pattern });
 
@@ -28,6 +29,13 @@ export function lowImpact(p: Profile, requires: Requires | null): boolean {
   return !isHeavy(p) || requires.some((g) => g.every((id) => id === 'leg_press'));
 }
 
+/**
+ * SPEC 22 rules 5 and 6 (the heaviest lift is never paired and keeps its 2 to 3 min) are for loaded
+ * lifts: a bodyweight compound (a bodyweight squat) is never a card's heavy lift, as the generator
+ * already rests it 90 s at most (generator/prescribe.ts).
+ */
+export const heavyLift = (p: Profile, requires: Requires | null): boolean => isHeavy(p) && !(requires && kindOf(requires) === 'body');
+
 export const timedOr = (newer: boolean, a: number, b: number) => (newer ? a : b);
 
 /** Legs, push or pull (null: abs, shoulders' small moves, anything else). */
@@ -49,8 +57,10 @@ export function mainPair(ps: readonly Profile[], items: readonly { group?: numbe
   return a !== null && b !== null && a !== b;
 }
 
+/** The knee and hip dominant patterns a real leg lift comes from. */
+export const LEG_LIFTS: ReadonlySet<Pattern> = new Set<Pattern>(['squat', 'hinge', 'lunge', 'glutes']);
 /** 3.5b round 4 (B4): a real leg move: knee or hip dominant and a compound (never a back extension or a leg extension alone). */
-export const realLegs = (p: Profile): boolean => p.pattern !== null && ['squat', 'hinge', 'lunge', 'glutes'].includes(p.pattern) && isCompound(p);
+export const realLegs = (p: Profile): boolean => p.pattern !== null && LEG_LIFTS.has(p.pattern) && isCompound(p);
 
 /** Fill patterns after a variant's own slots: the card reaches the minutes with what the gym surely has (3.5b round 4, B1). */
 export const UPPER_FILL: Slot[] = [s('horizontal push', true), s('horizontal pull', true), s('vertical push', true), s('vertical pull', true), s('lateral delt', true), s('biceps', true), s('triceps', true), s('chest isolation', true), s('rear delt', true)];
