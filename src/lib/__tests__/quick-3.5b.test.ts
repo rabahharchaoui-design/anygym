@@ -37,7 +37,7 @@ import {
   type Concept,
   type QuickItem,
 } from '../quick';
-import { buildCard, chooseBatch, densityFor, diverse, quickDayOf, quickMinutes, STYLE_ORDER, STYLES, styleSpec, structureOf, type Pickable, type StyleId } from '../quickStyles';
+import { buildCard, chooseBatch, densityFor, diverse, heavyLift, quickDayOf, quickMinutes, STYLE_ORDER, STYLES, styleSpec, structureOf, type Pickable, type StyleId } from '../quickStyles';
 import { vi as viTimeout } from 'vitest';
 // PLAN 3.6u: a heavy test (slowest about 664 ms on a laptop; the GitHub runner is about six to eight times slower and
 // one timed out at the 5 s default). An explicit limit sized for the runner, never a retry.
@@ -54,6 +54,8 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** SPEC 22 rules 5 and 6 are for loaded lifts: a bodyweight squat is never a card's heavy lift (heavyLift). */
+const loadedHeavy = (id: string) => heavyLift(profileFor(id), requiresOf(SWAP_DATA, id));
 const pick = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)]!;
 const some = <T,>(r: () => number, xs: readonly T[], p: number): T[] => xs.filter(() => r() < p);
 
@@ -312,12 +314,12 @@ describe('the time math (one estimator), every length and every place preset', (
                 const st = structureOf(card.items);
                 // 15 min: one circuit holds every move but a heavy lift (3.5b round 2: those stay on their own at full rest).
                 if (m === 15 && id !== 'pump' && id !== 'strength') {
-                  const light = card.items.filter((it) => !isHeavy(profileFor(it.id)));
+                  const light = card.items.filter((it) => !loadedHeavy(it.id));
                   expect(new Set(light.map((it) => it.group)).size, `${label}: one circuit`).toBe(1);
                   expect(light[0]!.group, label).toBeDefined();
                 }
-                // A heavy lift is never inside a group, and keeps its prescribed rest.
-                for (const it of card.items) if (isHeavy(profileFor(it.id))) expect(it.group, `${label} ${it.id}`).toBeUndefined();
+                // A heavy (loaded) lift is never inside a group, and keeps its prescribed rest.
+                for (const it of card.items) if (loadedHeavy(it.id)) expect(it.group, `${label} ${it.id}`).toBeUndefined();
                 // 3.5b round 2: a gym with only 3 sure pump moves gets the 1 superset it can hold.
                 // 3.5b round 4: pairs only where two moves suit each other (a hotel has fewer such pairs).
                 if ((m === 15 || m === 30) && id === 'pump') expect(st.supersets, label).toBeGreaterThanOrEqual(1);
@@ -638,7 +640,7 @@ describe('3.5b round 4 (ux-critic)', () => {
         const label = `${m}: ${c.items.map((it) => it.name).join(', ')}`;
         expect(ps.some((p) => p.pattern !== null && ['squat', 'hinge', 'lunge', 'glutes'].includes(p.pattern) && p.tier <= 1), label).toBe(true);
         expect(ps[0]!.tier <= 1 && ps[0]!.role === 'lift', label).toBe(true);
-        const heavy = c.items.filter((it) => isHeavy(profileFor(it.id)));
+        const heavy = c.items.filter((it) => loadedHeavy(it.id));
         expect(heavy.length, label).toBeLessThanOrEqual(1);
         for (const it of heavy) {
           expect(it.group, label).toBeUndefined();

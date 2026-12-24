@@ -1,6 +1,6 @@
 // STYLES: how a workout is done, each with its slots, prescriptions and the honest test of its name.
 import { isCompound, isHeavy } from '../order';
-import { ARMS, COMPOUND_FILL, CORE_FILL, grouped, has, LOWER_FILL, lowImpact, mainPair, PULL, PUSH, realLegs, s, timedOr, UPPER_FILL } from './styleHelpers';
+import { ARMS, COMPOUND_FILL, CORE_FILL, grouped, has, heavyLift, LEG_LIFTS, LOWER_FILL, lowImpact, mainPair, PULL, PUSH, realLegs, s, timedOr, UPPER_FILL } from './styleHelpers';
 import type { StyleDef, StyleId } from './types';
 
 export const STYLES: Record<StyleId, StyleDef> = {
@@ -20,8 +20,9 @@ export const STYLES: Record<StyleId, StyleDef> = {
     maxSets: (newer) => timedOr(newer, 3, 5),
     rest: { group: 60, single: 60, floor: 45, cap: 120 },
     // Round 4 (B4): one heavy lift at most, and only a leg lift (it leads, on its own, at full rest).
-    only: (p) => !isHeavy(p) || realLegs(p),
+    only: (p, requires) => !heavyLift(p, requires) || realLegs(p),
     maxHeavy: 1,
+    needs: [{ patterns: LEG_LIFTS, ok: realLegs }, { patterns: PUSH }, { patterns: PULL }],
     honest: (ps, items) => ps.some(realLegs) && has(ps, PUSH) && has(ps, PULL) && isCompound(ps[0]!) && grouped(items, (n) => n >= 3),
   },
   pump: {

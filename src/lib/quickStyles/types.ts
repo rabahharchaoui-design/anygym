@@ -4,6 +4,7 @@ import type { Range, Slot } from '../generatorRules';
 import type { GoalId } from '../intake/options';
 import type { Profile } from '../order';
 import type { Requires } from '../swap';
+import type { Need } from './needs';
 
 export type StyleId = 'circuit' | 'pump' | 'strength' | 'cardioCore' | 'mobility' | 'armsAbs' | 'easy';
 
@@ -43,4 +44,6 @@ export type StyleDef = {
   honest: (ps: readonly Profile[], items: readonly { group?: number }[]) => boolean;
   /** 3.5b round 4: the most heavy lifts on the card. */
   maxHeavy?: number;
+  /** The areas its name needs (a Full body circuit: legs, a push and a pull), each a set of patterns. */
+  needs?: readonly Need[];
 };

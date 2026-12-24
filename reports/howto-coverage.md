@@ -5,9 +5,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Exercises: 307
 - With a How to section that is not empty (demo, cues or muscles): 267 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 231 of 307 (75%)
+- Demo coverage: 232 of 307 (76%)
 - Cue coverage: 266 of 307 (87%)
-- Buckets: demo and cues 231, demo without cues 0, words only (cues or muscles, no demo) 36, nothing sure 40
+- Buckets: demo and cues 232, demo without cues 0, words only (cues or muscles, no demo) 35, nothing sure 40
 
 ## Missing
 
@@ -91,7 +91,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 - Smith_Single-Leg_Split_Squat (Smith Single-Leg Split Squat): hidden by review, 3 cues
 - Split_Squats (Split Squats): hidden by review, 3 cues
 - Standing_Leg_Curl (Standing Leg Curl): hidden by review, 3 cues
-- Sumo_Deadlift (Sumo Deadlift): hidden by review, 3 cues
 - Thigh_Adductor (Thigh Adductor): hidden by review, 3 cues
 
 ### Accepted same movement matches for match none plan rows (data/howto-matches.json)
@@ -359,7 +358,7 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Stiff-Legged_Barbell_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Stiff-Legged_Dumbbell_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Straight-Arm_Pulldown | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
-| Sumo_Deadlift | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
+| Sumo_Deadlift | animation | shown | 3 | photos: Lance Goyke, CC BY 3.0; cues: yuhonas/free-exercise-db, Unlicense (public domain) |
 | Thigh_Abductor | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Thigh_Adductor | words | hidden by review | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | Trap_Bar_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |

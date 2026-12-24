@@ -4,6 +4,9 @@ import { EQUIPMENT_IDS } from '../../db/types';
 import { QUICK_DEPS } from '../../data/quick';
 import { PLANS } from '../../data/plans';
 import { profileFor } from '../../data/order';
+import { SWAP_DATA } from '../../data/patterns';
+import { heavyLift } from '../quickStyles';
+import { requiresOf } from '../swap';
 import type { GymKit } from '../picker';
 import { presetEquipment } from '../intake/funnel';
 import { isHeavy, restFor, type Muscle } from '../order';
@@ -84,7 +87,8 @@ describe('verify 3.5b r2', () => {
             const cs = run(gym, m, h, pd).cards;
             for (const c of cs) {
               for (const it of c.items) {
-                if (!isHeavy(profileFor(it.id))) continue;
+                // SPEC 22 rules 5 and 6 are for loaded lifts: a bodyweight squat is not a card's heavy lift (heavyLift).
+                if (!heavyLift(profileFor(it.id), requiresOf(SWAP_DATA, it.id))) continue;
                 n++;
                 const tag = `${gn} ${m} ${c.id} ${it.id} rest ${it.restSec}`;
                 if (it.group !== undefined) groupedHeavy.push(tag);
