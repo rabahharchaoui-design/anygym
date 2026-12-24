@@ -24,7 +24,7 @@ const fromFreeExerciseDb = (id: string, f: string) => original[`${id}/${f}`] ===
 /** Every replaced demo, by batch (D1 batch 1, then the moves of batches 2 to 4 that passed the gate). */
 const REPLACED = [
   ...['Cable_Chest_Press', 'Machine_Bicep_Curl'],
-  ...['Romanian_Deadlift'],
+  ...['Romanian_Deadlift', 'Sumo_Deadlift'],
   ...['Dumbbell_Lunges', 'Dumbbell_Step_Ups'],
   ...['Butterfly', 'Dead_Bug', 'Dumbbell_Rear_Lunge', 'Standing_Barbell_Calf_Raise'],
 ].sort();
@@ -32,7 +32,7 @@ const REPLACED = [
 // the batch 1 moves with no clip; batches 2 to 4 below.
 const STILL_HIDDEN = [
   ...['Russian_Twist', 'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench', 'Calf_Raises_-_With_Bands', 'Machine_Triceps_Extension', 'Natural_Glute_Ham_Raise', 'Standing_Leg_Curl'],
-  ...['Barbell_Deadlift', 'Dumbbell_Bench_Press', 'Dumbbell_Bicep_Curl', 'Dumbbell_Flyes', 'Plank', 'Sumo_Deadlift'],
+  ...['Barbell_Deadlift', 'Dumbbell_Bench_Press', 'Dumbbell_Bicep_Curl', 'Dumbbell_Flyes', 'Plank'],
   ...['Hanging_Leg_Raise', 'Incline_Dumbbell_Flyes', 'Side_Bridge'],
   ...['Glute_Kickback', 'Reverse_Crunch'],
 ];

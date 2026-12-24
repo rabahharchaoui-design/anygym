@@ -15,8 +15,8 @@ const SESSION = 'd1-demos';
 /** Batch 1's pictures stay where the owner saw them; batches 2 to 4: one sheet picture per move. */
 const dirFor = (id: string) => (BATCH1.includes(id) ? 'reports/d1/batch1' : 'reports/d1/batch2-4');
 
-test('nine replaced demos are credited', () => {
-  expect(MOVES.map((m) => m.id).sort()).toEqual(['Butterfly', 'Cable_Chest_Press', 'Dead_Bug', 'Dumbbell_Lunges', 'Dumbbell_Rear_Lunge', 'Dumbbell_Step_Ups', 'Machine_Bicep_Curl', 'Romanian_Deadlift', 'Standing_Barbell_Calf_Raise']);
+test('ten replaced demos are credited', () => {
+  expect(MOVES.map((m) => m.id).sort()).toEqual(['Butterfly', 'Cable_Chest_Press', 'Dead_Bug', 'Dumbbell_Lunges', 'Dumbbell_Rear_Lunge', 'Dumbbell_Step_Ups', 'Machine_Bicep_Curl', 'Romanian_Deadlift', 'Standing_Barbell_Calf_Raise', 'Sumo_Deadlift']);
 });
 
 /** The owner's pictures: iPhone 15 only, at CSS pixels so each PNG stays small. */
