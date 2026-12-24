@@ -15,18 +15,30 @@ export const optionWord = (name: string): string =>
     .trim();
 
 export function buildCard(spec: BuildSpec, deps: BuildDeps, budget: number): Built | null {
-  const left = new Set<string>();
-  const usable = (id: string) => !left.has(id) && deps.usable(id) && (!spec.only || spec.only(deps.profile(id), deps.requires(id)));
+  const usable = (id: string) => deps.usable(id) && (!spec.only || spec.only(deps.profile(id), deps.requires(id)));
   // 3.5b round 4: one option once ("Leg Press" and "Machine Leg Press" are one leg press at a gym).
   const sameAs = (id: string) => optionWord(deps.name(id));
   const gen = { ...deps, usable, data: { ...deps.data, sameAs } };
-  let r = generateDay({ ...spec.input, minutes: undefined }, gen, { name: spec.name, slots: spec.slots, want: spec.want });
-  // At most `maxHeavy` heavy lifts: the later ones make room for lighter moves (a circuit leads with one big leg lift).
-  for (let guard = 0; r.ok && spec.maxHeavy !== undefined && guard < 6; guard++) {
-    const extra = r.items.filter((it) => isHeavy(deps.profile(it.id))).slice(spec.maxHeavy);
-    if (!extra.length) break;
-    for (const it of extra) left.add(it.id);
-    r = generateDay({ ...spec.input, minutes: undefined }, gen, { name: spec.name, slots: spec.slots, want: spec.want });
+  const generate = () => generateDay({ ...spec.input, minutes: undefined }, gen, { name: spec.name, slots: spec.slots, want: spec.want });
+  let r = generate();
+  // At most `maxHeavy` heavy lifts: the ones filling the earliest slots stay (a "squat first" circuit
+  // keeps its squat) and every other heavy lift is out, so the other slots refill with lighter moves.
+  // Leaving out only the extras one by one gave up after a few tries when a slot had many heavy
+  // options (every squat and deadlift variant), and a card kept two heavy lifts (SPEC 22 rules 5 and 6:
+  // the heaviest lift is never paired and keeps its full rest, so a second one eats a circuit's time).
+  if (r.ok && spec.maxHeavy !== undefined) {
+    const heavy = (id: string) => isHeavy(deps.profile(id));
+    const slotOf = (p: string) => {
+      const i = spec.slots.findIndex((sl) => sl.pattern === p);
+      return i === -1 ? spec.slots.length : i;
+    };
+    const lead = r.items.filter((it) => heavy(it.id)).sort((a, b) => slotOf(a.pattern) - slotOf(b.pattern));
+    const kept = new Set(lead.slice(0, spec.maxHeavy).map((it) => it.id));
+    if (r.items.some((it) => heavy(it.id) && !kept.has(it.id))) {
+      const gone = gen.usable;
+      gen.usable = (id) => gone(id) && (kept.has(id) || !heavy(id));
+      r = generate();
+    }
   }
   if (!r.ok) return null;
   let items: Work[] = r.items.map((it) => {
