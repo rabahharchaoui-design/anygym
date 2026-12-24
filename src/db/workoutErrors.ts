@@ -9,6 +9,17 @@ export class WorkoutFinishedError extends Error {
   }
 }
 
+/**
+ * TF1: an edit of a set that no longer exists (deleted for good in another tab, or Undo timing).
+ * Nothing is written and no set comes back; the message is what the person is told.
+ */
+export class SetDeletedError extends Error {
+  constructor() {
+    super('That set was deleted. Your edit was not saved.');
+    this.name = 'SetDeletedError';
+  }
+}
+
 /** The write of this id committed before and its set was deleted since: it is never logged again. */
 export class AlreadyLoggedError extends Error {
   constructor() {

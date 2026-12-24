@@ -36,6 +36,12 @@ export type CoachFact = {
   gear?: EquipmentId[];
   notGear?: EquipmentId[];
   notFor?: string[];
+  /**
+   * Honesty Dec 25: words that assume an added weight (weight, heavy, lighter, lift the most): only for a
+   * move the app knows is loaded (data/coachFacts.ts loadedOf). A bodyweight, band or unknown move takes
+   * the next fact that is true for it. validateFacts: every fact with such words carries it.
+   */
+  loaded?: true;
   /** The card face: one short plain line. */
   line: string;
   /** Behind the info button: two sentences. */
@@ -45,13 +51,17 @@ export type CoachFact = {
 export type Together = 'same' | 'different';
 export type FactFile = { version: number; about?: string; facts: CoachFact[] };
 /** The move a card is about, as its gear guards read it: the gear it needs and its ids (workout and catalog). */
-export type MoveFacts = { gear: readonly string[]; ids: readonly string[] };
+export type MoveFacts = { gear: readonly string[]; ids: readonly string[]; loaded?: boolean };
 
 export const FACT_WORDS = ['name', 'muscle', 'lift', 'from', 'partner', 'reason'] as const;
 export type FactWords = Partial<Record<(typeof FACT_WORDS)[number], string>>;
 
 /** The words a role always has (roleAt fills them); every other word may be missing. */
 const SWAP_ROLES: readonly string[] = ['swap', 'close', 'standin'];
+/** Words that claim an added weight (Honesty Dec 25). */
+export const LOAD_WORDS = /\b(weights?|heavy|heavier|heaviest|light|lighter|lift the most|lift a little less|plates?)\b/i;
+/** Roles whose fact is picked without the move's facts (by id, or for a swap card). */
+const UNCHECKED_ROLES: readonly string[] = ['next', 'idea', 'swap', 'close', 'standin'];
 /** Sets, reps or rest said to stay, be kept or not change. */
 const KEPT_NUMBERS = /\b(sets?|reps?|rest|numbers)\b[^.]*\b(stays?|same|unchanged|kept|keeps?|do(es)? not change|don't change)\b/i;
 const SURE_WORDS: Record<FactRole, readonly string[]> = { first: [], angle: [], compound: [], finish: ['muscle', 'lift'], isolation: [], late: [], pair: ['partner'], circuit: [], hold: [], swap: ['from'], close: ['from'], standin: ['from', 'reason'], about: [], other: [], next: [], idea: [] };
@@ -89,6 +99,10 @@ export function validateFacts(file: FactFile, patterns: readonly string[], equip
       if (/["“”]/.test(text)) out.push(`${at}: no quotes`);
     }
     for (const w of wordsIn(f.more)) if (!wordsIn(f.line).includes(w)) out.push(`${at}: more uses {${w}} the line does not`);
+    // Honesty Dec 25: words that assume an added weight only on a move known to be loaded, and never on a
+    // fact picked without its move (Up next, ideas, swaps), which could not check it.
+    if (LOAD_WORDS.test(`${f.line} ${f.more}`) && !f.loaded) out.push(`${at}: words about weight need loaded`);
+    if (f.loaded && UNCHECKED_ROLES.includes(f.role)) out.push(`${at}: a ${f.role} fact is picked without its move, so it cannot be loaded`);
     // PLAN SWAP1: a swapped in move gets its own reps and rest (lib/swapPrescription.ts), so no swap fact promises the numbers stay.
     if (SWAP_ROLES.includes(f.role) && KEPT_NUMBERS.test(`${f.line} ${f.more}`)) out.push(`${at}: a swap fact never says the sets, reps or rest stay the same`);
     if (f.muscles !== undefined && (!['same', 'different'].includes(f.muscles) || (f.role !== 'pair' && f.role !== 'circuit'))) out.push(`${at}: muscles is same or different, on a pair or circuit fact`);
@@ -105,11 +119,12 @@ export function validateFacts(file: FactFile, patterns: readonly string[], equip
   return out;
 }
 
-const guarded = (f: CoachFact): boolean => !!(f.gear || f.notGear || f.notFor);
+const guarded = (f: CoachFact): boolean => !!(f.gear || f.notGear || f.notFor || f.loaded);
 /** A fact's gear guards hold for this move (an unguarded fact always does; a guarded one needs the move known). */
 function fitsMove(f: CoachFact, move: MoveFacts | null): boolean {
   if (!guarded(f)) return true;
   if (!move) return false;
+  if (f.loaded && !move.loaded) return false;
   if (f.gear && !f.gear.some((g) => move.gear.includes(g))) return false;
   if (f.notGear?.some((g) => move.gear.includes(g))) return false;
   return !f.notFor?.some((id) => move.ids.includes(id));
@@ -215,11 +230,8 @@ export function roleAt(items: readonly NoteItem[], i: number): { role: FactRole;
 export function notesFor(facts: readonly CoachFact[], items: readonly NoteItem[]): Note[] {
   return items.map((it, i) => {
     const { role, words, earlier, together } = roleAt(items, i);
-    // A horizontal press without confirmed loaded gear takes the plain first note.
-    const firstChest = facts.find((f) => f.id === 'first-chest');
-    const pickWords = role === 'first' && it.profile.pattern === 'horizontal push' && firstChest && !fitsMove(firstChest, it.move ?? null)
-      ? { ...words, muscle: undefined } : words;
-    return noteOf(pickFact(facts, role, it.profile.pattern, pickWords, earlier ?? null, together ?? null, it.move ?? null), pickWords);
+    // A fact about lifting weight fits only a move known to be loaded (CoachFact.loaded); the others fall through.
+    return noteOf(pickFact(facts, role, it.profile.pattern, words, earlier ?? null, together ?? null, it.move ?? null), words);
   });
 }
 

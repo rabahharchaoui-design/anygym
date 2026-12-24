@@ -86,6 +86,7 @@ export type SaveIntakeOptions = {
 export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb, now = Date.now(), opts: SaveIntakeOptions = {}): Promise<Profile> {
   const answers = sanitizeAnswers(input);
   delete answers.skipRestFrom;
+  delete answers.entered; // TF1 review c: draft only
   const profile = await db.transaction('rw', [db.profile, db.gyms, db.sessions, db.sets, db.tombstones], async () => {
     const existing = await getProfile(db);
     const baseline = opts.start ?? (existing?.intake ? sanitizeAnswers(existing.intake) : undefined);

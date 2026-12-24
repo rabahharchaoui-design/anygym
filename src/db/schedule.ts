@@ -77,12 +77,20 @@ async function readScheduleTx(now: number, db: AnyGymDB) {
       weekDays,
       needsWeek: needsWeeklySchedule(profile?.intake, profile?.weeklySchedule, now),
       /** The sheet opens by itself (not straight after the intake late in a week). */
-      asksWeek: asksWeeklySchedule({ answers: profile?.intake, saved: profile?.weeklySchedule, now, intakeDoneAt: profile?.intakeDoneAt, planDays }),
+      asksWeek: asksWeeklySchedule({ answers: profile?.intake, saved: profile?.weeklySchedule, now, intakeDoneAt: profile?.intakeDoneAt, closedWeek: profile?.weeklyScheduleClosedWeek, planDays }),
       /** The days that can still be picked this week: today on. */
       weekdaysLeft: weekdaysLeft(now),
       /** Not one of the person's days (fixed or weekly), or a fixed day already done today: Today says so, Start stays. */
       restDay: state && resolved && !fixedDays ? restDayOf(style, weekdays, now, doneToday) : null,
     };
+  });
+}
+/** TF1: the automatic weekly question was closed this week (no days saved); the row on Today still opens it. */
+export async function dismissWeeklySchedule(week: string, db: AnyGymDB = defaultDb): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const profile = await getProfile(db);
+    if (!profile) throw new Error('Profile not found');
+    await db.profile.put({ ...profile, weeklyScheduleClosedWeek: week });
   });
 }
 export async function saveWeeklySchedule(days: readonly WeekdayId[], now = Date.now(), db: AnyGymDB = defaultDb): Promise<WeeklySchedule> {

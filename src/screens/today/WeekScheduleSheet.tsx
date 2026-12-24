@@ -5,15 +5,16 @@ import { SummaryRow } from '../../ui/SummaryRow';
 import { WeekdayChips } from '../../components/WeekdayChips';
 import { WEEKDAYS, type WeekdayId } from '../../lib/intake/options';
 import type { useSchedule } from '../../hooks/useSchedule';
-import { weekPickWords } from '../../lib/plan/scheduleWords';
+import { WEEK_CLOSE_UNSAVED, weekPickWords } from '../../lib/plan/scheduleWords';
 import styles from './WeekSchedule.module.css';
 
 /**
  * PLAN 3.6f: "Changes week to week". Once each new week Today asks "Which days this week?"; closing
  * it is respected until next week. A quiet row on Today says the days picked and opens it again.
- * Save needs at least one day (a week off is closing the sheet, never an empty save).
+ * Save needs at least one day (a week off is closing the sheet, never an empty save). TF1: the close is
+ * saved for the week; it closes at once whatever the write does, and a failed write says so (`onNotice`).
  */
-export function WeekScheduleSheet({ schedule, active }: { schedule: ReturnType<typeof useSchedule>; active: boolean }) {
+export function WeekScheduleSheet({ schedule, active, onNotice }: { schedule: ReturnType<typeof useSchedule>; active: boolean; onNotice: (text: string) => void }) {
   const data = schedule.data;
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -29,11 +30,17 @@ export function WeekScheduleSheet({ schedule, active }: { schedule: ReturnType<t
     catch { setError('Could not save your days. Try again.'); }
     finally { setBusy(false); }
   };
+  const close = () => {
+    setOpen(false);
+    if (!data.asksWeek) return;
+    setDismissed(data.weekKey);
+    schedule.dismiss(data.weekKey).catch(() => onNotice(WEEK_CLOSE_UNSAVED));
+  };
   // The saved days in week order, whatever order they were tapped in.
   const saved = data.needsWeek ? [] : WEEKDAYS.filter((d) => data.weekly?.weekdays.includes(d.id)).map((d) => d.label);
   return <>
     <SummaryRow label="Your days this week" value={saved.length ? saved.join(', ') : 'Not picked yet'} action={saved.length ? 'Change' : 'Pick days'} onPress={() => { setDays(data.needsWeek ? [] : data.weekly?.weekdays ?? []); setError(''); setOpen(true); }} testId="week-schedule-open" valueTestId="week-schedule-days" />
-    <Sheet open={open} onClose={() => { setOpen(false); setDismissed(data?.weekKey ?? null); }} label="Which days this week?" scroll footer clearTop>
+    <Sheet open={open} onClose={close} label="Which days this week?" scroll footer clearTop>
       <div className={styles.sheet}>
         <h2 className={styles.title}>Which days this week?</h2>
         <p className={styles.note}>Tap the days you can train. Your workouts stay in order.</p>

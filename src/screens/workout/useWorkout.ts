@@ -192,7 +192,7 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
       liveEntries({
         planEntries,
         exerciseIds,
-        make: (id, block) => quickEntry(id, nameOf(id), loadTypeOf(id), block, session.data?.suggestedRest?.[id], session.data?.targets?.[id]),
+        make: (id, block) => quickEntry(id, nameOf(id), loadTypeOf(id), block, session.data?.suggestedRest?.[id], session.data?.targets?.[id], countsEachSide(id)),
         swaps,
         adjust: liveRowAdjustments(sessionId, new Set(presentKey ? presentKey.split('|') : [])),
         sets,

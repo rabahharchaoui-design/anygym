@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { Load, WorkoutSet } from '../../db/types';
-import { WorkoutFinishedError, SetHasPendingChangesError } from '../../db/workouts';
+import { WorkoutFinishedError, SetDeletedError, SetHasPendingChangesError } from '../../db/workouts';
 import { saveMutation } from '../../db/mutations';
 import { deletedRowOf, markDeleted } from '../../lib/extraSets';
 import { logQueue } from '../../lib/logQueue';
@@ -48,6 +48,12 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
       if (err instanceof WorkoutFinishedError) {
         setEditing(null);
         notice('That workout is already finished');
+        return 'closed';
+      }
+      // TF1: deleted for good meanwhile (another tab, or Undo timing): nothing was saved, nothing to retry.
+      if (err instanceof SetDeletedError) {
+        setEditing(null);
+        notice(err.message);
         return 'closed';
       }
       if (logQueue.closed(sessionId)) {

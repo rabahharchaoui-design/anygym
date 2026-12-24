@@ -2,7 +2,7 @@
 // Position ↔ value only; snapping and unit flips go through src/lib/load.ts.
 import type { Unit } from '../../db/types';
 import { BODYWEIGHT_STEP, convertBodyweight, roundToStep } from '../load';
-import { BODYWEIGHT_RANGE } from './funnel';
+import { BODYWEIGHT_RANGE } from './sanitize';
 
 /** Pixels between two ticks (0.5 apart). */
 export const TICK_PX = 12;

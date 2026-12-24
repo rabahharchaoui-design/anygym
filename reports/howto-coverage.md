@@ -2,12 +2,12 @@
 
 Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json, and (PLAN DECK1) every candidate move the swap and curate decks offer.
 
-- Exercises: 310
-- With a How to section that is not empty (demo, cues or muscles): 270 (87%)
+- Exercises: 307
+- With a How to section that is not empty (demo, cues or muscles): 267 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 222 of 310 (72%)
-- Cue coverage: 269 of 310 (87%)
-- Buckets: demo and cues 222, demo without cues 0, words only (cues or muscles, no demo) 48, nothing sure 40
+- Demo coverage: 219 of 307 (71%)
+- Cue coverage: 266 of 307 (87%)
+- Buckets: demo and cues 219, demo without cues 0, words only (cues or muscles, no demo) 48, nothing sure 40
 
 ## Missing
 
@@ -425,12 +425,9 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Kettlebell_Pass_Between_The_Legs | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Kettlebell_Seated_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Kettlebell_Windmill | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Leg_Pull-In | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Lying_Cable_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Narrow_Stance_Squats | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Oblique_Crunches | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Oblique_Crunches_-_On_The_Floor | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | One-Arm_Flat_Bench_Dumbbell_Flye | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | One-Arm_Incline_Lateral_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | One-Arm_Kettlebell_Floor_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
-import { checkCurrent, dbAll, exerciseView, loggedRows, navIdle, usePlan, watchErrors } from './workout-helpers';
+import { watchTouches } from './helpers/touch';
+import { checkCurrent, dbAll, exerciseView, loggedRows, navIdle, tapOpens, usePlan, watchErrors } from './workout-helpers';
 
 // PLAN 2.2d (G, Nov 1 3:59 PM): the pair tests of the workout polish, split out of polish-2.2d.spec.ts.
 
@@ -21,9 +22,12 @@ async function restOnOff(page: Page, restRow: Locator, to: 'On' | 'Off') {
 test('rest timer Off on one move of a pair: no countdown after it, the partner still rests @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await usePlan(page);
+  await watchTouches(page);
   await page.getByRole('button', { name: 'Change day' }).tap();
   await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 2 · Chest and triceps/ }).tap();
-  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  // Start sits about 13 px under the Day 2 row that closed the sheet: a tap there inside 350 ms is the
+  // second half of a double tap and is swallowed by design (SPEC 13.3), so tapOpens makes it again, once.
+  await tapOpens(page, page.getByRole('button', { name: 'Start', exact: true }), page.getByTestId('row-barbell-incline-bench-press'));
   await page.getByTestId('row-barbell-incline-bench-press').tap();
   const first = exerciseView(page, 'barbell-incline-bench-press');
   await expect(first).toBeVisible();
@@ -34,10 +38,14 @@ test('rest timer Off on one move of a pair: no countdown after it, the partner s
   const menu = page.getByRole('dialog', { name: 'Barbell Incline Bench Press options' });
   const restRow = menu.getByTestId('rest-row');
   await expect(restRow).toContainText('90 s');
+  // Both heights are read once the menu has finished opening: it grows in from a smaller scale with a
+  // spring (Sheet data-state opening, then open), and a row read mid way is up to 2 px short.
+  await expect(menu).toHaveAttribute('data-state', 'open');
   const rowH = (await box(restRow)).height;
   await restOnOff(page, restRow, 'Off');
   await first.getByRole('button', { name: 'More for Barbell Incline Bench Press' }).tap();
   await expect(restRow).toContainText('Off: no countdown');
+  await expect(menu).toHaveAttribute('data-state', 'open');
   expect(Math.abs((await box(restRow)).height - rowH)).toBeLessThan(0.5);
   await expect.poll(async () => (await dbAll<{ exerciseId: string; restOff?: boolean }>(page, 'exerciseSettings')).find((s) => s.exerciseId === 'barbell-incline-bench-press')?.restOff).toBe(true);
   await page.keyboard.press('Escape');

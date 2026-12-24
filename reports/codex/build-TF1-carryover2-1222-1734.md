@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 25 12:36 AM: superseded. This branch never got its review, so nothing of it was merged; its four fixes plus the stale edit it stopped on were rebuilt in Claude's lane (branch build-tf1-carryover, tester PASS, merged on s4-run). The branch can be deleted.
 # Codex backup build of PLAN item TF1-carryover2
 Branch: codex-build-TF1-carryover2-1222-1734 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-TF1-carryover2-1222-1734
 Changes:  19 files changed, 212 insertions(+), 32 deletions(-)

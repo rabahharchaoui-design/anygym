@@ -54,3 +54,16 @@ describe('a phone that used Side Jackknife before the Dec 24 fix (no source step
     expect(() => exerciseNameOf(JK)).not.toThrow();
   });
 });
+
+describe('a phone that used an oblique crunch before the Dec 25 fix (obliques named, held)', () => {
+  for (const id of ['Oblique_Crunches_-_On_The_Floor', 'Oblique_Crunches', 'Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists']) {
+    it(`${id}: no longer offered, names no muscle (never "Abs"), name lookup does not throw`, async () => {
+      await setUsableCandidates();
+      expect(Object.values(DECK_SWAP_DATA.patterns).some((l) => l.candidates.some((c) => c.id === id))).toBe(false);
+      expect(knownCandidate(id)).toBeUndefined();
+      expect(musclesForCatalog(id)).toBeNull();
+      expect(infoForExercise(id).muscles).toBeNull();
+      expect(() => exerciseNameOf(id)).not.toThrow();
+    });
+  }
+});

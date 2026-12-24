@@ -1079,33 +1079,6 @@
    ],
    "goodFor": "Builds the abs."
   },
-  "Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists": {
-   "cues": [
-    {
-     "text": "Kneel facing a high pulley, rope behind your head.",
-     "from": [
-      0,
-      1,
-      2
-     ]
-    },
-    {
-     "text": "Crunch down until your elbows reach your knees.",
-     "from": [
-      3
-     ]
-    },
-    {
-     "text": "Rise slowly; on later reps twist elbow to opposite knee.",
-     "from": [
-      4,
-      5,
-      7
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
-  },
   "Leg_Pull-In": {
    "cues": [
     {
@@ -1177,57 +1150,6 @@
     }
    ],
    "goodFor": "Builds the quads."
-  },
-  "Oblique_Crunches": {
-   "cues": [
-    {
-     "text": "Lie back, feet raised, one hand beside your head.",
-     "from": [
-      0,
-      1
-     ]
-    },
-    {
-     "text": "Lift that shoulder until your elbow meets your knee.",
-     "from": [
-      2,
-      3
-     ]
-    },
-    {
-     "text": "Lower to the start, then switch sides.",
-     "from": [
-      4,
-      6
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
-  },
-  "Oblique_Crunches_-_On_The_Floor": {
-   "cues": [
-    {
-     "text": "Lie on your side, knees slightly bent, top hand behind head.",
-     "from": [
-      0,
-      1
-     ]
-    },
-    {
-     "text": "Crunch the top elbow up as high as you can.",
-     "from": [
-      2,
-      3
-     ]
-    },
-    {
-     "text": "Hold a second, then lower slowly.",
-     "from": [
-      3
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
   },
   "One-Arm_Flat_Bench_Dumbbell_Flye": {
    "cues": [
