@@ -7,7 +7,7 @@ import { SWAP_DATA } from '../../data/patterns';
 import { PLANS } from '../../data/plans';
 import { profileFor, upNextPool } from '../../data/order';
 import { readFileSync } from 'node:fs';
-import { upNextIdeas } from '../order';
+import { isCompound, upNextIdeas } from '../order';
 import { equipmentPreset } from '../../db/gyms';
 import { GYM_TYPE_OF, presetEquipment } from '../intake/funnel';
 import type { GymKit } from '../picker';
@@ -202,12 +202,16 @@ describe('3.5f round 2: Up next and the area days say only lines of the file', (
     for (const id of ['next-first', 'next-after', 'next-follow', 'next-balance-push', 'next-focus']) expect(seen, id).toContain(id);
   });
 
-  it('an area day line is a logged rest, the structure fact, or the nearest day fact (never written here)', () => {
-    const structure = factById('idea-structure')!.line;
+  it('an area day line is a logged rest, the structure fact true of the day, or the nearest day fact (never written here)', () => {
     for (const place of PLACES)
       for (const minutes of QUICK_MINUTES)
         for (const c of focusCards({ base: { goals: ['muscle' as const], gym: kitOf(place), experience: '1_2y' as const }, minutes, recent: [] }, QUICK_DEPS)) {
           const fewer = fill(factById('idea-fewer')!.line, { muscle: c.variant === 'pull' ? 'back' : c.variant === 'lower' ? 'quads' : c.variant === 'push-shoulders' ? 'shoulders' : 'chest', name: c.items[0]!.name });
+          // The structure line promises only what the day holds: a second big lift, a small move, or both.
+          const ps = c.items.map((it) => profileFor(it.id));
+          const second = ps.filter(isCompound).length > 1;
+          const finish = ps.some((p) => !isCompound(p));
+          const structure = factById(second && finish ? 'idea-structure' : second ? 'idea-angle' : 'idea-finish')!.line;
           expect([structure, fewer], `${place} ${minutes} ${c.title}: ${c.line}`).toContain(c.line);
         }
   });

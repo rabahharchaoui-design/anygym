@@ -16,6 +16,7 @@ export function withNotes<T extends QuickItem>(items: readonly T[], deps: NoteDe
     ...(it.group !== undefined ? { group: it.group } : {}),
     ...(it.seconds !== undefined && it.reps === undefined ? { timed: true } : {}),
     ...(deps.primaryOf ? { primaries: deps.primaryOf(it.id) } : {}),
+    ...(it.lighter ? { lighter: true } : {}),
     ...(it.from ? { swappedFor: { from: it.from, ...(it.close ? { close: true } : {}) } } : it.standsIn ? { standsIn: it.standsIn } : {}),
   }));
   const notes = notesFor(deps.facts, read);

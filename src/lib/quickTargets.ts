@@ -5,6 +5,7 @@
 // its reason, never a padded workout or a nearer day under the target's name.
 import { AREA_RULES, FALLBACK_RULES, type SessionArea } from './order';
 import { focusCard } from './quickFocus';
+import { leadIsLighter, lighterNotes } from './quickLighter';
 import { BUILD, chipOf, newerOf, QUICK_TARGETS, styleCard, TARGET_TITLE, targetMenu, type QuickTargetId, type TargetEntry, type TrainTargetId } from './quickCards';
 import { buildCard, densityFor, STYLES } from './quickStyles';
 import { fits, gearOf, itemsOf, mainMuscles } from './quickShow';
@@ -94,7 +95,11 @@ export function buildTarget(entry: Pick<TargetEntry, 'id' | 'builds'>, input: Qu
   // lifter), as the style cards had them: the Full body circuit and Abs are built from style pieces.
   const deps = quickDepsFor(input.base, deps0);
   const c = buildOne(entry.builds, input, deps);
-  if (c && fits(c.minutes, input.minutes)) return { ok: true, target: entry.id, builds: entry.builds, concept: c };
+  if (c && fits(c.minutes, input.minutes)) {
+    // A lighter lead than the gym has for the target: notes that never call a move the main lift.
+    const concept = leadIsLighter(entry.builds, c.items, input, deps) ? { ...c, items: lighterNotes(c.items, deps) } : c;
+    return { ok: true, target: entry.id, builds: entry.builds, concept };
+  }
   const reason = c ? 'no-fit' : reasonOf(entry.builds, input, deps);
   return { ok: false, target: entry.id, builds: entry.builds, reason, words: missingWords(entry.builds, reason, input.minutes) };
 }

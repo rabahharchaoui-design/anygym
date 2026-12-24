@@ -90,6 +90,8 @@ export type QuickItem = {
   group?: number;
   /** 3.5b round 4 (M10): the person swapped it in on the deck (the card says "Swapped in" only then). */
   swapped?: true;
+  /** The workout's lead is not the biggest lift for its target at this gym (a bigger one did not fit): its notes never call a move the main lift. */
+  lighter?: true;
   /** PLAN SWAP1: the card's first move and its numbers, before any swap: every swap is worked out from these. */
   base?: SlotNumbers & { id: string };
 };
