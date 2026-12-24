@@ -350,7 +350,9 @@ test.describe('Q3c: three taps', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a new lifter at a gym with no equipment builds Push and Legs, and starts Push in three taps @matrix', async ({ page }) => {
+  // PLAN D1 batch 4: Dead Bug's demo gives Abs its third sure bodyweight core move, so Abs builds here
+  // too. The four targets that honestly still cannot be built with no equipment keep their reasons.
+  test('a new lifter at a gym with no equipment builds Push, Legs and Abs, and starts Push in three taps @matrix', async ({ page }) => {
     only();
     const errors = watchErrors(page);
     await pastIntake(page, []);
@@ -360,8 +362,11 @@ test.describe('Q3c: three taps', () => {
     await page.getByTestId('build-card').tap();
     await waitForTargets(page);
     await expect(page.getByTestId('quick-empty')).toHaveCount(0);
-    for (const t of ['push', 'legs'] as const) await expect(targetRow(page, t)).toHaveAttribute('data-available', 'true');
-    for (const t of ['pull', 'chest', 'back', 'full', 'abs'] as const) await expect(targetRow(page, t).getByTestId('target-missing')).not.toHaveText('');
+    for (const t of ['push', 'legs', 'abs'] as const) await expect(targetRow(page, t)).toHaveAttribute('data-available', 'true');
+    for (const t of ['pull', 'chest', 'back', 'full'] as const) {
+      await expect(targetRow(page, t)).toHaveAttribute('data-available', 'false');
+      await expect(targetRow(page, t).getByTestId('target-missing')).not.toHaveText('');
+    }
     await shotIn(page, SHOTS, 'new-lifter-no-gear');
     await pickTarget(page, 'push');
     await startButton(page).tap();

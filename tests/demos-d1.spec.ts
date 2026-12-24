@@ -19,11 +19,18 @@ test('ten replaced demos are credited', () => {
   expect(MOVES.map((m) => m.id).sort()).toEqual(['Butterfly', 'Cable_Chest_Press', 'Dead_Bug', 'Dumbbell_Lunges', 'Dumbbell_Rear_Lunge', 'Dumbbell_Step_Ups', 'Machine_Bicep_Curl', 'Romanian_Deadlift', 'Standing_Barbell_Calf_Raise', 'Sumo_Deadlift']);
 });
 
-/** The owner's pictures: iPhone 15 only, at CSS pixels so each PNG stays small. */
+/**
+ * The owner's pictures: iPhone 15 only, at CSS pixels so each PNG stays small. They are written to
+ * reports/d1/ only on a record run (D1_RECORD=1 npx playwright test tests/demos-d1.spec.ts
+ * --project="iPhone 15"), like the other record specs (PW_REC, PERF1_RECORD); an ordinary run writes
+ * them to its own test output folder and never touches a tracked file.
+ */
 async function shot(page: Page, dir: string, name: string, target?: Locator) {
   if (test.info().project.name !== 'iPhone 15') return;
-  mkdirSync(dir, { recursive: true });
-  const opts = { path: `${dir}/${name}.png`, scale: 'css' as const, animations: 'disabled' as const };
+  const record = process.env.D1_RECORD === '1';
+  const path = record ? `${dir}/${name}.png` : test.info().outputPath(`${name}.png`);
+  if (record) mkdirSync(dir, { recursive: true });
+  const opts = { path, scale: 'css' as const, animations: 'disabled' as const };
   await (target ? target.screenshot(opts) : page.screenshot(opts));
 }
 
