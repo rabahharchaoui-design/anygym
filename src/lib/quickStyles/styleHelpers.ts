@@ -2,6 +2,7 @@
 import type { Slot } from '../generatorRules';
 import { isCompound, isHeavy, type Profile } from '../order';
 import type { Pattern, Requires } from '../swap';
+import { kindOf } from '../generator/pick';
 
 export const s = (pattern: Pattern, variant = false): Slot => (variant ? { pattern, variant: true } : { pattern });
 
@@ -27,6 +28,13 @@ export function lowImpact(p: Profile, requires: Requires | null): boolean {
   if (!requires.every((g) => !g.every((id) => hard.has(id)))) return false;
   return !isHeavy(p) || requires.some((g) => g.every((id) => id === 'leg_press'));
 }
+
+/**
+ * SPEC 22 rules 5 and 6 (the heaviest lift is never paired and keeps its 2 to 3 min) are for loaded
+ * lifts: a bodyweight compound (a bodyweight squat) is never a card's heavy lift, as the generator
+ * already rests it 90 s at most (generator/prescribe.ts).
+ */
+export const heavyLift = (p: Profile, requires: Requires | null): boolean => isHeavy(p) && !(requires && kindOf(requires) === 'body');
 
 export const timedOr = (newer: boolean, a: number, b: number) => (newer ? a : b);
 

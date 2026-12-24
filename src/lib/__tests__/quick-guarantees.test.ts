@@ -6,6 +6,7 @@
 //   - never over the minutes picked, and only sure moves with sure gear, each option once;
 //   - G's count for the minutes (15: 3 to 4, 30: 5 to 6, 45: 6 to 7, 60: 7 to 9), fewer only when
 //     the card says why (`short`);
+//   - a heavy (loaded) lift is never paired and keeps its full rest (SPEC 22 rules 5 and 6);
 //   - the Full body circuit: a real leg lift, a push and a pull, one heavy lift at most (a leg lift,
 //     on its own: SPEC 22 rule 5, the heaviest lift is never paired);
 //   - more sure demos never take a workout away: what builds with a set still builds with more.
@@ -13,16 +14,16 @@ import { describe, expect, it } from 'vitest';
 import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
 import { QUICK_DEPS } from '../../data/quick';
 import { presetEquipment } from '../intake/funnel';
-import { HARD_SETS, hardSetsBy, isCompound, isHeavy } from '../order';
+import { HARD_SETS, hardSetsBy, isCompound } from '../order';
 import type { GymKit } from '../picker';
 import type { GeneratorInput } from '../generator';
 import { QUICK_MINUTES, type QuickDeps } from '../quick';
 import type { TrainTargetId } from '../quickCards';
 import { sureGear } from '../quickDeck';
-import { densityFor, realLegs } from '../quickStyles';
+import { densityFor, heavyLift, realLegs } from '../quickStyles';
 import { PULL, PUSH } from '../quickStyles/styleHelpers';
 import { buildTarget, type TargetBuild } from '../quickTargets';
-import { workoutIdOf } from '../swap';
+import { requiresOf, workoutIdOf } from '../swap';
 
 const GYMS: Record<string, GymKit> = {
   none: { equipment: [], dumbbellRange: null },
@@ -86,8 +87,13 @@ function broken(k: string, b: TargetBuild, sure: ReadonlySet<string>): string[] 
   }
   if (new Set(c.items.map((it) => QUICK_DEPS.data.sameAs(it.id))).size !== c.items.length) say('one option twice');
   const ps = c.items.map((it) => QUICK_DEPS.profile(it.id));
-  // SPEC 22 rule 5: a heavy lift is never paired (it keeps its full rest).
-  for (const [i, it] of c.items.entries()) if (it.group !== undefined && isHeavy(ps[i]!)) say(`${it.id}: a heavy lift in a pair or circuit`);
+  // SPEC 22 rules 5 and 6: a heavy (loaded) lift is never paired and keeps its 2 to 3 min of rest.
+  const heavyAt = (i: number) => heavyLift(ps[i]!, requiresOf(QUICK_DEPS.data, c.items[i]!.id));
+  for (const [i, it] of c.items.entries())
+    if (heavyAt(i)) {
+      if (it.group !== undefined) say(`${it.id}: a heavy lift in a pair or circuit`);
+      if (it.restSec < 120) say(`${it.id}: a heavy lift resting ${it.restSec} s`);
+    }
   if (b.builds === 'full' || b.builds === 'abs') {
     // G's count for the minutes (PLAN 3.5b), fewer only with the reason on the card.
     const d = densityFor(minutes);
@@ -102,7 +108,7 @@ function broken(k: string, b: TargetBuild, sure: ReadonlySet<string>): string[] 
     if (!ps.some(realLegs)) say('no real leg lift');
     if (!ps.some((p) => p.pattern !== null && PUSH.has(p.pattern))) say('no push');
     if (!ps.some((p) => p.pattern !== null && PULL.has(p.pattern))) say('no pull');
-    const heavy = c.items.filter((_, i) => isHeavy(ps[i]!));
+    const heavy = c.items.filter((_, i) => heavyAt(i));
     if (heavy.length > 1) say('two heavy lifts');
     for (const it of heavy) if (!realLegs(QUICK_DEPS.profile(it.id))) say(`${it.id}: a heavy lift that is not a leg lift`);
   }

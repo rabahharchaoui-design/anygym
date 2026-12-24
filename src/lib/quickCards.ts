@@ -8,8 +8,8 @@ import { JOINT_WORD, fits, gearOf, itemsOf, mainMuscles } from './quickShow';
 import { CARDIO_ITEM_MINUTES, cardioGear, cardioItem, cardioSlots } from './quickCardio';
 import type { CardioMove } from './cardio';
 import { withNotes } from './quickNotes';
-import { quickMinutes } from './quickStyles';
-import { type Muscle, isHeavy, muscleWord, patternTargets } from './order';
+import { heavyLift, quickMinutes } from './quickStyles';
+import { type Muscle, muscleWord, patternTargets } from './order';
 import { type Pattern, requiresOf, workoutIdOf } from './swap';
 import { TIRED_MS, leavesOut, mainWords, muscleRestLine, restedLine, sureRest, targetsOf, trainedWithin, wordList } from './quickWhy';
 import { RECENT_MS } from './quickDeck';
@@ -87,7 +87,7 @@ export function styleCard(style: StyleDef, variant: StyleDef['variants'][number]
   };
   // A card the warm up leaves too little time for is offered as it was, without one.
   const tried = (d: QuickDeps) => once(d, slots) ?? (slots.length && style.id !== 'cardioCore' ? once(d, []) : null);
-  const attempt = (d: QuickDeps) => tried(noHeavy ? { ...d, usable: (id) => d.usable(id) && !isHeavy(d.profile(id)) } : d);
+  const attempt = (d: QuickDeps) => tried(noHeavy ? { ...d, usable: (id) => d.usable(id) && !heavyLift(d.profile(id), requiresOf(d.data, id)) } : d);
   // 3.5d (9), 3.5g: muscles trained in the last 48 h stay out of every style card (the Full body
   // circuit and the Pairs too). A card that cannot be built without them is not offered at all.
   const trainedTired = trainedWithin(input.lastTrained, input.now ?? Date.now(), TIRED_MS);

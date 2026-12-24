@@ -1,5 +1,5 @@
 // Grouping and ordering the items of a card: areas, interleaving, supersets and circuits.
-import { canPair, isCompound, isHeavy, type Profile } from '../order';
+import { canPair, isCompound, type Profile } from '../order';
 import type { Requires } from '../swap';
 import { LEGS, PULL, PUSH } from './styleHelpers';
 import { quickMinutes } from './estimate';
@@ -25,8 +25,8 @@ export function groupUp(items: Work[], shape: Shape, spec: BuildSpec): Work[] {
   if (shape === 'straight') return items;
   if (shape === 'circuit' || shape === 'tri') {
     // 3.5b round 2 (Codex #1): a heavy lift is never in a circuit: it goes first, on its own, at its own rest.
-    const heavy = items.filter((x) => isHeavy(x.profile));
-    const rest = items.filter((x) => !isHeavy(x.profile));
+    const heavy = items.filter((x) => x.heavy);
+    const rest = items.filter((x) => !x.heavy);
     if (heavy.length) return [...heavy, ...groupUp(rest, shape, spec)];
     // Legs, a push and a pull take turns, so every round works the whole body and no muscle goes twice in a row.
     items = interleave(items);
@@ -73,8 +73,8 @@ export function groupUp(items: Work[], shape: Shape, spec: BuildSpec): Work[] {
     const a = items[i]!;
     used.add(i);
     out.push(a);
-    if (g >= spec.density.supersets || isHeavy(a.profile)) continue;
-    const j = items.findIndex((b, k) => k > i && !used.has(k) && !isHeavy(b.profile) && canPair(a.profile, b.profile));
+    if (g >= spec.density.supersets || a.heavy) continue;
+    const j = items.findIndex((b, k) => k > i && !used.has(k) && !b.heavy && canPair(a.profile, b.profile));
     if (j === -1) continue;
     const b = items[j]!;
     used.add(j);

@@ -20,7 +20,7 @@ export { STYLE_ORDER, diverse, rankStyles, chooseBatch } from './batch';
 export type { Pickable, BatchInput, Batch } from './batch';
 export { quickDayOf, quickMinutes, structureOf, densityFor, SLACK } from './estimate';
 export type { Density } from './estimate';
-export { lowImpact, realLegs } from './styleHelpers';
+export { heavyLift, lowImpact, realLegs } from './styleHelpers';
 export { STYLES } from './styles';
 export type { BuildDeps, BuildSpec, Built } from './buildTypes';
 export { hangsBodyweight } from './layout';

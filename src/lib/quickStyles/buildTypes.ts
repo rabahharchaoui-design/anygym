@@ -31,7 +31,8 @@ export type BuildSpec = {
   only?: (p: Profile, requires: Requires | null) => boolean;
 };
 
-export type Work = GroupedItem & { profile: Profile; keepRest: boolean };
+/** `heavy`: a loaded heavy lift (styleHelpers heavyLift): never grouped, its rest never cut. */
+export type Work = GroupedItem & { profile: Profile; keepRest: boolean; heavy: boolean };
 
 /**
  * One card: the slots filled the plan generator's way (gear, never, go easy on, loved, soft dislikes,
