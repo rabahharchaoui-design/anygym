@@ -135,6 +135,20 @@ describe('swapCandidates', () => {
     }
   });
 
+  // TF1 carry-over 5: the reason names the gear this gym has that makes the swap possible, not the
+  // first gear the candidate could use (a cable-only gym was told "uses the seated row").
+  it('the reason names the equipment the active gym has', () => {
+    for (const [equipment, reason] of [
+      ['seated_row', 'No barbell here · uses the seated row'],
+      ['cable_station', 'No barbell here · uses a cable'],
+    ] as const) {
+      const gym = kit([equipment]);
+      const candidate = swapCandidates(SWAP_DATA, 'barbell-bent-over-row', gym).find((c) => c.id === 'Seated_Cable_Rows');
+      expect(candidate, equipment).toBeDefined();
+      expect(swapReason(SWAP_DATA, 'barbell-bent-over-row', candidate!, gym)).toBe(reason);
+    }
+  });
+
   it('the reason names what is missing, or says it is the same movement', () => {
     const [c] = swapCandidates(SWAP_DATA, 'barbell-back-squat', HOTEL);
     expect(swapReason(SWAP_DATA, 'barbell-back-squat', c!, HOTEL)).toBe('No barbell here · uses dumbbells');
