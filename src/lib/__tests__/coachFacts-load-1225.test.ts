@@ -93,3 +93,14 @@ describe('coach lines never claim a load the move does not have', () => {
     expect(n).toBeGreaterThan(50);
   });
 });
+
+describe('a press is the front of the shoulders (SPEC 4.5)', () => {
+  it('no press fact credits the side of the shoulders; the side is left to the raise facts', () => {
+    for (const f of COACH_FACTS) {
+      const t = `${f.line} ${f.more}`;
+      const aboutPress = f.patterns?.some((p) => p === 'vertical push' || p === 'horizontal push') || /\bpress(es)?\b/i.test(f.line);
+      if (aboutPress) expect(t, f.id).not.toMatch(/\bside (of )?(your )?shoulders?\b|\bside delts?\b|front and side/i);
+    }
+    expect(COACH_FACTS.find((f) => f.id === 'first-press')!.more).toMatch(/^Overhead presses train the front of your shoulders/);
+  });
+});
