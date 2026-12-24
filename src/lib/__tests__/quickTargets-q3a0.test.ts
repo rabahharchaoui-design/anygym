@@ -65,19 +65,10 @@ describe('Q3a0: not available, with the reason', () => {
   });
   // PLAN D1 batch 4: Butterfly's demo (the plan's machine chest fly) now shows, so Chest fits 15 min
   // (bench press and the machine fly); Back is the full gym target that still does not.
-  it('a full gym at 15 min: the barbell row does not fit, so a lighter row leads the Back day (one more sure demo never takes a day away)', () => {
+  it('a full gym at 15 min: Back does not fit, and says to try another time', () => {
     const r = build('back', kitOf('full'), 15);
-    expect(r).toMatchObject({ ok: true, concept: { title: 'Back day' } });
-    if (r.ok) {
-      expect(r.concept.items[0]!.id).not.toBe('barbell-bent-over-row');
-      expect(fits(r.concept.minutes, 15)).toBe(true);
-    }
-    expect(build('chest', kitOf('full'), 15)).toMatchObject({ ok: true, concept: { title: 'Chest day' } });
-  });
-  it('a target that does not fit the time says to try another time', () => {
-    const one: QuickDeps = { ...QUICK_DEPS, usable: (id) => QUICK_DEPS.usable(id) && (QUICK_DEPS.profile(id).pattern !== 'horizontal pull' || id === 'barbell-bent-over-row') };
-    const r = build('back', kitOf('full'), 15, one);
     expect(r).toMatchObject({ ok: false, reason: 'no-fit', words: 'Back does not fit 15 min here. Try another time.' });
+    expect(build('chest', kitOf('full'), 15)).toMatchObject({ ok: true, concept: { title: 'Chest day' } });
   });
   it('a home gym: no pull moves we can show, so Pull is not available', () => {
     expect(build('pull', kitOf('home'), 45)).toMatchObject({ ok: false, reason: 'few-moves', words: 'Not enough moves we can show you here for a pull workout.' });

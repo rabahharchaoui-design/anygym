@@ -9,7 +9,8 @@
 //   - a heavy (loaded) lift is never paired and keeps its full rest (SPEC 22 rules 5 and 6);
 //   - the Full body circuit: a real leg lift, a push and a pull, one heavy lift at most (a leg lift,
 //     on its own: SPEC 22 rule 5, the heaviest lift is never paired);
-//   - more sure demos never take a workout away: what builds with a set still builds with more.
+//   - more sure demos never take a workout away: what builds with a set still builds with more (an
+//     area day whose better lead cannot fit the minutes says so instead: PLAN 3.5f best gear first).
 import { describe, expect, it } from 'vitest';
 import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
 import { QUICK_DEPS } from '../../data/quick';
@@ -122,9 +123,16 @@ function expectGuarantees(sure: ReadonlySet<string>, label: string): Map<string,
   return all;
 }
 
-/** What builds with `less` still builds with `more` (more sure demos never take a workout away). */
+/**
+ * What builds with `less` still builds with `more` (more sure demos never take a workout away). One
+ * honest exception (PLAN 3.5f: an area day leads with the best gear the gym has, "barbell bench if
+ * there is a barbell, else dumbbells, else push ups"): when a better lead gets its demo and its full
+ * rest cannot fit the minutes, that area day says it does not fit this time (it builds at another).
+ */
 function expectNoneLost(less: Map<string, TargetBuild>, more: Map<string, TargetBuild>, label: string) {
-  const lost = [...less].filter(([k, b]) => b.ok && !more.get(k)!.ok).map(([k]) => k);
+  const area = (k: string) => !k.endsWith(' full') && !k.endsWith(' abs');
+  const honest = (k: string, m: TargetBuild) => area(k) && !m.ok && m.reason === 'no-fit';
+  const lost = [...less].filter(([k, b]) => b.ok && !more.get(k)!.ok && !honest(k, more.get(k)!)).map(([k]) => k);
   expect(lost, `${label}: built before, not with more sure demos`).toEqual([]);
 }
 
