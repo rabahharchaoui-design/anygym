@@ -1,17 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import {
-  bar185,
-  checkCurrent,
-  dbAll,
-  exerciseView,
-  fitsOneScreen,
-  loggedRows,
-  pickExercises,
-  quickWith,
-  seedFinished,
-  shotOn,
-  watchErrors,
-  pickSetType, pickPin } from './workout-helpers';
+import { bar185, checkCurrent, dbAll, exerciseView, fitsOneScreen, loggedRows, pastDoubleTap, pickExercises, pickPin, pickSetType, quickWith, seedFinished, shotOn, watchErrors, watchTaps } from './workout-helpers';
 
 // The workout flow of PLAN 1.7c (SPEC 20, 21.1): day list → exercise view → set table with a ✓
 // per set, rest bar, edit / delete / undo, kill and restore, finish screen.
@@ -243,7 +231,11 @@ test('exercise view on every phone: 5 rows, the current line and its ✓ in view
   await view.getByRole('button', { name: '+ Add set' }).tap();
   await view.getByRole('button', { name: '+ Add set' }).tap();
   await expect(view.getByTestId('set-todo')).toHaveCount(5);
+  // On a small phone the view scrolls the next line under the same spot: a second ✓ inside the app's
+  // 350 ms same-spot window is a double tap and is dropped on purpose. Wait the window out, as a person does.
+  await watchTaps(page);
   await checkCurrent(view).tap();
+  await pastDoubleTap(page);
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(2);
   await expect(page.getByTestId('rest-timer')).toBeVisible();
