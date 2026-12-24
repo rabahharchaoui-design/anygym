@@ -26,7 +26,7 @@
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { JournalEntry, MutationIntent } from './types';
 import { withSessionLock } from './sessionLock';
-import { MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX, WorkoutFinishedError, updateSet, updateSetType } from './workouts';
+import { MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX, SetDeletedError, WorkoutFinishedError, updateSet, updateSetType } from './workouts';
 import { mutationKey, newestPerKey } from './mutationNewest';
 import { MEMORY_PREFIX, MUTATION_FALLBACK_KEY, isEntry, phone, readFallback, writeFallback, type KV } from './mutationFallback';
 import { saveFreeingRoom } from '../lib/storageFull';
@@ -213,7 +213,7 @@ export function changeCount(entries: readonly JournalEntry[]): number {
  * (WorkoutFinishedError), and the entry goes too. R10 (2): on a full phone the picture caches are
  * freed once and the same transaction tried once more (lib/storageFull.ts).
  */
-async function apply(id: string, db: AnyGymDB): Promise<void> {
+async function apply(id: string, db: AnyGymDB): Promise<boolean> {
   const finished = await saveFreeingRoom(() => db.transaction('rw', [db.sessions, db.sets, db.journal, db.tombstones, db.kv], async () => {
     const entry = await db.journal.get(id);
     const m = entry?.mutation;
@@ -238,7 +238,8 @@ async function apply(id: string, db: AnyGymDB): Promise<void> {
     const session = set ? await db.sessions.get(set.sessionId) : undefined;
     if (!set || !session) {
       await done();
-      return false;
+      // TF1: no set and no tombstone: deleted for good meanwhile. Nothing is written; the caller says so.
+      return set ? false : 'gone';
     }
     if (session.endedAt !== undefined) {
       await done();
@@ -252,7 +253,8 @@ async function apply(id: string, db: AnyGymDB): Promise<void> {
     if (Number(marker?.value ?? -Infinity) < entry.at) await db.kv.put({ key: doneKey(entry.sessionId, mutationKey(m)), value: String(entry.at), at: entry.at });
     return false;
   }));
-  if (finished) throw new WorkoutFinishedError();
+  if (finished === true) throw new WorkoutFinishedError();
+  return finished === 'gone';
 }
 
 /**
@@ -346,13 +348,13 @@ async function register(sessionId: string, exerciseId: string, m: MutationIntent
  */
 export async function saveMutation(sessionId: string, exerciseId: string, m: MutationIntent, db: AnyGymDB = defaultDb, requested = Date.now(), ls: KV | null = phone()): Promise<void> {
   const r = await register(sessionId, exerciseId, m, db, requested, ls);
-  await settle(r!, db, ls);
+  if ((await settle(r!, db, ls)) && m.kind === 'edit') throw new SetDeletedError();
 }
 
 /** Journaled: the held copies it covers go (a failed removal is harmless: the stored `covers` and the receipts), then it is written. */
-async function settle(r: { id: string; covered: string[] }, db: AnyGymDB, ls: KV | null): Promise<void> {
+async function settle(r: { id: string; covered: string[] }, db: AnyGymDB, ls: KV | null): Promise<boolean> {
   await forget(db, ls, (e) => r.covered.includes(e.id));
-  await apply(r.id, db);
+  return apply(r.id, db);
 }
 
 /**
