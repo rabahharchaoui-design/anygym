@@ -1,0 +1,7 @@
+I'll audit the Run tab against SPEC 12 only, starting with the spec, the plan, and the newest reports so I don't repeat findings already listed.
+
+The repo is large, so I’ll pull SPEC section 12, the plan’s checked Run items, and the newest Codex and Grok reports before reading the Run code.
+
+The Dec 25 run audit already logged one pace bug that was marked fixed. I’ll read the earlier reports and the current GPS and live-run code for anything they did not list.
+
+The earlier reports already cover the pace-before-start bug, the GPS retry, and the Dec 14 map and save issues. I’ll read the live GPS, clock, and engine code for anything those reports did not list.
