@@ -1,0 +1,3 @@
+STATUS: BUILDING
+# Codex backup build of PLAN item GQA33howtomore (started Dec 26 08:34)
+Claude: if you reach item GQA33howtomore while this says BUILDING, skip ahead to the next item and come back to it.
