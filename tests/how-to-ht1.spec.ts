@@ -104,6 +104,33 @@ test('Log set still logs in one tap, More opens the detail page and Back keeps t
   expect(errors).toEqual([]);
 });
 
+// Issue 33: More opened the page without its "History and records" row; the exercise title had it.
+test('More and the exercise title open the same info page, History and records included @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  const view = await openExercise(page, 'barbell-back-squat');
+  const detail = page.getByTestId('exercise-info');
+  const history = detail.getByTestId('info-lift-history');
+  /** The page's parts, top to bottom (the muscle picker's own words load as it scrolls into view). */
+  const parts = () => detail.locator('[data-testid^="info-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+
+  await view.getByTestId('ex-info-open').tap();
+  await expect(history).toBeVisible();
+  await expect(detail.getByTestId('muscle-card')).toBeVisible();
+  const fromTitle = await parts();
+  expect(fromTitle).toContain('info-lift-history');
+  await detail.getByTestId('info-back').tap();
+  await expect(detail).toHaveCount(0);
+
+  await view.getByTestId('howto-chip').tap();
+  await byHand(view, view.getByTestId('howto-more'));
+  await view.getByTestId('howto-more').tap();
+  await expect(history).toHaveCount(1);
+  await expect.poll(parts).toEqual(fromTitle);
+  await history.tap();
+  await expect(page).toHaveURL(/#\/history\/exercise\/barbell-back-squat$/);
+  expect(errors).toEqual([]);
+});
+
 /** The top of whatever is pinned over the page's foot: Log set, and the rest bar while it counts. */
 const barTop = (page: Page) =>
   page.evaluate(() => Math.min(...Array.from(document.querySelectorAll<HTMLElement>('[data-log-dock], [data-testid="rest-timer"]')).filter((el) => el.offsetHeight > 0).map((el) => el.getBoundingClientRect().top)));

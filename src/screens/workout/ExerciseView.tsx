@@ -236,7 +236,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
       {/* PLAN HT1: the How to section, after the whole logger (Log set included) and past the first
           screen: the logger is laid out exactly as without it. */}
-      <HowToSlot name={name} info={info} />
+      <HowToSlot name={name} info={info} exerciseId={exerciseId} />
 
     </main>
   );
