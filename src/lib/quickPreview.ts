@@ -11,7 +11,8 @@ import { dayWorkout, isStretchName } from './planWorkout';
 import { planItems, planMinutes } from './quickPlan';
 import { gearOf, hasGear, mainMuscles } from './quickShow';
 import { withNotes } from './quickNotes';
-import { adaptDay, requiresOf } from './swap';
+import { adaptDay } from './adaptDay';
+import { requiresOf } from './swap';
 
 export type PreviewInput = {
   plan: Plan;

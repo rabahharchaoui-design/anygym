@@ -1,6 +1,6 @@
 // The same gym substitutions are used for recovery selection and for the session that starts.
 import { SWAP_DATA } from '../data/patterns';
-import { adaptDay } from '../lib/swap';
+import { adaptDay } from '../lib/adaptDay';
 import { dayWorkout } from '../lib/planWorkout';
 import type { Plan } from '../lib/plans';
 import { db as defaultDb, type AnyGymDB } from './schema';

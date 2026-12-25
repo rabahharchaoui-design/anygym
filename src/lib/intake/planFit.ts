@@ -1,5 +1,5 @@
 // PLAN 3.3a round 2 (B1): whether a plan can run at the gym the intake describes, the way the day
-// list will really run it (src/lib/swap.ts adaptDay, PLAN 3.4): an exercise whose gear is on stays,
+// list will really run it (src/lib/adaptDay.ts, PLAN 3.4): an exercise whose gear is on stays,
 // one whose gear is off takes its best swap, and one with no swap in the data at all is marked
 // "Nothing fits: skip it" on the day list. A plan still fits while every day keeps at least three
 // quarters of its moves (a leg extension with no stand in never sinks a whole full gym plan); the
@@ -11,7 +11,8 @@ import { equipmentPreset } from '../../db/gyms';
 import { dayWorkout } from '../planWorkout';
 import type { Plan } from '../plans';
 import type { GymKit } from '../picker';
-import { adaptDay, requiresOf, supports, type SwapData } from '../swap';
+import { adaptDay } from '../adaptDay';
+import { requiresOf, supports, type SwapData } from '../swap';
 import { GYM_TYPE_OF, presetEquipment, type IntakeAnswers } from './funnel';
 
 export type PlanFit = {

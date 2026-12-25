@@ -16,7 +16,8 @@ import { musclesForCatalog } from '../muscles';
 import { buildIdeas, QUICK_MINUTES } from '../../lib/quick';
 import { generatePlan } from '../../lib/generator';
 import { pickerSections } from '../../lib/picker';
-import { PATTERNS, adaptDay, swapCandidates, workoutIdOf } from '../../lib/swap';
+import { adaptDay } from '../../lib/adaptDay';
+import { PATTERNS, swapCandidates, workoutIdOf } from '../../lib/swap';
 import { approvedLadder, loadCandidateFile, ownerCandidates, setApproved } from '../candidateGate';
 import { vi as viTimeout } from 'vitest';
 // PLAN 3.6u: a heavy test (slowest about 1654 ms on a laptop; the GitHub runner is about six to eight times slower and

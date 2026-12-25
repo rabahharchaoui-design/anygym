@@ -9,7 +9,8 @@ import { EXERCISE_MAP } from '../../data/muscles';
 import { planExercise } from '../../data/planExercises';
 import { PLANS } from '../../data/plans';
 import { dayWorkout, firstOpen, upNext, type WorkoutEntry } from '../planWorkout';
-import { PATTERNS, adaptDay, applySwap, finishRows, liveEntries, missingWord, patternOf, requiresOf, revertSwap, slotProgress, supports, swapCandidates, swapLine, swapReason, validatePatterns, workoutIdOf, type PatternFile } from '../swap';
+import { adaptDay } from '../adaptDay';
+import { PATTERNS, applySwap, finishRows, liveEntries, missingWord, patternOf, requiresOf, revertSwap, slotProgress, supports, swapCandidates, swapLine, swapReason, validatePatterns, workoutIdOf, type PatternFile } from '../swap';
 import { gApproved } from './fixtures/demoReview';
 
 const CATALOG = new Set((catalog as { exercises: Array<{ id: string }> }).exercises.map((e) => e.id));

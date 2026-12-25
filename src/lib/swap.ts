@@ -1,7 +1,7 @@
 // The swap engine (PLAN 3.4, SPEC 7.2, 7.5). Pure: no JSON, no Dexie, no React (data/patterns.ts binds
 // the committed data). Three things live here:
 //   1. which candidates of an exercise's pattern a gym can do, best first;
-//   2. how a slot of a workout changes when one is picked, and how a day adapts to a gym;
+//   2. how a slot of a workout changes when one is picked (how a day adapts to a gym: adaptDay.ts);
 //   3. the rows and the progress a workout shows once slots have changed.
 // A swap never carries a number across exercises: only the slot's targets (sets, reps, rest) stay, and
 // the logged sets of the exercise left behind stay under their own id.
@@ -244,50 +244,7 @@ export function revertSwap(state: SwapState, from: string, to: string, before: S
   return { exerciseIds, swaps };
 }
 
-// ---------------------------------------------------------------- a day meets a gym
-
-export type AdaptEntry = Pick<WorkoutEntry, 'exerciseId' | 'seconds' | 'finisher'>;
-
-/**
- * What a plan day does at this gym (SPEC 7.5). "Always use this" first, while this gym can do it. Then
- * only an exercise whose gear is known and missing changes: to its best candidate, or marked as
- * nothing fits. A gear that is not known for sure leaves the plan's exercise alone, and a
- * supported exercise is never replaced by something "better".
- */
-export function adaptDay(data: SwapData, entries: readonly AdaptEntry[], gym: GymKit, always: Readonly<Record<string, string>> = {}): SwapState {
-  const exerciseIds = entries.map((e) => e.exerciseId);
-  const swaps: SessionSwap[] = [];
-  const replace = (id: string, to: string) => {
-    exerciseIds[exerciseIds.indexOf(id)] = to;
-  };
-  for (const e of entries) {
-    const id = e.exerciseId;
-    const pick = always[id];
-    const others = () => exerciseIds.filter((x) => x !== id);
-    if (pick && pick !== id && !others().some((x) => data.sameAs(x) === data.sameAs(pick))) {
-      const needs = requiresOf(data, pick);
-      if (needs && supports(needs, gym)) {
-        replace(id, pick);
-        swaps.push({ slot: id, current: pick, always: true });
-        continue;
-      }
-    }
-    if (e.finisher) continue;
-    // A plan exercise's own row, else (generated plans, PLAN 3.5) its ladder candidate's gear.
-    const needs = requiresOf(data, id);
-    if (!needs || supports(needs, gym)) continue;
-    const reason = `no ${missingWord(needs, gym)} here`;
-    const best = swapCandidates(data, id, gym, { mode: e.seconds !== undefined ? 'seconds' : 'reps', exclude: others() })[0];
-    if (best) {
-      const to = workoutIdOf(best);
-      replace(id, to);
-      swaps.push({ slot: id, current: to, auto: true, reason });
-    } else {
-      swaps.push({ slot: id, current: id, noFit: true, reason });
-    }
-  }
-  return { exerciseIds, swaps };
-}
+// ---------------------------------------------------------------- the words on a changed row (a day meets a gym: adaptDay.ts)
 
 /** The quiet line on a changed row, or null: "Swapped: no cable here", "Nothing fits: no cable here. Skip it." */
 export function swapLine(s: SessionSwap | undefined): string | null {
