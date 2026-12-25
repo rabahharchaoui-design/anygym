@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 26 6:12 AM: taken: a builder is verifying and fixing the three kettlebell labels at the rule (branch fix-honesty-1226). It is live wording, but nothing deploys until G answers inbox 1226-0131-0bcf (his directive: no merge or push without his yes).
 Grok Build honesty audit, written Dec 26 01:27 at 96a09339. A second opinion, not orders: SPEC.md wins.
 
 I'll audit AnyGym for numbers, muscles, demos, and coach lines the app cannot back up. First I'll read the spec, the plan, and the newest reports so I don't repeat known findings.
