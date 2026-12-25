@@ -15,7 +15,7 @@ import { resetStartDb } from './bootstrap';
 import { dropHistorySummaries } from './historySummary';
 import { untouchedFirstGym, withOneActive } from './firstGym';
 import { newId } from './ids';
-import { importedHashes } from './importHistory';
+import { sessionsToAdd } from './mergeSessions';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { UNDO_PREFIX } from './undoIntents';
 import { readSnapshot, tablesOf } from './backupSnapshot';
@@ -191,25 +191,6 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
   // shows Try again), never by undoing or repeating the restore.
   await loadPlanRegistry(db).catch((e: unknown) => console.warn('AnyGym plans unavailable after restore', e));
   return restored;
-}
-
-/**
- * The backup's workouts Merge adds: those not on the phone by id, and (PLAN 3.6d, audit A8) for an
- * imported one, not by its content either: an import gives each workout a new id, so the same
- * history imported on both phones would come in twice. Its import hash is what Import itself checks.
- */
-async function sessionsToAdd(backup: Backup, db: AnyGymDB): Promise<Set<string>> {
-  const hashes = await importedHashes(db);
-  const added = new Set<string>();
-  for (const s of backup.tables.sessions) {
-    if (await db.sessions.get(s.id)) continue;
-    if (s.imported && s.importHash) {
-      if (hashes.has(s.importHash)) continue;
-      hashes.add(s.importHash);
-    }
-    added.add(s.id);
-  }
-  return added;
 }
 
 /**

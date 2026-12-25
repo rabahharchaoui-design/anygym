@@ -176,6 +176,14 @@ export function parseImport(data: unknown): ParsedImport | ParseFailure {
   return { ok: true, unit, exercises, sessions, issues };
 }
 
+/** What both hash formats since TF1-import are made of: the file's own words and sets, notes included. */
+export type SessionContent = { p: string; n: string; t: FileLoadType; u: Unit; s: ImportedSet[] };
+/** Today's hash (no note counts) of the `o`th session with this content, 0 the first. */
+export const currentHash = (c: SessionContent, o: number): string => contentHash({ v: 2, ...withoutNotes(c), o });
+/** The TF1-import hash (until Dec 13): the set notes count, in the content and in which equal one it is. */
+export const notedHash = (c: SessionContent, o: number): string => contentHash({ v: 2, ...c, o });
+const withoutNotes = (c: SessionContent) => ({ ...c, s: c.s.map(({ note: _note, ...set }) => set) });
+
 /**
  * TF1-import (review): what a session is, never where it sits in the file: the plan exercise, the
  * entry's name, the load type, the unit and the sets (reps, load and kind), plus its occurrence among
@@ -193,11 +201,10 @@ function withHashes(sessions: ImportedSession[], unit: Unit): void {
     return o;
   };
   for (const s of sessions) {
-    const content = { p: s.planExercise, n: s.name, t: s.loadType, u: unit, s: s.sets.map(({ note: _note, ...set }) => set) };
-    s.hash = contentHash({ v: 2, ...content, o: nth(seen, contentHash(content)) });
+    const content: SessionContent = { p: s.planExercise, n: s.name, t: s.loadType, u: unit, s: s.sets };
+    s.hash = currentHash(content, nth(seen, contentHash(withoutNotes(content))));
     // The TF1-import hash, set notes and all, with its own count of equal sessions.
-    const prior = { ...content, s: s.sets };
-    const priorHash = contentHash({ v: 2, ...prior, o: nth(seenPrior, contentHash(prior)) });
+    const priorHash = notedHash(content, nth(seenPrior, contentHash(content)));
     if (priorHash !== s.hash) s.priorHash = priorHash;
   }
 }
