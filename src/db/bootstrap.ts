@@ -1,4 +1,4 @@
-import { makeGym } from './gyms';
+import { makeFirstGym } from './gyms';
 import { dropWarmLive } from './warmLive';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Gym } from './types';
@@ -12,7 +12,7 @@ import type { Gym } from './types';
 export async function ensureFirstGym(db: AnyGymDB = defaultDb): Promise<Gym> {
   return db.transaction('rw', db.gyms, async () => {
     if ((await db.gyms.count()) === 0) {
-      await db.gyms.add(makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }));
+      await db.gyms.add(makeFirstGym());
     }
     const gym = await activeGymIn(db);
     if (!gym) throw new Error('No gym after ensureFirstGym');
