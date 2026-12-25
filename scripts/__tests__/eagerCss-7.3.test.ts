@@ -1,3 +1,6 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { firstDownload } from '../eagerCss';
 
@@ -20,5 +23,33 @@ describe('firstDownload', () => {
   it('leaves lazy screens and node_modules alone', () => {
     expect(name('/app/src/screens/workout/WorkoutScreen.tsx', ctx)).toBeNull();
     expect(name('/app/node_modules/react/index.js', ctx)).toBeNull();
+  });
+});
+
+// The heavy parts moved out of the first download stay out: this walks the app's own static imports
+// from main.tsx, as the build does. A type-only import costs nothing and is not followed. If this
+// fails, load the part the way it was (lazySheet, lazyScreen, lazyPart), never with a plain import.
+describe('what the startup file may not import', () => {
+  const src = fileURLToPath(new URL('../../src', import.meta.url));
+  const fileOf = (path: string) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`, `${path}/index.tsx`].find((p) => existsSync(p) && statSync(p).isFile());
+  const typeOnly = (clause: string) => /^type\b/.test(clause) || (/^\{[^}]*\}$/.test(clause) && clause.slice(1, -1).split(',').every((n) => !n.trim() || /^type\s/.test(n.trim())));
+  const importedIds = (id: string): string[] => {
+    if (id.endsWith('main')) return [fileOf(id)!];
+    if (!/\.tsx?$/.test(id)) return [];
+    const code = readFileSync(id, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    return [...code.matchAll(/^(?:import|export)\s+(?:([^'";]*?)\s+from\s+)?'(\.[^']+)'/gm)]
+      .filter((m) => !typeOnly((m[1] ?? '').trim()))
+      .flatMap((m) => fileOf(resolve(dirname(id), m[2]!)) ?? []);
+  };
+  const ctx = { getModuleInfo: (id: string) => ({ importedIds: importedIds(id) }) };
+  const chunk = firstDownload(`${src}/main`);
+  const starts = (path: string) => chunk(`${src}/${path}`, ctx) === 'index';
+
+  it('follows the real imports', () => {
+    for (const path of ['main.tsx', 'screens/TodayScreen.tsx', 'components/GymPill.tsx', 'data/plans.ts', 'ui/Sheet.tsx']) expect(starts(path), path).toBe(true);
+  });
+  it.each(['components/gym/GymSheet.tsx', 'screens/intake/Steps.tsx', 'data/glossary.ts', 'components/info/illustrations.tsx'])('%s', (path) => {
+    expect(existsSync(`${src}/${path}`)).toBe(true);
+    expect(starts(path)).toBe(false);
   });
 });
