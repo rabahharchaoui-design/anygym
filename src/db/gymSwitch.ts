@@ -7,6 +7,7 @@
 import { planById } from '../data/plans';
 import { planExercise } from '../data/planExercises';
 import { exerciseNameOf } from '../data/importMatch';
+import { easyRule } from '../data/order';
 import { SWAP_DATA, candidateLoadOf, countsEachSide } from '../data/patterns';
 import { dayIndexOf } from '../lib/plans';
 import { dayWorkout, doneCounts, quickEntry } from '../lib/planWorkout';
@@ -16,6 +17,7 @@ import { liveRowAdjustments } from '../lib/extraSets';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Gym, Session, SessionSwap, WorkoutSet } from './types';
 import { getActiveSession, WorkoutFinishedError } from './workouts';
+import { getProfile } from './intake';
 import { SwapPendingError } from './swaps';
 import { trimmedPlan } from '../lib/timeBudget';
 
@@ -76,7 +78,7 @@ const sameSets = (now: readonly WorkoutSet[], then: readonly { id: string; gymId
 const sessionSets = (sessionId: string, db: AnyGymDB) => db.sets.where('[sessionId+order]').between([sessionId, -Infinity], [sessionId, Infinity]).toArray();
 
 /** The workout's rows as the day list shows them, and what the new gym does to them. */
-export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym: Pick<Gym, 'equipment' | 'dumbbellRange'>): SwitchPlan {
+export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym: Pick<Gym, 'equipment' | 'dumbbellRange'>, easyOn: readonly string[] | undefined): SwitchPlan {
   const plan = planById(session.planId);
   const dayIndex = plan ? dayIndexOf(plan, session.dayId) : -1;
   const planEntries = plan && dayIndex >= 0 ? dayWorkout(trimmedPlan(plan, dayIndex, session.trim, session.weekIndex ?? 0), dayIndex, session.weekIndex ?? 0) : [];
@@ -106,17 +108,18 @@ export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym:
       logged: sets.some((s) => s.exerciseId === e.exerciseId),
     })),
     gym,
+    easyRule(easyOn),
   );
 }
 
 /** What switching to this gym would change, read in one snapshot. */
 export async function previewGymSwitch(gymId: string, db: AnyGymDB = defaultDb): Promise<SwitchPreview> {
-  return db.transaction('r', [db.gyms, db.sessions, db.sets], async () => {
+  return db.transaction('r', [db.gyms, db.sessions, db.sets, db.profile], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new GymMissingError();
     const session = await getActiveSession(db);
     if (!session) return { gymId, workout: null };
-    const { changes } = workoutAtGym(session, await sessionSets(session.id, db), gym);
+    const { changes } = workoutAtGym(session, await sessionSets(session.id, db), gym, (await getProfile(db))?.intake?.easyOn);
     return { gymId, workout: { sessionId: session.id, changes, fp: JSON.stringify(changes) } };
   });
 }
@@ -139,7 +142,7 @@ async function activate(gymId: string, now: number, db: AnyGymDB): Promise<{ fro
  * the workout's rows change exactly as previewed or nothing is written (SwitchStaleError).
  */
 export async function switchGym(gymId: string, expect: string | null, db: AnyGymDB = defaultDb, now = Date.now()): Promise<SwitchReceipt> {
-  return db.transaction('rw', [db.gyms, db.sessions, db.sets, db.journal, db.submissions, db.tombstones], async () => {
+  return db.transaction('rw', [db.gyms, db.sessions, db.sets, db.journal, db.submissions, db.tombstones, db.profile], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new GymMissingError();
     const session = await getActiveSession(db);
@@ -152,7 +155,7 @@ export async function switchGym(gymId: string, expect: string | null, db: AnyGym
       if (j.mutation || !((await db.sets.get(j.id)) || (await db.submissions.get(j.id)))) throw new SwapPendingError();
     }
     const sets = await sessionSets(session.id, db);
-    const plan = workoutAtGym(session, sets, gym);
+    const plan = workoutAtGym(session, sets, gym, (await getProfile(db))?.intake?.easyOn);
     if (JSON.stringify(plan.changes) !== expect) throw new SwitchStaleError();
     const stamped: string[] = [];
     if (session.gymId !== gymId) {

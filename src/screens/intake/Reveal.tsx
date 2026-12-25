@@ -22,6 +22,7 @@ import { persistAnswers } from './persist';
 import { useMoreBelow } from './useMoreBelow';
 import { PLANS, definitionPlan, planById } from '../../data/plans';
 import { SWAP_DATA } from '../../data/patterns';
+import { easyRule } from '../../data/order';
 import { generate } from '../../data/generator';
 import { planFit } from '../../lib/intake/planFit';
 import { clearIntakeDraft } from '../../db/intake';
@@ -39,7 +40,7 @@ type Props = { answers: IntakeAnswers; redo: boolean; onBack: () => void; baseli
 
 export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   const go = useNav();
-  const pick = useMemo(() => pickPlan(PLANS, SWAP_DATA, answers), [answers]);
+  const pick = useMemo(() => pickPlan(PLANS, SWAP_DATA, answers, easyRule(answers.easyOn)), [answers]);
   // A curated plan that truly matches (the accent check) needs nothing built.
   const exact = useMemo(() => {
     if (pick.kind !== 'plan') return false;
@@ -60,7 +61,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   const place = usePlanPlace(plan);
   const week = plan ? weekOf(plan, answers, { order: place.order, now: Date.now() }) : [];
   // B1: the moves the day list will swap at this gym are said, never hidden.
-  const fit = useMemo(() => (plan && !isMine ? planFit(SWAP_DATA, plan, answers) : null), [plan, isMine, answers]);
+  const fit = useMemo(() => (plan && !isMine ? planFit(SWAP_DATA, plan, answers, easyRule(answers.easyOn)) : null), [plan, isMine, answers]);
   const words = plan ? explainPick(plan, answers, fit?.swapped ?? 0, fit?.noFit.length ?? 0, isMine && built?.ok ? built.applied : undefined) : null;
   const none = noPlanWords(answers.place);
   // Why the generator could not build a week here, in its own words (never a padded plan).

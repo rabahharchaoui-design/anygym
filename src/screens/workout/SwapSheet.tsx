@@ -9,10 +9,10 @@ import { DeckButtons } from '../../components/deck/DeckButtons';
 import { ExerciseFace } from '../../components/deck/ExerciseFace';
 import { FactSheet, HideAskSheet, type Fact } from '../../components/deck/CurateSheets';
 import curate from '../../components/deck/Curate.module.css';
-import { COACH_FACTS } from '../../data/coachFacts';
+import { COACH_FACTS, moveFactsOf } from '../../data/coachFacts';
 import { profileFor } from '../../data/order';
 import { getDislikes, recordLeft, recordNever, undoNever } from '../../db/quick';
-import { swapNote } from '../../lib/coachFacts';
+import { aboutNote, swapNote } from '../../lib/coachFacts';
 import { END_LINE, SHOW_SIX, SHOW_SIX_AFTER, rankSoft, type Dislikes } from '../../lib/quick';
 import { Thumb } from './Thumb';
 import { LoadError } from '../../components/LoadError';
@@ -92,7 +92,11 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
   const asList = list || choices.length <= 1;
   const top = choices[index];
   const last = index >= choices.length - 1;
-  const noteOf = (c: SwapChoice) => swapNote(COACH_FACTS, { name: c.name, pattern: profileFor(c.id).pattern }, name);
+  const noteOf = (c: SwapChoice) => {
+    const move = { name: c.name, pattern: profileFor(c.id).pattern };
+    // Issue 19: another movement (Go easy on) says what it is, never "Same movement".
+    return c.close ? aboutNote(COACH_FACTS, move, moveFactsOf(c.id)) : swapNote(COACH_FACTS, move, name);
+  };
 
   const decide = (d: Decision) => {
     if (!top) return;
@@ -129,7 +133,7 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
             <Skeleton height={248} />
           ) : none ? (
             <div className={styles.empty} data-testid="swap-empty">
-              <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : 'Nothing else fits this gym'}</p>
+              <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : options.easing ? `${options.easing} leaves nothing else here` : 'Nothing else fits this gym'}</p>
               <p className={styles.emptySub}>Keep it, or skip it. The rest of your workout is not affected.</p>
               <button type="button" className={`${styles.keep} pressable`} onClick={onClose}>
                 Keep it

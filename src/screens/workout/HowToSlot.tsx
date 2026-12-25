@@ -12,7 +12,7 @@ import type { ExerciseInfo } from '../../lib/exerciseInfo';
 import { prefersReducedMotion } from '../../ui/motion';
 import styles from './HowTo.module.css';
 
-type Props = { name: string; info: ExerciseInfo };
+type Props = { name: string; info: ExerciseInfo; exerciseId: string };
 
 /** The body's download; a failed fetch (offline before the app was kept) shows the honest line, never a crash. */
 const Body = lazy(
@@ -44,7 +44,7 @@ function scrollTo(section: HTMLElement) {
   main.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
-export function HowToSlot({ name, info }: Props) {
+export function HowToSlot({ name, info, exerciseId }: Props) {
   const mark = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(false);
@@ -85,7 +85,7 @@ export function HowToSlot({ name, info }: Props) {
             How to
           </h3>
           <Suspense fallback={<div className={styles.placeholder} aria-hidden="true" />}>
-            <Body name={name} info={info} />
+            <Body name={name} info={info} exerciseId={exerciseId} />
           </Suspense>
         </section>
       </div>

@@ -60,6 +60,8 @@ export type Profile = {
   load: number;
   /** A bodyweight skill that takes years to learn (handstand push ups): only for experienced lifters. */
   advanced?: true;
+  /** A squat done on the leg press, by the gear its data names: SPEC 15's swap for sore knees. */
+  legPress?: true;
 };
 
 // ---------------------------------------------------------------- profiles

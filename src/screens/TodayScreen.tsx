@@ -155,7 +155,7 @@ export function TodayScreen() {
   const pick = plan && nextDay ? pickFor(gym?.id, plan.id, nextIndex) : null;
   const picked = pick && nextDay && pick.minutes < AS_PLANNED ? trimFor(nextDay, pick.minutes, nextWeek) : null;
   // PLAN G1c: what this gym swaps in the day up next, through the switch preview's own function.
-  const swaps = useNextUpSwaps({ plan, dayIndex: nextIndex, weekIndex: nextWeek, gym, always: schedule.data?.always, trim: picked?.trim });
+  const swaps = useNextUpSwaps({ plan, dayIndex: nextIndex, weekIndex: nextWeek, gym, always: schedule.data?.always, trim: picked?.trim, easyOn: schedule.data?.easyOn });
   const applyTime = (minutes: number, r: { trim: unknown; minutes: number; fits: boolean }) => {
     setTimeOpen(false);
     if (!gym || !plan) return;
