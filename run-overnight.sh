@@ -207,6 +207,7 @@ while [ $n -lt 300 ]; do
   if [ $dur -lt 60 ]; then FAST=$((FAST+1)); else FAST=0; fi
   if [ $FAST -ge 3 ]; then say "3 runs in a row failed in under a minute, stopping. Check the end of $LOG"; break; fi
   if [ -f .five-override ]; then mv .five-override .five-override.used; hold_set; say "one run exception done, holding again until the 5 hour window resets"; fi   # G: one run only, then pause
+  /bin/bash "$HOME/bin/anygym-lane-stock.sh" >/dev/null 2>&1   # Dec 26: keep 3+ ready Codex jobs in .codex-lane (from grok-qa / jiffy-audit issues)
   say "run $n ended after $((dur/60)) min, next check in 2 min"; sleep 120
 done
 say "AnyGym loop finished"
