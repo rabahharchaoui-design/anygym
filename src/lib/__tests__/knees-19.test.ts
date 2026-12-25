@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { generate } from '../../data/generator';
 import { profileFor } from '../../data/order';
+import { CATALOG_NAMES } from '../../data/importMatch';
 import { SWAP_DATA } from '../../data/patterns';
 import { equipmentPreset } from '../../db/gyms';
 import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
@@ -10,7 +11,7 @@ import type { GeneratorInput } from '../generator';
 import { DAYS, EXPERIENCE } from '../intake/options';
 import { easyOnAvoids } from '../order';
 import type { GymKit } from '../picker';
-import type { Pattern } from '../swap';
+import { patternOf, requiresOf, workoutIdOf, type Pattern } from '../swap';
 import { swapChoicesOf, type ChoiceReads } from '../../screens/workout/swapChoices';
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -33,6 +34,16 @@ const avoids = (id: string) => easyOnAvoids(['knees'], profileFor(id));
 describe('go easy on knees', () => {
   it.each(['barbell-back-squat', 'front-squat', 'Smith_Machine_Squat', 'Dumbbell_Squat', 'kettlebell-goblet-squat', 'Barbell_Lunge', 'Dumbbell_Step_Ups', 'Split_Squats'])('%s is out', (id) => expect(avoids(id)).toBe(true));
   it.each(['leg-press', 'machine-leg-press', 'Bodyweight_Squat', 'deadlift', 'Sumo_Deadlift', 'romanian-deadlift', 'hip-thrust', 'machine-lying-leg-curl', 'leg-extension'])('%s stays', (id) => expect(avoids(id)).toBe(false));
+
+  // Every id the data groups as a leg press (a squat pattern move done on the leg press), however it is spelled.
+  const ids = [...new Set([...Object.keys(SWAP_DATA.planExercises), ...CATALOG_NAMES.map((c) => c.id), ...Object.values(SWAP_DATA.patterns).flatMap((l) => l.candidates.flatMap((c) => [c.id, workoutIdOf(c)]))])];
+  const presses = ids.filter((id) => patternOf(SWAP_DATA, id) === 'squat' && requiresOf(SWAP_DATA, id)?.some((g) => g.includes('leg_press')));
+  it('every leg press stays, by plan id and by catalog id', () => {
+    expect(presses).toEqual(expect.arrayContaining(['leg-press', 'machine-leg-press', 'angled-machine-leg-press', 'Leg_Press', 'Narrow_Stance_Leg_Press']));
+    // Nothing called a leg press is missed by the grouping (a calf raise on that machine is not one).
+    expect(CATALOG_NAMES.filter((c) => /leg press/i.test(c.name) && !/calf/i.test(c.name)).map((c) => c.id).filter((id) => !presses.includes(id))).toEqual([]);
+    expect(presses.filter(avoids)).toEqual([]);
+  });
 
   it.each(Object.keys(GYMS))('%s: every plan builds, no lift it rules out, and every day with leg work keeps some', (g) => {
     for (const days of DAYS)

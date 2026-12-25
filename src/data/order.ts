@@ -101,7 +101,9 @@ export function profileFor(id: string, name?: string): Profile {
   const implement = requires ? implementOfRequires(requires) : ((loadType && LOAD_IMPLEMENT[loadType]) ?? 'unknown');
   // PLAN 3.5j: an approved cardio move is cardio (a warm up or finisher), never a lift.
   const override = PROFILE_OVERRIDES[id] ?? (approvedCandidate(id)?.pattern === 'cardio' ? CARDIO : undefined);
-  const p = profileOf({ id, name: name ?? planExercise(id)?.name ?? exerciseNameOf(id) ?? id, pattern: patternOf(DECK_SWAP_DATA, id), implement, ...(override ? { override } : {}) });
+  const pattern = patternOf(DECK_SWAP_DATA, id);
+  const p = profileOf({ id, name: name ?? planExercise(id)?.name ?? exerciseNameOf(id) ?? id, pattern, implement, ...(override ? { override } : {}) });
+  if (pattern === 'squat' && requires?.some((g) => g.includes('leg_press'))) p.legPress = true;
   CACHE.set(id, p);
   return p;
 }
