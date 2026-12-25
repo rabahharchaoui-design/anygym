@@ -32,6 +32,7 @@ describe('Quick minutes by hand (SPEC 7.4)', () => {
     // The app rests once a round: 6 x 40 + 3 x 90 + 60 = 570 s = 9.5, so 10.
     expect(quickMinutes([move('row', 3, 90, { group: 1 }), move('press', 3, 90, { group: 1 })])).toBe(14);
   });
+  // The same finding, for a hold: SPEC's 40 s for every set against the hold's own seconds.
   it.fails('a 30 s hold, by SPEC 7.4 as written: 17 min (the app says 16)', () => {
     // As written: squat 4 x (40 + 120) = 640, plank 3 x (40 + 60) = 300, 1 change. 1000 s = 16.7 min.
     // The app counts the hold's own 30 s: 640 + 3 x (30 + 60) + 60 = 970 s = 16.2, so 16.
