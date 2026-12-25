@@ -24,7 +24,7 @@ import { sureGear } from '../quickDeck';
 import { densityFor, heavyLift, realLegs } from '../quickStyles';
 import { PULL, PUSH } from '../quickStyles/styleHelpers';
 import { buildTarget, type TargetBuild } from '../quickTargets';
-import { requiresOf, workoutIdOf } from '../swap';
+import { requiresOf, workoutIdOf, type Pattern } from '../swap';
 
 const GYMS: Record<string, GymKit> = {
   none: { equipment: [], dumbbellRange: null },
@@ -35,6 +35,9 @@ const GYMS: Record<string, GymKit> = {
 };
 const LIFTERS: readonly Pick<GeneratorInput, 'experience'>[] = [{}, { experience: '1_2y' }, { experience: '3y' }];
 const TARGETS: readonly TrainTargetId[] = ['push', 'pull', 'legs', 'chest', 'back', 'full', 'abs'];
+
+/** Leg work that is easy on the knees. */
+const LEG_WORK: ReadonlySet<Pattern> = new Set<Pattern>(['hinge', 'hamstrings isolation', 'glutes']);
 
 /** Every move the swap ladders hold (the most Quick could ever show). */
 const ALL = [...new Set(Object.values(QUICK_DEPS.data.patterns).flatMap((l) => l.candidates.map(workoutIdOf)))].sort();
@@ -60,14 +63,17 @@ function ladderOf(seed: number, from: ReadonlySet<string>, steps: number): Set<s
 }
 
 const depsOf = (sure: ReadonlySet<string>): QuickDeps => ({ ...QUICK_DEPS, usable: (id) => sure.has(id) });
-const key = (gym: string, lifter: Pick<GeneratorInput, 'experience'>, minutes: number, target: TrainTargetId) => `${gym} ${lifter.experience ?? 'no answers'} ${minutes} ${target}`;
+/** Issue 19: every promise also holds with Go easy on set. */
+type Person = Pick<GeneratorInput, 'experience' | 'easyOn'>;
+const SORE_KNEES: readonly Person[] = [...LIFTERS, { experience: 'new' as const }].map((l) => ({ ...l, easyOn: ['knees'] }));
+const key = (gym: string, lifter: Person, minutes: number, target: TrainTargetId) => `${gym} ${lifter.experience ?? 'no answers'} ${minutes} ${target}`;
 
 /** Every build for one sure set, by key. */
-function buildAll(sure: ReadonlySet<string>): Map<string, TargetBuild> {
+function buildAll(sure: ReadonlySet<string>, people: readonly Person[] = LIFTERS): Map<string, TargetBuild> {
   const deps = depsOf(sure);
   const out = new Map<string, TargetBuild>();
   for (const [g, gym] of Object.entries(GYMS))
-    for (const lifter of LIFTERS)
+    for (const lifter of people)
       for (const minutes of QUICK_MINUTES)
         for (const t of TARGETS) out.set(key(g, lifter, minutes, t), buildTarget({ id: t, builds: t }, { base: { goals: ['muscle'], gym, ...lifter }, minutes, recent: [] }, deps));
   return out;
@@ -116,8 +122,8 @@ function broken(k: string, b: TargetBuild, sure: ReadonlySet<string>): string[] 
   return out;
 }
 
-function expectGuarantees(sure: ReadonlySet<string>, label: string): Map<string, TargetBuild> {
-  const all = buildAll(sure);
+function expectGuarantees(sure: ReadonlySet<string>, label: string, people?: readonly Person[]): Map<string, TargetBuild> {
+  const all = buildAll(sure, people);
   const bad = [...all].flatMap(([k, b]) => broken(k, b, sure));
   expect(bad, `${label}: ${bad.length} broken`).toEqual([]);
   return all;
@@ -144,6 +150,18 @@ describe('Quick holds its promises for any set of sure demos', () => {
 
   it('(b) every move in the ladders treated as sure, and nothing that built today is lost', () => {
     expectNoneLost(buildAll(TODAY), expectGuarantees(new Set(ALL), 'every move'), 'today to every move');
+  });
+
+  it('go easy on knees: a workout still builds at every gym, a legs or full body one with leg work (or it says why not), and never a squat, lunge or leg extension', () => {
+    for (const [sure, label] of [[TODAY, 'today'], [new Set(ALL), 'every move']] as const) {
+      const all = expectGuarantees(sure, `knees, ${label}`, SORE_KNEES);
+      for (const [k, b] of all) if (b.ok) for (const it of b.concept.items) expect(['squat', 'lunge', 'quads isolation'], `${k}: ${it.id}`).not.toContain(QUICK_DEPS.profile(it.id).pattern);
+      for (const g of Object.keys(GYMS)) {
+        const at = [...all].filter(([k]) => k.startsWith(`${g} `));
+        expect(at.some(([, b]) => b.ok), `${label}: nothing builds at ${g}`).toBe(true);
+        expect(at.filter(([k]) => / (legs|full)$/.test(k)).every(([, b]) => (b.ok ? b.concept.items.some((it) => LEG_WORK.has(QUICK_DEPS.profile(it.id).pattern!)) : !!b.words)), `${label}: no leg work and nothing said at ${g}`).toBe(true);
+      }
+    }
   });
 
   for (const seed of [11, 29, 47])

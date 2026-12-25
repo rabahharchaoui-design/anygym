@@ -315,7 +315,7 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
   // PLAN SWAP1: a swapped-in move's own reps or hold and rest (swapNumbers.ts); what Replace offers (swapChoices.ts).
   const swapChoices = (id: string): SwapChoices =>
     swapChoicesOf(id, {
-      swaps, exerciseIds, kit: gym.data, workout: session.data?.id, rxOf, entryOf: (x) => entryMap.get(x), nameOf, loadTypeOf,
+      swaps, exerciseIds, kit: gym.data, workout: session.data?.id, easyOn: intake?.easyOn, rxOf, entryOf: (x) => entryMap.get(x), nameOf, loadTypeOf,
       alwaysOf: (slot) => (session.data?.planId ? list.find((x) => x.exerciseId === slot && x.alwaysUse?.[session.data!.planId!])?.alwaysUse?.[session.data.planId] : undefined),
       slotEntryOf: (slot) => planEntryOf.get(slot) ?? (session.data?.targets?.[slot] ? quickEntry(slot, nameOf(slot), loadTypeOf(slot), 0, undefined, session.data.targets[slot]) : undefined),
     });
