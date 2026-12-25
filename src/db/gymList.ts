@@ -104,7 +104,7 @@ export type GymDeleteReceipt = {
   gym: Gym;
   settings: ExerciseSetting[];
   activeAfter: string | null;
-  /** Every other gym's active flag and lastUsedAt as they were before the delete (Undo puts them back exactly). */
+  /** Every other gym's active flag and lastUsedAt as they were before the delete (Undo reads only the lastUsedAt of the gym that took over). */
   others: Array<Pick<Gym, 'id' | 'isActive' | 'lastUsedAt'>>;
 };
 
@@ -134,21 +134,27 @@ export async function deleteGym(gymId: string, db: AnyGymDB = defaultDb): Promis
 }
 
 /**
- * Undo of deleteGym, one transaction: the gym and its answers are back, and the active flag and
- * lastUsedAt of every gym are what they were before the delete (the gym that took over gives it up).
+ * Undo of deleteGym, one transaction: the gym and its answers are back. Issue #26: the other gyms are
+ * judged as they are NOW, never written back from before the delete (another tab may have deleted or
+ * switched since). A gym that was active takes the flag back only from the gym that took over for it
+ * (whose lastUsedAt is then what it was too); a gym made active since stays the active one. So one gym
+ * is active after every Undo.
  */
 export async function undoDeleteGym(r: GymDeleteReceipt, db: AnyGymDB = defaultDb): Promise<void> {
   await db.transaction('rw', [db.gyms, db.exerciseSettings], async () => {
     if (await db.gyms.get(r.gym.id)) return;
-    for (const o of r.others) {
-      const g = await db.gyms.get(o.id);
-      if (!g) continue;
-      const next: Gym = { ...g, isActive: o.isActive && !r.gym.isActive };
-      if (o.lastUsedAt === undefined) delete next.lastUsedAt;
-      else next.lastUsedAt = o.lastUsedAt;
-      if (next.isActive !== g.isActive || next.lastUsedAt !== g.lastUsedAt) await db.gyms.put(next);
+    const activeNow = await db.gyms.filter((g) => g.isActive).toArray();
+    const takesBack = r.gym.isActive && activeNow.every((g) => g.id === r.activeAfter);
+    if (takesBack) {
+      for (const g of activeNow) {
+        const next: Gym = { ...g, isActive: false };
+        const before = r.others.find((o) => o.id === g.id)?.lastUsedAt;
+        if (before === undefined) delete next.lastUsedAt;
+        else next.lastUsedAt = before;
+        await db.gyms.put(next);
+      }
     }
-    await db.gyms.add(r.gym);
+    await db.gyms.add({ ...r.gym, isActive: takesBack || activeNow.length === 0 });
     if (r.settings.length) await db.exerciseSettings.bulkPut(r.settings);
   });
 }
