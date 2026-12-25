@@ -48,7 +48,7 @@ describe('what the startup file may not import', () => {
   it('follows the real imports', () => {
     for (const path of ['main.tsx', 'screens/TodayScreen.tsx', 'components/GymPill.tsx', 'data/plans.ts', 'ui/Sheet.tsx']) expect(starts(path), path).toBe(true);
   });
-  it.each(['components/gym/GymSheet.tsx', 'screens/intake/Steps.tsx', 'data/glossary.ts', 'screens/workout/TimeBudgetSheet.tsx', 'components/info/illustrations.tsx'])('%s', (path) => {
+  it.each(['components/gym/GymSheet.tsx', 'screens/intake/Steps.tsx', 'data/glossary.ts', 'screens/workout/TimeBudgetSheet.tsx', 'screens/dev/ViewportDevScreen.tsx', 'components/info/illustrations.tsx'])('%s', (path) => {
     expect(existsSync(`${src}/${path}`)).toBe(true);
     expect(starts(path)).toBe(false);
   });

@@ -7,7 +7,7 @@ import { allowConsoleErrors, expect, test, type Page } from './fixtures';
 import { idleScreensLoaded, offlineReady } from './helpers/offline';
 import { openInfo, closeFormSheet } from './helpers/demo';
 import { pocketSeen, live, firstFix, PARK } from './helpers/run';
-import { checkCurrent, exerciseView, loggedRows, pickExercises, seedFinished, bar185 } from './workout-helpers';
+import { checkCurrent, exerciseView, loggedRows, pickExercises, seedFinished, bar185, usePlan } from './workout-helpers';
 
 /** The app's own files (scripts, styles, fonts) that failed to load: must stay empty offline. */
 function watchAppFiles(page: Page): string[] {
@@ -149,4 +149,31 @@ test.describe('the logger file', () => {
     await expect(fresh.getByTestId('load-error')).toHaveCount(0);
     await fresh.close();
   });
+});
+
+// Dec 26: the sheets and the page moved out of the startup file. None was opened online.
+test('offline after the first load: the gym sheet, How much time today and the viewport page open from the saved copy', async ({ page, context }) => {
+  await usePlan(page);
+  await offlineReady(page);
+  await idleScreensLoaded(page);
+  const failed = watchAppFiles(page);
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await page.getByTestId('gym-pill').first().tap();
+    await expect(page.getByTestId('gym-sheet')).toBeVisible();
+    await page.getByTestId('new-gym-row').tap();
+    const gyms = page.getByRole('dialog', { name: 'New gym' });
+    await expect(gyms.getByRole('button', { name: 'Add and switch' })).toBeVisible();
+    await gyms.getByRole('button', { name: 'Close' }).tap();
+    await expect(gyms).toHaveCount(0);
+    await page.getByTestId('day-card-time').tap();
+    await expect(page.getByRole('dialog', { name: 'How much time today?' }).getByRole('radio').first()).toBeVisible();
+    await page.goto('./#/dev/viewport');
+    await expect(page.getByRole('heading', { level: 1, name: 'Viewport' })).toBeVisible();
+    await expect(page.getByTestId('load-error')).toHaveCount(0);
+    expect(failed).toEqual([]);
+  } finally {
+    await context.setOffline(false);
+  }
 });
