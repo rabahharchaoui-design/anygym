@@ -153,6 +153,3 @@ export function makeGym({ name, type, unit, isActive = false, city }: NewGymInpu
   if (city) gym.city = city;
   return gym;
 }
-
-/** The gym first start makes by itself (db/bootstrap.ts). Merge knows an untouched one by it (db/firstGym.ts). */
-export const makeFirstGym = (now = Date.now()): Gym => makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, now);

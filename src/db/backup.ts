@@ -13,7 +13,6 @@ import { durableRow } from '../lib/durable';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { resetStartDb } from './bootstrap';
 import { dropHistorySummaries } from './historySummary';
-import { untouchedFirstGym, withOneActive } from './firstGym';
 import { newId } from './ids';
 import { sessionsToAdd } from './mergeSessions';
 import { db as defaultDb, type AnyGymDB } from './schema';
@@ -21,7 +20,7 @@ import { UNDO_PREFIX } from './undoIntents';
 import { readSnapshot, tablesOf } from './backupSnapshot';
 import { LOG_CANCEL_PREFIX, MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX } from './workouts';
 import { heldRows, restoreHeldMutations } from './mutations';
-import type { Gym, Profile, Run } from './types';
+import type { Profile, Run } from './types';
 import { RUN_LIVE_KEY } from './runs';
 import { deleteDiag } from './runDiag';
 import { openRunOf, restorableRuns } from '../lib/backupRun';
@@ -197,16 +196,13 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
  * Merge: adds only what is not on the phone. Workouts, gyms, runs, settings and counters by their
  * key; a workout already here is kept as it is (its sets are never added to or brought back).
  * The plan position, the profile and its photo only when the phone has none. Added gyms come in inactive
- * when the phone already has an active gym; a fresh install's untouched gym is replaced (db/firstGym.ts).
+ * when the phone already has an active gym.
  */
 export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
   // A full phone (PLAN R8 2): as Replace, the picture cache goes once and the whole merge runs again.
   const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
     const added = await sessionsToAdd(backup, db);
-    // Issue #21: a fresh install's own gym, never touched, gives way to the restored ones.
-    const replaced = await untouchedFirstGym(backup, db);
-    if (replaced) await db.gyms.delete(replaced.id);
     let sets = 0;
     let run: Run | undefined;
     for (const t of TABLE_NAMES) {
@@ -219,8 +215,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       const perSession = t === 'sets' || t === 'orderCounters' || t === 'submissions' || t === 'tombstones' || t === 'journal' || t === 'efforts';
       let fresh = rows.filter((r) => !have.has(keyOf(t, r)) && (!perSession || added.has(r.sessionId as string)) && (t !== 'sessions' || added.has(r.id as string)));
       // The phone keeps its own active gym: added gyms come in inactive.
-      if (t === 'gyms' && replaced) fresh = withOneActive(fresh as unknown as Gym[]);
-      else if (t === 'gyms' && (await db.gyms.filter((g) => g.isActive).count()) > 0) fresh = fresh.map((g) => ({ ...g, isActive: false }));
+      if (t === 'gyms' && (await db.gyms.filter((g) => g.isActive).count()) > 0) fresh = fresh.map((g) => ({ ...g, isActive: false }));
       if (fresh.length) await table.bulkAdd(fresh);
       if (t === 'sets') sets = fresh.length;
       // TF1 decision 12: the file's run in progress comes in only when this phone has no run of that
