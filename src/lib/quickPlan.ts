@@ -7,7 +7,7 @@ import type { GymKit } from './picker';
 import { JOINT_WORD, gearOf, hasGear, mainMuscles, quickAvoids } from './quickShow';
 import { withNotes } from './quickNotes';
 import { type Plan, type PlanBlock, type PlanDay, blockRest, estimateDayMinutes, itemTarget } from './plans';
-import { type Profile, canPair, isCompound, isHeavy } from './order';
+import { type Profile, canPair, easyOnAvoids, isCompound, isHeavy } from './order';
 import { SLACK, quickMinutes } from './quickStyles';
 import { adaptDay } from './adaptDay';
 import { requiresOf, swapCandidates, workoutIdOf } from './swap';
@@ -139,7 +139,7 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
   const ok = (id: string) => !neverKeys.has(data.sameAs(id)) && deps.usable(id) && sureGear(data, id, gym) && !quickAvoids(input.easyOn, deps.profile(id));
   const entries = dayWorkout(plan, dayIndex, weekIndex);
   const unique = entries.filter((e, i) => entries.findIndex((x) => x.exerciseId === e.exerciseId) === i);
-  const adapted = adaptDay(data, unique, gym, input.always ?? {});
+  const adapted = adaptDay(data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)));
   const currentOf = new Map(unique.map((e) => [e.exerciseId, e.exerciseId]));
   const noFit = new Set<string>();
   for (const sw of adapted.swaps) {

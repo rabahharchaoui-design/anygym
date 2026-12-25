@@ -1,7 +1,7 @@
 // Issue 19: with Knees on Go easy on, Up next and Replace never offer a loaded squat or a lunge.
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
-import { dbAll, dbPut, exerciseView, watchErrors } from './workout-helpers';
+import { dbAll, dbPut, exerciseView, usePlan, watchErrors } from './workout-helpers';
 
 const OUT = /squat|lunge|step.?up/i;
 const SESSION = 'knees-session';
@@ -50,6 +50,23 @@ test('Replace on a lunge row: the leg press, with the reason said @matrix', asyn
   const list = sheet.getByTestId('swap-list');
   await expect(list.getByTestId('swap-choice-leg-press')).toContainText('Going easy on your knees');
   for (const name of await list.getByRole('button').allInnerTexts()) if (!/^Bodyweight Squat/i.test(name)) expect(name).not.toMatch(OUT);
+  await checkLayout(page);
+  expect(errors).toEqual([]);
+});
+
+test('a plan day at a gym without a barbell: the bodyweight squat stands in, never a loaded one @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
+  const gym = (await dbAll<{ isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!;
+  await dbPut(page, {
+    gyms: [{ ...gym, type: 'hotel', equipment: ['dumbbells', 'adjustable_bench', 'cable_station'], dumbbellRange: { min: 5, max: 50, step: 5 } }],
+    profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { experience: '1_2y', easyOn: ['knees'] } }],
+  });
+  await usePlan(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await expect(page.getByTestId('swap-line-Bodyweight_Squat')).toContainText('Swapped: no barbell here');
+  await expect(page.getByTestId('row-Dumbbell_Squat')).toHaveCount(0);
   await checkLayout(page);
   expect(errors).toEqual([]);
 });

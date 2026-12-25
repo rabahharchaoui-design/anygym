@@ -5,7 +5,7 @@
 // and without a row below has no targets, so no rule ever claims it works one.
 import type { EquipmentId } from '../db/types';
 import type { ExerciseLoadType } from '../lib/loadTypeRule';
-import { profileOf, type Implement, type Profile } from '../lib/order';
+import { easyOnAvoids, profileOf, type Implement, type Profile } from '../lib/order';
 import { PATTERNS, patternOf, requiresOf, supports, workoutIdOf, type Candidate, type Requires } from '../lib/swap';
 import type { GymKit } from '../lib/picker';
 import { DECK_SWAP_DATA, SWAP_DATA, candidateLoadOf } from './patterns';
@@ -106,6 +106,14 @@ export function profileFor(id: string, name?: string): Profile {
   if (pattern === 'squat' && requires?.some((g) => g.includes('leg_press'))) p.legPress = true;
   CACHE.set(id, p);
   return p;
+}
+
+/**
+ * What Go easy on rules out (lib/upNext.ts easyOnAvoids), by exercise id: the one rule every swap the app
+ * makes or offers is given (SwapOptions.avoid). Undefined when nothing is on the list.
+ */
+export function easyRule(easyOn: readonly string[] | undefined): ((id: string) => boolean) | undefined {
+  return easyOn?.some((j) => j !== 'none') ? (id) => easyOnAvoids(easyOn, profileFor(id)) : undefined;
 }
 
 /**

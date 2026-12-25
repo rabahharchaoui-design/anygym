@@ -8,7 +8,7 @@ import { scheduleStyleOf } from '../plan/schedule';
 import { comingWeekdays } from '../plan/weekdays';
 import type { Plan } from '../plans';
 import { estimateDayMinutes, itemTarget } from '../plans';
-import type { SwapData } from '../swap';
+import type { SwapData, SwapOptions } from '../swap';
 import { GYM_TYPE_OF, goalsOf, type IntakeAnswers } from './funnel';
 import { EASY_ON, labelOf, WEEKDAYS, type GoalId, type PlaceAnswer } from './options';
 import { planFit, swappedLine, type PlanFit } from './planFit';
@@ -50,8 +50,8 @@ export function mostWorkingSets(plan: Plan): number {
 export const offeredTo = (plan: Plan, a: Pick<IntakeAnswers, 'experience'>): boolean => a.experience !== 'new' || mostWorkingSets(plan) <= NEW_LIFTER_MAX_SETS;
 
 /** Plans that can run at this gym (swaps included) and may be offered to this person, in shipped order, with how. */
-export function fittingPlans(plans: readonly Plan[], data: SwapData, a: IntakeAnswers): Array<{ plan: Plan; fit: PlanFit }> {
-  return plans.filter((plan) => offeredTo(plan, a)).map((plan) => ({ plan, fit: planFit(data, plan, a) })).filter((x) => x.fit.fits);
+export function fittingPlans(plans: readonly Plan[], data: SwapData, a: IntakeAnswers, avoid?: SwapOptions['avoid']): Array<{ plan: Plan; fit: PlanFit }> {
+  return plans.filter((plan) => offeredTo(plan, a)).map((plan) => ({ plan, fit: planFit(data, plan, a, avoid) })).filter((x) => x.fit.fits);
 }
 
 const MUSCLE_GOALS = new Set(['muscle', 'tone']);
@@ -260,8 +260,8 @@ export function noPlanWords(place: PlaceAnswer | undefined): NoPlanWords {
   };
 }
 
-export function pickPlan(plans: readonly Plan[], data: SwapData, a: IntakeAnswers): PlanPick {
-  const fits = fittingPlans(plans, data, a);
+export function pickPlan(plans: readonly Plan[], data: SwapData, a: IntakeAnswers, avoid?: SwapOptions['avoid']): PlanPick {
+  const fits = fittingPlans(plans, data, a, avoid);
   if (fits.length === 0) return { kind: 'none', ...noPlanWords(a.place) };
   const ranked = fits.map((x, i) => ({ ...x, i, s: fitScore(x.plan, a) })).sort((x, y) => y.s - x.s || x.i - y.i);
   return { kind: 'plan', plan: ranked[0]!.plan, fit: ranked[0]!.fit, others: ranked.slice(1).map((r) => r.plan) };

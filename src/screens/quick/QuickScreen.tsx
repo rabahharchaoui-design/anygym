@@ -193,7 +193,7 @@ export function QuickScreen() {
     const day = p?.plan.days[p.dayIndex];
     const pick = p && day ? pickFor(gym.id, p.plan.id, p.dayIndex) : null;
     const trim = p && day && pick && pick.minutes < AS_PLANNED ? trimFor(day, pick.minutes, p.weekIndex).trim : null;
-    const concept = p ? previewConcept({ plan: p.plan, dayIndex: p.dayIndex, weekIndex: p.weekIndex, gym: kit, always: p.always, trim }, QUICK_DEPS) : null;
+    const concept = p ? previewConcept({ plan: p.plan, dayIndex: p.dayIndex, weekIndex: p.weekIndex, gym: kit, always: p.always, trim, easyOn: base?.easyOn }, QUICK_DEPS) : null;
     if (concept) curate(concept);
     setPreviewDone(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps

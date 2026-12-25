@@ -159,6 +159,8 @@ export type SwapOptions = {
   mode?: CountMode;
   /** Exercises already in the workout, the current one aside. */
   exclude?: readonly string[];
+  /** What the person goes easy on (data/order.ts easyRule): never a candidate. */
+  avoid?: ((id: string) => boolean) | undefined;
 };
 
 /**
@@ -171,7 +173,7 @@ export function swapCandidates(data: SwapData, id: string, gym: GymKit, opts: Sw
   if (!pattern) return [];
   const mode = opts.mode ?? 'reps';
   const taken = new Set([data.sameAs(id), ...(opts.exclude ?? []).map(data.sameAs)]);
-  return data.patterns[pattern].candidates.filter((c) => !taken.has(data.sameAs(workoutIdOf(c))) && modeOf(c) === mode && supports(c.requires, gym));
+  return data.patterns[pattern].candidates.filter((c) => !taken.has(data.sameAs(workoutIdOf(c))) && modeOf(c) === mode && supports(c.requires, gym) && !opts.avoid?.(workoutIdOf(c)));
 }
 
 /** SPEC 7.2: the swap sheet shows up to 4 alternatives. */

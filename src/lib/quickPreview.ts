@@ -12,6 +12,7 @@ import { planItems, planMinutes } from './quickPlan';
 import { gearOf, hasGear, mainMuscles } from './quickShow';
 import { withNotes } from './quickNotes';
 import { adaptDay } from './adaptDay';
+import { easyOnAvoids } from './order';
 import { requiresOf } from './swap';
 
 export type PreviewInput = {
@@ -23,6 +24,8 @@ export type PreviewInput = {
   always?: Readonly<Record<string, string>>;
   /** The trim of the time picked on Today for this Start (null: the day as planned). */
   trim: DayTrim | null;
+  /** Go easy on, as Start reads it. */
+  easyOn?: readonly string[] | undefined;
 };
 
 /** The plan day as a deck, or null when it has no lift to look through. */
@@ -32,7 +35,7 @@ export function previewConcept(input: PreviewInput, deps: QuickDeps): Concept | 
   if (!day) return null;
   const entries = dayWorkout(plan, dayIndex, weekIndex);
   const unique = entries.filter((e, i) => entries.findIndex((x) => x.exerciseId === e.exerciseId) === i);
-  const adapted = adaptDay(deps.data, unique, gym, input.always ?? {});
+  const adapted = adaptDay(deps.data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)));
   const currentOf = new Map(unique.map((e) => [e.exerciseId, e.exerciseId]));
   for (const sw of adapted.swaps) currentOf.set(sw.slot, sw.current);
   const lifts = new Set(unique.filter((e) => !e.finisher && !e.warmup && !e.mobility && !isStretchName(e.name) && deps.profileOf(e.exerciseId, e.name).role === 'lift').map((e) => e.exerciseId));

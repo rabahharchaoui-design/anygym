@@ -6,7 +6,7 @@
 // its own id (applySwap keeps it as its own row). No number is carried across exercises.
 import type { SessionSwap } from '../db/types';
 import type { GymKit } from './picker';
-import { applySwap, missingWord, patternOf, requiresOf, slotOf, supports, swapCandidates, swapOfRow, workoutIdOf, type SwapData, type SwapState } from './swap';
+import { applySwap, missingWord, patternOf, requiresOf, slotOf, supports, swapCandidates, swapOfRow, workoutIdOf, type SwapData, type SwapOptions, type SwapState } from './swap';
 
 /** One row of the workout as it is now. */
 export type SwitchRow = {
@@ -65,8 +65,9 @@ const fits = (data: SwapData, id: string, gym: GymKit): boolean | null => {
 /**
  * What a workout in progress does at `gym`, and the list of what changes (the preview shown before
  * the switch). Rows are in the workout's order; `rows` lists every row on screen, kept rows included.
+ * `avoid` (Go easy on): never put in for a move the new gym cannot do.
  */
-export function planGymSwitch(data: SwapData, start: SwapState, rows: readonly SwitchRow[], gym: GymKit): SwitchPlan {
+export function planGymSwitch(data: SwapData, start: SwapState, rows: readonly SwitchRow[], gym: GymKit, avoid?: SwapOptions['avoid']): SwitchPlan {
   let state: SwapState = { exerciseIds: [...start.exerciseIds], swaps: start.swaps.map((s) => ({ ...s })) };
   const changes: SwitchChange[] = [];
   for (const row of rows) {
@@ -105,7 +106,7 @@ export function planGymSwitch(data: SwapData, start: SwapState, rows: readonly S
     const mine = new Set([slot, ...(rec?.kept ?? [])]);
     const exclude = state.exerciseIds.filter((x) => !mine.has(x)).concat(id, slot);
     const from = patternOf(data, slot) ? slot : id;
-    const best = swapCandidates(data, from, gym, { mode: row.seconds ? 'seconds' : 'reps', exclude })[0];
+    const best = swapCandidates(data, from, gym, { mode: row.seconds ? 'seconds' : 'reps', exclude, avoid })[0];
     if (best) {
       const to = workoutIdOf(best);
       state = stamp(applySwap(state, id, to, row.logged), to, reason);
