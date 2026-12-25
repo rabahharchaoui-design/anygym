@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import candidateFile from '../../../../data/catalog-candidates.json';
 import catalogFile from '../../../../data/catalog.json';
 import precheckFile from '../../../../data/candidate-precheck.json';
-import { candidateVerdicts, deckCandidateIds, movementKey, usableByPattern, type CatalogMove, type UsableInput } from '../usable';
+import { absEvidence, candidateVerdicts, deckCandidateIds, movementKey, usableByPattern, type CatalogMove, type UsableInput } from '../usable';
 import type { CandidateFile, CandidateRecord } from '../types';
 import { parsePrecheck } from '../fastReview';
 
@@ -133,9 +133,15 @@ describe('DECK1 (A): the real candidate file', () => {
       '',
       '## Every candidate',
       '',
-      '| Candidate | Pattern | Verdict |',
-      '| --- | --- | --- |',
-      ...verdicts.map((v) => `| ${v.id} | ${v.pattern} | ${v.usable ? 'usable' : `held: ${v.reasons.join('; ')}`} |`),
+      'Muscles: what the app says for it. Abs shown by: the words of its own name or steps that make a source "abdominals" sure (absEvidence).',
+      '',
+      '| Candidate | Pattern | Muscles | Abs shown by | Verdict |',
+      '| --- | --- | --- | --- | --- |',
+      ...verdicts.map((v, i) => {
+        const c = FILE.candidates[i]!;
+        const abs = c.primaryMuscles.includes('abdominals') ? (absEvidence(c) ?? 'nothing') : '';
+        return `| ${v.id} | ${v.pattern} | ${c.muscleText || 'not sure'} | ${abs} | ${v.usable ? 'usable' : `held: ${v.reasons.join('; ')}`} |`;
+      }),
       '',
     ];
     writeFileSync(out, lines.join('\n'));

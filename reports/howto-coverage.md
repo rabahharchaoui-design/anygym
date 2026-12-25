@@ -2,12 +2,12 @@
 
 Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json, and (PLAN DECK1) every candidate move the swap and curate decks offer.
 
-- Exercises: 307
-- With a How to section that is not empty (demo, cues or muscles): 267 (87%)
+- Exercises: 303
+- With a How to section that is not empty (demo, cues or muscles): 263 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 232 of 307 (76%)
-- Cue coverage: 266 of 307 (87%)
-- Buckets: demo and cues 232, demo without cues 0, words only (cues or muscles, no demo) 35, nothing sure 40
+- Demo coverage: 228 of 303 (75%)
+- Cue coverage: 262 of 303 (86%)
+- Buckets: demo and cues 228, demo without cues 0, words only (cues or muscles, no demo) 35, nothing sure 40
 
 ## Missing
 
@@ -407,11 +407,8 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Incline_Hammer_Curls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Janda_Sit-Up | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Kettlebell_Arnold_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Kettlebell_Figure_8 | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Kettlebell_One-Legged_Deadlift | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Kettlebell_Pass_Between_The_Legs | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Kettlebell_Seated_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Kettlebell_Windmill | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Leg_Pull-In | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Lying_Cable_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Narrow_Stance_Squats | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
@@ -422,7 +419,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | One-Arm_Kettlebell_Row | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | One_Arm_Dumbbell_Bench_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | One_Arm_Lat_Pulldown | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Pallof_Press_With_Rotation | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Rack_Pulls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Reverse_Barbell_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Reverse_Cable_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |

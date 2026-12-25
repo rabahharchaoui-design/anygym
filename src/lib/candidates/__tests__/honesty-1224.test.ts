@@ -21,7 +21,7 @@ const src = (over: Partial<SourceExercise>): SourceExercise => ({ id: 'X', name:
 
 describe('no steps, no sure muscle', () => {
   it('a candidate whose source has no instructions is held, whatever else agrees', () => {
-    const good = by.get('Pallof_Press_With_Rotation')!;
+    const good = by.get('Cable_Reverse_Crunch')!;
     const bare: CandidateRecord = { ...good, instructions: [] };
     const v = candidateVerdicts({ candidates: [bare], careful: new Map(), hasPhotos: () => true, catalog })[0]!;
     expect(v.usable).toBe(false);
@@ -52,6 +52,5 @@ describe('a cable core move steadies with the arms', () => {
       expect(c.muscleOverride?.shoulders, id).toBe('leave out');
       expect(c.checks.muscles.how, id).toMatch(/chest and triceps left out/);
     }
-    expect(verdicts.get('Pallof_Press_With_Rotation')?.usable).toBe(true);
   });
 });
