@@ -1,4 +1,5 @@
-/* The app error screen (SPEC 24): plain words, one action, centered in the safe area. */
+/* The app error screen (SPEC 24): plain words, one action, in the middle of the safe area, all left
+   aligned like the app's other messages (ui/EmptyState, LoadError). */
 .screen {
   position: fixed;
   inset: 0;
@@ -13,7 +14,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  text-align: center;
+  text-align: left;
 }
 
 .title {
@@ -27,6 +28,12 @@
   margin: 0 0 var(--space-3);
   color: var(--text-2);
   text-wrap: pretty;
+}
+
+/* The quiet way out starts at the same edge as the words over it. */
+.card > .link {
+  align-self: flex-start;
+  padding-inline: 0;
 }
 
 /* The crash screen's words change in place: room for two lines, so the button under them stays put. */

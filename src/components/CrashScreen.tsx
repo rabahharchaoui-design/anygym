@@ -53,7 +53,7 @@ export function CrashScreen({ check = everythingSaved, retry = saveAgain, reload
           {saved === false ? 'Try again' : 'Reload'}
         </Button>
         {saved === false && (
-          <Button variant="link" onClick={reload}>
+          <Button variant="link" className={styles.link} onClick={reload}>
             Reload and lose the last change
           </Button>
         )}
