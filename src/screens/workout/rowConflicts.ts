@@ -7,7 +7,7 @@ import type { AnyGymDB } from '../../db/schema';
 import type { JournalEntry } from '../../db/types';
 import { draftsDurableMerge, type Draft } from '../../lib/drafts';
 import { sentOf } from '../../lib/sent';
-import { draftFp, insertSlot, successorOf, type Committed } from '../../lib/setTable';
+import { draftFp, insertSlot, reconcileRows, successorOf, type Committed } from '../../lib/setTable';
 import { saveFreeingRoom } from '../../lib/storageFull';
 
 /** The fingerprint of what a journaled Log saves (null: a change to a saved set, or nothing to log). */
@@ -25,32 +25,65 @@ const MAX_CHAIN = 64;
 
 /**
  * The exercise's rows with `input` kept under the first free successor of its id, at its own slot
- * (rows from there move down, nothing is overwritten); null when it is kept or saved already: under its
- * id, or under a successor that holds it or was edited from it. `failed`: it comes back as a Log that
- * did not save (Try again), else as an ordinary row still to do.
+ * (rows from there move down, nothing is overwritten); null when nothing changes: it is saved already
+ * under a successor, or a row holds it or was edited from it. An ordinary row still to do.
  */
-export function keepInput(slots: ReadonlyArray<Draft | null>, key: string, input: Draft, committed: Committed, failed: boolean): Array<Draft | null> | null {
+export function keepInput(slots: ReadonlyArray<Draft | null>, key: string, input: Draft, committed: Committed): Array<Draft | null> | null {
   const fp = draftFp(input);
   if (fp === null) return null;
-  const rowOf = (id: string) => slots.find((d) => d?.id === id);
-  const own = rowOf(input.id);
+  const own = slots.find((d) => d?.id === input.id);
   if (own && draftFp(own) === fp) return null;
-  let id = successorOf(input.id);
-  for (let n = 0; n < MAX_CHAIN; n++, id = successorOf(id)) {
-    const row = rowOf(id);
-    if (row && (draftFp(row) === fp || row.ancestors?.includes(fp))) return null;
-    if (committed.has(id) && (committed.fps?.get(id) === fp || committed.ancestors?.get(id)?.includes(fp))) return null;
-    if (!row && !committed.has(id)) break;
-  }
-  const { submitted, ancestors: _past, ...values } = input;
-  const rev = submitted ?? input.rev ?? 0;
-  const kept: Draft = failed ? { ...values, id, submitted: rev, sent: input.sent ?? sentOf(input) } : { ...values, id };
+  const at = successorFor(slots, input.id, fp, committed);
+  if (at.saved || at.row >= 0) return null;
+  const { submitted: _mark, ancestors: _past, ...values } = input;
   const slot = Number(key.slice(key.lastIndexOf('@') + 1));
-  const at = Number.isInteger(slot) && slot >= 0 ? slot : slots.length;
-  if (slots[at]) return insertSlot(slots, at, kept);
+  return place(slots, Number.isInteger(slot) && slot >= 0 ? slot : slots.length, { ...values, id: at.id });
+}
+
+/**
+ * The same for an input whose own Log never came to an end (its journal entry is still there): it is a
+ * set that did not save, so its row carries the mark (Finish asks, Try again saves exactly this input).
+ * A row that already holds it is marked where it is; edits made to that row since the ✓ stay in it.
+ */
+export function keepFailedInput(slots: ReadonlyArray<Draft | null>, key: string, input: Draft, committed: Committed): Array<Draft | null> | null {
+  const fp = draftFp(input);
+  if (fp === null) return null;
+  const mark = { submitted: input.submitted ?? input.rev ?? 0, sent: input.sent ?? sentOf(input) };
+  const own = slots.findIndex((d) => d?.id === input.id && (draftFp(d) === fp || (d.submitted !== undefined && !!d.sent && draftFp({ ...d, ...d.sent }) === fp)));
+  // Any other row under this id is judged first, so it moves on under a successor of its own.
+  const rows = own >= 0 ? slots : (reconcileRows(slots, committed) ?? slots);
+  const at = successorFor(rows, input.id, fp, committed);
+  if (at.saved) return null;
+  if (at.row >= 0) {
+    const row = rows[at.row]!;
+    return draftFp(row) === fp && row.submitted === undefined ? rows.map((d, i) => (i === at.row ? { ...row, ...mark } : d)) : null;
+  }
+  if (own >= 0) {
+    const { ancestors: _past, ...row } = rows[own]!;
+    return rows.map((d, i) => (i === own ? { ...row, ...mark, id: at.id } : d));
+  }
+  const kept = keepInput(rows, key, input, committed);
+  return kept && kept.map((d) => (d?.id === at.id ? { ...d, ...mark } : d));
+}
+
+/** Along the successors of `id`: whether one saved this input, the row that holds it or was edited from it (-1: none), and the first free id. */
+function successorFor(slots: ReadonlyArray<Draft | null>, id: string, fp: string, committed: Committed): { saved: boolean; row: number; id: string } {
+  let next = successorOf(id);
+  for (let n = 0; n < MAX_CHAIN; n++, next = successorOf(next)) {
+    const row = slots.findIndex((d) => d?.id === next);
+    if (committed.has(next) && (committed.fps?.get(next) === fp || committed.ancestors?.get(next)?.includes(fp))) return { saved: true, row, id: next };
+    const held = slots[row];
+    if (held && (draftFp(held) === fp || held.ancestors?.includes(fp))) return { saved: false, row, id: next };
+    if (!held && !committed.has(next)) break;
+  }
+  return { saved: false, row: -1, id: next };
+}
+
+function place(slots: ReadonlyArray<Draft | null>, at: number, row: Draft): Array<Draft | null> {
+  if (slots[at]) return insertSlot(slots, at, row);
   const out = [...slots];
   while (out.length <= at) out.push(null);
-  out[at] = kept;
+  out[at] = row;
   return out;
 }
 

@@ -135,3 +135,33 @@ it('the row cannot be stored: the journal entry stays, and Finish cannot go on',
   expect(await B.db.journal.count()).toBe(1);
   await expect(B.workouts.finishWorkout(sid, B.db, 2, undefined, undefined, null)).rejects.toBeInstanceOf(B.workouts.UnsavedWritesError);
 });
+
+// The review's finding: after a kill the row itself is still in the drafts, holding the journaled values.
+const marked = { reps: 6, load: lb(100), type: 'normal' as const, rev: 0, submitted: 0 };
+it.each([
+  ['the row with its mark', (id: string) => ({ ...marked, id })],
+  ['the row already moved on by the other tab, unmarked', (id: string) => ({ id: `${id}~1`, reps: 6, load: lb(100), type: 'normal' as const, rev: 0 })],
+] as const)('cut off with %s still in the drafts: it stays a set that did not save, and Finish asks', async (_name, row) => {
+  const { sid, id } = await cutOff();
+  B.drafts.saveDraft(sid, 'ex@0', row(id));
+  await drain(B);
+  const deps = { queue: await queue() };
+  const failed = await B.rowLog.prepareFinish(sid, deps);
+  expect(failed.map((f) => [f.draft.id, f.draft.reps])).toEqual([[`${id}~1`, 6]]);
+  expect(await B.db.journal.count()).toBe(0);
+  expect(await B.rowLog.retryFailed(sid, deps)).toBe(true);
+  expect((await B.db.sets.toArray()).map((s) => s.reps).sort()).toEqual([6, 8]);
+  expect(B.rowLog.rowsOf(sid, 'ex')).toEqual([]);
+});
+
+it('cut off, the row edited since its ✓: Try again saves what was checked, the edit is the next row, every id once', async () => {
+  const { sid, id } = await cutOff();
+  B.drafts.saveDraft(sid, 'ex@0', { ...marked, id, reps: 9, rev: 1, sent: { load: lb(100), reps: 6, type: 'normal', at: 5 } });
+  await drain(B);
+  const deps = { queue: await queue() };
+  expect((await B.rowLog.prepareFinish(sid, deps)).map((f) => [f.draft.id, f.draft.sent?.reps])).toEqual([[`${id}~1`, 6]]);
+  expect(B.rowLog.rowsOf(sid, 'ex')).toHaveLength(1);
+  expect(await B.rowLog.retryFailed(sid, deps)).toBe(true);
+  expect((await B.db.sets.toArray()).map((s) => s.reps).sort()).toEqual([6, 8]);
+  expect(B.rowLog.rowsOf(sid, 'ex').map((r) => [r?.id, r?.reps, r?.submitted])).toEqual([[`${id}~2`, 9, undefined]]);
+});

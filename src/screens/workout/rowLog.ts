@@ -38,7 +38,7 @@ import { reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed
 import { logKey } from '../../lib/logQueue';
 import { parts, rowsOf, storageArg, type Deps } from './rowDeps';
 import { noteLate } from './endedUnsaved';
-import { conflicts, entryFp, keepInput, releaseEntry } from './rowConflicts';
+import { conflicts, entryFp, keepFailedInput, keepInput, releaseEntry } from './rowConflicts';
 import { cancelKey, cancelledOf, committedMap, committedOf, journalOf, receiptOf, type Receipt } from '../../db/rowReceipts';
 
 export { committedMap, committedOf, journalOf } from '../../db/rowReceipts';
@@ -84,7 +84,7 @@ export function adoptJournal(
       if (keptInputs.has(kept) || parts(deps).queue.pending(logKey(sessionId, e.exerciseId))) continue;
       const rows = slotsFor(e.exerciseId);
       if (!before.has(e.exerciseId)) before.set(e.exerciseId, [...rows]);
-      byExercise.set(e.exerciseId, keepInput(rows, e.key, { ...(e.draft as Draft), id: e.id, submitted: e.rev }, committed, true) ?? rows);
+      byExercise.set(e.exerciseId, keepFailedInput(rows, e.key, { ...(e.draft as Draft), id: e.id, submitted: e.rev }, committed) ?? rows);
       keptInputs.add(kept);
       continue;
     }
@@ -245,7 +245,7 @@ async function keepConflicting(sessionId: string, exerciseId: string, key: strin
   const committed = await committedOf(sessionId, db);
   reconcileExercise(sessionId, exerciseId, committedMap(new Map([[draft.id, saved.rev]]), new Map([[draft.id, saved.fp!]])), deps);
   const rows = rowsOf(sessionId, exerciseId, deps);
-  const kept = keepInput(rows, key, draft, committed, false);
+  const kept = keepInput(rows, key, draft, committed);
   if (kept) writeDrafts(sessionId, slotChanges(exerciseId, rows, kept), ...storageArg(deps));
   keptInputs.add(`${sessionId}:${draft.id}:${fp}`);
   // Not cleared: the row is there all the same, and Finish clears the entry (reconcileSession).
