@@ -16,7 +16,9 @@
   text-transform: uppercase;
 }
 
-/* The weekly ring (PLAN FIT1): 96 pt beside Sets and Time, an 8 pt ice arc over a titanium track. */
+/* The weekly ring (PLAN FIT1): 96 pt beside Sets and Time, an 8 pt ice arc over a titanium track.
+   Sized in its own text size, so with larger text it grows with the words inside it and they stay clear
+   of the arc (first-time user review, Dec 26). */
 .ringSection {
   flex: none;
   display: flex;
@@ -27,20 +29,33 @@
 }
 
 .ring {
-  --ring: 96px;
   --stroke: 8px;
   position: relative;
-  width: var(--ring);
-  height: var(--ring);
+  font-size: var(--text-base);
+  width: 6em;
+  height: 6em;
   flex: none;
 }
 
 /* A short phone (the SE): the ring a little smaller and its arc thinner (room for "this week"
    inside), still beside Sets and Time. */
 @media (max-height: 700px) {
+  .ringSection {
+    padding: 2px 0;
+  }
+
   .ring {
-    --ring: 76px;
     --stroke: 5px;
+    width: 5em;
+    height: 5em;
+  }
+
+  .ringInner {
+    padding-bottom: 6px;
+  }
+
+  .ringInner .ringLabel {
+    font-size: 11px;
   }
 }
 
@@ -75,6 +90,28 @@
   font-size: var(--text-mono-label);
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* Past the goal the words take three lines ("6 / workouts / this week"): closer, and off the arc's foot. */
+.ringInner[data-over] {
+  padding-bottom: 6px;
+}
+
+.ringInner[data-over] .ringOf,
+.ringInner[data-over] .ringLabel {
+  font-size: var(--text-mono-label);
+  line-height: 1.15;
+}
+
+@media (max-height: 700px) {
+  .ringInner[data-over] .ringCount {
+    font-size: 24px;
+  }
+
+  .ringInner[data-over] .ringOf,
+  .ringInner[data-over] .ringLabel {
+    font-size: 11px;
+  }
 }
 
 .weekDone {

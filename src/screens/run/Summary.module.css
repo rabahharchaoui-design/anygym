@@ -206,7 +206,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center; /* taller than the screen: from the top, never cut there */
   gap: var(--space-4);
   padding: calc(var(--safe-top) + var(--space-5)) calc(var(--side) + var(--safe-right)) var(--space-5) calc(var(--side) + var(--safe-left));
 }
@@ -225,6 +225,18 @@
   font-size: var(--text-mono-body);
   font-weight: 500;
   line-height: 1.45;
+}
+
+/* Location off: the time, why there is nothing else, and how to turn it on, as one group. */
+.timeOnly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.timeOnly p,
+.timeOnly ol {
+  margin: 0;
 }
 
 /* "Run saved": the check draws itself, then the words. The row is always there, so nothing shifts. */

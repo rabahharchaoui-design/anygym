@@ -96,9 +96,14 @@ export function importNumbers(sessions: readonly Session[]): Map<string, { n: nu
 /** "Intervals", or "Distance · 5 km" when the run had a goal (the words the run summary uses). */
 export const runTitle = (run: Run): string => `${runLabel(run.type)}${run.goal ? ` · ${run.goal}` : ''}`;
 
+const NO_DISTANCE = 'No distance recorded';
+/** Location was off: the time is real, there is no distance. */
+const timeOnly = (run: Run): boolean => runVerdict(run) === 'time-only';
+
 /** "5.02 km · 31:08". A run with no usable distance (SPEC 12.3: no GPS) shows words, never numbers. */
 export function runFacts(run: Run, unit: DistanceUnit): string {
-  return runVerdict(run) === 'ok' ? `${distanceWithUnit(run.distanceM, unit)} · ${formatElapsed(run.movingSec)}` : 'No distance recorded';
+  if (timeOnly(run)) return `${formatElapsed(run.movingSec)} · time only`;
+  return runVerdict(run) === 'ok' ? `${distanceWithUnit(run.distanceM, unit)} · ${formatElapsed(run.movingSec)}` : NO_DISTANCE;
 }
 
 /** A History row's right side (board 11): the main number in bold and a small detail under it. */
@@ -112,5 +117,6 @@ export function workoutFacts(session: Session, sets: number): RowFacts {
 
 /** A run: distance, the moving time under it. A run with no usable distance says so in words, never a number. */
 export function runRowFacts(run: Run, unit: DistanceUnit): RowFacts {
-  return runVerdict(run) === 'ok' ? { main: distanceWithUnit(run.distanceM, unit), detail: formatElapsed(run.movingSec) } : { main: '', detail: 'No distance recorded' };
+  if (timeOnly(run)) return { main: formatElapsed(run.movingSec), detail: 'Time only' };
+  return runVerdict(run) === 'ok' ? { main: distanceWithUnit(run.distanceM, unit), detail: formatElapsed(run.movingSec) } : { main: '', detail: NO_DISTANCE };
 }

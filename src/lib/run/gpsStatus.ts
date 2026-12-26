@@ -87,6 +87,9 @@ export function turnOnSteps(platform: Platform): string[] {
   return ['Allow location for this site in your browser settings.', 'Come back here and tap Try again.'];
 }
 
+/** The same without "Come back here and tap Try again": for a finished run, where there is nothing to try. */
+export const locationSteps = (platform: Platform): string[] => turnOnSteps(platform).slice(0, -1);
+
 export function gpsWords(status: GpsStatus, fix: GeoFix | null, unit: DistanceUnit, platform: Platform): GpsWords {
   switch (status) {
     case 'good':

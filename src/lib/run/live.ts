@@ -2,7 +2,7 @@
 // a tap on Pause or Resume, the auto pause switch). Pure: lib/gps does every number; this file only
 // keeps the track, its breaks and what the run was started as. No clock: time comes in with the points.
 import type { DistanceUnit } from '../intake/answers';
-import { addPoint, clockStopped, countShown, pauseTrack, pendingMs, readTracker, resumeRun, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
+import { addPoint, bankTimed, clockStopped, countShown, endTimed, pauseTrack, pendingMs, readTracker, resumeRun, startTimed, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
 import { distanceLabel, goalMeters, goalSeconds, timeLabel, type RunSetup, type RunType } from './goal';
 import { planFor, startIntervals, tickIntervals, type IntervalChoice, type IntervalState } from './intervals';
 
@@ -46,11 +46,12 @@ export type LiveAction =
   | { type: 'fix'; point: RawPoint; now?: number }
   /** `now`: the clock at the tap, so the time since the last position still counts (gps pendingMs). */
   | { type: 'pause'; now?: number }
-  | { type: 'resume' }
+  | { type: 'resume'; now?: number }
   | { type: 'auto-pause'; on: boolean }
-  /** The clock moved on (intervals count time, not positions). */
+  /** The clock moved on (intervals, and a run with location off, count time, not positions). */
   | { type: 'tick'; now: number }
-  | { type: 'gps'; trouble: GpsTrouble };
+  /** `now`: with location off and no track yet, the clock runs by itself from here (gps timed.ts). */
+  | { type: 'gps'; trouble: GpsTrouble; now?: number };
 
 /** The goal of a setup, or null: a free run has none, and an interval run has its blocks instead. */
 export function goalOf(setup: RunSetup): RunGoal | null {
@@ -103,7 +104,7 @@ const shownMs = (tracker: TrackerState, now: number): number => tracker.movingMs
 export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
   switch (action.type) {
     case 'fix': {
-      const { state: added, event } = addPoint(run.tracker, action.point);
+      const { state: added, event } = addPoint(endTimed(run.tracker, action.point), action.point);
       // A dropped fix changes nothing on the screen; the estimate may remember it (a jump, PLAN 4.4d).
       if (event.type === 'rejected') return added === run.tracker ? run : { ...run, tracker: added };
       const tracker = action.now === undefined ? added : countShown(added, shownMs(run.tracker, action.now) - shownMs(added, action.now));
@@ -127,18 +128,20 @@ export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
       return { ...run, tracker, points: point ? [...run.points, point] : run.points };
     }
     case 'resume': {
-      const tracker = resumeRun(run.tracker);
+      const tracker = resumeRun(run.tracker, action.now);
       return tracker === run.tracker && !run.closed ? run : { ...markStood(run), tracker, closed: false };
     }
     case 'auto-pause':
       return run.tracker.autoPause === action.on ? run : { ...markStood(run), tracker: { ...run.tracker, autoPause: action.on } };
     case 'tick': {
-      if (!run.intervals) return run;
-      const intervals = tickIntervals(run.intervals, action.now, !run.tracker.manual);
-      return intervals === run.intervals ? run : { ...run, intervals };
+      const tracker = bankTimed(run.tracker, action.now);
+      const intervals = run.intervals && tickIntervals(run.intervals, action.now, !run.tracker.manual);
+      return intervals === run.intervals && tracker === run.tracker ? run : { ...run, intervals, tracker };
     }
-    case 'gps':
-      return run.gps === action.trouble ? run : { ...run, gps: action.trouble };
+    case 'gps': {
+      const tracker = action.trouble === 'denied' && action.now !== undefined ? startTimed(run.tracker, action.now) : run.tracker;
+      return run.gps === action.trouble && tracker === run.tracker ? run : { ...run, gps: action.trouble, tracker };
+    }
   }
 }
 

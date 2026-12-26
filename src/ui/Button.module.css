@@ -153,3 +153,20 @@
     transform: none;
   }
 }
+
+/* The reason that takes you to its field: the shared underlined look and a 44 pt tap, in the same line. */
+.reason > button {
+  position: relative;
+  font: inherit;
+  text-align: left;
+}
+
+.reason > button::after {
+  content: '';
+  position: absolute;
+  inset: calc((1.3em - var(--tap-min)) / 2) 0;
+}
+
+.taken > .button:disabled {
+  pointer-events: none;
+}

@@ -11,6 +11,7 @@ import { RouteMap } from '../run/RouteMap';
 import { RunShare } from '../run/RunShare';
 import { RunSplits } from '../run/RunSplits';
 import { RunStats } from '../run/RunStats';
+import { TimeOnly } from '../run/TimeOnly';
 import { RunDiagExport } from './RunDiagExport';
 import { runTitle, workoutDate } from './historyWords';
 import styles from './History.module.css';
@@ -43,6 +44,10 @@ export function RunDetail() {
       {all.error ? <LoadError text="Could not load this run" onRetry={all.retry} /> : null}
       {!row || !summary || !route ? (
         !all.error && <Skeleton height={180} />
+      ) : verdict === 'time-only' ? (
+        <div data-testid="run-detail-plain" data-verdict={verdict}>
+          <TimeOnly run={row} />
+        </div>
       ) : verdict !== 'ok' ? (
         <p className={styles.meta} data-testid="run-detail-plain" data-verdict={verdict ?? undefined}>
           {VERDICT_WORDS[verdict ?? 'no-gps'].line}

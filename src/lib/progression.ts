@@ -71,6 +71,8 @@ export type ProgressionInput = {
   /** Newest first. */
   history: PastSession[];
   prescription?: { sets: number; reps: RepTarget };
+  /** A cardio machine (the catalog says so): timed, but moving, never a hold. */
+  cardio?: boolean;
 };
 
 export type SetLine = { reps?: number; seconds?: number; load: Load };
@@ -104,6 +106,8 @@ export type Progression = {
 export const FIRST_TIME = 'First time: pick a weight you could do 2 more reps with';
 export const FIRST_TIME_BODYWEIGHT = 'First time: stop when you could do 2 more reps';
 export const FIRST_TIME_TIMED = 'First time: hold while your form stays good';
+/** A treadmill or a bike is timed too, but nobody holds still on it (first-time user review, Dec 26). */
+export const FIRST_TIME_CARDIO = 'First time: go at a pace you can keep to the end';
 export const RESET = 'Reset and build back up';
 /** PLAN 3.6h2: last time was counted on another number of machine sides than the machine's answer now. */
 export const HORNS_CHANGED = 'Counted another way last time: pick a weight you could do 2 more reps with';
@@ -142,7 +146,7 @@ export function progress(input: ProgressionInput): Progression {
   const rows = prescription?.sets;
 
   const last = sessions[0];
-  if (!last) return firstTime(loadKind, range, prescription);
+  if (!last) return firstTime(input);
   const lastTime = { date: last.date, sets: last.sets };
   const lastAt = (i: number): SetLine | undefined => last.sets[i];
   const count = rows ?? last.sets.length;
@@ -162,7 +166,7 @@ export function progress(input: ProgressionInput): Progression {
   // PLAN 3.6h2: logged on both sides of a machine now known to load one (or the other way round).
   // Last time shows what was logged, as logged; the next weight starts over like a first time.
   if (!sameHorns(ref, setup)) {
-    const fresh = firstTime(loadKind, range, prescription);
+    const fresh = firstTime(input);
     return { ...fresh, lastTime, next: { ...fresh.next, reason: HORNS_CHANGED } };
   }
   const converted = ref.unit !== unit;
@@ -283,9 +287,9 @@ export function progress(input: ProgressionInput): Progression {
   };
 }
 
-function firstTime(loadKind: Load['kind'], range: RepRange | null, prescription: ProgressionInput['prescription']): Progression {
+function firstTime({ loadKind, repRange: range, prescription, cardio }: ProgressionInput): Progression {
   const reps = prescription?.reps ?? range;
-  const reason = loadKind === 'bodyweight' ? FIRST_TIME_BODYWEIGHT : loadKind === 'timed' ? FIRST_TIME_TIMED : FIRST_TIME;
+  const reason = loadKind === 'bodyweight' ? FIRST_TIME_BODYWEIGHT : loadKind === 'timed' ? (cardio ? FIRST_TIME_CARDIO : FIRST_TIME_TIMED) : FIRST_TIME;
   const rowReps = reps === null ? undefined : typeof reps === 'number' ? reps : reps[0];
   const perSet = Array.from({ length: prescription?.sets ?? 0 }, () => ({ target: { load: null, reps: rowReps } as SetTarget }));
   return { lastTime: null, next: { load: null, reps: loadKind === 'timed' ? null : reps, reason, kind: 'first_time' }, perSet };

@@ -7,6 +7,7 @@ import { DrawnCheck } from '../../ui/celebrate';
 import { RouteMap } from './RouteMap';
 import { RunSplits } from './RunSplits';
 import { RunFacts } from './RunFacts';
+import { TimeOnly } from './TimeOnly';
 import { useRunShare } from './RunShare';
 import { RunStats } from './RunStats';
 import { workoutDate } from '../history/historyWords';
@@ -34,7 +35,7 @@ export function RunSummary({ finished, reduceMotion, onDone, onDiscard, discardF
 
   return createPortal(
     <section className={styles.summary} data-testid="run-summary" data-verdict={verdict} role="dialog" aria-modal="true" aria-label="Run summary">
-      {verdict === 'ok' ? <Saved finished={finished} reduceMotion={reduceMotion} onDone={onDone} /> : <Plain verdict={verdict} onDone={onDone} onDiscard={onDiscard} discardFailed={discardFailed} />}
+      {verdict === 'ok' ? <Saved finished={finished} reduceMotion={reduceMotion} onDone={onDone} /> : <Plain run={finished.run} verdict={verdict} onDone={onDone} onDiscard={onDiscard} discardFailed={discardFailed} />}
     </section>,
     document.body,
   );
@@ -89,15 +90,20 @@ function Saved({ finished, reduceMotion, onDone }: Omit<Props, 'onDiscard' | 'di
   );
 }
 
-/** No GPS, or next to no distance: no numbers, said plainly, with Discard or Keep. */
-function Plain({ verdict, onDone, onDiscard, discardFailed }: { verdict: Exclude<RunVerdict, 'ok'>; onDone: () => void; onDiscard: () => void; discardFailed: boolean }) {
+/** No GPS, or next to no distance: no numbers, said plainly, with Discard or Keep. Location off: its time, and how to turn it on. */
+function Plain({ run, verdict, onDone, onDiscard, discardFailed }: { run: FinishedRun['run']; verdict: Exclude<RunVerdict, 'ok'>; onDone: () => void; onDiscard: () => void; discardFailed: boolean }) {
+  const keep = (
+    <Button variant={verdict === 'time-only' ? 'primary' : 'secondary'} size="lg" onClick={onDone} data-testid="summary-keep">
+      {verdict === 'time-only' ? 'Done' : 'Keep it anyway'}
+    </Button>
+  );
   return (
     <>
       <div className={styles.plain}>
         <h2 className={styles.plainTitle} data-testid="summary-plain">
           {VERDICT_WORDS[verdict].title}
         </h2>
-        <p className={styles.plainLine}>{VERDICT_WORDS[verdict].line}</p>
+        {verdict === 'time-only' ? <TimeOnly run={run} /> : <p className={styles.plainLine}>{VERDICT_WORDS[verdict].line}</p>}
         {discardFailed && (
           <p className={styles.plainLine} role="alert" data-testid="summary-discard-failed">
             Could not discard this run. Try again.
@@ -105,12 +111,12 @@ function Plain({ verdict, onDone, onDiscard, discardFailed }: { verdict: Exclude
         )}
       </div>
       <div className={styles.actions}>
-        <Button size="lg" onClick={onDiscard} data-testid="summary-discard">
+        {/* A timed run is worth keeping: Done leads. With nothing measured, Discard does. */}
+        {verdict === 'time-only' && keep}
+        <Button variant={verdict === 'time-only' ? 'secondary' : 'primary'} size="lg" onClick={onDiscard} data-testid="summary-discard">
           Discard
         </Button>
-        <Button variant="secondary" size="lg" onClick={onDone} data-testid="summary-keep">
-          Keep it anyway
-        </Button>
+        {verdict !== 'time-only' && keep}
       </div>
     </>
   );

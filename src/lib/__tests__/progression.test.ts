@@ -19,6 +19,7 @@ import {
 import {
   FIRST_TIME,
   FIRST_TIME_BODYWEIGHT,
+  FIRST_TIME_CARDIO,
   FIRST_TIME_TIMED,
   RESET,
   beatLine,
@@ -84,6 +85,11 @@ describe('rule 5: first time', () => {
     expect(run({ loadKind: 'bodyweight', history: [] }).next.reason).toBe(FIRST_TIME_BODYWEIGHT);
     const t = run({ loadKind: 'timed', history: [] });
     expect(t.next).toMatchObject({ reason: FIRST_TIME_TIMED, reps: null, load: null, kind: 'first_time' });
+  });
+  it('a cardio machine is timed too, but its first time line never says hold (first-time user review, Dec 26)', () => {
+    const t = run({ loadKind: 'timed', cardio: true, history: [] });
+    expect(t.next).toMatchObject({ reason: FIRST_TIME_CARDIO, reps: null, load: null, kind: 'first_time' });
+    expect(FIRST_TIME_CARDIO).not.toMatch(/hold/i);
   });
   it('history of another load kind, or only warmups, is not this exercise as loaded now', () => {
     const h = [session(day(20), same([12, 12], dumbbellLoad(30, 'lb'))), session(day(18), [[10, bar(135), 'warmup']])];
