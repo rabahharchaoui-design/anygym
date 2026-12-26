@@ -14,7 +14,7 @@ const yAt = (p: Path, i: number) => (p.dy === undefined ? p.y + 1 : p.y + (p.dy 
 
 // Chromium (the Android phones) takes real input through CDP: the browser itself makes the touch
 // stream, the pointer events, touch-action and pointercancel, as Android Chrome does.
-async function cdpGesture(page: Page, p: Path) {
+export async function cdpGesture(page: Page, p: Path) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 7 }] });

@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { EASE_CSS, PAGE, prefersReducedMotion } from './motion';
 
 /** The page underneath at progress p (0 covered, 1 home): the shared page transition, followed by the finger. */
@@ -28,10 +28,21 @@ function axisOf(d: Swipe, e: ReactPointerEvent): Swipe['axis'] {
   return d.axis;
 }
 
+/** The strip's own scroll starts here, half way down its empty runway (EdgeSwipe.module.css). */
+const RUNWAY_MIDDLE = 50_000;
+
+/** The nearest element from `el` up that a finger can scroll up and down. */
+function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+  while (el && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+  return el;
+}
+
 /**
  * Interactive back swipe from the left edge (SPEC 23.1): the pushed screen follows the finger
  * over the previous one (30% left, dimmed, coming back into place), then finishes or cancels by
  * distance and velocity. A plain tap on the thin edge strip passes through to what is under it.
+ * A finger that goes up or down scrolls: the strip lies beside the page, not in it, so the browser
+ * scrolls the strip's empty runway (momentum and all) and the page under the finger follows.
  */
 export function EdgeSwipe({ layerRef, onBack, under }: Props) {
   const [active, setActive] = useState(false);
@@ -40,6 +51,27 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
   const stripRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Swipe | null>(null);
   const settling = useRef(false);
+  const page = useRef<HTMLElement | null>(null);
+  const scrolled = useRef(0);
+  useLayoutEffect(() => {
+    if (stripRef.current) stripRef.current.scrollTop = RUNWAY_MIDDLE;
+  }, []);
+
+  const onScroll = () => {
+    const at = stripRef.current?.scrollTop ?? 0;
+    page.current?.scrollBy(0, at - scrolled.current);
+    scrolled.current = at;
+  };
+
+  /** What lies under the strip there. An icon (an SVG element has no click()) counts as its HTML parent. */
+  const beneath = (e: ReactPointerEvent): HTMLElement | null => {
+    const strip = stripRef.current;
+    if (strip) strip.style.pointerEvents = 'none';
+    let target = document.elementFromPoint(e.clientX, e.clientY);
+    while (target && !(target instanceof HTMLElement)) target = target.parentElement;
+    if (strip) strip.style.pointerEvents = '';
+    return target;
+  };
 
   const place = (dx: number, w: number) => {
     const layer = layerRef.current;
@@ -66,6 +98,7 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current || settling.current || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    page.current = scrollerOf(beneath(e));
     const w = layerRef.current?.getBoundingClientRect().width ?? window.innerWidth;
     drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), w, dx: 0, axis: null, samples: [[e.clientX, performance.now()]] };
   };
@@ -88,13 +121,7 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
     if (axisOf(d, e) !== 'x') {
       if (d.axis || performance.now() - d.t0 >= 400) return;
       // A tap, not a swipe: hand it to whatever is under the strip.
-      const strip = stripRef.current;
-      if (strip) strip.style.pointerEvents = 'none';
-      // The point may be on an icon (an SVG element has no click()): hand it to its HTML parent.
-      let target = document.elementFromPoint(e.clientX, e.clientY);
-      while (target && !(target instanceof HTMLElement)) target = target.parentElement;
-      if (strip) strip.style.pointerEvents = '';
-      (target as HTMLElement | null)?.click();
+      beneath(e)?.click();
       return;
     }
     const [x1, t1] = d.samples[0]!;
@@ -141,6 +168,8 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
         // A plain tap here goes to what is under the strip (onUp): checkers look through it.
         data-tap-through="true"
         aria-hidden="true"
+        tabIndex={-1}
+        onScroll={onScroll}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
