@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 12:39 PM: four known items. 1 and 3 are product calls FOR G; 2 is the two-context case (not reproduced, FOR G); 4 (3.125 lb shown as 3.1) is with a builder on fix-crash-reload.
+
 1. **MAJOR — STILL OPEN: Machine settings can belong to the wrong physical station.**  
    [exerciseLoad.ts:63](/Users/rabah/projects/anygym/src/screens/workout/exerciseLoad.ts:63), [gyms.ts:60](/Users/rabah/projects/anygym/src/db/gyms.ts:60)  
    Settings identify an exercise rather than a physical machine. Two stations used for the same exercise can have different starting resistance, loaded sides, or stack increments. An unanswered cable exercise can also inherit an older shared cable answer. The app can consequently show and save a load calculated for the wrong station.  

@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 12:39 PM: one known item, not reproduced, tied to the same draft id question FOR G on PLAN.
+
 1. **MAJOR — STILL OPEN, not reproduced: A conflicting Log may be omitted at Finish.**  
    [rowLog.ts:85](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:85), [workoutFinish.ts:122](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122)
 

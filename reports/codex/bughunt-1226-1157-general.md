@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 12:39 PM: all twelve were reported before. 1, 2, 5, 6: product calls FOR G on PLAN. 3: the saving review of 12:27 PM confirms the warning is present. 4: Codex job OBunitrack in test. 7: fixed and live Dec 24 (reloadSafe). 8, 9, 10: fixed on branch fix-gestures-1226 (held). 11: with the crash screen builder on fix-crash-reload. 12: Codex job OBcityhistory waits for Grok's review.
+
 The review found **12 issues that remain open in this checkout**, all reported previously. The two cross-context saving races and the update race are source-traced, not reproduced; one conflict scenario has an additional reachability uncertainty noted below.
 
 1. **MAJOR — STILL OPEN: Finish can miss a set checked in another app context.**  
