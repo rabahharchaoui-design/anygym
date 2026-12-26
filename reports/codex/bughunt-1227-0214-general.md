@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 27 2:38 AM: nothing new (all ten reported before). The fixed ones wait on the held branch integ-1226 for G's yes; Codex reads s4-run, so it keeps finding them. The rest are Codex jobs in test or product calls FOR G on PLAN.
+
 I found **10 issues still present in this checkout**, all reported previously. The cross-context saving race is a source-traced risk, not a reproduced failure. The other findings are based on the current implementation; I did not run the app or verify them on a physical iPhone.
 
 1. **MAJOR — STILL OPEN: Crash recovery can erase an unsaved draft.**  
