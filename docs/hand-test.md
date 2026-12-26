@@ -1,6 +1,6 @@
 # AnyGym iPhone hand test
 
-For G, in the gym, with the Home Screen app on your iPhone.
+For the owner, in the gym, with the Home Screen app on your iPhone.
 App address: https://rabahharchaoui-design.github.io/anygym/
 Made for the public beta on Jan 1. About one to two minutes per section.
 
@@ -9,7 +9,20 @@ If it does not match, do not tick it. Write it down using section 15.
 
 Tab bar at the bottom, left to right: Today, Plan, Run, History, You.
 
-Live since Dec 23: the finish screen that fits one screen, the screen fit changes, the motion polish, smoother screen switching, the deeper swap deck and the new link card. They are in this list.
+**What is live and what is not.** You hold the live app: checkpoint 9602b283 of Dec 25. Everything in this list is in it, except the steps marked (after the next update).
+
+Built, but not live yet. Each waits for the owner's yes:
+- How to, More: a "History and records" row (issue 33).
+- A focus area's "Done" waits until you pick a part (issue 20).
+- Knees under "Anything to go easy on?" also leaves out loaded squats (issue 19).
+- Undo of a deleted gym leaves your other gyms as they are now (issue 26).
+- Merge knows a workout you imported before, also from an older version (issue 29).
+- The app starts with less to download.
+- Gestures: a finger going up or down the left edge scrolls and never counts as a tap.
+- A lift you swapped away closes at the sets you logged.
+- A move is only called an abs move when its own name or steps say so.
+
+On the live app, leave the (after the next update) steps unticked. They are not bugs.
 
 ## 1. Before you start
 
@@ -27,17 +40,22 @@ Why this matters: a bad install or a blocked permission ruins every test after i
 ## 2. First run: the questions
 
 Why this matters: this is the first thing a new person sees on Jan 1.
-If your phone already has data, it skips the questions. To see them: You, scroll to "Your plan", tap "Answer the questions again". Nothing is lost until you pick a plan at the end.
+If your phone already has data, it skips the questions. To see them: You, scroll to "Your plan", tap "Answer the questions again". Careful: your logged workouts are safe, but new answers can be saved before you pick a plan. For example, choosing kg can switch your gym to kg even if you leave without a plan. This is being fixed. To change nothing, give the same answers as before.
 
 - [ ] The first question reads "What's your main goal?" with "Pick up to 2. The first one leads your plan."
 - [ ] Under the buttons a quiet line says your answers stay on this phone.
 - [ ] Pick a goal, tap Continue. The next screen is "Your units". Choose lb or kg.
-- [ ] Keep going: focus, "How long have you been training?", "How many days a week?", "Which days work best?", "How long per workout?", "Where do you usually train?", "What does your gym have?". One question per screen, nothing crowded.
+- [ ] Keep going: focus, "How long have you been training?", "How many days a week?", "Which days work best?", "How long per workout?", "Where do you usually train?", "What does your gym have?", "How do you like to train?", "How do you feel about cardio?". One question per screen, nothing crowded. If you see no Continue button (when you redo the questions), tap the choice that is already picked to move on.
+- [ ] On "What do you want to work on?" tap Legs and pick nothing. "Done" is grey and says "Pick at least one part". Pick a part: Done works. (after the next update)
 - [ ] On the optional screens ("Anything to go easy on?", favorites, "About you") a Skip button works and moves on.
-- [ ] You reach "Your plan" with a plan name and a "Why this plan" section. The days and times look right for your answers.
+- [ ] Under "Anything to go easy on?" pick Knees. If the plan at the end was built for you, its line ends "easy on knees." and no day has a loaded squat or a lunge. Leg press and leg extension may stay. (after the next update)
+- [ ] Pick "Brand new" and 3 days, at a full gym. The plan offered has 3 days. "Classic 5 Day Split" is nowhere on that screen.
+- [ ] You reach the last screen with a plan name. A plan that fits your answers is titled "Your plan", with one line under the name that says why, like "Picked for your equipment, your muscle goal and your 3 days." The days and times look right.
+- [ ] If the title is "Closest plan we have" or starts with "No", there is also a "Why this plan" line. Tap it: it opens and says what does not match. (No such title: skip this step.)
 - [ ] Tap "Looks good" (or "Use this plan" if you came from You). A "Plan saved" message may show.
 - [ ] You land on Today, and the plan's next day is waiting with a big Start.
-- [ ] A short welcome tour may show once (day card, "Got N min?", tab bar). Next and Skip both work.
+- [ ] A short welcome tour may show once (day card, "Got N min?", tab bar). "Next", "Skip" and the last button "Done" work.
+- [ ] If you use a plan built for you, open Plan and use another plan. The built one stays there under "Your plan", with a line like "About 49 min · Made" and a date. Then put your own plan back.
 
 ## 3. Today
 
@@ -45,15 +63,19 @@ Why this matters: Today is the screen you see every time you open the app.
 
 - [ ] The title is Today. The day card reads like "Next up: Day 1", the day name, and "~55 min" (a rotation says "Next up", a fixed week does not).
 - [ ] A big Start button is on the first screen without scrolling.
-- [ ] Under it: the week strip with one small dot per day. Dots for finished days are filled.
-- [ ] Tap "Preview": you see the day's exercises. Tap Back. Nothing starts.
-- [ ] Tap "Change day": pick another day. The card changes. Pick the first day again.
+- [ ] Under it: a line like "This rotation · Day 1 of 3" (or "This week", or "Week 1 of 6") in small capitals, then the numbers 1, 2, 3. The day up next is underlined. Finished days turn ice blue.
+- [ ] Tap "Preview": the day's exercises open as cards. Tap the back arrow at the top left. Nothing starts.
+- [ ] Tap "Change day": a sheet asks "Which day today?". Pick another day. The card changes. Pick the first day again.
 - [ ] Under the card a small ring says like "1 of 3 this week" (with a week streak once you have one).
 - [ ] "Got N min? I'll build it" and "Pick exercises myself" sit under that.
 - [ ] Tap the gym name at the top. A sheet "Where are you training?" lists your gyms.
-- [ ] Pick a gym you have never checked. It switches at once and "What does <gym> have?" opens over it with its equipment.
+
+The next four steps need a gym the app has not checked yet: one you added before the app asked about equipment, or one you last checked over 60 days ago and have not trained at for 30 days. A gym you add now with "New gym" counts as checked, and so does the gym of a new install. If none of your gyms asks, skip these four and write "no gym to check".
+
+- [ ] Tap that gym in the sheet. It switches at once and "What does <gym> have?" opens with its equipment.
+- [ ] Tap "Not now". You are at that gym and nothing else changed. If it was never checked, Today shows a row "Check what <gym> has". Switch to another gym and back: it asks again.
+- [ ] With Dumbbells on, clear the "Heaviest" number. "Looks right" goes grey and says "Finish the dumbbells, or turn them off" (or "Type the dumbbells it has" if the gym had none saved). Type the number again: it works again.
 - [ ] Tap one item it does not have (it saves at once). Tap "Looks right". The sheet closes, the gym stays switched.
-- [ ] Switch gyms again and tap "Not now". The gym switches, nothing else changes, and it asks again next time.
 - [ ] If you see "Missed N workouts" the buttons are 48 pt tall, but see "Known limits" below.
 
 ## 4. A full logged workout on a plan day
@@ -62,34 +84,42 @@ Why this matters: this is the main thing the app does. Take your time on the pla
 
 - [ ] On Today tap Start. The workout list opens with the day's exercises as rows.
 - [ ] Tap the first exercise (use a barbell lift such as Barbell Back Squat). The exercise screen opens: name large, one big weight, your sets as plain lines, "Log set" pinned at the bottom.
-- [ ] Tap the big weight. A sheet "Pick the weight" opens with a bar picture, a big total (like 95 lb) and plate buttons.
-- [ ] Tap "Add 45 lb plate to each side". A plate appears on the left and the same on the right. The total goes up.
+- [ ] Tap the big weight ("--" the first time). A sheet opens, titled with the set, like "Set 1", and "This set and the ones below". It has a bar picture, a big total (45 lb for an empty bar) and plate buttons.
+- [ ] Tap the 45 plate button. A plate appears on the left and the same on the right. The total goes up.
 - [ ] Hand check. Count plates on the left sleeve, then the right: the counts must be the same.
-- [ ] Hand check, the math: add the weights of the plates on ONE side (the quiet "Each side" line lists them, like "45 x1"). Double it. Add the bar (a standard bar is 45 lb, 20 kg). The answer must equal the big total.
+- [ ] Hand check, the math: add the weights of the plates on ONE side (the quiet "Each side" line lists them: "45" for one plate, "45 ×2" for two). Double it. Add the bar (a standard bar is 45 lb, 20 kg). The answer must equal the big total.
 - [ ] Example: one 45 plate each side is 45 + 45 + 45 = 135 lb. A 45 and a 25 each side is 2 x 70 = 140, plus the bar 45 = 185 lb.
 - [ ] Try your own pile, with a different plate. Check it by hand the same way. A wrong total at any time is a bug: take a screenshot.
-- [ ] "Change bar" shows which bar the app uses. If your gym's bar is different, change it and check the total moves by that difference (wording of that sheet to confirm).
+- [ ] Tap "Change bar". A sheet "Which bar?" lists the bars, like "Olympic bar" 45 lb and "Women's bar" 35 lb, and "Enter another bar weight". Pick the 35 lb bar: the total drops by 10. Change it back to the bar you really use.
 - [ ] Add plates until "Sleeve is full" shows. It stops you, nothing breaks.
 - [ ] Tap Done. The big weight on the exercise screen shows the new total.
 - [ ] Tap "Log set" ONCE. A line turns into a saved set and a rest bar appears: "Rest", a countdown, "-15", "+15", "Skip".
 - [ ] Tap "+15" and "-15": the countdown moves by 15 s. Tap Skip: the bar goes away.
 - [ ] Double tap "Log set" fast. Only one set is added.
 - [ ] Scroll down past your sets, or tap "How to" near the top. You see a looping demo, 2 or 3 short cues, "Watch out", the muscles, and a More link.
-- [ ] The demo shows the same exercise and the same kind of bar or machine as the name. If it does not, note the exercise name. Some say "Demo coming soon" or "Photos show when you are back online" (that is honest, not a bug).
-- [ ] Tap the three dots ("More for <name>"), then "Replace". A sheet "Replace <name>" opens with "For this workout only".
+- [ ] The demo shows the same exercise and the same kind of bar or machine as the name. If it does not, note the exercise name. Three honest messages are not bugs: "Demo coming soon" (cues, but no pictures yet), "No photos or steps for this one yet. We only show form we're sure of." (nothing yet), and "Photos show when you are back online".
+- [ ] Tap More, then "History and records" at the bottom of the page. That lift's history opens. Tap Back. (after the next update)
+- [ ] Open How to on Romanian Deadlift. The pictures show a person with a barbell. Then on You, under About, find "Some exercise photos come from other creators:". Each one has "Source" and "License".
+- [ ] Tap the three dots ("More for <name>"), then "Replace". A sheet "Replace <name>" opens with "For this workout only". A swapped-in move may first ask "How do you load this?".
 - [ ] Swap why: your bench is taken, a machine is broken, or you want a change. Swipe right (or tap the check) to use the exercise shown, left (or Next) to see another, or "Show me 6" for a list.
-- [ ] Pick one. The exercise changes in your workout. Sets already logged stay.
+- [ ] Tap "Use it" on one. The exercise changes in your workout. Sets already logged stay.
+- [ ] Open the old lift from the list. It shows only the sets you logged and "Swapped for" with the new name. There is no open set and no "+ Add set". (after the next update)
+- [ ] Replace a lift you have NOT logged yet. Its row in the list shows its own numbers, like "150 s rest", with "Change" and "Restore". Tap "Restore": the plan's lift and its rest come back.
 - [ ] Turn on "Always use this" before you pick, and the swap holds from now on in this plan. (Optional: undo it later with "Stop always using ...".)
 - [ ] Tap "+ Add set". An extra line appears. Log it.
-- [ ] Tap the middle of a logged set. "Edit set" opens. Change the reps, tap Save. The line shows the new value.
+- [ ] Tap the middle of a logged set. A sheet opens, titled with the set, like "Set 1", and the exercise name. Change the reps, tap Save. The line shows the new value.
 - [ ] Swipe a logged set left, tap the red delete. A message says "Set deleted" with Undo. Tap Undo: the set is back with the same numbers.
 - [ ] Delete another and leave it. After a moment the Undo goes away and the set stays gone.
-- [ ] Tap "Back to the list". Log a set or two on one more exercise.
-- [ ] Tap Finish. If exercises are left it asks "Finish anyway?" with "Finish anyway" and "Keep going". Tap "Finish anyway".
-- [ ] The finish screen says "Nice work." with Total lifted, Sets and Time. Everything down to Done and Share fits on one screen with no scrolling (at normal text size).
+- [ ] Tap the back arrow (<) at the top left. You are on the workout list. Log a set or two on one more exercise.
+- [ ] Open a weight stack machine you have never used at this gym and tap its weight. It says "First, confirm this machine's weight steps." Tap the link like "Steps of 10 · Change" and answer "Weight steps" (5, 10 or Other). The pins now work, and it does not ask again for that machine.
+- [ ] Find a one sided move, like Dumbbell Lunges. Its target says "each side", like "3 sets × 8 to 12 reps each side".
+- [ ] Find a timed hold, like Elbow Plank in the Classic 5 Day Split. It says "60 to 90 sec" and the set says "Tap to start".
+- [ ] Tap Finish. If exercises are left, a sheet says how many, like "11 exercises left", and "Save what you did now, or keep going." with "Finish anyway" and "Keep going". Tap "Finish anyway".
+- [ ] The finish screen says "Nice work." with Total lifted, Sets and Time. The numbers, the week ring, your XP, Done and Share are all on the first screen (at normal text size). With new badges or records, the list of what earned the XP is lower: scroll to see it all.
 - [ ] You see an XP line (like +175 XP), your level and a bar to the next level. A level up shows "New level" once.
-- [ ] A weekly ring and a streak line show. If you beat a record, "New PR" rows list it. A new badge shows under "New badge".
+- [ ] A weekly ring and a streak line show. If you beat a record, "New PR" rows list it. A new badge shows under "New badge" (two or more: "New badges"). There is no streak line after your first workout.
 - [ ] Tap Done. You are back on Today, a message says "Workout saved" with Undo, and the ring went up by one.
+- [ ] Optional, a long one: use the Six Week Volume Builder in Plan. On Today tap "Change day", pick Day 5 and finish all of it first. Today still says "Week 1 of 6 · Day 1 of 5 · 1 done".
 
 ## 5. Time budget
 
@@ -99,7 +129,7 @@ Why this matters: you often have less time than the plan wants.
 - [ ] Tap 20. It says "Fits in ~N min" (or "Shortest it goes: ~N min" if the day cannot get that short) and "As planned ~N min". A list says what gets cut.
 - [ ] Tap 75+: it says "The whole day, as planned."
 - [ ] Pick 30. Read the note at the bottom: "Your plan stays the same. Logged sets stay." Tap "Apply to this workout". The sheet closes.
-- [ ] The day card now shows the shorter time (wording to confirm). Tap Start. The workout has fewer sets or exercises than the plan. The real plan is unchanged tomorrow.
+- [ ] A message says "Fits in ~28 min when you start" (your number may differ) with Undo. The day card shows the shorter time, like "~28 min", and "Shortened to fit 30 min". Tap Start. The workout has fewer sets or exercises than the plan. The real plan is unchanged tomorrow.
 - [ ] While it is running, check you can still reach Finish and log sets as normal.
 
 ## 6. Quick workout
@@ -107,13 +137,14 @@ Why this matters: you often have less time than the plan wants.
 Why this matters: when you have no plan day to follow, Quick builds one in three taps.
 
 - [ ] On Today tap "Got N min? I'll build it". The screen "Quick workout" opens with "How long?" chips.
-- [ ] Rows: "Your plan" on top (if you have a plan), then Best for today, Push, Pull, Legs, Chest, Back, Full body, Abs. One is marked Recommended.
+- [ ] Rows: "Your plan" on top (if you have a plan), then Best for today, Push, Pull, Legs, Chest, Back, Full body, Abs. Once you have logged workouts, up to two are marked Recommended. Before that none is, and Best for today says "Log a workout and I will steer you." On a rest day "Your plan" is not there.
 - [ ] A row for a muscle you trained yesterday says so (dimmed) but still opens.
 - [ ] Tap a row, for example Push. A card deck opens with an exercise card, the minutes total and "Start workout".
 - [ ] Swipe a card right to keep, left to swap, up to remove (Undo brings it back). Or use the three buttons.
 - [ ] Keep swiping left on one card: there are many options before it runs out, and cards you skipped come round a second time.
 - [ ] The minutes change as you go. Under the deck a list lets you reorder, remove or "Add an exercise".
 - [ ] Three-tap check: back on Today, tap "Got N min? I'll build it", tap a target, tap "Start workout". You are on the first set.
+- [ ] In "Quick workout" tap "Pick exercises myself", pick 60 and add moves until about 50 minutes. Tap the back arrow and pick 30. It says how far over you are, like "About 22 min over your 30. Undo picks or go back for more time.", and "Start workout" is grey.
 - [ ] Log a set, tap Finish, then Done. Open History: the row says what you trained, like "Quick · Back + Shoulders".
 - [ ] The weekly ring went up by one. A Quick from your plan day does not move your plan forward.
 
@@ -126,13 +157,13 @@ Why this matters: your records are the reason to keep logging.
 - [ ] Tap "Previous month" and "Next month". Month names change. Tap a dotted day: the list moves to that day.
 - [ ] If the calendar is missing, the list should still work (see "Known limits").
 - [ ] Tap a workout. You see each exercise and its sets. Warm ups say "Warm up". An unsure set says "Not sure".
-- [ ] Tap "History and records" on an exercise. The screen "History and records" opens.
+- [ ] Tap an exercise's name, like Barbell Back Squat. (A workout with one exercise has a "History and records" link instead.) The next screen has the name on top and "History and records" under it.
 - [ ] A "Records" section lists "Heaviest weight", "Most reps at a weight" and "Most lifted in a workout" with dates.
 - [ ] Charts: "Best weight", "Estimated strength" (a direction only, never a number) and "Total lifted". With fewer than 2 workouts it says "Log this lift twice to see a chart".
 - [ ] Tap a dot on a chart. It shows that dot's own date and set. Tap a close neighbour: it shows its own, not a later one.
 - [ ] Drag a finger along a chart. It moves through the workouts.
 - [ ] For a dumbbell lift the chart says whether the numbers are one dumbbell or both. For a weighted pull-up it reads like "+45 lb".
-- [ ] Every past workout of that lift is listed below. "Back to workout" returns where you came from.
+- [ ] Every past workout of that lift is listed below. "Back" returns you to the workout you came from.
 
 ## 8. You
 
@@ -140,12 +171,12 @@ Why this matters: wrong gym, unit or rest settings quietly spoil every workout.
 
 - [ ] Tap You. The title is your first name, or "You" if you gave none. Your level and total XP are under it.
 - [ ] Tap the Name row, type a first name, leave. The title shows it. (Optional: tap the circle to add a photo.)
-- [ ] Tap Badges. Earned ones show art and a date. Locked ones say how far you are, like "7 of 10 workouts". Tap one to see how to earn it.
+- [ ] Tap Badges. Earned ones show art and a date. Locked ones say how far you are, like "7 of 10 workouts". Under each locked badge it says how to earn it. Tap "Workouts" or "Lifted": a sheet shows all its tiers. The other badges do not open.
 - [ ] Tap Gyms. You see your gyms. Tap one: Name, City, Equipment, and "Equipment weights".
-- [ ] Tap "Equipment weights". It lists the bars and machines you gave weights for, "Not set" where you never answered. Tap one, change it, and see it update. Go back.
+- [ ] Tap "Equipment weights". It lists the bars, and a machine once you gave its weight. "Not set" means you never answered. Tap one, change it, and see it update. Go back.
 - [ ] On You find the lb / kg choice for your gym. Switch to kg: a message says "Units changed to kg" with Undo. Tap Undo: back as before.
 - [ ] Find "Colored plates". Switch it on, open a barbell weight sheet: plates show competition colors. Off: white and grey.
-- [ ] Under "Rest timer" find "Default rest". Change it (30 s to 5 min). Log a set on an exercise with no rest of its own: the rest bar starts from your number.
+- [ ] Under "Rest timer" find "Default rest". Set it to 210 seconds. It is used only when the plan, the coach and the exercise give no rest. To see it: start a Quick workout, go back to its list, tap "+ Add exercise" at the end, search "Dumbbell Shrug", pick it and log a set. The rest bar starts near 3:30. Set the default back when done.
 - [ ] Also on You: Distance (km or mi), "Voice coach" switch, Haptics switch, "Muscle map body" (Male, Female).
 
 ## 9. Import an old log file
@@ -156,14 +187,14 @@ You need an AnyGym history file (a .json file) saved on the phone, in Files or i
 - [ ] On You, under "Backup and restore", tap "Import history".
 - [ ] The iPhone file picker opens. Pick your history file.
 - [ ] The screen "Import history" opens. The top line reads like "120 sets · 14 exercises · lb".
-- [ ] Each exercise is listed with its sets. If the app cannot match a name it says "We could not match this name to an exercise", with a Change link to pick the right one.
-- [ ] Sets the app is unsure about are marked "Not sure" and counted in a line like "3 sets to check". Tap one to correct it. It then says "Checked".
+- [ ] Each exercise is listed with its sets. If the app cannot match a name it adds "(not matched)" and says "We could not match this name to an exercise." Tap "Pick the exercise" to choose the right one, or the "Skip" button beside it. (A matched exercise has a "Change" link.)
+- [ ] A set the app is unsure about shows why, like "Hard to read: 6 or 8", and "Check reps". A line on top counts them, like "2 exercise questions · 2 sets to check". Tap one, correct it or tap "Looks right". It then says "Checked".
 - [ ] The bottom button reads "Answer N questions" until every question is answered, then "Import N sets".
 - [ ] Tap "Import N sets" once. You return to You and a message says "Imported N sets" with Undo.
 - [ ] Open History: an "Imported · no dates" group holds them. They do not count toward your weekly ring.
 - [ ] Import the SAME file again. The review says the workouts "were imported before and are left out" and the button says "Nothing new to import". Nothing doubles.
 - [ ] Try Undo on the first import message (if you can still see it). "Import undone" appears and the sets are gone.
-- [ ] Pick a file that is not a history file (for example a photo). A plain error line says the file could not be read. Nothing breaks.
+- [ ] Pick a file that is not a history file (for example a photo). A plain error line says "This is not an AnyGym history file." Nothing breaks.
 
 ## 10. Backup and restore
 
@@ -172,21 +203,23 @@ Why this matters: the phone holds all your data. This is your only safety net.
 - [ ] On Today, a "Back up your workouts" reminder may show. Tap it, or go to You, "Backup and restore", "Back up".
 - [ ] The iPhone share sheet opens (or a message says "Your backup is ready" with Share). Choose "Save to Files" and pick a folder you will find again.
 - [ ] A message says "Backup ready" or "Backup saved".
-- [ ] In Files, find the file named like anygym-backup-2026-12-18.json. Note today's date in the name.
+- [ ] In Files, find the file. Its name is "anygym-backup-", then today's date, then ".json".
 - [ ] Note one workout from History (its day and a set).
 - [ ] Log a tiny extra workout, Finish it. (It will be your "newer than the backup" check.)
-- [ ] On You tap "Restore", pick the backup file. A sheet "Restore this backup?" shows a line like "This backup has 12 workouts, 80 sets, 1 gym, from Dec 18."
+- [ ] On You tap "Restore", pick the backup file. A sheet "Restore this backup?" shows a line like "This backup has 12 workouts, 80 sets, 1 gym, from" and the date.
 - [ ] Tap Merge. It keeps everything here and says like "Nothing new. Every workout is already here."
 - [ ] Restore again and tap "Replace everything". It asks again: tap "Replace" a second time. A message says "Restored N workouts".
 - [ ] Open History. The workout you noted is still there, with the same sets. The tiny extra workout from after the backup is gone (that is what Replace does).
 - [ ] Open Today and the plan: same plan and same gym as before.
-- [ ] During a workout or run, Restore says "Finish your workout first" or "Finish your run first".
+- [ ] During a workout, tap Restore and pick the file. It says "Finish your workout first, then restore." During a run it says "Finish your run first, then restore."
+- [ ] Start a run, tap the down arrow at the top (the run keeps going), and on You tap "Back up". End the run.
+- [ ] Tap Restore and pick that new file. The sheet says "1 unfinished run". Tap "Replace everything", then "Replace". Open Run: the run is back, with "Paused while the app was closed" and "Resume". (Anything logged after that backup is gone.)
 
 ## 11. A real outdoor run
 
 Why this matters: GPS cannot be tested on a desk. Take 10 minutes, go outside.
 
-- [ ] Before you leave: Airplane mode off, location allowed for AnyGym. If asked, set Auto-Lock to Never while you run.
+- [ ] Before you leave: Airplane mode off, location allowed for AnyGym. If the run says "This phone will not keep the screen on by itself. Set Auto-Lock to Never while you run.", do that (iPhone Settings, Display & Brightness, Auto-Lock).
 - [ ] Tap Run. The screen is "Run With Me". If location is off, a small card says "No location, so no map. You can still start." and "Turn on GPS".
 - [ ] Tap "Turn on GPS" and allow. A dark map shows a blue dot in the middle, near where you stand. Wait about 30 seconds outside.
 - [ ] Choose Free run, then tap Start. The first time, a sheet "Before your first run" says to keep the app open with the screen on, that your music keeps playing, and that locking the phone pauses GPS. Tap "Got it".
@@ -199,7 +232,7 @@ Why this matters: GPS cannot be tested on a desk. Take 10 minutes, go outside.
 - [ ] Swipe to the map page. Your route line is drawn and the dot is you. Swipe back.
 - [ ] The screen dims after about 10 seconds. Tap to wake it.
 - [ ] Hold "Hold to end" for a full second. A quick tap must do nothing.
-- [ ] The summary says "Run saved" with distance, time, pace and splits with the best one marked. New bests show under "New bests" if you set any. Tap Done.
+- [ ] The summary says "Run saved" with distance, time, pace and splits with the best one marked "Best". A run under one mile says "No full mile yet. Splits show from the first one." (or "kilometer"). A new record shows as a card, like "Longest run" and "0.82 mi, your longest". Tap Done.
 - [ ] Open History. The run is in the list (ring on the calendar day). Tap it: the map and numbers match what you saw.
 - [ ] Honest limit: this is a web app. If you lock the phone or switch to another app, GPS pauses. The route shows a dashed gap and that time does not count. Keep the app open on screen.
 
@@ -210,8 +243,8 @@ Why this matters: gym basements have no signal.
 - [ ] With signal, open the app once and wait about half a minute on Today.
 - [ ] Turn on Airplane mode.
 - [ ] Close AnyGym fully (swipe it up in the app switcher). Open it again. Today appears.
-- [ ] Tap every tab: Today, Plan, Run, History, You. Each opens.
-- [ ] Start a short workout. Open an exercise. Its photos show, or an honest "Photos show when you are back online".
+- [ ] Tap every tab: Today, Plan, Run, History, You. Each opens. Run says "Map offline".
+- [ ] Start a short workout. Open an exercise. Its photos show, or an honest "Photos show when you are back online". On a swap card it says "Photo when you are back online".
 - [ ] Log two sets. Rest timer works. Finish and tap Done.
 - [ ] Open History. The new workout is there.
 - [ ] Reload mid workout: Start another, log a set, close the app, reopen it. Today shows "Resume" and the set is still there.
@@ -229,6 +262,8 @@ Why this matters: an update must never ruin a workout.
 ## 14. Big text and Reduce Motion
 
 Why this matters: many people use bigger text or switch motion off.
+
+Honest note: iPhone's Larger Text setting may not change the text of a web app, and AnyGym has no text size setting of its own. So the big text steps check only what the iPhone applies. If the text did not grow, do not tick them: write "text did not change".
 
 Big text: iPhone Settings, Accessibility, Display and Text Size, Larger Text. Set it large.
 - [ ] Open Today, a workout, the weight sheet and the finish screen. Nothing is cut off or overlapping. Start, Log set and Done are still reachable.
@@ -250,7 +285,10 @@ Write down, in this order:
 4. The time (and the date) it happened.
 5. A screenshot (side button and volume up together).
 
-Send it: on You open "Report a problem" (under "Privacy and help"). Add the screenshot there. Where to send notes outside the app: wording to confirm.
+Send it: on You open "Report a problem" (under "Privacy and help"). Answer "What went wrong?", tap "Add a screenshot", then "Send". The app names no other place to send notes.
+
+Also check how the app looks when you share it:
+- [ ] Send the app address to yourself in Messages. A card shows the icon, "AnyGym" and "Train anywhere." with "Full gym, hotel gym or no gear at all." If an old card shows, add ?v=3 to the address and send it again.
 
 ## Known limits today
 
@@ -259,11 +297,16 @@ These are listed in the project notes. They are not new bugs.
 | What | Where it is written |
 | --- | --- |
 | The History calendar can go missing after a failed load (no signal before first save). The list still works. On iPhone it comes back only at the next app open. | History screen note, Dec 18 |
-| Missed-days card ("Missed N workouts") can sit below the first screen on some taller phones: scroll a little to reach its buttons. | reports/repeat-fails-1218.md |
-| Three deadlift sets mark Legs as "Trained today", and Romanian deadlift marks Back. Titles in History and Today can name a muscle that was only secondary. Being fixed. | Open bugs, Dec 18 |
+| Missed-days card ("Missed N workouts") can sit below the first screen, also on an iPhone 15: scroll a little to reach its buttons. | Hand test check, Dec 26; reports/repeat-fails-1218.md |
 | Locking the phone or switching apps during a run pauses GPS: a dashed gap, that time does not count. | SPEC, Run screen |
 | An older run that auto paused may no longer hold a fastest mile or 5 km. Its distance and time are unchanged. | Release notes, 4.6d |
 | First open needs signal once, so the app can save itself. A plain loading page may show for a moment. | Test notes, 7.3 |
-| Some exercises show "Demo coming soon" or an honest note instead of a demo. | HOW1 notes |
-| If the app updated itself during a run, it may reload just as the run summary opens after End. The run is saved: find it in History. Being fixed. | Open bugs, Dec 17 |
-| On a gym with no equipment, a coach note on a favorites or Quick card can describe a different move than the card shows. Being fixed. | Open bugs, Dec 17 |
+| "Demo coming soon" in How to: the app has cues it is sure of, but no pictures (like Elbow Plank). | HOW1 notes |
+| "No photos or steps for this one yet. We only show form we're sure of." in How to: the app has nothing it is sure of (like Plate Russian Twist or Curl Up Crunch). A swap card says "No demo for this one yet". | HOW1 notes |
+| Pictures of moves you have not seen yet are not there with no signal. They show once you are back online. | Hand test check, Dec 26 |
+| There is no map with no signal: Run says "Map offline". The run still counts. | Hand test check, Dec 26 |
+| Where the app cannot keep the screen on, the run says once to set Auto-Lock to Never. Do it, or the phone locks and GPS pauses. | Hand test check, Dec 26 |
+| On an iPhone SE in Safari, at the two largest text sizes, a run number can sit under the Pause bar. | Release notes, Dec 24 |
+| If you swap a lift after logging a set of it, the old lift still shows open sets, and "+ Add set" there adds to the new lift. Fixed, not live yet. | Hand test check, Dec 26 |
+| Redoing the questions can change your gym's units before you pick a plan. Being fixed. | Hand test check, Dec 26 |
+| Right after the welcome tour, Today can stay scrolled down a little. Scroll up. Being fixed. | Hand test check, Dec 26 |
