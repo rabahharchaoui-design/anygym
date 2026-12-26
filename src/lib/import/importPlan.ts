@@ -3,7 +3,7 @@
 // give is never made up: the set is kept as reps only and stays uncertain.
 import { defaultBars } from '../../db/gyms';
 import type { BarId, Load, SetKind, Unit } from '../../db/types';
-import { barbellLoad, bodyweightLoad, dumbbellLoad, formatAmount, loadAt, plateMachineLoad, platesForSide, singleLoad, stackLoad, type Horns, type LoadSetup } from '../load';
+import { barbellLoad, bodyweightLoad, dumbbellLoad, formatAmount, formatWeight, loadAt, plateMachineLoad, platesForSide, singleLoad, stackLoad, type Horns, type LoadSetup } from '../load';
 import type { PlanExercise } from '../loadTypeRule';
 import { autoTarget, pickedTarget, type ImportMapping, type ImportTarget, type MatchData } from './exerciseMatch';
 import { knownSessions, type KnownImports, type KnownSet } from './importKnown';
@@ -169,7 +169,7 @@ export function kindOf(t: FileLoadType): Load['kind'] | undefined {
 export function fileSetText(set: ImportedSet): string {
   // Weight first, like every other set (Session 2 gate B1, src/lib/setWords.ts).
   if (set.weight === undefined) return `${set.reps} reps`;
-  const w = `${formatAmount(set.weight)} ${set.unit}`;
+  const w = formatWeight(set.weight, set.unit, kindOf(set.loadType));
   if (set.loadType === 'dumbbell_each') return `${w} each × ${set.reps}`;
   if (set.loadType === 'barbell_per_side' || set.loadType === 'smith_per_side' || set.loadType === 'plate_machine_per_side') return `${w} per side × ${set.reps}`;
   return set.loadType === 'bodyweight' ? `+${w} × ${set.reps}` : `${w} × ${set.reps}`;
@@ -183,7 +183,7 @@ export function fileRepsText(set: ImportedSet): string {
 /** The file's weight on its own, in plain words ("45 lb per side", "30 lb each"), or null for none. No × math. */
 export function fileWeightText(set: ImportedSet): string | null {
   if (set.weight === undefined) return null;
-  const w = `${formatAmount(set.weight)} ${set.unit}`;
+  const w = formatWeight(set.weight, set.unit, kindOf(set.loadType));
   if (set.loadType === 'dumbbell_each') return `${w} each`;
   if (set.loadType.endsWith('_per_side')) return `${w} per side`;
   if (set.loadType === 'fixed_bar_total' || set.loadType === 'unknown') return `${w} total`;
