@@ -346,23 +346,21 @@ test.describe('PR badge in the workout and the finish lead line', () => {
     await expect(view.getByTestId('pr-badge')).toHaveCount(1);
     // 185 × 7 beats this workout's own 185 × 6: "from earlier today" (round 3, critic P5).
     await squatSet(page, view, 7, 3);
-    const third = loggedRows(view).nth(2).getByTestId('pr-badge');
-    await expect(third).toBeVisible();
-    await page.waitForTimeout(400);
-    await third.tap();
-    await expect(page.getByTestId('pr-popover')).toHaveText('New best: beat 185 lb × 6 from earlier today');
-    // A tap anywhere else closes it (the view may be returning to the list after the last set).
-    await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-    await expect(page.getByTestId('pr-popover')).toHaveCount(0);
-    // Back to the list (the last set may already have taken it there) and in again: the badge is
+    // The last set takes the view back to the list by itself, so the badge is read after going in again: it is
     // still there (and does not replay).
-    const back = page.getByRole('button', { name: 'Back to the list' });
-    if (await back.isVisible()) await back.tap({ timeout: 2000 }).catch(() => undefined);
     await expect(page.getByTestId('row-barbell-back-squat')).toBeVisible();
     await navIdle(page);
     await page.getByTestId('row-barbell-back-squat').tap();
+    await expect(view).toBeVisible();
+    await navIdle(page);
     await expect(loggedRows(view).first().getByTestId('pr-badge')).toBeVisible();
     expect(await loggedRows(view).first().getByTestId('pr-badge').getAttribute('data-fresh')).toBeNull();
+    const third = loggedRows(view).nth(2).getByTestId('pr-badge');
+    await expect(third).toBeVisible();
+    await third.tap();
+    await expect(page.getByTestId('pr-popover')).toHaveText('New best: beat 185 lb × 6 from earlier today');
+    await page.getByTestId('elapsed').tap(); // a tap anywhere else closes it
+    await expect(page.getByTestId('pr-popover')).toHaveCount(0);
     await page.getByRole('button', { name: 'Finish' }).tap();
     await expect(page).toHaveURL(/\/done$/);
     const win = page.getByTestId('finish-pr'); // PLAN M18b: the PR row (was the lead card)
