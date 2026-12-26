@@ -107,16 +107,27 @@ test('the summaries with nothing measured keep clear of their buttons too @matri
   await neverMeet(page);
 });
 
+test('location off, no goal: the live screen says only the time is kept, on one line @matrix', async ({ page }) => {
+  await timedRun(page, 6);
+  const note = page.getByTestId('live-note');
+  await expect(note).toHaveText('Location is off · only your time is kept');
+  expect(await note.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length;
+  }), 'on one line').toBe(1);
+});
+
 test('location off: the clock runs from GO, and the summary and History show the time alone and say why @matrix', async ({ page }) => {
   await openTimed(page);
-  await expect(page.getByTestId('run-location-off')).toContainText('You can still start.');
+  await expect(page.getByTestId('run-location-off')).toContainText('Location is off. Only your time will be kept.');
   await page.getByTestId('run-start').tap();
   await expect(live(page)).toBeVisible({ timeout: 8000 });
 
   await page.clock.runFor(65_000);
   await expect.poll(async () => Number(await live(page).getAttribute('data-moving-sec')), { message: 'the clock counts' }).toBeGreaterThanOrEqual(65);
   await wake(page);
-  await expect(page.getByTestId('live-note')).toHaveText('Location is off for AnyGym');
+  await expect(page.getByTestId('live-note')).toHaveText('Location is off · only your time is kept');
   await expect(page.getByTestId('live-big'), 'no distance is known: the honest blank, not 0.00').toHaveText('--');
   await expect(page.getByTestId('live-small-time')).toContainText(/1:\d\d/);
 
