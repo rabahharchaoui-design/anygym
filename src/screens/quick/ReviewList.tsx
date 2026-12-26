@@ -4,7 +4,7 @@ import { GripVertical } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Switch';
 import { XIcon } from '../../ui/icons';
-import { FADE, GLIDE } from '../../ui/motion';
+import { GLIDE, INSTANT } from '../../ui/motion';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { blockLabel, type QuickItem } from '../../lib/quick';
 import { itemLine } from './DeckCard';
@@ -84,10 +84,11 @@ type RowProps = { k: string; item: QuickItem; block: string | null; done: boolea
 
 function Row({ k, item, block, done, onDragStart, onDragEnd, onMove, canRemove, onRemove }: RowProps) {
   const drag = useDragControls();
+  // Reduce Motion (SPEC 13.2): no drag, the handle's tap opens Move, and rows change place at once.
   const reduce = useReducedMotionLive();
   return (
-    <Reorder.Item as="li" value={k} dragListener={false} dragControls={drag} transition={reduce ? FADE : GLIDE} onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
-      <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => drag.start(e)} onClick={onMove}>
+    <Reorder.Item as="li" value={k} dragListener={false} dragControls={drag} transition={reduce ? INSTANT : GLIDE} onDragStart={onDragStart} onDragEnd={onDragEnd} className={styles.row} data-testid="review-row" data-exercise={item.id} data-block={block ?? undefined}>
+      <button type="button" className={styles.handle} aria-label={`Move ${item.name}`} data-testid="review-handle" onPointerDown={(e) => !reduce && drag.start(e)} onClick={onMove}>
         <GripVertical aria-hidden width={20} height={20} />
       </button>
       <span className={styles.text}>

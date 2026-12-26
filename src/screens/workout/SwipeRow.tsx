@@ -68,11 +68,13 @@ const gapOf = (li: HTMLElement) => parseFloat(getComputedStyle(li.parentElement 
  * finger, snaps open, a full swipe deletes, a tap anywhere else closes. Pointer events, so touch,
  * pen and a mouse drag all work. The drag writes the face's transform directly (no React render per
  * move, transform only). On delete the row slides out, then its height and gap close; on Undo it
- * opens up again (round 2, critic B3). A long press dims and shrinks the row, then opens its menu.
+ * opens up again (round 2, critic B3). With Reduce Motion the row stays put and Delete fades in over it
+ * (SPEC 13.2), the thresholds the same. A long press dims and shrinks the row, then opens its menu.
  */
 export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLongPress, enabled = true, face }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const drag = useRef<Drag | null>(null);
   const press = useRowPress(hostRef);
@@ -94,14 +96,20 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     const el = faceRef.current;
     const host = hostRef.current;
     if (!el || !host) return;
-    const moving = animate && !prefersReducedMotion();
+    // Asked at every move, so a change of the setting counts at once. Reduce Motion: nothing moves, Delete
+    // fades in over the row's end as the finger goes; past the point where letting go deletes, over all of it.
+    const still = prefersReducedMotion();
+    const moving = animate && !still;
+    host.toggleAttribute('data-still', still && x < 0);
+    host.toggleAttribute('data-full', still && !!drag.current && x < -drag.current.width * FULL_SHARE);
+    if (deleteRef.current) deleteRef.current.style.opacity = still && x < 0 ? String(Math.min(1, -x / openPx())) : '';
     el.style.transition = moving ? `transform ${DUR.base}ms ${EASE_CSS.drawer}` : 'none';
-    el.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
+    el.style.transform = x && !still ? `translate3d(${x}px, 0, 0)` : '';
     // The label rides the row's edge once the row passes the open width (iOS full swipe).
     const label = labelRef.current;
     if (label) {
       label.style.transition = el.style.transition;
-      label.style.transform = `translate3d(${Math.min(0, x + openPx())}px, 0, 0)`;
+      label.style.transform = still ? '' : `translate3d(${Math.min(0, x + openPx())}px, 0, 0)`;
     }
     if (x < 0) host.dataset.revealed = '';
     else if (!moving) delete host.dataset.revealed;
@@ -334,6 +342,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
   return (
     <div ref={hostRef} className={styles.swipe} data-open={open || undefined}>
       <button
+        ref={deleteRef}
         type="button"
         className={styles.swipeDelete}
         onClick={remove}
