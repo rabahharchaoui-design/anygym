@@ -15,8 +15,7 @@ const whole = (page: Page) =>
     return { cut: name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1, dots: getComputedStyle(name).textOverflow, inside: b.left >= 0 && b.right <= innerWidth, text: name.textContent };
   });
 
-/** The day list with a long name up next (the plan's own day, its first lift swapped for it). */
-async function dayWithLongName(page: Page) {
+async function dayList(page: Page) {
   await page.goto('./');
   await usePlan(page);
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
@@ -26,7 +25,7 @@ async function dayWithLongName(page: Page) {
 test('the Start button shows the whole exercise name at every size, and stays on screen @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await simulateSafeAreas(page);
-  await dayWithLongName(page);
+  await dayList(page);
   const name = (await page.locator('[data-state="next"]').getAttribute('aria-label'))!.split(',')[0]!;
   await expect(startNext(page)).toHaveText(`Start ${name}`);
   expect(await whole(page)).toEqual({ cut: false, dots: 'clip', inside: true, text: name });
