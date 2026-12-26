@@ -11,7 +11,7 @@ import sheet from './Run.module.css';
  */
 export function TimeOnly({ run }: { run: Run }) {
   return (
-    <>
+    <div className={styles.timeOnly}>
       <DataField label="Time" value={formatElapsed(run.movingSec)} size="large" testId="run-time-only" />
       <p className={styles.plainLine}>{VERDICT_WORDS['time-only'].line}</p>
       <p className={styles.plainLine}>To measure your next run:</p>
@@ -20,6 +20,6 @@ export function TimeOnly({ run }: { run: Run }) {
           <li key={l}>{l}</li>
         ))}
       </ol>
-    </>
+    </div>
   );
 }

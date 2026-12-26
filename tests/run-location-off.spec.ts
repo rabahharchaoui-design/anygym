@@ -4,6 +4,7 @@
 import { expect, test, type Page } from './fixtures';
 import { holdFor, live, pocketSeen, T0, wake } from './helpers/run';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
+import { largestTextExact } from './helpers/largeText';
 
 /** Location refused: every watch answers "denied" at once, as an iPhone with location off does. */
 async function locationOff(page: Page) {
@@ -41,11 +42,15 @@ test('location off: the clock runs from GO, and the summary and History show the
   await expect(summary).toHaveAttribute('data-verdict', 'time-only');
   await expect(page.getByTestId('summary-plain')).toHaveText('Location was off');
   await expect(page.getByTestId('run-time-only')).toContainText(/1:\d\d/);
-  await expect(summary).toContainText('this run has its time only: no distance, pace or route');
+  await expect(summary).toContainText('only the time was kept: no distance, pace or route');
   await expect(summary).not.toContainText('never found a position');
   await expect(summary, 'nothing to try again on a finished run').not.toContainText('Try again');
   await expect(summary.getByRole('listitem').first()).toBeVisible();
   await checkLayout(page, { primary: page.getByTestId('summary-keep') });
+  // The title is never pushed off the top, also at the largest text on a small phone (it scrolls then).
+  await largestTextExact(page);
+  await page.getByTestId('summary-plain').evaluate((el) => el.parentElement!.scrollTo(0, 0));
+  await expect(page.getByTestId('summary-plain')).toBeInViewport({ ratio: 1 });
 
   await page.getByTestId('summary-keep').tap();
   await page.goto('./#/history');
