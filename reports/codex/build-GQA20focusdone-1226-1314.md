@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item GQA20focusdone
 Branch: codex-build-GQA20focusdone-1226-1314 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA20focusdone-1226-1314
 Changes:  5 files changed, 89 insertions(+), 29 deletions(-)
@@ -21,3 +21,5 @@ The new [regression test](/Users/rabah/projects/anygym-codex-build/tests/codex-g
 Validation: Vitest passed **7,240 tests** in a clean full run; the production build passed; the startup bundle measured **396.7 KB**, below the 400 KB limit. `gh issue view 20` could not connect to GitHub, so the supplied issue details were used.
 
 The changes are uncommitted, as requested.
+## Fix round (Dec 27 06:47)
+Codex made no changes. Left for Claude's review.

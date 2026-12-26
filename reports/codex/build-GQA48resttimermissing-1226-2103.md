@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item GQA48resttimermissing
 Branch: codex-build-GQA48resttimermissing-1226-2103 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA48resttimermissing-1226-2103
 Changes:  3 files changed, 126 insertions(+), 2 deletions(-)
@@ -20,3 +20,5 @@ The rest-timer fix is in place, but **validation is not complete**, so this is n
 The full Vitest retry finished with three unrelated focus-plan timeouts; isolated reruns cleared two, while [focus-truths-3.6g2.test.ts](/Users/rabah/projects/anygym-codex-build/src/lib/__tests__/focus-truths-3.6g2.test.ts:54) continued to exceed its 60-second limit. The broader phone run stopped at the helper’s 20-minute limit after 30 of 181 requested specs. A subsequent rerun of two failing specs passed, but the remaining screen-wide specs are unverified.
 
 A delayed receipt read and a physical iPhone run remain unverified. `gh issue view 48` could not reach GitHub, so I used the issue text supplied in the task. The changes are uncommitted.
+## Fix round (Dec 27 07:16)
+Codex made no changes. Left for Claude's review.

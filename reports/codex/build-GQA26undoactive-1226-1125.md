@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item GQA26undoactive
 Branch: codex-build-GQA26undoactive-1226-1125 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA26undoactive-1226-1125
 Changes:  1 file changed, 66 insertions(+)
@@ -21,3 +21,5 @@ Added [codex-gqa26-gym-undo.test.ts](/Users/rabah/projects/anygym-codex-build/sr
 - Full Vitest suite: the first run had 11 timeouts under concurrent load; a two-worker rerun passed **7,241 tests**.
 
 GitHub was unreachable, so `gh issue view 26` could not retrieve the issue; I used the issue details supplied in the request. The test is uncommitted.
+## Fix round (Dec 27 06:33)
+Codex made no changes. Left for Claude's review.

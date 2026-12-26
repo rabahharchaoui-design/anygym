@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item GQA19easyknees
 Branch: codex-build-GQA19easyknees-1226-1939 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA19easyknees-1226-1939
 Changes:  1 file changed, 26 insertions(+)
@@ -24,3 +24,5 @@ Verification:
 - `gh issue view 19` could not connect to GitHub, so I relied on the issue details supplied in the request.
 
 The test file is uncommitted, as requested.
+## Fix round (Dec 27 07:07)
+Codex made no changes. Left for Claude's review.
