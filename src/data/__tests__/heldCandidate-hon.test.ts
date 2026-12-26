@@ -68,8 +68,8 @@ describe('a phone that used an oblique crunch before the Dec 25 fix (obliques na
   }
 });
 
-describe('a phone that used a move the Dec 26 fix holds (no abs movement in its own words)', () => {
-  for (const id of ['Kettlebell_Windmill', 'Kettlebell_Figure_8', 'Kettlebell_Pass_Between_The_Legs', 'Pallof_Press_With_Rotation']) {
+describe('a phone that used a move the Dec 26 fixes hold (no abs movement in its own words, or abs or obliques not sure)', () => {
+  for (const id of ['Kettlebell_Windmill', 'Kettlebell_Figure_8', 'Kettlebell_Pass_Between_The_Legs', 'Pallof_Press_With_Rotation', 'Alternate_Heel_Touchers', 'Elbow_to_Knee']) {
     it(`${id}: no longer offered, names no muscle (never "Abs"), name lookup does not throw`, async () => {
       await setUsableCandidates();
       expect(Object.values(DECK_SWAP_DATA.patterns).some((l) => l.candidates.some((c) => c.id === id))).toBe(false);

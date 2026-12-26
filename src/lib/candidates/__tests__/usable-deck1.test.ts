@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import candidateFile from '../../../../data/catalog-candidates.json';
 import catalogFile from '../../../../data/catalog.json';
 import precheckFile from '../../../../data/candidate-precheck.json';
-import { absEvidence, candidateVerdicts, deckCandidateIds, movementKey, usableByPattern, type CatalogMove, type UsableInput } from '../usable';
+import { absEvidence } from '../absRule';
+import { candidateVerdicts, deckCandidateIds, movementKey, usableByPattern, type CatalogMove, type UsableInput } from '../usable';
 import type { CandidateFile, CandidateRecord } from '../types';
 import { parsePrecheck } from '../fastReview';
 

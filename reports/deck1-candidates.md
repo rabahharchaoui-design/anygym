@@ -3,7 +3,7 @@
 Written by `DECK_CANDIDATES_OUT=reports/deck1-candidates.md npx vitest run src/lib/candidates/__tests__/usable-deck1.test.ts` from `src/lib/candidates/usable.ts` (candidateVerdicts).
 A candidate is usable only when every automatic check agrees (pattern against the source category, force and mechanic; gear and load exactly as the source and the name give them; muscles never set or corrected by hand, a sure primary region; both of its own photos in public/exc/<id>/, seen with no note and not on the pre check list; not the same movement and implement as a catalog move). A phone's own Review approvals and rejections still win both ways.
 
-Total 288: usable 79, held 209.
+Total 288: usable 77, held 211.
 
 ## Usable per pattern
 
@@ -12,7 +12,7 @@ Total 288: usable 79, held 209.
 | biceps | 17 |
 | calves | 1 |
 | chest isolation | 1 |
-| core | 17 |
+| core | 15 |
 | hinge | 2 |
 | horizontal pull | 5 |
 | horizontal push | 8 |
@@ -41,6 +41,7 @@ Total 288: usable 79, held 209.
 | abs not shown by its own name or steps | 8 |
 | no sure primary muscle | 6 |
 | pattern disagrees with the source category | 4 |
+| abs or obliques not sure | 3 |
 | obliques named in its own name or steps but not among its muscles | 3 |
 | shoulder part not sure | 2 |
 | pattern disagrees with the source force | 2 |
@@ -56,7 +57,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | 90_90_Hamstring | mobility | Hamstrings · Calves |  | held: no deck slot: mobility is not a swap ladder |
 | All_Fours_Quad_Stretch | mobility | Quads |  | held: no deck slot: mobility is not a swap ladder |
 | Alternate_Hammer_Curl | biceps | Biceps · Forearms |  | usable |
-| Alternate_Heel_Touchers | core | Abs | Crunch | usable |
+| Alternate_Heel_Touchers | core | Abs | Crunch | held: abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle |
 | Alternate_Incline_Dumbbell_Curl | biceps | Biceps · Forearms |  | usable |
 | Alternating_Deltoid_Raise | lateral delt | not sure |  | held: shoulder part not sure: the move raises the arm both ways, a person sets it; no sure primary muscle; unsure at the photo pre check: Filed as a side delt raise but the photos show the arm going forward and overhead (front delts). |
 | Alternating_Floor_Press | horizontal push | Chest · Abs, front delts, triceps |  | held: load unknown: the logger cannot count it |
@@ -139,7 +140,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Dumbbell_Tricep_Extension_-Pronated_Grip | triceps | Triceps |  | held: gear added by hand: flat_bench or adjustable_bench |
 | Dynamic_Back_Stretch | mobility | Lats |  | held: no deck slot: mobility is not a swap ladder |
 | Dynamic_Chest_Stretch | mobility | Chest · Mid back |  | held: no deck slot: mobility is not a swap ladder |
-| Elbow_to_Knee | core | Abs | flexing the spine | usable |
+| Elbow_to_Knee | core | Abs | flexing the spine | held: abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle |
 | Elbows_Back | mobility | Chest · Front delts |  | held: no deck slot: mobility is not a swap ladder; shoulder part set by hand |
 | Elevated_Cable_Rows | horizontal pull | Lats · Mid back, traps |  | held: gear added by hand: flat_bench or adjustable_bench; photo note: seated on a bench in front of a low pulley |
 | External_Rotation | accessory | Rotator cuff |  | held: no deck slot: accessory is not a swap ladder; gear added by hand: flat_bench or adjustable_bench; load set by hand: single; no sure primary muscle |
@@ -203,7 +204,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Middle_Back_Stretch | mobility | Mid back · Abs, lats, lower back |  | held: no deck slot: mobility is not a swap ladder |
 | Mountain_Climbers | cardio | Quads · Chest, hamstrings |  | held: no deck slot: cardio is not a swap ladder; shoulder part set by hand |
 | Narrow_Stance_Squats | squat | Quads · Calves, glutes, hamstrings, lower back |  | usable |
-| Oblique_Crunches | core | Abs | Crunches | held: obliques named in its own name or steps but not among its muscles |
+| Oblique_Crunches | core | Abs | Crunches | held: obliques named in its own name or steps but not among its muscles; abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle |
 | Oblique_Crunches_-_On_The_Floor | core | Abs | Crunches | held: obliques named in its own name or steps but not among its muscles |
 | On_Your_Side_Quad_Stretch | mobility | Quads |  | held: no deck slot: mobility is not a swap ladder |
 | One-Arm_Flat_Bench_Dumbbell_Flye | chest isolation | Chest |  | usable |
