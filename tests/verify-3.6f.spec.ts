@@ -1,6 +1,6 @@
 // PLAN 3.6f: real phone intake, saved priorities, weekly choices and recovery. The helper runs these.
 import { test, expect, type Page } from './fixtures';
-import { touchDragVertical } from './helpers/touch';
+import { dragHandleUp } from './helpers/reviewDrag';
 import { checkLayout, rootAtRest, simulateSafeAreas } from './helpers/layout';
 import { dbAll, dbPut } from './workout-helpers';
 
@@ -166,7 +166,7 @@ test('five priorities, sheet dismissal, balance clearing, accessible ranking and
   await expect(page.getByTestId('focus-rank').locator('li')).toHaveCount(5);
   await page.getByRole('button', { name: 'Move Abs up', exact: true }).tap();
   const last = page.getByRole('button', { name: 'Drag Side shoulders for width', exact: true });
-  await touchDragVertical(page, last, -70);
+  await dragHandleUp(last);
   await expect(page.getByTestId('rank-side_delts')).not.toContainText('5.');
   await rankDone(page);
   // A choice the app has no sure exercise for says so before it is picked, on the tile and in the sheet.
