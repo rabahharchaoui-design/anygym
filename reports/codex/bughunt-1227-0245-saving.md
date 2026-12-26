@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 27 8:41 AM: item 1 is fixed on the held branch integ-1226. Items 2 and 3 (two copies of the app) are NOW REPRODUCED by fault-injection tests and fixed on integ-1226 (branch tests-two-contexts, reviewed): Codex was right. One case stays open and needs a stored-shape change: one journal slot per row id.
+
 1. **MAJOR — STILL OPEN: Crash recovery can erase a memory-only draft or edit.**  
    [AppErrorBoundary.tsx:37](/Users/rabah/projects/anygym/src/components/AppErrorBoundary.tsx:37)  
    If storage writes fail and the latest values remain only in memory, a React render error tells the user “Your workout is saved.” Tapping Reload destroys that remaining copy.  

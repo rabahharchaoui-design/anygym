@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 27 8:41 AM: 1 and 2 fixed on integ-1226 (two-copy saving work); 3 (import skip) and 6 (console guard hides CSP errors) are with a builder on branch fix-import-dedupe; 9, 10, 11 are covered on integ-1226 (golden 11, Run monkey, golden 09 real); 4 and 7 wait on G's call about all demos offline; 5 noted on PLAN 7.5; 8 and 12 batched with the weekly minors.
+
 I found four product issues and eight test blind spots in the areas reviewed. All were reported earlier and remain **STILL OPEN** in the current source. The cross-context save race and ambiguous import case are code-traced scenarios, not reproduced failures.
 
 **Product findings**

@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 27 8:41 AM: nothing new: 1 is a product call FOR G, 2 is Codex job OBunitrack (failed twice, to requeue), 3 is fixed on integ-1226.
+
 I found three weight issues in completed features on the current `s4-run` checkout. All were reported earlier and remain present in this source.
 
 1. **MAJOR — STILL OPEN: Machine settings can belong to a different station.**  
