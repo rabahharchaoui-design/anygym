@@ -1,4 +1,4 @@
-STATUS: BUILDING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: TESTING (fix round committed, full suite running or queued; Claude: skip this item until it says NEW)
 # Codex backup build of PLAN item GQA35weekgoal
 Branch: codex-build-GQA35weekgoal-1226-0407 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA35weekgoal-1226-0407
 Changes:  3 files changed, 61 insertions(+), 7 deletions(-)
