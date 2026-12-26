@@ -1,6 +1,6 @@
 import type { DistanceUnit } from '../../lib/intake/answers';
 import type { TrackerReading } from '../../lib/gps';
-import { formatDistance, formatPace, paceUnit, spokenPace, type GoalProgress, type IntervalReading, type LiveNoteWords } from '../../lib/run';
+import { liveDistance, formatPace, paceUnit, spokenPace, type GoalProgress, type IntervalReading, type LiveNoteWords } from '../../lib/run';
 import { formatElapsed } from '../../lib/timer';
 import { DataField } from '../../ui/DataField';
 import { Divider } from '../../ui/Divider';
@@ -29,8 +29,8 @@ type Face = { label: string; value: string; unit?: string; spoken: string };
 
 function faceOf(metric: Metric, r: TrackerReading, unit: DistanceUnit): Face {
   if (metric === 'distance') {
-    const value = formatDistance(r.distanceM, unit);
-    return { label: 'Distance', value, unit, spoken: `${value} ${unit === 'mi' ? 'miles' : 'kilometers'}` };
+    const value = liveDistance(r, unit);
+    return { label: 'Distance', value, unit, spoken: r.timeOnly ? 'No distance' : `${value} ${unit === 'mi' ? 'miles' : 'kilometers'}` };
   }
   if (metric === 'time') {
     const value = formatElapsed(r.movingSec);

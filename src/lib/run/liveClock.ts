@@ -72,6 +72,8 @@ export function inGap(tracker: TrackerState, nowMs: number): boolean {
  * at that moment, so the dot goes (liveHere), and none after it until a new position comes in.
  */
 export function msToNextFace(tracker: TrackerState, nowMs: number, hereMs: number | null = null): number | null {
+  // Location off: the clock counts by itself, second by second (gps timed.ts).
+  if (tracker.timedAt !== undefined && !tracker.manual) return 1000 - (liveMovingMs(tracker, nowMs) % 1000);
   if (!counting(tracker)) {
     if (tracker.manual) return hereMs === null ? null : toStale(hereMs, nowMs);
     // Auto paused: one wake when the last position turns older than GAP_SEC, so the screen can say

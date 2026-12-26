@@ -17,8 +17,9 @@ export type GoalProgress = {
 
 export const GOAL_REACHED = 'Goal reached';
 
-export function goalProgress(goal: RunGoal | null, now: { distanceM: number; movingSec: number }, unit: DistanceUnit): GoalProgress | null {
-  if (!goal) return null;
+export function goalProgress(goal: RunGoal | null, now: { distanceM: number; movingSec: number; timeOnly?: boolean }, unit: DistanceUnit): GoalProgress | null {
+  // Location off: how far is not known, so nothing is said about a distance goal.
+  if (!goal || (goal.kind === 'distance' && now.timeOnly)) return null;
   const total = goal.kind === 'distance' ? goal.meters : goal.seconds;
   const done = goal.kind === 'distance' ? now.distanceM : now.movingSec;
   if (!(total > 0)) return null;

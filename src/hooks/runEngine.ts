@@ -125,7 +125,7 @@ function startWatch() {
   stopWatch();
   watchedAt = Date.now();
   if (state.live) runDiagLog.note(watchedAt, 'watch:restarted');
-  if (!navigator.geolocation) return dispatch({ type: 'gps', trouble: 'unavailable' });
+  if (!navigator.geolocation) return dispatch({ type: 'gps', trouble: 'denied', now: watchedAt }); // none to wait for: location off
   watchId = navigator.geolocation.watchPosition(
     (pos) => {
       earlyTrouble = null;
@@ -153,7 +153,7 @@ function startWatch() {
     (err) => {
       earlyTrouble = err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable';
       runDiagLog.note(Date.now(), `error:${earlyTrouble}`);
-      dispatch({ type: 'gps', trouble: earlyTrouble });
+      dispatch({ type: 'gps', trouble: earlyTrouble, now: Date.now() });
     },
     WATCH,
   );
@@ -161,6 +161,7 @@ function startWatch() {
 
 /** The 5 s beat: save, and start the watch again while GPS is lost (PLAN 4.4b 6). */
 function every5s() {
+  if (state.live?.tracker.timedAt !== undefined) dispatch({ type: 'tick', now: Date.now() }); // location off: the beat counts the time
   save();
   if (state.live && navigator.geolocation && document.visibilityState === 'visible' && rewatchDue(state.live, Date.now(), watchedAt)) {
     rewatch();
@@ -322,7 +323,7 @@ export const runEngine = {
       if (state.live?.id === live.id && !state.autosaveFailed) set({ autosaveFailed: true }); // TF1: told now
     });
     attach();
-    if (earlyTrouble) dispatch({ type: 'gps', trouble: earlyTrouble });
+    if (earlyTrouble) dispatch({ type: 'gps', trouble: earlyTrouble, now: live.startedAt }); // location off: the clock runs from GO
   },
 
   pause(): void {
@@ -330,7 +331,7 @@ export const runEngine = {
     save();
   },
   resume(): void {
-    dispatch({ type: 'resume' });
+    dispatch({ type: 'resume', now: Date.now() });
     save();
   },
   setAutoPause(on: boolean): void {

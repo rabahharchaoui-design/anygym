@@ -9,13 +9,18 @@ import type { LiveRun } from './live';
 import { liveRow } from './snapshot';
 
 /** The run row with its end (SPEC 12.11). */
-export const finishRun = (run: LiveRun, endedAt: number): Run => ({ ...liveRow(run), endedAt });
+export function finishRun(run: LiveRun, endedAt: number): Run {
+  const row = liveRow(run);
+  // Location off: no positions to measure the whole length from, so it is start to end.
+  return { ...row, ...(row.timeOnly ? { elapsedSec: (endedAt - row.startedAt) / 1000 } : {}), endedAt };
+}
 
 export { MIN_RUN_M, runVerdict, type RunVerdict } from './verdict';
 import type { RunVerdict } from './verdict';
 
 export const VERDICT_WORDS: Record<Exclude<RunVerdict, 'ok'>, { title: string; line: string }> = {
   'no-gps': { title: 'No GPS on this run', line: 'The phone never found a position it could trust, so there is no distance or route to show.' },
+  'time-only': { title: 'Location was off', line: 'Location was off for AnyGym, so this run has its time only: no distance, pace or route.' },
   'too-short': { title: 'Too short to measure', line: 'Under 50 m was recorded. That is too little for an honest distance or pace.' },
 };
 
