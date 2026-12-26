@@ -124,7 +124,9 @@ async function finishLocked(sessionId: string, db: AnyGymDB, now: number, pendin
         if (!ev) throw new UnsavedWritesError();
         // Saved under its id with other values (another tab checked the same row): this input is not
         // saved. By its fingerprint alone, as rowLog judges a tapped input: a lineage never proves it.
-        if (ev.fp !== undefined && ev.fp !== draftFp(j.draft as Draft)) throw new UnsavedWritesError();
+        // An entry with nothing to log (no fingerprint) holds no input, as rowConflicts.ts judges it.
+        const mine = draftFp(j.draft as Draft);
+        if (ev.fp !== undefined && mine !== null && ev.fp !== mine) throw new UnsavedWritesError();
       }
       // A correction another tab could not journal waits in the shared fallback (PLAN 2.0i): finishing
       // now would end the workout under it and Try again would then discard it.

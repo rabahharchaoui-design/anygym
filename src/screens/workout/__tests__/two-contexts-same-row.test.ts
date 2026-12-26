@@ -188,3 +188,11 @@ it('a live conflict is told once, by the tab whose input was put back, and its r
   B.storageEvent();
   expect(returnedExercises(sid)).toEqual(new Set());
 });
+
+it('an entry with nothing to log under a saved id (no app path writes one) never keeps Finish from ending the workout', async () => {
+  const { sid, id } = await cutOff();
+  const e = (await B.db.journal.get(id))!;
+  await B.db.journal.put({ ...e, draft: { ...e.draft, reps: 0 } });
+  expect(await B.rowLog.prepareFinish(sid, { queue: await queue() })).toEqual([]);
+  expect(await B.workouts.finishWorkout(sid, B.db, 2, undefined, undefined, null)).toMatchObject({ saved: true, sets: 1 });
+});
