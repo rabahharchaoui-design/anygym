@@ -20,18 +20,23 @@
 // J waits for two animation frames, which a browser stops in a tab that is not visible, so the gap
 // before J is as long as the lifter looks at the other tab, not just a few milliseconds.
 //
-// What the person sees is not decided here (submitRow says false, but its screen may be gone):
-// tests/two-contexts.spec.ts.
+// Finish cannot know of a ✓ that only another tab's memory holds, so the set stays out of the workout.
+// What the fix closes is the silence: "Could not save that set" was said to a screen already gone (an
+// ended workout leaves for Today). Now that screen waits for its Log and Today says it (endedUnsaved.ts,
+// asked here after every order; on screen: tests/two-contexts.spec.ts). And a hidden page no longer waits
+// for frames before J (ui/afterPaint.ts idleAfterPaint), so leaving a tab closes the gap.
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { drain, freshPhone, holdTransaction, interleavings, logSteps, RECONCILE, refusePuts, tab, tapLog, type Tab } from './twoContexts';
 
 type Step = 'T' | 'J' | 'S' | 'P1' | 'P2' | 'F' | 'C';
 /** Which of A's writes fail, and whether the browser delivers its `storage` event at once or only at the end. */
 type Fault = { local: boolean; mirror: boolean; journal: boolean; event: 'now' | 'late' };
-type Run = { order: Step[]; fault: Fault; name: string; finished: boolean; refused: boolean; ok: boolean; saved: number[]; journaled: number[]; rowKept: boolean; sessionId: string };
+type Run = { order: Step[]; fault: Fault; name: string; finished: boolean; refused: boolean; ok: boolean; saved: number[]; journaled: number[]; rowKept: boolean; /** What A counts for Today's message when it leaves the ended workout. */ told: number; sessionId: string };
 
 let A: Tab;
 let B: Tab;
+/** The module of context A (its own memory), taken as A was made. */
+let ended: typeof import('../endedUnsaved');
 let puts: ReturnType<typeof refusePuts>;
 const runs: Run[] = [];
 
@@ -89,7 +94,7 @@ async function run(order: Step[], fault: Fault): Promise<Run> {
   for (const t of [A, B]) t.storageEvent();
   const faults = [fault.local && 'localStorage', fault.mirror && 'mirror', fault.journal && 'journal'].filter(Boolean).join('+') || 'nothing';
   return {
-    order, fault, finished, refused, sessionId: sid,
+    told: await ended.settleEnded(sid), order, fault, finished, refused, sessionId: sid,
     name: `${order.join(' ')} (${faults} fails, event ${fault.event})`,
     ok: await log.ok(),
     saved: (await A.db.sets.toArray()).map((s) => s.reps!).sort((a, b) => a - b),
@@ -105,6 +110,7 @@ const leftOut = (r: Run) => r.finished && !r.saved.includes(6);
 beforeAll(async () => {
   puts = refusePuts();
   A = await tab();
+  ended = await import('../endedUnsaved'); // before B: the same modules as A
   B = await tab();
   await A.db.open();
   await B.db.open();
@@ -151,10 +157,30 @@ it('left out by Finish, the values are still in the journal: Undo of Finish brin
   expect((await B.db.sets.toArray()).map((s) => s.reps!).sort((a, b) => a - b)).toEqual([6, 8]);
 });
 
-// THE DEFECT (REPRODUCED). Correct: a row checked before Finish is saved with the workout, or Finish is
-// refused, or (when no store took anything) the person is told and the row is there to save. Today
-// every order with T, then F, then J leaves the set out once the copy's write failed (with a
-// localStorage that works and an event in time, only a ✓ between P2 and F).
-it.fails('a row checked before Finish is never left out of the saved workout', () => {
-  expect(runs.filter((r) => !r.fault.journal && before(r, 'T', 'F') && leftOut(r)).map((r) => r.name)).toEqual([]);
+// REPRODUCED before the fix (30 orders with the journal working), silently. Now the person is told in every one.
+it('a set left out of the saved workout is always told on Today, counted once', () => {
+  expect(runs.filter(leftOut).length).toBeGreaterThan(0);
+  expect(runs.filter((r) => leftOut(r) && r.told !== 1).map((r) => r.name)).toEqual([]);
+});
+
+it('and nothing is told when every checked set is in the workout', () => {
+  expect(runs.filter((r) => r.finished && !leftOut(r) && r.told !== 0).map((r) => r.name)).toEqual([]);
+});
+
+it('leaving waits for a running Log, never past the limit: then what this tab checked still counts', async () => {
+  await freshPhone(A, B);
+  const { id: sid } = await A.workouts.startWorkout('g', A.db);
+  const log = logSteps(A, sid, 6);
+  log.tap();
+  await log.journal(); // the set's own write hangs
+  expect(await ended.settleEnded(sid, {}, 20)).toBe(1);
+  await log.set();
+  expect(await ended.settleEnded(sid, {}, 1000)).toBe(0);
+});
+
+it('says it in plain words', () => {
+  expect(ended.endedText(0, false)).toBeNull();
+  expect(ended.endedText(1, false)).toBe('1 set did not save. It is not in this workout.');
+  expect(ended.endedText(2, false)).toBe('2 sets did not save. They are not in this workout.');
+  expect(ended.endedText(1, true)).toBe('1 set did not save. That workout was discarded.');
 });

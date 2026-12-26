@@ -10,18 +10,23 @@ import { checkCurrent, dbAll, exerciseView, fillReps, finishAnyway, loggedRows, 
 // From that ✓ on, the page gets no animation frames, as a browser does with a tab the lifter left; then
 // they run again. No IndexedDB transaction is held open (the other page would queue behind it).
 //
-// The two defects are marked with test.fail() just before their last assertion, never at the top: a
-// setup that breaks still fails the test.
+// Both were reproduced here first (the set gone with nothing said); these now pin the fixes.
 
 const SQUAT = 'barbell-back-squat';
-type Win = Window & { __release?: () => void; __setWrite?: 'committed' | 'refused'; __refused?: string[] };
+type Win = Window & { __release?: () => void; __heal?: () => void; __setWrite?: 'committed' | 'refused'; __refused?: string[] };
 
 test.beforeEach(() => test.skip(test.info().project.name !== 'iPhone 15', 'two pages run on iPhone 15'));
 
 const own = async (page: Page) => (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);
 const reps = async (page: Page) => (await own(page)).map((s) => s.reps);
 const ended = async (page: Page) => (await dbAll<{ id: string; endedAt?: number }>(page, 'sessions')).filter((s) => !s.id.startsWith('seed-')).some((s) => s.endedAt !== undefined);
-const notSaved = (page: Page) => page.getByText(/(could|did) not (be )?save/i);
+const NOT_IN_WORKOUT = '1 set did not save. It is not in this workout.';
+/** The browser's own signs that the lifter left the tab, or is back. */
+const showPage = (page: Page, visible: boolean) =>
+  page.evaluate((state) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, visible ? 'visible' : 'hidden');
 
 /** The next ✓ of `page` is stored, but its writes wait until release(). `refuse`: where the ✓'s own copy of the row is refused. */
 async function holdNextLog(page: Page, refuse: { local?: boolean; mirror?: boolean } = {}) {
@@ -29,12 +34,14 @@ async function holdNextLog(page: Page, refuse: { local?: boolean; mirror?: boole
     const w = window as Win;
     const refused: string[] = (w.__refused = []);
     let held = false;
+    let healed = false;
+    w.__heal = () => void (healed = true);
     const frames: FrameRequestCallback[] = [];
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (fn) => (held ? frames.push(fn) : raf(fn));
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
-      if (held && refuse.local && k === 'anygym-drafts') {
+      if (held && !healed && refuse.local && k === 'anygym-drafts') {
         refused.push('local');
         throw new DOMException('full', 'QuotaExceededError');
       }
@@ -42,7 +49,7 @@ async function holdNextLog(page: Page, refuse: { local?: boolean; mirror?: boole
     };
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: [unknown, IDBValidKey?]) {
-      if (held && refuse.mirror && this.name === 'kv' && (a[0] as { key?: string }).key === 'anygym-drafts') {
+      if (held && !healed && refuse.mirror && this.name === 'kv' && (a[0] as { key?: string }).key === 'anygym-drafts') {
         refused.push('mirror');
         throw new DOMException('injected write failure', 'UnknownError');
       }
@@ -67,6 +74,8 @@ async function holdNextLog(page: Page, refuse: { local?: boolean; mirror?: boole
   }, refuse);
 }
 const release = (page: Page) => page.evaluate(() => (window as Win).__release!());
+/** The phone takes writes again; the frames are still held. */
+const heal = (page: Page) => page.evaluate(() => (window as Win).__heal!());
 const setWrite = (page: Page) => page.evaluate(() => (window as Win).__setWrite ?? 'waiting');
 
 /** The same workout open in a second page. */
@@ -113,19 +122,57 @@ test('(A) the drafts copy fails and the journal waits: Finish in the other page 
   expect(errors).toEqual([]);
 });
 
-test('(A) both copies of the ✓ refused and the journal waits: the other page finishes, and the person is told the set did not save', async ({ page, context }) => {
+test('(A) both copies of the ✓ refused and the journal waits: the other page finishes, Today says the set did not save, and Undo of Finish brings its row back', async ({ page, context }) => {
+  const errors = watchErrors(page);
+  const { other, first } = await secondSetHeld(page, context, { local: true, mirror: true });
+  await other.getByRole('button', { name: 'Finish', exact: true }).tap();
+  await finishAnyway(other);
+  await expect(other.getByTestId('finish-screen')).toBeVisible();
+  // The first page stays on the workout until its Log came to an end.
+  expect(page.url()).toContain('#/workout/');
+  await release(page);
+  await expect(page.getByTestId('toast-text')).toHaveText(NOT_IN_WORKOUT);
+  await expect(page).toHaveURL(/#\/$/);
+  expect(await reps(page)).toEqual([first]);
+  // Undo of Finish, in the page that finished.
+  await other.getByRole('button', { name: 'Done', exact: true }).tap();
+  await other.getByRole('status').filter({ hasText: 'Workout saved' }).getByRole('button', { name: 'Undo', exact: true }).tap();
+  const theirs = exerciseView(other, SQUAT);
+  await expect(other).toHaveURL(/#\/workout\//);
+  if (!(await theirs.isVisible())) await other.goto(`${other.url().replace(/\/$/, '')}/${SQUAT}`);
+  await expect(loggedRows(theirs)).toHaveCount(1);
+  await expect(theirs.getByTestId('set-todo').first().getByTestId('reps-cell')).toHaveText('12');
+  await checkCurrent(theirs).tap();
+  await expect(loggedRows(theirs)).toHaveCount(2);
+  expect(await reps(other)).toEqual([first, 12]);
+  expect(await dbAll(other, 'journal')).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('(A) finished while the first page is hidden: it says so when the lifter is back, not before', async ({ page, context }) => {
   const { other } = await secondSetHeld(page, context, { local: true, mirror: true });
   await other.getByRole('button', { name: 'Finish', exact: true }).tap();
   await finishAnyway(other);
-  // Finish may refuse one day (a fix); today it ends the workout with one set.
-  await expect(other.getByTestId('unsaved-sheet').or(other.getByTestId('finish-screen')).first()).toBeVisible();
+  await expect(other.getByTestId('finish-screen')).toBeVisible();
+  await heal(page);
+  await showPage(page, false); // the Log is written now, without frames
+  await expect.poll(() => setWrite(page)).toBe('refused');
+  await expect(page.getByTestId('toast-text').filter({ hasText: NOT_IN_WORKOUT })).toHaveCount(0);
+  expect(page.url()).toContain('#/workout/');
   await release(page);
-  await expect.poll(() => setWrite(page)).not.toBe('waiting');
-  // THE DEFECT (REPRODUCED). Correct: the set is saved, or the first page says it did not save. Today
-  // the workout ended under it, so the first page has already gone to Today, and "Could not save that
-  // set" is said to a screen that is gone.
-  test.fail();
-  await expect(async () => expect((await reps(page)).includes(12) || (await notSaved(page).count()) > 0).toBe(true)).toPass({ timeout: 3000 });
+  await showPage(page, true);
+  await expect(page.getByTestId('toast-text')).toHaveText(NOT_IN_WORKOUT);
+});
+
+test('(A) the lifter leaves right after the ✓: the set is written without waiting for frames, and Finish in the other page has it', async ({ page, context }) => {
+  const { other, first } = await secondSetHeld(page, context, { local: true, mirror: true });
+  await heal(page);
+  await showPage(page, false); // still no frames: release() is never called
+  await expect.poll(() => setWrite(page)).toBe('committed');
+  await other.getByRole('button', { name: 'Finish', exact: true }).tap();
+  await finishAnyway(other);
+  await expect(other).toHaveURL(/\/done$/);
+  expect(await reps(other)).toEqual([first, 12]);
 });
 
 test('(B) the same row checked in both pages, the first ✓ written last: its reps are the next row to do', async ({ page, context }) => {

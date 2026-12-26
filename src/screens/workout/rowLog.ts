@@ -37,6 +37,7 @@ import { retrySubmission, sentOf } from '../../lib/sent';
 import { reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
 import { logKey } from '../../lib/logQueue';
 import { parts, rowsOf, storageArg, type Deps } from './rowDeps';
+import { noteLate } from './endedUnsaved';
 import { conflicts, entryFp, keepInput, releaseEntry } from './rowConflicts';
 import { cancelKey, cancelledOf, committedMap, committedOf, journalOf, receiptOf, type Receipt } from '../../db/rowReceipts';
 
@@ -186,7 +187,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
   return queue.submit(
     logKey(sessionId, exerciseId),
     draft.id,
-    async () => {
+    () => noteLate(sessionId, draft.id, fp, db, async () => {
       // Journaled in IndexedDB first (PLAN 1.7i); a full phone frees pictures and tries once more (R7 4). If it fails, nothing is written and the row reports it (its mark stays, Finish refuses).
       const key = [...sessionDrafts(sessionId, ...storageArg(deps))].find(([, d]) => d.id === draft.id)?.[0] ?? rowKey(exerciseId, 0);
       const { submitted: _mark, ...values } = draft;
@@ -208,6 +209,8 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
         if (err instanceof LogConflictError) {
           // Other values were logged under this id (PLAN 2.0l): that set stays, this input is kept as
           // the next row (reconciled below), and nothing is acknowledged.
+          // The workout ended meanwhile: this input is in no workout and has no next row; Today says so.
+          if ((await db.sessions.get(sessionId))?.endedAt !== undefined) throw err;
           // The input tapped just now is never judged superseded by that write's lineage (PLAN SV2).
           landed = { rev: err.rev, fp: err.fp };
           await keepConflicting(sessionId, exerciseId, key, draft, fp, landed, deps);
@@ -225,7 +228,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
       // Only the very input this tap submitted is acknowledged (rest timer, what comes next).
       if (mine()) deps.onLanded?.();
       return true;
-    },
+    }),
     (id) => {
       const got = landed as Receipt | null;
       if (got) reconcileExercise(sessionId, exerciseId, committedMap(new Map([[id, got.rev]]), new Map(got.fp !== undefined ? [[id, got.fp]] : []), new Map(got.ancestors ? [[id, got.ancestors]] : [])), deps);
