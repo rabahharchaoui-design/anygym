@@ -369,7 +369,8 @@ test('D5. unknown load types: does a plan exercise or a quick exercise ask how i
 const scrollers = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *:not([data-tap-through])'))) {
+      // The back swipe strip scrolls on purpose (a finger can scroll the page from the edge); it is not a view.
       const cs = getComputedStyle(el);
       if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) out.push(`${el.tagName}.${String(el.className).slice(0, 40)} sh=${el.scrollHeight} ch=${el.clientHeight}`);
     }
