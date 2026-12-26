@@ -2,12 +2,12 @@
 
 Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts checks it is current). Every exercise id a workout can open: every plan exercise in data/exercise-map.json and every catalog exercise in data/catalog.json, and (PLAN DECK1) every candidate move the swap and curate decks offer.
 
-- Exercises: 303
-- With a How to section that is not empty (demo, cues or muscles): 263 (87%)
+- Exercises: 301
+- With a How to section that is not empty (demo, cues or muscles): 261 (87%)
 - Honest line on purpose (no sure demo, cues or muscles; the map says why): 40
-- Demo coverage: 228 of 303 (75%)
-- Cue coverage: 262 of 303 (86%)
-- Buckets: demo and cues 228, demo without cues 0, words only (cues or muscles, no demo) 35, nothing sure 40
+- Demo coverage: 226 of 301 (75%)
+- Cue coverage: 260 of 301 (86%)
+- Buckets: demo and cues 226, demo without cues 0, words only (cues or muscles, no demo) 35, nothing sure 40
 
 ## Missing
 
@@ -370,7 +370,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Wide-Grip_Lat_Pulldown | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) |
 | 3_4_Sit-Up | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Alternate_Hammer_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Alternate_Heel_Touchers | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Alternate_Incline_Dumbbell_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Band_Pull_Apart | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Barbell_Ab_Rollout_-_On_Knees | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
@@ -394,7 +393,6 @@ Written by `npm run howto-coverage` (src/data/__tests__/howToCoverage.test.ts ch
 | Dumbbell_Bench_Press_with_Neutral_Grip | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Dumbbell_One-Arm_Shoulder_Press | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Dumbbell_Prone_Incline_Curl | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
-| Elbow_to_Knee | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Flat_Bench_Lying_Leg_Raise | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Flexor_Incline_Dumbbell_Curls | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |
 | Frog_Sit-Ups | animation | shown | 3 | yuhonas/free-exercise-db, Unlicense (public domain) (candidate move offered by the decks) |

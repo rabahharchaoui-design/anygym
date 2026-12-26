@@ -7,7 +7,8 @@
 //   load     the load the source's equipment gives (never set by hand, never unknown);
 //   muscles  the source's own primary muscles, never corrected by hand, the shoulder part by the SPEC 4.5
 //            rules (never set by hand), with a sure primary region on the map;
-//            "Abs" only when its own name or steps describe an abs movement (absEvidence);
+//            "Abs" only when its own name or steps describe an abs movement, straight or naming the
+//            abs when it goes to one side (absRule.ts);
 //   photos   both of its own photos in public/exc/<id>/, seen on the contact sheet with no note, and not
 //            on the pre check's "check carefully" list;
 //   and it is not the same movement with the same implement as a catalog move.
@@ -15,6 +16,7 @@
 // (approved stays in, Wrong or Fix stays out): see deckCandidateIds. Pure.
 import type { EquipmentId } from '../../db/types';
 import type { Pattern } from '../swap';
+import { absEvidence, sidedWithoutAbs } from './absRule';
 import { SHOULDER_NOT_SURE, nameWordGear, sourceGear } from './rules';
 import type { CandidateRecord } from './types';
 import type { CandidateReviewRow } from './review';
@@ -87,25 +89,6 @@ function patternReasons(c: CandidateRecord): string[] {
   return out;
 }
 
-/** Names of abs movements: the trunk or the legs curl or lift, a rollout, a plank. */
-const ABS_NAME = /\bcrunch(es)?\b|\bsit[\s-]?ups?\b|\bleg raises?\b|\broll[\s-]?outs?\b|\bplanks?\b/i;
-/** The same movements in the steps, or the abs worked by name (never a tip to only keep them tight). */
-const ABS_STEPS: readonly RegExp[] = [
-  /\bcrunch(es|ing)?\b/i,
-  /\bflex(ing)?\b[^.]*\bspine\b/i,
-  /\bcurl(ing)?\b[^.]*\b(up|torso|upper body)\b/i,
-  /\blift your torso\b/i,
-  /\b(raise|lift) your legs\b/i,
-  /\b(bring|pull|tuck)(ing)?\b[^.]*\b(knees?|thighs)\b[^.]*\b(in|into|towards?)\b/i,
-  /\b(using|squeez\w+|contract\w*)\b[^.]*\babs\b/i,
-];
-
-/** The candidate's own words that show an abs movement; null: its source "abdominals" is not a sure "Abs". */
-export function absEvidence(c: Pick<CandidateRecord, 'name' | 'instructions'>): string | null {
-  const steps = c.instructions.join(' ');
-  return ABS_NAME.exec(c.name)?.[0] ?? ABS_STEPS.map((re) => re.exec(steps)?.[0]).find((m) => m !== undefined) ?? null;
-}
-
 function muscleReasons(c: CandidateRecord): string[] {
   const out: string[] = [];
   if (c.checks.muscles.how.startsWith('corrected by hand')) out.push('muscles corrected by hand');
@@ -118,7 +101,10 @@ function muscleReasons(c: CandidateRecord): string[] {
   // but its muscles do not list them: its "abdominals" is not a sure abs label until a person sets it.
   if (!c.primaryMuscles.includes('obliques') && /\bobliques?\b/i.test(`${c.name} ${c.instructions.join(' ')}`)) out.push('obliques named in its own name or steps but not among its muscles');
   // Honesty Dec 26: the source files hinges, side bends, overhead holds and twists under "abdominals" too.
-  if (c.primaryMuscles.includes('abdominals') && !absEvidence(c)) out.push('abs not shown by its own name or steps: no curl, leg raise, rollout or plank, a person sets the muscle');
+  if (c.primaryMuscles.includes('abdominals')) {
+    if (!absEvidence(c)) out.push('abs not shown by its own name or steps: no curl, leg raise, rollout or plank, a person sets the muscle');
+    else if (!c.primaryMuscles.includes('obliques') && sidedWithoutAbs(c)) out.push('abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle');
+  }
   return out;
 }
 

@@ -50,30 +50,6 @@
    ],
    "goodFor": "Builds the biceps."
   },
-  "Alternate_Heel_Touchers": {
-   "cues": [
-    {
-     "text": "Lie with knees bent, feet apart, arms by your sides.",
-     "from": [
-      0
-     ]
-    },
-    {
-     "text": "Crunch up and to one side to touch that heel.",
-     "from": [
-      1
-     ]
-    },
-    {
-     "text": "Return slowly, then reach for the other heel.",
-     "from": [
-      2,
-      3
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
-  },
   "Alternate_Incline_Dumbbell_Curl": {
    "cues": [
     {
@@ -644,30 +620,6 @@
     }
    ],
    "goodFor": "Builds the biceps."
-  },
-  "Elbow_to_Knee": {
-   "cues": [
-    {
-     "text": "Lie down, one leg crossed over the other bent knee.",
-     "from": [
-      0
-     ]
-    },
-    {
-     "text": "Hands behind head, twist to bring elbow to opposite knee.",
-     "from": [
-      0,
-      1
-     ]
-    },
-    {
-     "text": "Return, finish your reps, then switch sides.",
-     "from": [
-      2
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
   },
   "Flat_Bench_Lying_Leg_Raise": {
    "cues": [
