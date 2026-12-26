@@ -167,7 +167,7 @@ function setOf(sessionId: string, exerciseId: string, d: Draft, id: string) {
  * the exercise's drafts are reconciled with it, mounted or not. `onLanded` runs right after the
  * set committed (rest timer, what comes next). Resolves false when it failed (the mark stays).
  */
-export function submitRow(sessionId: string, exerciseId: string, draft: Draft, deps: Deps & { onLanded?: () => void } = {}): Promise<boolean> {
+export function submitRow(sessionId: string, exerciseId: string, draft: Draft, deps: Deps & { onLanded?: () => void; /** Another tab saved this row first; the input is a row of its own now. */ onConflict?: () => void } = {}): Promise<boolean> {
   const { db, queue } = parts(deps);
   const set = setOf(sessionId, exerciseId, draft, draft.id);
   if (!set) return Promise.resolve(false);
@@ -214,6 +214,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
           // The input tapped just now is never judged superseded by that write's lineage (PLAN SV2).
           landed = { rev: err.rev, fp: err.fp };
           await keepConflicting(sessionId, exerciseId, key, draft, fp, landed, deps);
+          deps.onConflict?.();
           return true;
         }
         // Logged before and deleted since: committed, so the row is used up, never logged again.

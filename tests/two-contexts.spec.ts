@@ -15,11 +15,13 @@ import { checkCurrent, dbAll, exerciseView, fillReps, finishAnyway, loggedRows, 
 const SQUAT = 'barbell-back-squat';
 type Win = Window & { __release?: () => void; __heal?: () => void; __setWrite?: 'committed' | 'refused'; __refused?: string[] };
 
+test.use({ finishAsk: 'ask' });
 test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'two pages run on iPhone 15 and SE'));
 
 const own = async (page: Page) => (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);
 const reps = async (page: Page) => (await own(page)).map((s) => s.reps);
 const ended = async (page: Page) => (await dbAll<{ id: string; endedAt?: number }>(page, 'sessions')).filter((s) => !s.id.startsWith('seed-')).some((s) => s.endedAt !== undefined);
+const OTHER_TAB = 'This set was logged in another tab. Your numbers are the next row.';
 const NOT_IN_WORKOUT = '1 set did not save. It is not in this workout.';
 /** The browser's own signs that the lifter left the tab, or is back. */
 const showPage = (page: Page, visible: boolean) =>
@@ -230,6 +232,7 @@ test('(B) the same row checked in both pages, the first ✓ written last: its re
   expect(await reps(other)).toEqual([8]);
   await release(page);
   await expect.poll(() => setWrite(page)).not.toBe('waiting');
+  await expect(page.getByTestId('toast-text')).toHaveText(OTHER_TAB);
   // The 8 stays saved; the 12 is the next row, still to do, in both pages and after a reload.
   for (const v of [view, theirs]) {
     await expect(loggedRows(v)).toHaveCount(1);
@@ -241,4 +244,38 @@ test('(B) the same row checked in both pages, the first ✓ written last: its re
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(2);
   expect(await reps(page)).toEqual([8, 12]);
+});
+
+test('(B) the last planned row checked in both pages: the row put back is an extra one, and Finish asks about it', async ({ page, context }) => {
+  const view = await squat(page);
+  for (const n of [1, 2]) {
+    await checkCurrent(view).tap();
+    await expect(loggedRows(view)).toHaveCount(n);
+  }
+  await navIdle(page);
+  const other = await secondPage(page, context, 2);
+  await fillReps(view, view.getByTestId('set-todo').first(), 12);
+  await holdNextLog(page);
+  await checkCurrent(view).tap();
+  await expect(view.locator('[data-testid="set-todo"][data-sending]')).toHaveCount(1);
+  const theirs = exerciseView(other, SQUAT);
+  await fillReps(theirs, theirs.getByTestId('set-todo').first(), 8);
+  await checkCurrent(theirs).tap();
+  await expect(loggedRows(theirs)).toHaveCount(3);
+  await release(page);
+  await expect(page.getByTestId('toast-text')).toHaveText(OTHER_TAB);
+  await expect(view.getByTestId('set-todo').first().getByTestId('reps-cell')).toHaveText('12');
+  // Every planned set is done, so without that row Finish asks nothing.
+  const finish = page.getByRole('button', { name: 'Finish', exact: true });
+  await finish.tap();
+  const question = page.getByRole('dialog', { name: 'Finish anyway?' });
+  await expect(question).toContainText('1 exercise left');
+  await question.getByRole('button', { name: 'Keep going' }).tap();
+  await expect(question).toHaveCount(0);
+  await checkCurrent(view).tap();
+  await expect(loggedRows(view)).toHaveCount(4);
+  await navIdle(page);
+  await finish.tap();
+  await expect(page).toHaveURL(/\/done$/);
+  expect((await reps(page)).slice(2)).toEqual([8, 12]);
 });

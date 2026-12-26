@@ -16,7 +16,7 @@
 // from its entry as a set that did not save (adoptJournal); and Finish compares an entry's values with what
 // its id saved (workoutFinish.ts), refusing when they differ.
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { drain, freshPhone, interleavings, lb, logSteps, refusePuts, tab, type Tab } from './twoContexts';
+import { drain, freshPhone, interleavings, lb, logSteps, refusePuts, tab, tapLog, type Tab } from './twoContexts';
 
 type Step = 'Ta' | 'Ja' | 'Sa' | 'Tb' | 'Jb' | 'Sb';
 const REPS = { a: 8, b: 6 };
@@ -164,4 +164,27 @@ it('cut off, the row edited since its ✓: Try again saves what was checked, the
   expect(await B.rowLog.retryFailed(sid, deps)).toBe(true);
   expect((await B.db.sets.toArray()).map((s) => s.reps).sort()).toEqual([6, 8]);
   expect(B.rowLog.rowsOf(sid, 'ex').map((r) => [r?.id, r?.reps, r?.submitted])).toEqual([[`${id}~2`, 9, undefined]]);
+});
+
+it('a live conflict is told once, by the tab whose input was put back, and its row is known until it is logged', async () => {
+  const { returnedExercises } = await import('../rowConflicts');
+  await freshPhone(A, B);
+  const { id: sid } = await A.workouts.startWorkout('g', A.db);
+  A.drafts.saveDraft(sid, 'ex@0', { id: `row-${sid}`, load: lb(100), reps: 10, type: 'normal', rev: 1 });
+  await drain(A);
+  B.rowLog.rowsOf(sid, 'ex');
+  const told: string[] = [];
+  const mine = tapLog(A, sid, 'ex', 8);
+  await drain(A, B);
+  expect(await B.rowLog.submitRow(sid, 'ex', tapLog(B, sid, 'ex', 6), { onConflict: () => told.push('B') })).toBe(true);
+  expect(returnedExercises(sid)).toEqual(new Set());
+  expect(await A.rowLog.submitRow(sid, 'ex', mine, { onConflict: () => told.push('A'), onLanded: () => told.push('landed') })).toBe(true);
+  expect(told).toEqual(['A']);
+  A.storageEvent();
+  B.storageEvent();
+  expect(returnedExercises(sid)).toEqual(new Set(['ex']));
+  const row = B.rowLog.rowsOf(sid, 'ex').find((r) => r?.reps === 8)!;
+  expect(await B.rowLog.submitRow(sid, 'ex', { ...row, submitted: row.rev })).toBe(true);
+  B.storageEvent();
+  expect(returnedExercises(sid)).toEqual(new Set());
 });

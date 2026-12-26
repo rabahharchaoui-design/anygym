@@ -10,6 +10,7 @@ import { logQueue, STILL_SAVING } from '../../lib/logQueue';
 import type { useNav } from '../../ui/nav';
 import { handDiscard } from '../today/discardHandover';
 import { DISCARDED, HAS_SETS } from '../today/useDiscard';
+import { returnedExercises } from './rowConflicts';
 import type { Workout } from './useWorkout';
 
 /** On the workout itself: a Log that did not save is on its row (Try again there). */
@@ -39,7 +40,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     if (finishing.current || w.sessionMissing) return; // over already (useEndedWorkout): this screen is leaving
     // Not loaded yet, or a set still saving: Finish as before (it says so and waits, PLAN SV1).
     if (!w.ready || logQueue.busy(sessionId)) return void finishNow();
-    const q = finishAsk(w.entries, w.done, w.sets.length);
+    const q = finishAsk(w.entries, w.done, w.sets.length, returnedExercises(sessionId));
     if (!q) return void finishNow();
     // A Log that did not save (or is saving), or a deleted set waiting for its Undo, is something
     // logged: Finish as before offers Try again, or Bring it back / Keep it deleted.

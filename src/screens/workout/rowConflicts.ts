@@ -5,10 +5,11 @@
 // journal entry is used up in the transaction that makes the row durable, never before.
 import type { AnyGymDB } from '../../db/schema';
 import type { JournalEntry } from '../../db/types';
-import { draftsDurableMerge, type Draft } from '../../lib/drafts';
+import { draftsDurableMerge, sessionDrafts, type Draft } from '../../lib/drafts';
 import { sentOf } from '../../lib/sent';
 import { draftFp, insertSlot, reconcileRows, successorOf, type Committed } from '../../lib/setTable';
 import { saveFreeingRoom } from '../../lib/storageFull';
+import { storageArg, type Deps } from './rowDeps';
 
 /** The fingerprint of what a journaled Log saves (null: a change to a saved set, or nothing to log). */
 export const entryFp = (e: JournalEntry): string | null => (e.mutation ? null : draftFp(e.draft as Draft));
@@ -96,4 +97,13 @@ export async function releaseEntry(id: string, fp: string, db: AnyGymDB, merge: 
       if (now && entryFp(now) === fp) await db.journal.delete(id);
     }),
   );
+}
+
+/**
+ * The exercises with a row that kept input its set did not take (it has a successor's id, `~1`), still to
+ * do. It can be beyond the planned sets, which the counts do not know: Finish asks about it (finishAsk).
+ */
+export function returnedExercises(sessionId: string, deps: Deps = {}): Set<string> {
+  const rows = [...sessionDrafts(sessionId, ...storageArg(deps))];
+  return new Set(rows.filter(([, d]) => /~\d+$/.test(d.id) && draftFp(d) !== null).map(([key]) => key.slice(0, key.lastIndexOf('@'))));
 }
