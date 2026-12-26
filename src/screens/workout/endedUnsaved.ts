@@ -2,14 +2,11 @@
 // ✓ it can see; one that no store had taken yet (the phone refused it) ends up outside the workout. This
 // tab leaves for Today then (useEndedWorkout), and Today says so (tellEnded). Read only: the values stay where they are (the
 // journal, the drafts), and Undo of that Finish brings the row back.
-import { db as defaultDb, type AnyGymDB } from '../../db/schema';
-import { cancelledOf, committedOf, journalOf } from '../../db/rowReceipts';
 import { sessionDrafts, type Draft } from '../../lib/drafts';
-import { logQueue } from '../../lib/logQueue';
 import { draftFp } from '../../lib/setTable';
 import { handEnded } from '../today/endedHandover';
 import { entryFp } from './rowConflicts';
-import { storageArg, type Deps } from './rowDeps';
+import { parts, storageArg, storedLogs, type Deps } from '../../hooks/rowDeps';
 
 /** Logs that failed because their workout had ended, by workout: set id -> fingerprint (clearing the drafts in the other tab can take their row away). */
 const failedLate = new Map<string, Map<string, string>>();
@@ -24,7 +21,7 @@ export async function noteLate(sessionId: string, id: string, fp: string, deps: 
     failedLate.get(sessionId)?.delete(id);
     return saved;
   } catch (err) {
-    const s = await (deps.db ?? defaultDb).sessions.get(sessionId).catch(() => null);
+    const s = await parts(deps).db.sessions.get(sessionId).catch(() => null);
     if (s === undefined || (s && s.endedAt !== undefined)) {
       failedLate.set(sessionId, new Map(failedLate.get(sessionId)).set(id, fp));
       void tellEnded(sessionId, deps); // not awaited: it waits for this very write to end
@@ -45,9 +42,8 @@ function checkedHere(sessionId: string, deps: Deps): Map<string, string> {
 
 /** The checked sets (their ids) the ended workout does not hold: failed here, still marked in the drafts, or journaled after Finish. */
 export async function unsavedAfterEnd(sessionId: string, deps: Deps = {}): Promise<string[]> {
-  const db: AnyGymDB = deps.db ?? defaultDb;
   const checked = checkedHere(sessionId, deps);
-  const [journal, committed, cancelled] = await Promise.all([journalOf(sessionId, db), committedOf(sessionId, db), cancelledOf(sessionId, db)]);
+  const { journal, committed, cancelled } = await storedLogs(sessionId, deps);
   for (const e of journal) checked.set(e.id, entryFp(e) ?? '');
   return [...checked].filter(([id, fp]) => !cancelled.has(id) && !(committed.has(id) && (committed.fps?.get(id) ?? fp) === fp)).map(([id]) => id);
 }
@@ -77,7 +73,7 @@ async function within<T>(run: Promise<T>, ms: number): Promise<T | undefined> {
  * is not sure of. Never rejects.
  */
 export async function settleEnded(sessionId: string, deps: Deps = {}, ms = LEAVE_WAIT_MS, readMs = READ_WAIT_MS): Promise<string[]> {
-  await within((deps.queue ?? logQueue).settle(sessionId), ms);
+  await within(parts(deps).queue.settle(sessionId), ms);
   return (await within(unsavedAfterEnd(sessionId, deps), readMs)) ?? [...(failedLate.get(sessionId)?.keys() ?? [])];
 }
 
@@ -94,7 +90,7 @@ export function openedAgain(sessionId: string): void {
 export async function tellEnded(sessionId: string, deps: Deps = {}, ms = LEAVE_WAIT_MS, readMs = READ_WAIT_MS): Promise<void> {
   const ids = await settleEnded(sessionId, deps, ms, readMs);
   if (!ids.length) return;
-  const now = await within((deps.db ?? defaultDb).sessions.get(sessionId).then((s) => (!s ? 'gone' : s.endedAt === undefined ? 'open' : 'ended')), readMs);
+  const now = await within(parts(deps).db.sessions.get(sessionId).then((s) => (!s ? 'gone' : s.endedAt === undefined ? 'open' : 'ended')), readMs);
   const before = told.get(sessionId);
   if (now === 'open' || ids.every((id) => before?.has(id))) return; // opened again meanwhile, or no news
   told.set(sessionId, new Set([...(before ?? []), ...ids]));

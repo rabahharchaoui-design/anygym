@@ -1,7 +1,7 @@
 // Drafts stored before 1.7h, moved to their row's slot (split from rowLog.ts, without behavior change).
 import { sessionDrafts, writeDrafts, type Draft } from '../../lib/drafts';
 import { legacyRowKey, rowKey, slotsOf } from '../../lib/setTable';
-import { storageArg, type Deps } from './rowDeps';
+import { storageArg, type Deps } from '../../hooks/rowDeps';
 
 /**
  * Drafts from before 1.7h move to their slot: a draft under the exercise id (before 1.7c) goes

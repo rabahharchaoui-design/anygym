@@ -9,7 +9,7 @@ import { draftsDurableMerge, sessionDrafts, type Draft } from '../../lib/drafts'
 import { sentOf } from '../../lib/sent';
 import { draftFp, insertSlot, reconcileRows, successorOf, type Committed } from '../../lib/setTable';
 import { saveFreeingRoom } from '../../lib/storageFull';
-import { storageArg, type Deps } from './rowDeps';
+import { storageArg, type Deps } from '../../hooks/rowDeps';
 
 /** The fingerprint of what a journaled Log saves (null: a change to a saved set, or nothing to log). */
 export const entryFp = (e: JournalEntry): string | null => (e.mutation ? null : draftFp(e.draft as Draft));

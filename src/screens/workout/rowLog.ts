@@ -36,13 +36,13 @@ import type { JournalEntry } from '../../db/types';
 import { retrySubmission, sentOf } from '../../lib/sent';
 import { reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
 import { logKey } from '../../lib/logQueue';
-import { parts, rowsOf, storageArg, type Deps } from './rowDeps';
+import { parts, rowsOf, storageArg, type Deps } from '../../hooks/rowDeps';
 import { noteLate } from './endedUnsaved';
 import { conflicts, entryFp, keepFailedInput, keepInput, releaseEntry } from './rowConflicts';
 import { cancelKey, cancelledOf, committedMap, committedOf, journalOf, receiptOf, type Receipt } from '../../db/rowReceipts';
 
 export { committedMap, committedOf, journalOf } from '../../db/rowReceipts';
-export { rowsOf, type Deps } from './rowDeps';
+export { rowsOf, type Deps } from '../../hooks/rowDeps';
 export { migrateLegacyRows } from './legacyRows';
 
 /**
