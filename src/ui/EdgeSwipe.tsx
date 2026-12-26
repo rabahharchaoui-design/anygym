@@ -15,6 +15,18 @@ type Props = {
 };
 
 const EDGE_EASE = EASE_CSS.drawer;
+/** A finger that stays within this many px is a tap (as in the deck and the set rows); past it, the larger move names the gesture. */
+const TAP_SLOP = 8;
+
+type Swipe = { id: number; x0: number; y0: number; t0: number; w: number; dx: number; axis: 'x' | 'y' | null; samples: Array<[number, number]> };
+
+/** The gesture's axis (null: still a tap), named once: a finger that went up or down never taps or swipes back, wherever it lifts. */
+function axisOf(d: Swipe, e: ReactPointerEvent): Swipe['axis'] {
+  const x = Math.abs(e.clientX - d.x0);
+  const y = Math.abs(e.clientY - d.y0);
+  if (!d.axis && Math.max(x, y) > TAP_SLOP) d.axis = x > y ? 'x' : 'y';
+  return d.axis;
+}
 
 /**
  * Interactive back swipe from the left edge (SPEC 23.1): the pushed screen follows the finger
@@ -26,7 +38,7 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
   const underRef = useRef<HTMLDivElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; x0: number; y0: number; t0: number; w: number; dx: number; samples: Array<[number, number]> } | null>(null);
+  const drag = useRef<Swipe | null>(null);
   const settling = useRef(false);
 
   const place = (dx: number, w: number) => {
@@ -55,16 +67,17 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
     if (drag.current || settling.current || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const w = layerRef.current?.getBoundingClientRect().width ?? window.innerWidth;
-    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), w, dx: 0, samples: [[e.clientX, performance.now()]] };
+    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), w, dx: 0, axis: null, samples: [[e.clientX, performance.now()]] };
   };
 
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
+    if (axisOf(d, e) !== 'x') return;
     d.dx = Math.max(0, e.clientX - d.x0);
     d.samples.push([e.clientX, performance.now()]);
     if (d.samples.length > 6) d.samples.shift();
-    if (!active && d.dx > 4) setActive(true);
+    if (!active) setActive(true);
     place(d.dx, d.w);
   };
 
@@ -72,7 +85,8 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
     drag.current = null;
-    if (d.dx < 4 && performance.now() - d.t0 < 400) {
+    if (axisOf(d, e) !== 'x') {
+      if (d.axis || performance.now() - d.t0 >= 400) return;
       // A tap, not a swipe: hand it to whatever is under the strip.
       const strip = stripRef.current;
       if (strip) strip.style.pointerEvents = 'none';
@@ -80,7 +94,6 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
       let target = document.elementFromPoint(e.clientX, e.clientY);
       while (target && !(target instanceof HTMLElement)) target = target.parentElement;
       if (strip) strip.style.pointerEvents = '';
-      reset();
       (target as HTMLElement | null)?.click();
       return;
     }
@@ -135,7 +148,7 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
           const d = drag.current;
           if (!d || e.pointerId !== d.id) return;
           drag.current = null;
-          settle(false, d);
+          if (d.axis === 'x') settle(false, d);
         }}
       />
     </>
