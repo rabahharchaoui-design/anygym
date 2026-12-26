@@ -33,6 +33,11 @@ const win = (page: Page, key: string) => page.evaluate((k) => (window as unknown
 /** Holds the app's SKIP_WAITING message until the test lets it go, and notes the takeover. */
 async function holdApply(page: Page) {
   await page.addInitScript(() => {
+    // The app fetches History and records by itself once idle (ui/idleQueue.ts), which on some runs
+    // beat the takeover, so "never fetched by this page" was luck. That queue waits while the phone
+    // says it is offline: said here from the start, the file is never fetched ahead. The network
+    // itself still works until the test cuts it (context.setOffline).
+    Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false });
     const w = window as unknown as Record<string, unknown>;
     const real = ServiceWorker.prototype.postMessage;
     ServiceWorker.prototype.postMessage = function (this: ServiceWorker, msg: unknown, ...rest: unknown[]) {

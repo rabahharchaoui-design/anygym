@@ -2,11 +2,16 @@ import { useState } from 'react';
 import { useActiveGym } from '../db/useActiveGym';
 import { ChevronDown } from '../ui/icons';
 import type { ToastMessage } from '../ui/Toast';
-import { GymSheet } from './gym/GymSheet';
+// Only its styles stay in the first download, in their old place (scripts/eagerCss.ts).
+import 'virtual:eager-css/components/gym/GymSheet';
+import { lazySheet } from './LazySheet';
 import { GymCheckRow } from './gym/GymCheckRow';
 import { useCheckLater } from './gym/useCheckLater';
 import { showsCheckRow } from '../lib/gymCheckRow';
 import styles from './gym/Gym.module.css';
+
+/** The gym sheet brings the equipment questions and their pictures: its own file, fetched once the screen has loaded. */
+const GymSheet = lazySheet(() => import('./gym/GymSheet').then((m) => m.GymSheet), 'Gyms');
 
 type Props = {
   /** `start` keeps it flush left in a row (the day list), `end` flush right (Today, Run). */

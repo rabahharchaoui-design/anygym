@@ -53,6 +53,8 @@ export async function hideEveryMove(page: Page) {
 export async function logFirstWorkSet(page: Page) {
   const current = page.locator('[data-testid="set-todo"][data-state="current"]');
   for (let i = 0; i < 5; i++) {
+    // The picker stops being a dialog about 35 ms before the exercise is drawn: a count read then is always 0.
+    await expect(current).toBeVisible();
     const warm = (await current.getByRole('button', { name: /^Warm up set/ }).count()) > 0;
     await page.getByTestId('check-current').tap();
     await page.waitForTimeout(400);
