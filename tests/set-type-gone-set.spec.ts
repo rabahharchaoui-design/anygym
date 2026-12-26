@@ -3,7 +3,7 @@
 import { expect, test, type Page } from './fixtures';
 import { stillBox } from './helpers/touch';
 import { touchSwipe } from './helpers/touchSwipe';
-import { checkNext, exerciseView, loggedRows, quickWith, watchErrors } from './workout-helpers';
+import { checkNext, exerciseView, loggedRows, pagePast, quickWith, watchErrors } from './workout-helpers';
 
 const SQUAT = 'barbell-back-squat';
 const typeSheet = (page: Page) => page.getByRole('dialog', { name: 'Set type' });
@@ -24,12 +24,6 @@ async function twoLogged(page: Page) {
   return view;
 }
 
-/** Resolves once the page's own clock is `ms` further: longer than a long press takes (480 ms). */
-async function pagePast(page: Page, ms: number) {
-  const from = await page.evaluate(() => performance.now());
-  await expect.poll(() => page.evaluate(() => performance.now())).toBeGreaterThan(from + ms);
-}
-
 test('a set logged before the last one: its Set type sheet names that set @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   const view = await twoLogged(page);
@@ -46,7 +40,7 @@ test('a finger that sweeps off a row in one move never opens its menu later', as
   const view = await twoLogged(page);
   const b = await stillBox(loggedRows(view).first());
   await touchSwipe(page, { x: b.x + b.width / 2, y: b.y + b.height / 2, dx: 0, dy: b.height * 1.5, steps: 1 });
-  await pagePast(page, 700);
+  await pagePast(page, 700); // a long press takes 480 ms
   await expect(typeSheet(page)).toHaveCount(0);
 });
 
