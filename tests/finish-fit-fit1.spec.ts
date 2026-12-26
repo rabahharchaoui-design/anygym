@@ -369,6 +369,11 @@ test.describe('FIT1: the week ring @matrix', () => {
       if (state === 'over the goal') await fourMoreThisWeek(page);
       await openFinish(page, id);
       await expect(page.getByTestId('finish-week')).toContainText(state === '1 of 3' ? /\d of \d/ : 'workouts');
+      if (state === 'over the goal') {
+        // Safari draws a gap before a period that is a text node of its own ("met ."): the line is one piece.
+        await expect(page.getByTestId('finish-week-complete')).toHaveText(/^Goal of \d met\.$/);
+        expect(await page.getByTestId('finish-week-complete').evaluate((el) => el.childNodes.length)).toBe(1);
+      }
       const normal = await ringClearance(page);
       expect(normal.least, `at the normal size: ${normal.seen.join('; ')}`).toBeGreaterThanOrEqual(1.5);
       await largestTextExact(page);
