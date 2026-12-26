@@ -6,21 +6,21 @@
 //   S  logSet: the first commits. The second finds a receipt with other values and throws
 //      LogConflictError (db/workoutSets.ts:81), with its journal entry left in place.
 // Each step is one task or one transaction; the session lock (Web Locks or not) is never asked for by a
-// Log. The conflict's rule (rowLog.ts:232-238): "this input is kept as the next row". But what is kept
-// is whatever THIS context's drafts hold at that slot, and the later ✓ of the other context has
-// replaced that: its `storage` event overwrites a row stored and not changed since (drafts.ts:60). The
-// reconcile (rowLog.ts:254) then finds the other context's values, judges them saved, and clears them.
-// Nothing holds the first ✓'s values but, in some orders, the journal entry; adoptJournal skips it
-// because its id is committed (rowLog.ts:85), Finish accepts it by id (workoutFinish.ts:123) and
-// deletes it (:155). submitRow resolves true, so nobody is told. REACHABLE, with no write failing.
-// It needs the first ✓ to be written after the second context's ✓ (its write waits for paint, which a
-// browser stops in a tab that is not visible) and the event delivered, which is the normal case.
+// Log. REPRODUCED before the fix, with no write failing, in 8 of these 40 runs: the later ✓ replaced the
+// first one's row in its own tab (the `storage` event, drafts.ts mergeFromStorage), so the conflict's rule
+// ("this input is kept as the next row") kept the other tab's values and cleared them as saved. The first
+// input was in no row; in 2 runs only its journal entry held it, and Finish accepted that by its id and
+// deleted it. Both Logs reported success.
+// Now: the conflict puts the input itself back as the next row (rowLog.ts keepConflicting) and its journal
+// entry goes in the transaction that stores that row; a Log cut off before it could do that is brought back
+// from its entry as a set that did not save (adoptJournal); and Finish compares an entry's values with what
+// its id saved (workoutFinish.ts), refusing when they differ.
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { drain, freshPhone, interleavings, lb, logSteps, tab, type Tab } from './twoContexts';
+import { drain, freshPhone, interleavings, lb, logSteps, refusePuts, tab, type Tab } from './twoContexts';
 
 type Step = 'Ta' | 'Ja' | 'Sa' | 'Tb' | 'Jb' | 'Sb';
 const REPS = { a: 8, b: 6 };
-type Run = { name: string; ok: boolean[]; saved: number[]; rows: number[]; journaled: number[]; finished: boolean; journalAfter: number; first: number; last: number };
+type Run = { name: string; ok: boolean[]; saved: number[]; /** The rows each context shows before Finish. */ rows: { a: number[]; b: number[] }; journaled: number[]; finished: boolean; /** The rows Finish keeps for its Undo. */ kept: number[]; first: number; last: number };
 
 let A: Tab;
 let B: Tab;
@@ -43,21 +43,21 @@ async function run(order: Step[], event: 'now' | 'late'): Promise<Run> {
   }
   for (const t of [A, B]) t.storageEvent();
   const journaled = (await A.db.journal.toArray()).map((j) => (j.draft as { reps: number }).reps);
+  const shown = (t: Tab) => t.rowLog.rowsOf(sid, 'ex').flatMap((r) => (r?.reps ? [r.reps] : []));
+  const rows = { a: shown(A), b: shown(B) };
   // Finish in B, as useFinish does.
   const failed = await B.rowLog.prepareFinish(sid);
-  const rows = [...A.rowLog.rowsOf(sid, 'ex'), ...B.rowLog.rowsOf(sid, 'ex')].flatMap((r) => (r?.reps ? [r.reps] : []));
-  const finished = !failed.length && (await B.workouts.finishWorkout(sid, B.db, Date.now(), B.pending.snapshotPending(sid), new Map(), null).then(() => true, () => false));
+  const pending = B.pending.snapshotPending(sid);
+  const finished = !failed.length && (await B.workouts.finishWorkout(sid, B.db, Date.now(), pending, new Map(), null).then(() => true, () => false));
+  const kept = Object.values((JSON.parse(pending.drafts ?? '{}') as Record<string, Record<string, { reps: number }>>)[sid] ?? {}).map((d) => d.reps);
   const taps = order.filter((s) => s[0] === 'T').map((s) => (s === 'Ta' ? REPS.a : REPS.b));
   return {
     name: `${order.join(' ')} (event ${event})`,
     ok: [await a.ok(), await b.ok()],
     saved: (await A.db.sets.toArray()).map((s) => s.reps!),
-    rows, journaled, finished, journalAfter: await A.db.journal.count(), first: taps[0]!, last: taps[1]!,
+    rows, journaled, finished, kept, first: taps[0]!, last: taps[1]!,
   };
 }
-
-/** Neither saved nor kept as a row in either context. */
-const gone = (r: Run, reps: number) => !r.saved.includes(reps) && !r.rows.includes(reps);
 
 beforeAll(async () => {
   A = await tab();
@@ -78,23 +78,60 @@ it('tries every order (20), and Finish always ends the workout', () => {
   expect(runs.filter((r) => !r.finished).map((r) => r.name)).toEqual([]);
 });
 
-it('the later ✓ is never lost: it is saved or kept as the next row, and no set is saved twice', () => {
-  expect(runs.filter((r) => gone(r, r.last)).map((r) => r.name)).toEqual([]);
-  expect(runs.filter((r) => !r.saved.length || new Set(r.saved).size !== r.saved.length).map((r) => r.name)).toEqual([]);
+it('both inputs end saved, or visible as a row to do in both pages, each once', () => {
+  for (const r of runs) {
+    expect({ run: r.name, a: [...r.saved, ...r.rows.a].sort(), b: [...r.saved, ...r.rows.b].sort() }).toEqual({ run: r.name, a: [6, 8], b: [6, 8] });
+    expect(r.ok).toEqual([true, true]);
+  }
 });
 
-it('values are gone only when the row was replaced: never while the storage event has not arrived', () => {
-  expect(runs.filter((r) => r.name.endsWith('(event late)') && gone(r, r.first)).map((r) => r.name)).toEqual([]);
+it('nothing is left in the journal alone, and Finish keeps the row for its Undo', () => {
+  expect(runs.filter((r) => r.journaled.length).map((r) => r.name)).toEqual([]);
+  expect(runs.filter((r) => [...r.saved, ...r.kept].sort().join() !== '6,8').map((r) => r.name)).toEqual([]);
 });
 
-// THE DEFECT (REPRODUCED). Correct: the values of the earlier ✓ stay as the next row (the rule of
-// rowLog.ts:232), or its Log says it did not save. Today both Logs report success.
-it.fails('values checked in either context are saved, kept as a row, or reported as not saved', () => {
-  expect(runs.filter((r) => r.ok.every(Boolean) && gone(r, r.first)).map((r) => r.name)).toEqual([]);
+/** B saved 8 under the id; A's 6 is journaled and its tab was killed before the set's own transaction. */
+async function cutOff() {
+  await freshPhone(A, B);
+  const { id: sid } = await A.workouts.startWorkout('g', A.db);
+  const log = logSteps(B, sid, 8);
+  log.tap();
+  await log.journal();
+  await log.set();
+  const id = log.draft().id;
+  await drain(B);
+  await B.db.journal.put({ id, sessionId: sid, exerciseId: 'ex', key: 'ex@0', rev: 0, draft: { ...log.draft(), submitted: undefined, sent: undefined, reps: 6 }, at: 1 });
+  return { sid, id };
+}
+const queue = async () => (await import('../../../lib/logQueue')).createLogQueue();
+
+it('a Log cut off between its journal entry and its set: Finish refuses with the row to show, and Try again saves it once', async () => {
+  const { sid, id } = await cutOff();
+  await expect(B.workouts.finishWorkout(sid, B.db, 2, undefined, undefined, null)).rejects.toBeInstanceOf(B.workouts.UnsavedWritesError);
+  const deps = { queue: await queue() };
+  const failed = await B.rowLog.failedRows(sid, deps);
+  expect(failed.map((f) => [f.draft.id, f.draft.reps])).toEqual([[`${id}~1`, 6]]);
+  expect(await B.db.journal.count()).toBe(0);
+  expect(await B.rowLog.failedRows(sid, deps)).toHaveLength(1); // listed once however often it is asked
+  expect(await B.rowLog.retryFailed(sid, deps)).toBe(true);
+  expect((await B.db.sets.toArray()).map((s) => s.reps).sort()).toEqual([6, 8]);
+  expect(await B.workouts.finishWorkout(sid, B.db, 3, undefined, undefined, null)).toMatchObject({ saved: true, sets: 2 });
 });
 
-// The state the claim describes. Correct: Finish refuses (or brings the row back) while a journal entry
-// holds values its committed set does not. Today it accepts the entry by id and deletes it.
-it.fails('Finish never deletes a journal entry that is the only copy of checked values', () => {
-  expect(runs.filter((r) => r.finished && r.journalAfter === 0 && r.journaled.some((reps) => gone(r, reps))).map((r) => r.name)).toEqual([]);
+it('the same, "Finish without it": the workout ends with the saved set only', async () => {
+  const { sid } = await cutOff();
+  const deps = { queue: await queue() };
+  await B.rowLog.discardFailed(sid, deps, B.rowLog.shownRows(await B.rowLog.failedRows(sid, deps)));
+  expect(await B.rowLog.failedRows(sid, deps)).toEqual([]);
+  expect(await B.workouts.finishWorkout(sid, B.db, 3, undefined, undefined, null)).toMatchObject({ saved: true, sets: 1 });
+});
+
+it('the row cannot be stored: the journal entry stays, and Finish cannot go on', async () => {
+  const { sid } = await cutOff();
+  const puts = refusePuts();
+  puts.mirror = true;
+  await expect(B.rowLog.prepareFinish(sid, { queue: await queue() })).rejects.toThrow();
+  puts.restore();
+  expect(await B.db.journal.count()).toBe(1);
+  await expect(B.workouts.finishWorkout(sid, B.db, 2, undefined, undefined, null)).rejects.toBeInstanceOf(B.workouts.UnsavedWritesError);
 });

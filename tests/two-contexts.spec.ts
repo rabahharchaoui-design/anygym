@@ -128,7 +128,7 @@ test('(A) both copies of the ✓ refused and the journal waits: the other page f
   await expect(async () => expect((await reps(page)).includes(12) || (await notSaved(page).count()) > 0).toBe(true)).toPass({ timeout: 3000 });
 });
 
-test('(B) the same row checked in both pages, the first ✓ written last: its reps are kept as a row, or the person is told', async ({ page, context }) => {
+test('(B) the same row checked in both pages, the first ✓ written last: its reps are the next row to do', async ({ page, context }) => {
   const view = await squat(page);
   const other = await secondPage(page, context, 0);
   // The first ✓: 12 reps, then the lifter goes to the other page.
@@ -144,11 +144,15 @@ test('(B) the same row checked in both pages, the first ✓ written last: its re
   expect(await reps(other)).toEqual([8]);
   await release(page);
   await expect.poll(() => setWrite(page)).not.toBe('waiting');
-  // THE DEFECT (REPRODUCED). Correct (rowLog.ts:232): the 12 reps stay as the next row, or the page
-  // says they did not save. Today the row shows 8 and nothing is said.
-  test.fail();
-  await expect(async () => {
-    const shown = await view.getByTestId('reps-cell').allInnerTexts();
-    expect(shown.some((t) => t.trim() === '12') || (await reps(page)).includes(12) || (await notSaved(page).count()) > 0).toBe(true);
-  }).toPass({ timeout: 3000 });
+  // The 8 stays saved; the 12 is the next row, still to do, in both pages and after a reload.
+  for (const v of [view, theirs]) {
+    await expect(loggedRows(v)).toHaveCount(1);
+    await expect(v.getByTestId('set-todo').first().getByTestId('reps-cell')).toHaveText('12');
+  }
+  await expect.poll(() => dbAll(page, 'journal')).toEqual([]);
+  await page.reload();
+  await expect(view.getByTestId('set-todo').first().getByTestId('reps-cell')).toHaveText('12');
+  await checkCurrent(view).tap();
+  await expect(loggedRows(view)).toHaveCount(2);
+  expect(await reps(page)).toEqual([8, 12]);
 });

@@ -136,7 +136,9 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
         // transaction, nothing changed. The same choice as above.
         const rows = await failedRows(sessionId).catch(() => []);
         const changes = await pendingMutations(sessionId).catch(() => []);
-        setUnsaved({ rows: rows.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(rows) });
+        // Settled meanwhile (the other tab's write ended): nothing to choose, so no empty sheet.
+        if (!rows.length && !changes.length) notice('Could not finish. Try again.');
+        else setUnsaved({ rows: rows.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(rows) });
       } else notice('Could not finish. Try again.');
     }
   };

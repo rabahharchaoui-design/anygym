@@ -12,7 +12,7 @@ import { dropSessionIntents, hasUndoIntent } from './undoIntents';
 import { phone, readFallback, type KV } from './mutationFallback';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { DRAFTS_KEY, type Draft } from '../lib/drafts';
-import { reconcileRows } from '../lib/reconcileRows';
+import { draftFp, reconcileRows } from '../lib/reconcileRows';
 import { retrySubmission } from '../lib/sent';
 import { committedMap, receiptOf } from './rowReceipts';
 import { withSessionLock } from './sessionLock';
@@ -120,7 +120,11 @@ async function finishLocked(sessionId: string, db: AnyGymDB, now: number, pendin
       // Read again here, never trusted from the screen's checks (PLAN 2.0e): a change or Log set
       // journaled since (another tab) that has not landed refuses Finish before anything changes.
       for (const j of await db.journal.where('sessionId').equals(sessionId).toArray()) {
-        if (j.mutation || !((await db.sets.get(j.id)) || (await db.submissions.get(j.id)))) throw new UnsavedWritesError();
+        const ev = j.mutation ? null : await receiptOf(j.id, db);
+        if (!ev) throw new UnsavedWritesError();
+        // Saved under its id with other values (another tab checked the same row): this input is not
+        // saved. By its fingerprint alone, as rowLog judges a tapped input: a lineage never proves it.
+        if (ev.fp !== undefined && ev.fp !== draftFp(j.draft as Draft)) throw new UnsavedWritesError();
       }
       // A correction another tab could not journal waits in the shared fallback (PLAN 2.0i): finishing
       // now would end the workout under it and Try again would then discard it.
