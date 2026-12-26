@@ -99,7 +99,7 @@ test('P12: Today keeps its large title after the plan saved toast scrolls the ca
   expect(errors).toEqual([]);
 });
 
-test('P7: the Continue pill keeps "set N of M" on a narrow phone; the name gives way', async ({ page }) => {
+test('P7: on a narrow phone the Start button shows its verb and the whole name, each on its own line', async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 320, height: 640 });
   await usePlan(page);
@@ -107,9 +107,9 @@ test('P7: the Continue pill keeps "set N of M" on a narrow phone; the name gives
   const pill = page.getByTestId('start-next');
   await expect(pill).toBeVisible();
   const label = await pill.textContent();
-  expect(label).toMatch(/^Start · /);
+  expect(label).toMatch(/^Start \S/);
   // Never cut: the verb and (once a set is logged) the set count are their own, unshrinking parts.
-  const verb = pill.locator('span').filter({ hasText: /^Start · $/ });
+  const verb = pill.locator('span').filter({ hasText: /^Start$/ });
   await expect(verb).toHaveCount(1);
   expect(errors).toEqual([]);
 });
