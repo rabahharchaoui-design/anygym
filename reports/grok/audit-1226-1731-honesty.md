@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 26 11:16 PM: both findings are with a builder on branch fix-honesty-1226b (on top of the held abs evidence rule), with a sweep of every usable move that shows abs. Held for G's yes like the rest.
 Grok Build honesty audit, written Dec 26 17:37 at cb1697f7. A second opinion, not orders: SPEC.md wins.
 
 I'll audit AnyGym for numbers, muscles, demos, and coach lines the app shows without evidence. First I'll read the spec, the plan, and the newest reports so I don't repeat known findings.

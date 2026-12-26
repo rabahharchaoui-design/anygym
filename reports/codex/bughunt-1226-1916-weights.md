@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 11:16 PM: nothing new. Crash screen and 3.125 lb wording are fixed on the held branch integ-1226 (Codex reads s4-run); unit rack is Codex job OBunitrack; the rest are product calls FOR G on PLAN or the two-context case, not reproduced.
+
 I found four issues in completed features. The first three can lead to an incorrect weight being offered, saved, or displayed; the fourth is an unverified saving race.
 
 1. **MAJOR — STILL OPEN: Machine settings can belong to a different station.**  

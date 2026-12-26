@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 11:16 PM: nothing new. Crash screen and 3.125 lb wording are fixed on the held branch integ-1226 (Codex reads s4-run); unit rack is Codex job OBunitrack; the rest are product calls FOR G on PLAN or the two-context case, not reproduced.
+
 1. **MAJOR — STILL OPEN: Crash recovery can erase a set or edit held only in memory.**  
    [AppErrorBoundary.tsx:37](/Users/rabah/projects/anygym/src/components/AppErrorBoundary.tsx:37)
 
