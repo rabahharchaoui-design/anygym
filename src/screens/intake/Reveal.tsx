@@ -18,7 +18,7 @@ import type { IntakeAnswers } from '../../lib/intake/funnel';
 import { explainPick, noPlanWords, pickPlan, weekOf } from '../../lib/intake/planPick';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import { focusFit } from '../../lib/intake/focusFit';
-import { persistAnswers } from './persist';
+import { persistAnswers, persistRedo } from './persist';
 import { useMoreBelow } from './useMoreBelow';
 import { PLANS, definitionPlan, planById } from '../../data/plans';
 import { SWAP_DATA } from '../../data/patterns';
@@ -28,9 +28,9 @@ import { planFit } from '../../lib/intake/planFit';
 import { clearIntakeDraft } from '../../db/intake';
 import { startDb } from '../../db/bootstrap';
 import { armWelcomeTour } from '../../db/welcomeTour';
-import { choosePlan, choosePlanUndoable } from '../../db/planState';
+import { choosePlan } from '../../db/planState';
 import { saveGeneratedPlan } from '../../db/savedPlans';
-import { STAYS_HERE } from './copy';
+import { REDO_UNSAVED, STAYS_HERE } from './copy';
 import { ArtScene } from '../../ui/art/lazy';
 import styles from './Intake.module.css';
 import revealStyles from './IntakeReveal.module.css';
@@ -68,7 +68,8 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   // Why the generator could not build a week here, in its own words (never a padded plan).
   const failure = built && !built.ok ? built.reason : null;
 
-  // The answers are saved as the reveal opens (profile, units, the first gym, the muscle map body).
+  // A first intake saves the answers as the reveal opens (profile, units, the first gym, the muscle map body).
+  // A redo writes nothing here: its draft keeps the answers, and leaving changes nothing (Dec 26).
   const [error, setError] = useState('');
   const save = () => {
     const p = persistAnswers(answers, baseline);
@@ -76,7 +77,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
     return p;
   };
   useEffect(() => {
-    void save();
+    if (!redo) void save();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers]);
 
@@ -89,19 +90,24 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
     busy.current = true;
     setError('');
     try {
-      await save();
-      await startDb();
       if (redo) {
+        await startDb();
+        const r = await persistRedo({
+          answers,
+          ...(baseline.current ? { start: baseline.current } : {}),
+          ...(plan ? { planId: plan.id } : {}),
+          ...(isMine && built?.ok ? { generated: built.plan as unknown as Record<string, unknown> } : {}),
+        });
         await clearIntakeDraft(undefined, true);
-        if (!plan) {
+        if (!r) {
           go('/settings', { kind: 'pop', replace: true });
           return;
         }
-        if (isMine && built?.ok) await saveGeneratedPlan(built.plan as unknown as Record<string, unknown>);
-        const r = await choosePlanUndoable(plan.id);
         go('/', { kind: 'pop', replace: true, state: r.changed ? { toast: 'Plan saved', planUndo: { chosen: r.state, previous: r.previous ?? null } } : { toast: 'Answers saved' } });
         return;
       }
+      await save();
+      await startDb();
       // PLAN 3.5u: a first run ends on Today, plan chosen, nothing started. With no plan Today
       // offers the quick workout and Plans.
       if (plan) {
@@ -174,7 +180,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
           ) : (
             <>
               <p className={revealStyles.reason} data-testid="reveal-reason">
-                {words ? words.reason : none.saved}
+                {words ? words.reason : redo ? REDO_UNSAVED : none.saved}
               </p>
               {words?.goals && (
                 <p className={revealStyles.caveat} data-testid="reveal-goals">

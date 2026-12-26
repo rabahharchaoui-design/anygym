@@ -169,7 +169,7 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
   const layer = useRef<HTMLDivElement>(null);
   useStripFit(scroller);
   useMoreBelow(scroller);
-  // What a gym is compared with when saving: a redo's starting answers, then what was last saved.
+  // What a gym is compared with when saving: a redo's starting answers; in a first intake, what was last saved.
   // TF1 decision 13: a redo's start is the active gym, so answers that only repeat it never rewrite it.
   const baseline = useRef<IntakeAnswers | undefined>(start?.answers);
 

@@ -694,6 +694,11 @@ test('a redo left alone never touches the gym Settings changed; skipping Name de
   await expect(page.getByTestId('name-input')).toHaveValue('Sam');
   await page.getByTestId('skip').tap();
   await atStep(page, 'reveal');
+  // Dec 26: a redo writes nothing until Use this plan.
+  await expect(revealPrimary(page)).toHaveText('Use this plan');
+  expect((await dbAll(page, 'profile'))[0]?.name).toBe('Sam');
+  await revealPrimary(page).tap();
+  await expect(page).toHaveURL(/#\/$/);
   await expect.poll(async () => (await dbAll(page, 'profile'))[0]?.intake && ((await dbAll(page, 'profile'))[0]!.intake as { skipped?: string[] }).skipped).toContain('name');
   const [profile] = await dbAll(page, 'profile');
   expect('name' in profile!).toBe(false);
