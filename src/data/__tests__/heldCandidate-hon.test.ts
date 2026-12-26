@@ -67,3 +67,17 @@ describe('a phone that used an oblique crunch before the Dec 25 fix (obliques na
     });
   }
 });
+
+describe('a phone that used a move the Dec 26 fix holds (no abs movement in its own words)', () => {
+  for (const id of ['Kettlebell_Windmill', 'Kettlebell_Figure_8', 'Kettlebell_Pass_Between_The_Legs', 'Pallof_Press_With_Rotation']) {
+    it(`${id}: no longer offered, names no muscle (never "Abs"), name lookup does not throw`, async () => {
+      await setUsableCandidates();
+      expect(Object.values(DECK_SWAP_DATA.patterns).some((l) => l.candidates.some((c) => c.id === id))).toBe(false);
+      expect(knownCandidate(id)).toBeUndefined();
+      expect(musclesForCatalog(id)).toBeNull();
+      expect(infoForExercise(id).muscles).toBeNull();
+      expect(infoForExercise(id).goodFor ?? '').not.toMatch(/abs/i);
+      expect(() => exerciseNameOf(id)).not.toThrow();
+    });
+  }
+});

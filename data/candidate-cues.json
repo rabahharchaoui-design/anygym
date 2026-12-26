@@ -964,29 +964,6 @@
    ],
    "goodFor": "Builds the front delts."
   },
-  "Kettlebell_Figure_8": {
-   "cues": [
-    {
-     "text": "Wide stance, hips back, back flat.",
-     "from": [
-      0
-     ]
-    },
-    {
-     "text": "Pass the kettlebell between your legs to the other hand.",
-     "from": [
-      1
-     ]
-    },
-    {
-     "text": "Go back and forth for your reps.",
-     "from": [
-      1
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
-  },
   "Kettlebell_One-Legged_Deadlift": {
    "cues": [
     {
@@ -1010,29 +987,6 @@
    ],
    "goodFor": "Builds the hamstrings."
   },
-  "Kettlebell_Pass_Between_The_Legs": {
-   "cues": [
-    {
-     "text": "Comfortable stance, hips back, back flat.",
-     "from": [
-      0
-     ]
-    },
-    {
-     "text": "Pass the kettlebell between your legs in a W.",
-     "from": [
-      1
-     ]
-    },
-    {
-     "text": "Go back and forth for your reps.",
-     "from": [
-      1
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
-  },
   "Kettlebell_Seated_Press": {
    "cues": [
     {
@@ -1055,29 +1009,6 @@
     }
    ],
    "goodFor": "Builds the front delts."
-  },
-  "Kettlebell_Windmill": {
-   "cues": [
-    {
-     "text": "Press the kettlebell overhead with the arm opposite the lead foot.",
-     "from": [
-      0
-     ]
-    },
-    {
-     "text": "Keep it locked out as you push your hips toward it.",
-     "from": [
-      1
-     ]
-    },
-    {
-     "text": "Pause low, then reverse back to standing.",
-     "from": [
-      2
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
   },
   "Leg_Pull-In": {
    "cues": [
@@ -1317,32 +1248,6 @@
     }
    ],
    "goodFor": "Builds the lats."
-  },
-  "Pallof_Press_With_Rotation": {
-   "cues": [
-    {
-     "text": "Side to a shoulder height cable, handle at your chest.",
-     "from": [
-      0,
-      1,
-      2
-     ]
-    },
-    {
-     "text": "Press the handle straight out, core tight.",
-     "from": [
-      3
-     ]
-    },
-    {
-     "text": "Twist away a quarter turn, hips still, then return slowly.",
-     "from": [
-      4,
-      5
-     ]
-    }
-   ],
-   "goodFor": "Builds the abs."
   },
   "Rack_Pulls": {
    "cues": [
