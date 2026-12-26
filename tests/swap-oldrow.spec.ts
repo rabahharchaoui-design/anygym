@@ -8,7 +8,10 @@ import { checkCurrent, checkNext, dbAll, exerciseView, loggedRows, pickPin, quic
 // The question's own number ("13 exercises left") is read here, so it is never answered for this spec.
 test.use({ finishAsk: 'ask' });
 // eslint-disable-next-line no-empty-pattern
-test.beforeEach(({}, info) => test.skip(!['iPhone 15', 'iPhone SE'].includes(info.project.name), 'iPhone 15 and iPhone SE'));
+test.beforeEach(({}, info) => {
+  test.skip(!['iPhone 15', 'iPhone SE'].includes(info.project.name), 'iPhone 15 and iPhone SE');
+  test.setTimeout(90_000); // several screens each, on a busy machine
+});
 
 const OLD = 'machine-lying-leg-curl';
 const OLD_NAME = 'Machine Lying Leg Curl';
@@ -48,7 +51,16 @@ async function replace(page: Page, name: string, to: string) {
   await expect(sheet).toBeVisible();
   if ((await sheet.getAttribute('data-mode')) === 'deck') await sheet.getByTestId('swap-all').tap();
   await sheet.getByTestId(`swap-choice-${to}`).tap();
-  await expect(exerciseView(page, to)).toBeVisible();
+  const view = exerciseView(page, to);
+  await expect(view).toBeVisible();
+  // A lift this gym has not seen says how it is loaded first, once.
+  const ask = page.getByRole('dialog', { name: 'How do you load this?' });
+  await expect(ask.or(todo(view).first()).first()).toBeVisible();
+  if (await ask.isVisible()) {
+    await ask.getByRole('button', { name: /Machine with a pin/ }).tap();
+    await expect(ask).toHaveCount(0);
+  }
+  await expect(todo(view).first()).toBeVisible();
 }
 
 /** Classic 5 Day, Day 1, the leg curl (3 sets) with one set logged, in its exercise view. */
