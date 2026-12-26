@@ -1,4 +1,4 @@
-STATUS: TESTING (fix round queued; Claude: skip this item until it says NEW)
+STATUS: FAILED (not handed over: its full suite does not pass after the fix round)
 # Codex backup build of PLAN item GQA40resume
 Branch: codex-build-GQA40resume-1226-0102 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA40resume-1226-0102
 Changes:  2 files changed, 93 insertions(+), 2 deletions(-)
@@ -18,3 +18,5 @@ The regression is in [codex-gqa40-resume.spec.ts](/Users/rabah/projects/anygym-c
 `npx vitest run` and `npm run build` passed. Broader phone verification is **unfinished**: one batch hit the helper’s 20-minute limit, and an isolated rerun of its PR badge test still failed on Pixel 7 while waiting to tap the badge. Investigating or fixing that interaction may require code the job explicitly excludes, so I stopped rather than alter it. Two earlier Quick-workout timeouts passed on isolated rerun.
 
 The changes are uncommitted.
+## Fix round (Dec 26 18:06)
+Codex made no changes. Left for Claude's review.
