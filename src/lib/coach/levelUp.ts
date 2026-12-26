@@ -101,7 +101,7 @@ export function liftVerdict(lift: Lift, changes: readonly ChangeRecord[], now: n
   if (pick === null) {
     // PLAN 3.5j: at the heaviest dumbbell (or held weight) this gym has, say so by name: the lift is not silently missing.
     const top = lift.loadKind === 'dumbbell_each' || lift.loadKind === 'single' ? heaviestHeld(lift.loadKind, setup) : null;
-    if (top !== null) return hold(`${lift.loadKind === 'dumbbell_each' ? 'Heaviest dumbbell' : 'Heaviest weight'} here is ${formatWeight(top, setup.unit)}: add reps`);
+    if (top !== null) return hold(`${lift.loadKind === 'dumbbell_each' ? 'Heaviest dumbbell' : 'Heaviest weight'} here is ${formatWeight(top, setup.unit, lift.loadKind)}: add reps`);
     return hold('no heavier weight here yet. Add a rep to each set instead');
   }
   // PLAN R4 (5): "two weeks in a row" only when every workout of the week before logged this same

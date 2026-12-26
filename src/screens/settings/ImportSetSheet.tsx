@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
 import type { BarId, Gym, Load, Unit } from '../../db/types';
-import { collarsSettingOf, convertForGym, exactHeldProblem, formatAmount, formatWeight, loadAt, MAX_EXACT_HELD, nearestLoadable, otherOf, pickedWeight, hornsOf } from '../../lib/load';
+import { collarsSettingOf, convertForGym, exactHeldProblem, formatLoadAmount, formatWeight, loadAt, MAX_EXACT_HELD, nearestLoadable, otherOf, pickedWeight, hornsOf } from '../../lib/load';
 import { isExactHeld, loadSetupFor } from '../workout/exerciseLoad';
 import { fileLineText, type PlannedSet, type SetEdit } from '../../lib/import/importPlan';
 import { BarPicture } from '../../components/load/BarPicture';
@@ -32,6 +32,12 @@ export function ImportSetSheet({ set, onClose, ...rest }: Props) {
       {set && <Body key={set.key} set={set} {...rest} />}
     </Sheet>
   );
+}
+
+/** The button that puts the file's weight back: "Restore 45 lb". */
+export function restoreWords(load: Load | undefined): string {
+  const weight = load ? pickedWeight(load) : null;
+  return load && weight !== null ? `Restore ${formatWeight(weight, load.unit, load.kind)}` : "Use the file's weight";
 }
 
 function Body({ set, index, exerciseId, exerciseName, kind, bar, gym, onSave, onSkip }: Omit<Props, 'set' | 'onClose'> & { set: PlannedSet }) {
@@ -71,8 +77,6 @@ function Body({ set, index, exerciseId, exerciseName, kind, bar, gym, onSave, on
         : problem === 'zero'
           ? 'Enter a weight above 0.'
           : 'Pick a weight this gym can load to save.';
-  const fileWeight = set.load ? pickedWeight(set.load) : null;
-  const restoreText = fileWeight !== null && set.load ? `Restore ${formatWeight(fileWeight, set.load.unit)}` : "Use the file's weight";
   const revert = () => {
     setTouchedIn(null);
     setTyped(null);
@@ -171,7 +175,7 @@ function Body({ set, index, exerciseId, exerciseName, kind, bar, gym, onSave, on
           {invalid && !settling ? (
             <div className={css.editorActions}>
               <button type="button" className={`${css.restore} pressable`} onClick={revert} data-testid="import-weight-revert">
-                {restoreText}
+                {restoreWords(set.load)}
               </button>
               <button type="button" className={`${styles.logButton} pressable`} onClick={save} disabled={blocked}>
                 Save
@@ -204,7 +208,7 @@ function FileLoad({ load, colorMode }: { load: Load; colorMode: Gym['plateColors
     <>
       {shown !== null && (
         <p className={`${css.fileTotal} num`} data-testid="import-file-total">
-          {formatAmount(shown)}
+          {formatLoadAmount(shown, load.kind)}
           <span className={css.fileUnit}>
             {load.unit}
             {load.kind === 'dumbbell_each' ? ' each' : ''}

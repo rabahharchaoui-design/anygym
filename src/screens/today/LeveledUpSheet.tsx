@@ -30,7 +30,7 @@ export function LeveledUpSheet({ open, onClose, changes }: Props) {
               trailing={
                 c.undoneAt !== undefined ? (
                   <span className={styles.undone} data-testid="change-undone">
-                    Back to {formatWeight(c.from, c.unit)}
+                    Back to {formatWeight(c.from, c.unit, c.loadKind)}
                   </span>
                 ) : (
                   <button type="button" className={`${styles.undo} pressable`} onClick={() => undo(c.id)} aria-label={`Undo ${c.name}`} data-testid="change-undo">
