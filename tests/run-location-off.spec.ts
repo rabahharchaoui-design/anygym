@@ -1,24 +1,10 @@
 // First-time user review, Dec 26 (items 1 and 2): location off, the start screen says "You can still
 // start", and the run then stood at 0:00 for as long as it lasted and blamed the phone. A run with
 // location off is timed: the clock runs from GO, only the time is shown and kept, in plain words.
-import { expect, test, type Page } from './fixtures';
-import { holdFor, live, pocketSeen, T0, wake } from './helpers/run';
+import { expect, test } from './fixtures';
+import { holdFor, live, locationOff, pocketSeen, T0, wake } from './helpers/run';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
 import { largestTextExact } from './helpers/largeText';
-
-/** Location refused: every watch answers "denied" at once, as an iPhone with location off does. */
-async function locationOff(page: Page) {
-  await page.addInitScript(() => {
-    const geolocation = {
-      watchPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => (setTimeout(() => fail({ code: 1, message: 'denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError), 0), 1),
-      clearWatch: () => undefined,
-      getCurrentPosition: () => undefined,
-    };
-    Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => geolocation });
-    const status = { state: 'denied', addEventListener: () => undefined, removeEventListener: () => undefined };
-    Object.defineProperty(Navigator.prototype, 'permissions', { configurable: true, get: () => ({ query: () => Promise.resolve(status) }) });
-  });
-}
 
 test('location off: the clock runs from GO, and the summary and History show the time alone and say why @matrix', async ({ page }) => {
   await simulateSafeAreas(page);

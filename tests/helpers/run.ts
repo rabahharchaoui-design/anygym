@@ -22,6 +22,29 @@ export async function holdFor(page: Page, button: Locator, ms: number) {
   await page.mouse.up();
 }
 
+/** holdFor on a held page clock (holdClock): the hold's time is the page's own, moved by hand. */
+export async function holdOnClock(page: Page, button: Locator, ms: number) {
+  const box = (await button.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.clock.runFor(ms);
+  await page.mouse.up();
+}
+
+/** Location refused: every watch answers "denied" at once, as an iPhone with location off does. Call before goto. */
+export async function locationOff(page: Page) {
+  await page.addInitScript(() => {
+    const geolocation = {
+      watchPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => (setTimeout(() => fail({ code: 1, message: 'denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError), 0), 1),
+      clearWatch: () => undefined,
+      getCurrentPosition: () => undefined,
+    };
+    Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => geolocation });
+    const status = { state: 'denied', addEventListener: () => undefined, removeEventListener: () => undefined };
+    Object.defineProperty(Navigator.prototype, 'permissions', { configurable: true, get: () => ({ query: () => Promise.resolve(status) }) });
+  });
+}
+
 /** Ends the live run with the one second hold and throws the (empty) run away: back on the start screen. */
 export async function endAndDiscard(page: Page) {
   await holdFor(page, page.getByTestId('live-end'), 1250);

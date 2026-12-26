@@ -1,9 +1,9 @@
-import type { Page } from '../fixtures';
+import type { Locator, Page } from '../fixtures';
 
-// Dragging a row of Quick's review list the way a person does (PLAN Q5): hold a row's handle, wait until
-// the row follows the finger, move at a steady pace until it has passed `places` neighbours, let the
-// list come to rest, then let go. A row is always named by its exercise id: "the last row" is another
-// row once a drag has moved it.
+// Dragging a row of a reorder list (Quick's review, the intake's priorities) the way a person does
+// (PLAN Q5): hold a row's handle, wait until the row follows the finger, move at a steady pace until it
+// has passed `places` neighbours, let the list come to rest, then let go. A row is always named by what
+// it holds (an exercise id, a label): "the last row" is another row once a drag has moved it.
 //
 // WebKit on a computer sends a mouse pointermove of its own when the layout changes under the mouse, at the
 // place of the test's last tap. Motion follows any pointer once a drag is on, so that one event threw the
@@ -19,9 +19,12 @@ export const reviewIds = (page: Page) => rows(page).evaluateAll((els) => els.map
  * Resolves once every row has stood still for three frames and no animation runs in the list. Motion's
  * layout springs can run outside the Web Animations API, so the positions are checked too.
  */
-export async function reviewAtRest(page: Page) {
-  await rows(page).first().evaluate(async (row) => {
-    const list = row.parentElement!;
+export const reviewAtRest = (page: Page) => listAtRest(rows(page).first());
+
+/** The same for any list: `inside` is a row of it, or anything in a row. */
+async function listAtRest(inside: Locator) {
+  await inside.evaluate(async (el) => {
+    const list = el.closest('li')!.parentElement!;
     let previous = '';
     let still = 0;
     for (let frame = 0; frame < 180 && still < 3; frame++) {
@@ -31,7 +34,7 @@ export async function reviewAtRest(page: Page) {
       still = positions === previous && !animating ? still + 1 : 0;
       previous = positions;
     }
-    if (still < 3) throw new Error('the review rows did not come to rest');
+    if (still < 3) throw new Error('the rows did not come to rest');
   });
 }
 
@@ -39,14 +42,16 @@ export async function reviewAtRest(page: Page) {
  * Drags the row of exercise `id` up past `places` neighbours and lets go once the list is at rest.
  * `whileHeld` runs with the finger still down (a screenshot of the lifted row).
  */
-export async function dragRowUp(page: Page, id: string, places = 1, whileHeld?: () => Promise<void>) {
-  const handle = rowOf(page, id).getByTestId('review-handle');
+export const dragRowUp = (page: Page, id: string, places = 1, whileHeld?: () => Promise<void>) => dragHandleUp(rowOf(page, id).getByTestId('review-handle'), places, whileHeld);
+
+/** dragRowUp for a row of any reorder list (list items), by its drag handle. */
+export async function dragHandleUp(handle: Locator, places = 1, whileHeld?: () => Promise<void>) {
   await handle.scrollIntoViewIfNeeded();
-  await reviewAtRest(page);
+  await listAtRest(handle);
   const box = (await handle.boundingBox())!;
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const y = await handle.evaluate(async (el, p) => {
-    const row = el.closest<HTMLElement>('[data-testid="review-row"]')!;
+    const row = el.closest('li')!;
     const list = row.parentElement!;
     if (!el.contains(document.elementFromPoint(p.x, p.y))) throw new Error('the drag handle is covered');
     const send = (type: string, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: y, buttons: 1, button: 0 }));
@@ -76,8 +81,8 @@ export async function dragRowUp(page: Page, id: string, places = 1, whileHeld?: 
     if (at() !== target) throw new Error(`the row is at ${at()}, not ${target}`);
     return y;
   }, { ...from, places });
-  await reviewAtRest(page);
+  await listAtRest(handle);
   await whileHeld?.();
   await handle.evaluate((el, p) => void el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y, buttons: 0, button: 0 })), { x: from.x, y });
-  await reviewAtRest(page);
+  await listAtRest(handle);
 }
