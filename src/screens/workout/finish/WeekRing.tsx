@@ -35,7 +35,8 @@ export function WeekRing({ week }: { week: WeekCount }) {
       </div>
       {words.done ? (
         <p className={styles.weekDone} data-seq="ring-words" data-testid="finish-week-complete">
-          {words.done}.
+          {/* One text node: Safari draws a gap before a period that stands in its own ("met ."). */}
+          {`${words.done}.`}
         </p>
       ) : null}
     </section>

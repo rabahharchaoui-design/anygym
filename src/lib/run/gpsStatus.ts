@@ -105,7 +105,7 @@ export function gpsWords(status: GpsStatus, fix: GeoFix | null, unit: DistanceUn
     case 'denied':
       return { chip: 'Location is off', tone: 'off', title: 'Location is off for AnyGym', lines: turnOnSteps(platform) };
     case 'none':
-      return { chip: 'No GPS here', tone: 'off', title: 'This phone has no GPS here', lines: ['This browser does not share a location, so the map cannot show where you are.'] };
+      return { chip: 'No GPS here', tone: 'off', title: 'This phone has no GPS here', lines: ['This browser does not share a location, so only your time will be kept.'] };
     case 'ask':
       return { chip: 'Turn on GPS', tone: 'off', title: 'See where you are', lines: [LOCATION_REASON] };
   }

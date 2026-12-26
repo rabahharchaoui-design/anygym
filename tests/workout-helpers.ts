@@ -152,6 +152,12 @@ export async function checkNext(page: Page, view: Locator, n: number) {
   await checkCurrent(view).tap();
 }
 
+/** Resolves once the page's own clock is `ms` further, however slow the machine is. */
+export async function pagePast(page: Page, ms: number) {
+  const from = await page.evaluate(() => performance.now());
+  await expect.poll(() => page.evaluate(() => performance.now())).toBeGreaterThan(from + ms);
+}
+
 /** Screenshots for the item report, only on the given profiles. */
 export async function shotOn(page: Page, dir: string, name: string, profiles = ['iPhone SE', 'iPhone 17 Pro Max']) {
   const project = test.info().project.name;

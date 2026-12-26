@@ -37,7 +37,7 @@ describe('a run with location off is timed (first-time user review, Dec 26)', ()
     sec(40);
     expect(clock(engine)).toBe(40);
     expect(readLive(engine.get().live!).status).toBe('running');
-    expect(liveNote(engine.get().live!, 'running', Date.now())).toEqual({ tone: 'wait', text: 'Location is off for AnyGym' });
+    expect(liveNote(engine.get().live!, 'running', Date.now())).toEqual({ tone: 'wait', text: 'Location is off · only your time is kept' });
     engine.pause();
     sec(100);
     expect(clock(engine)).toBe(40);
@@ -74,6 +74,7 @@ describe('a run with location off is timed (first-time user review, Dec 26)', ()
     sec(30);
     const live = engine.get().live!;
     expect(goalProgress(live.goal, readLive(live), 'km')).toEqual({ fraction: 0, reached: false, label: 'Goal 5 km', line: 'Not measured without location' });
+    expect(liveNote(live, 'running', Date.now())?.text, 'the goal line says the rest').toBe('Location is off for AnyGym');
     await engine.end();
   });
 
@@ -108,6 +109,7 @@ describe('a run with location off is timed (first-time user review, Dec 26)', ()
     deny();
     sec(120);
     expect(clock(engine)).toBe(60);
+    expect(liveNote(engine.get().live!, 'running', Date.now())?.text, 'its distance so far is kept, so never "only your time"').toBe('Location is off for AnyGym');
     await engine.end();
     const row = (await db.runs.toArray())[0]!;
     expect(row.movingSec).toBe(60);

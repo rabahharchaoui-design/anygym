@@ -12,7 +12,9 @@ const gpsStale = (run: LiveRun, nowMs: number): boolean => run.tracker.lastGood 
 
 export function liveNote(run: LiveRun, status: RunStatus, nowMs: number): LiveNoteWords {
   if (status === 'paused') return { tone: 'paused', text: run.closed ? 'Paused while the app was closed' : 'Paused' };
-  if (run.gps === 'denied') return { tone: 'wait', text: 'Location is off for AnyGym' };
+  // A timed run (no track: location was off from the start) says what that means, unless its Distance goal
+  // already does ("Not measured without location"). Refused in the middle of a run, its distance is kept.
+  if (run.gps === 'denied') return { tone: 'wait', text: run.tracker.timedAt !== undefined && run.goal?.kind !== 'distance' ? 'Location is off · only your time is kept' : 'Location is off for AnyGym' };
   // Resumed after a pause by hand, no new position yet (PLAN R1 2): no pace is shown, and why.
   // Minors 3: a rough first fix only starts the settle chain (no track yet, the clock at 0:00): still
   // looking, however old that fix gets.

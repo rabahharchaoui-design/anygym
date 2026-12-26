@@ -54,6 +54,15 @@ for (const how of ['the reason', 'the grey button'] as const) {
     await expect(add).toBeDisabled();
     const min = form.getByTestId('range-min');
     await expect(min, 'the boxes start below the fold').not.toBeInViewport();
+    if (how === 'the reason') {
+      // The words are one small line; a finger up to 21 pt above or below their middle still hits them.
+      const hits = await page.getByRole('button', { name: 'Type the dumbbells it has' }).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const y = r.top + r.height / 2;
+        return [-21, -12, 0, 12, 21].map((dy) => ({ dy, hit: y + dy < innerHeight && el.contains(document.elementFromPoint(r.left + r.width / 2, y + dy)) }));
+      });
+      expect(hits.filter((h) => !h.hit)).toEqual([]);
+    }
     if (how === 'the reason') await page.getByRole('button', { name: 'Type the dumbbells it has' }).tap();
     else {
       const b = (await add.boundingBox())!;

@@ -2,6 +2,7 @@
 // its Reload never drops that part unasked (src/components/CrashScreen.tsx, src/lib/crashReload.ts).
 import { allowConsoleErrors, expect, test, type Page } from './fixtures';
 import { bar185, checkCurrent, exerciseView, loggedRows, quickWith, seedFinished } from './workout-helpers';
+import { largestTextExact } from './helpers/largeText';
 import { failSetWrites, storageFullOnSets } from './helpers/storageFull';
 
 const LIFT = 'barbell-incline-bench-press';
@@ -110,4 +111,26 @@ test('nobody is trapped: the unsaved change can be given up in plain words', asy
   await expect(page.getByTestId('app-error')).toHaveCount(0);
   await expect(exerciseView(page, LIFT)).toBeVisible();
   await expect(loggedRows(exerciseView(page, LIFT))).toHaveCount(0);
+});
+
+test('its title, words and both buttons start at one left edge, also at the largest text @matrix', async ({ page }) => {
+  await storageFullOnSets(page);
+  await logOnlyInMemory(page);
+  const screen = await crash(page);
+  await expect(screen.getByRole('button')).toHaveCount(2);
+  // The left edge of every line of words, as drawn.
+  const edges = () =>
+    screen.evaluate((el) => {
+      const out = new Set<number>();
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) if (r.width > 1) out.add(Math.round(r.left));
+      }
+      return [...out];
+    });
+  expect(await edges()).toHaveLength(1);
+  await largestTextExact(page);
+  expect(await edges()).toHaveLength(1);
 });
