@@ -212,6 +212,40 @@ async function evidence(page: Page, scene: string) {
 }
 
 
+/** Four more finished workouts today, so the week is past any goal the seed has. */
+async function fourMoreThisWeek(page: Page) {
+  const sessions = await dbAll<Record<string, unknown> & { id: string; startedAt: number }>(page, 'sessions');
+  const sets = await dbAll<Record<string, unknown> & { id: string; sessionId: string }>(page, 'sets');
+  const last = [...sessions].sort((a, b) => b.startedAt - a.startedAt)[0]!;
+  const copies = [1, 2, 3, 4].map((n) => ({ ...last, id: `fit-more-${n}`, startedAt: last.startedAt - n * 60_000 }));
+  await dbPut(page, { sessions: copies, sets: copies.flatMap((c) => sets.filter((x) => x.sessionId === last.id).map((x) => ({ ...x, id: `${c.id}-${x.id}`, sessionId: c.id }))) });
+  await page.reload();
+}
+
+/** The least room between any word in the ring (its ink, not its line box) and the inside of the arc, in pt. */
+const ringClearance = (page: Page) =>
+  page.evaluate(() => {
+    const ring = document.querySelector<HTMLElement>('[data-testid="finish-week"] [role="img"]')!;
+    const r = ring.getBoundingClientRect();
+    const track = ring.querySelector<HTMLElement>('[data-round="ok"]')!;
+    const inner = r.width / 2 - parseFloat(getComputedStyle(track).borderTopWidth);
+    const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+    let least = Infinity;
+    const walk = document.createTreeWalker(ring, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.textContent!.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const size = parseFloat(getComputedStyle(n.parentElement!).fontSize);
+      for (const b of range.getClientRects()) {
+        // Inter: the baseline is 80% down its box; capitals and ascenders are 0.74 em tall, no word here goes under it.
+        const base = b.top + b.height * 0.8;
+        for (const x of [b.left, b.right]) for (const y of [base - size * 0.74, base]) least = Math.min(least, inner - Math.hypot(x - cx, y - cy));
+      }
+    }
+    return Math.round(least * 10) / 10;
+  });
+
 test.describe('FIT1: the finish screen fits one screen', () => {
   test.beforeEach(() => onlyPhones());
   test.use({ reducedMotion: 'reduce' });
@@ -305,6 +339,23 @@ test.describe('FIT1: the finish screen fits one screen', () => {
         path: `reports/fit/finish-${process.env.FIT_SHOT ?? 'after'}-largest-end-${device()}.png`,
       });
   });
+
+  // First-time user review, Dec 26: "this week" ran into the ring on a short phone, and over it at the largest text.
+  for (const state of ['1 of 3', 'over the goal'] as const) {
+    test(`(g) the week ring's words stay clear of its arc at both text sizes (${state})`, async ({ page }) => {
+      const id = await seed(page, 'plain');
+      if (state === 'over the goal') await fourMoreThisWeek(page);
+      await openFinish(page, id);
+      await expect(page.getByTestId('finish-week')).toContainText(state === '1 of 3' ? /\d of \d/ : 'workouts');
+      expect(await ringClearance(page), 'at the normal size').toBeGreaterThanOrEqual(1.5);
+      await largestTextExact(page);
+      expect(await ringClearance(page), 'at the largest text').toBeGreaterThanOrEqual(1.5);
+      const ring = (await page.getByTestId('finish-week').boundingBox())!;
+      const time = (await page.getByTestId('finish-duration').boundingBox())!;
+      expect(time.x + time.width, 'the ring grows beside Time, not over it').toBeLessThanOrEqual(ring.x);
+      expect(ring.x + ring.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    });
+  }
 
   test('the celebration still lands on the compact end state (a tap skips to it)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
