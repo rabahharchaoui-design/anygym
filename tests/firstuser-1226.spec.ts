@@ -68,20 +68,15 @@ for (const how of ['the reason', 'the grey button'] as const) {
   });
 }
 
-test('a treadmill finisher says to keep a pace, never to hold', async ({ page }) => {
+test('a cardio finisher says to keep a pace, never to hold', async ({ page }) => {
   await page.goto('./');
   await usePlan(page);
-  await page.getByRole('button', { name: 'Start', exact: true }).tap();
-  await expect(page.getByTestId('workout-title')).toBeVisible();
-  const [session] = (await dbAll<Record<string, unknown> & { endedAt?: number }>(page, 'sessions')).filter((s) => s.endedAt === undefined);
-  expect(session).toBeTruthy();
-  // Treadmill, approved on this phone, added to the workout: the catalog says it is cardio.
-  await dbPut(page, {
-    candidateReviews: [{ id: 'Running_Treadmill', decision: 'approve', at: 1 }],
-    sessions: [{ ...session!, exerciseIds: ['Running_Treadmill', ...(session!.exerciseIds as string[])] }],
-  });
-  await page.goto(`./#/workout/${session!.id as string}/Running_Treadmill`);
+  // Day 2 of this plan ends on 15 min of stair climbing.
+  const [state] = await dbAll(page, 'planState');
+  await dbPut(page, { planState: [{ ...state!, nextDayIndex: 1 }] });
   await page.reload();
-  await expect(page.getByTestId('exercise-Running_Treadmill')).toBeVisible();
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await page.getByTestId('finisher').tap();
+  await expect(page.getByTestId('exercise-finisher-stair-climbing')).toBeVisible();
   await expect(page.getByTestId('set-guide')).toHaveText('First time: go at a pace you can keep to the end');
 });
