@@ -37,7 +37,7 @@ If your phone already has data, it skips the questions. To see them: You, scroll
 - [ ] You reach "Your plan" with a plan name and a "Why this plan" section. The days and times look right for your answers.
 - [ ] Tap "Looks good" (or "Use this plan" if you came from You). A "Plan saved" message may show.
 - [ ] You land on Today, and the plan's next day is waiting with a big Start.
-- [ ] A short welcome tour may show once (day card, "Got N min?", tab bar). Next and Skip both work.
+- [ ] A short welcome tour may show once (day card, "Got N min?", tab bar). Next and Skip both work, and Today is back at its top after it.
 
 ## 3. Today
 
@@ -188,6 +188,7 @@ Why this matters: GPS cannot be tested on a desk. Take 10 minutes, go outside.
 
 - [ ] Before you leave: Airplane mode off, location allowed for AnyGym. If asked, set Auto-Lock to Never while you run.
 - [ ] Tap Run. The screen is "Run With Me". If location is off, a small card says "No location, so no map. You can still start." and "Turn on GPS".
+- [ ] With location still off, tap Start: the clock runs from GO, distance and pace show "--". Hold to end: "Location was off", the time, and how to turn it on. Tap Done; History shows the time and "Time only". (Turn location on and come back before the next step.)
 - [ ] Tap "Turn on GPS" and allow. A dark map shows a blue dot in the middle, near where you stand. Wait about 30 seconds outside.
 - [ ] Choose Free run, then tap Start. The first time, a sheet "Before your first run" says to keep the app open with the screen on, that your music keeps playing, and that locking the phone pauses GPS. Tap "Got it".
 - [ ] A countdown fills the screen: 3, 2, 1, then GO.
