@@ -201,6 +201,8 @@ export async function touchDragVertical(page: Page, target: Locator, dy: number)
  * them so: a test whose harness delivered them that late repeats the attempt instead of judging the app.
  */
 export const DOUBLE_TAP_MS = 350;
+/** How far from the tap that closed a sheet the close guard still drops a tap on a control that commits (SPEC 13.3). */
+export { GUARD_PX } from '../../src/lib/tapGuard';
 
 /** Starts counting finger downs on the page (their event times), for touchGap. */
 export const watchTouches = (page: Page) =>

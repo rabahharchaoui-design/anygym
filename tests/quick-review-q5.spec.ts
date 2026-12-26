@@ -8,7 +8,8 @@ import { expect, test, type Page } from './fixtures';
 import { shotIn } from './helpers/auditShot';
 import { largestTextExact as largestText } from './helpers/largeText';
 import { card, dbAll, deckItems, pastIntake, pickTarget, PROFILE, waitForTargets } from './helpers/quick';
-import { doubleTap, stillBox, touchDragVertical, touchStroke, waitOutCloseGuard } from './helpers/touch';
+import { dragRowUp, reviewIds as rowIds } from './helpers/reviewDrag';
+import { doubleTap, stillBox, touchStroke, waitOutCloseGuard } from './helpers/touch';
 import { dbPut, watchErrors } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/q5';
@@ -17,7 +18,6 @@ const only = () => test.skip(!ON.includes(test.info().project.name), 'iPhone 15,
 
 const list = (page: Page) => page.getByTestId('review-list');
 const rows = (page: Page) => page.getByTestId('review-row');
-const rowIds = (page: Page) => rows(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-exercise')!));
 const minutes = (page: Page) => page.getByTestId('review-minutes').textContent();
 const start = (page: Page) => page.getByTestId('quick-start').getByRole('button');
 
@@ -123,30 +123,22 @@ test.describe('Q5: the review list under the deck', () => {
     await openChest(page);
     const before = await rowIds(page);
     const mins = await minutes(page);
-    const first = rows(page).first();
-    const h = (await first.boundingBox())!.height;
-    await page.locator('[data-scroller][data-review]').evaluate((s) => (s.scrollTop = s.scrollHeight));
-    // Mid drag (the row follows the finger), for the screenshot; then released where it is.
-    const handle = rows(page).last().getByTestId('review-handle');
-    const hb = (await handle.boundingBox())!;
-    const at = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, dy: -h * 0.8 };
-    await handle.evaluate(async (el, p) => {
-      const fire = (type: string, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, button: 0 }));
-      fire('pointerdown', p.y);
-      for (let i = 1; i <= 8; i++) {
-        await new Promise((r) => setTimeout(r, 24));
-        fire('pointermove', p.y + (p.dy * i) / 8);
-      }
-    }, at);
-    await shotIn(page, SHOTS, 'mid-drag');
-    await handle.evaluate((el, p) => el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y + p.dy })), at);
-    await page.waitForTimeout(400);
-    await touchDragVertical(page, rows(page).last().getByTestId('review-handle'), -h * 1.6);
+    // The list ends with one single move, then a pair (its two rows stay together, lib/quickReview).
+    expect(before.length).toBeGreaterThanOrEqual(4);
+    const [single, first, second] = before.slice(-3) as [string, string, string];
+    const top = before.slice(0, -3);
+    const marks = await rows(page).evaluateAll((els) => els.slice(-3).map((e) => e.getAttribute('data-block')?.replace(/ \d+$/, '') ?? null));
+    expect(marks).toEqual([null, 'Pair', 'Pair']);
+    // Each drag names its row by exercise: once a drag has moved a row, "the last row" is another one.
+    await dragRowUp(page, second, 1, () => shotIn(page, SHOTS, 'mid-drag'));
+    await expect.poll(() => rowIds(page)).toEqual([...top, single, second, first]);
+    // Dragged on over its own partner and then the single: the partner comes along.
+    await dragRowUp(page, first, 2);
+    const twice = [...top, first, second, single];
+    await expect.poll(() => rowIds(page)).toEqual(twice);
     await shotIn(page, SHOTS, 'after-drag');
-    await expect.poll(() => rowIds(page)).not.toEqual(before);
-    expect([...(await rowIds(page))].sort()).toEqual([...before].sort());
     expect(await minutes(page)).toBe(mins);
-    expect(await deckItems(page)).toEqual(await rowIds(page));
+    expect(await deckItems(page)).toEqual(twice);
   });
 
   test('Remove on a row: this workout only, the minutes change, Undo puts it back @matrix', async ({ page }) => {
