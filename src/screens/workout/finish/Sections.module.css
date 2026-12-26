@@ -38,7 +38,8 @@
 }
 
 /* A short phone (the SE): the ring a little smaller and its arc thinner (room for "this week"
-   inside), still beside Sets and Time. */
+   inside), still beside Sets and Time. 79 px at the normal text size: at 80 Time falls under its 22 px
+   floor on a 320 wide phone, at 78 the count comes within 1.5 px of the arc on an iPhone 15 in Safari. */
 @media (max-height: 700px) {
   .ringSection {
     padding: 2px 0;
@@ -46,8 +47,8 @@
 
   .ring {
     --stroke: 5px;
-    width: 5em;
-    height: 5em;
+    width: 4.9375em;
+    height: 4.9375em;
   }
 
   .ringInner {
