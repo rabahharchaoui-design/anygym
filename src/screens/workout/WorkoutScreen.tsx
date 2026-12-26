@@ -23,6 +23,7 @@ import { SwapSheet } from './SwapSheet';
 import { TimeBudgetSheet } from './TimeBudgetSheet';
 import { useTimeBudget } from './useTimeBudget';
 import { WorkoutDock } from './WorkoutDock';
+import { GoneToList } from './GoneToList';
 import { groupNextOf } from './groupNext';
 import { useWorkout } from './useWorkout';
 import { LOAD_TYPE_CHOICES } from './exerciseLoad';
@@ -120,7 +121,7 @@ export function WorkoutScreen() {
   }
   // An exercise that is not in this workout (removed, or a stale link): the list.
   if (w.ready && exerciseId && !order.includes(exerciseId) && !justAdded.current.has(exerciseId) && moving.current !== exerciseId) {
-    return <Navigate to={`/workout/${sessionId}`} replace />;
+    return <GoneToList go={go} sessionId={sessionId} />;
   }
 
   const editList = editing ? w.setsOfExercise(editing.exerciseId) : [];

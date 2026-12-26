@@ -192,6 +192,17 @@ test('the old lift keeps Edit and Delete with Undo; the set comes back exactly',
   await expect(row(page, NEW)).toContainText('2 sets');
   expect(await table(page)).toEqual(edited);
   await closed(page, await open(page, OLD), 1, NEW_NAME);
+
+  // Remove set (the number's sheet): the set goes with its place, so the new lift keeps its 2; Undo again.
+  await loggedRows(old).first().getByTestId('set-type').tap();
+  await page.getByRole('dialog', { name: 'Set type' }).getByTestId('remove-set').tap();
+  await expect(page.getByTestId('workout-title')).toBeVisible();
+  await expect(row(page, OLD)).toHaveCount(0);
+  await expect(row(page, NEW)).toContainText('2 sets');
+  await page.getByRole('button', { name: 'Undo' }).tap();
+  await expect(row(page, OLD)).toContainText('1 set');
+  await expect(row(page, NEW)).toContainText('2 sets');
+  expect(await table(page)).toEqual(edited);
   expect(errors).toEqual([]);
 });
 
