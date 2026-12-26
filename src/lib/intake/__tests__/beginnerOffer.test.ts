@@ -3,7 +3,8 @@ import { PLANS, planById } from '../../../data/plans';
 import { SWAP_DATA } from '../../../data/patterns';
 import { presetEquipment, type IntakeAnswers } from '../funnel';
 import type { ExperienceId, PlaceAnswer } from '../options';
-import { mostWorkingSets, NEW_LIFTER_MAX_SETS, offeredTo, pickPlan } from '../planPick';
+import { mostWorkingSets, NEW_LIFTER_MAX_SETS, offeredTo } from '../beginnerPick';
+import { pickPlan } from '../planPick';
 
 // The owner's decision 9 (Dec 20): a brand new lifter is never offered the Classic 5 Day Split;
 // they get a beginner plan (SPEC 7.3: new lifters do 2 to 3 sets). An experienced lifter still sees it.
