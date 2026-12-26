@@ -1,7 +1,7 @@
 // The crash screen says the workout is saved only when it is (lib/crashReload.ts).
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { everythingSaved, saveAgain } from '../crashReload';
+import { CRASH_OPENED, checkEnded, checkStarted, crashWords, everythingSaved, saveAgain } from '../crashReload';
 
 const never = () => new Promise<never>(() => undefined);
 const noRun = () => false;
@@ -46,6 +46,36 @@ describe('Try again', () => {
     const hung = saveAgain({ safe: async () => true, run: noRun, retry: never, ms: 1000 });
     await vi.advanceTimersByTimeAsync(1000);
     expect(await hung).toBe(false);
+  });
+});
+
+describe('what the crash screen says', () => {
+  const unsaved = checkEnded(CRASH_OPENED, false);
+
+  it('opens on a running check, then offers what the answer allows', () => {
+    expect(CRASH_OPENED.checking).toBe(true);
+    expect(crashWords(CRASH_OPENED)).toEqual({ text: 'Checking that your workout is saved.', action: 'Checking', canGiveUp: false });
+    expect(crashWords(checkEnded(CRASH_OPENED, true))).toMatchObject({ action: 'Reload', canGiveUp: false });
+    expect(crashWords(unsaved)).toMatchObject({ action: 'Try again', canGiveUp: true });
+    expect(unsaved.checking).toBe(false);
+  });
+
+  it('while Try again runs the button says Checking, and giving up the change stays open', () => {
+    const running = checkStarted(unsaved);
+    expect(running.checking).toBe(true);
+    expect(crashWords(running)).toEqual({ text: crashWords(unsaved).text, action: 'Checking', canGiveUp: true });
+  });
+
+  it('says still not saved only after a Try again, and Reload once it is saved', () => {
+    const again = checkEnded(checkStarted(unsaved), false, true);
+    expect(crashWords(again)).toMatchObject({ text: 'Your last change is still not saved. Try again in a moment.', action: 'Try again' });
+    expect(crashWords(checkEnded(checkStarted(again), true, true))).toMatchObject({ action: 'Reload', canGiveUp: false });
+  });
+
+  it('a Reload whose check finds something unsaved turns into Try again', () => {
+    const pressed = checkStarted(checkEnded(CRASH_OPENED, true));
+    expect(crashWords(pressed).action).toBe('Checking');
+    expect(crashWords(checkEnded(pressed, false))).toMatchObject({ text: 'Your last change is not saved yet. Try again before you reload.', action: 'Try again' });
   });
 });
 

@@ -44,3 +44,26 @@ async function retryPending(): Promise<void> {
   const session = await getActiveSession();
   if (session) await retryMutations(session.id);
 }
+
+/** The crash screen's state: the last answer (null before the first one), whether Try again has run, and whether a check runs now. */
+export type CrashState = { saved: boolean | null; tried: boolean; checking: boolean };
+
+/** The screen opens on its first check. */
+export const CRASH_OPENED: CrashState = { saved: null, tried: false, checking: true };
+
+export const checkStarted = (s: CrashState): CrashState => ({ ...s, checking: true });
+
+export const checkEnded = (s: CrashState, saved: boolean, retried = false): CrashState => ({ saved, tried: s.tried || retried, checking: false });
+
+/** What the screen says. While a check runs its button reads Checking and takes no tap, so none is dropped; giving up the change stays open. */
+export function crashWords({ saved, tried, checking }: CrashState): { text: string; action: string; canGiveUp: boolean } {
+  const text =
+    saved === null
+      ? 'Checking that your workout is saved.'
+      : saved
+        ? 'Your workout is saved. Reload to pick up where you left off.'
+        : tried
+          ? 'Your last change is still not saved. Try again in a moment.'
+          : 'Your last change is not saved yet. Try again before you reload.';
+  return { text, action: checking ? 'Checking' : saved === false ? 'Try again' : 'Reload', canGiveUp: saved === false };
+}

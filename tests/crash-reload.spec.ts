@@ -27,6 +27,15 @@ async function crash(page: Page) {
   await expect(screen).toBeVisible();
   return screen;
 }
+/** Notes every look the screen's buttons take from now on, so a check that ends in a few milliseconds is still seen. */
+const watchButtons = (page: Page) =>
+  page.evaluate(() => {
+    const screen = document.querySelector('[data-testid="app-error"]')!;
+    const looks: string[] = ((window as unknown as { __looks: string[] }).__looks = []);
+    const note = () => looks.push([...screen.querySelectorAll('button')].map((b) => `${b.textContent}${b.disabled ? ' (disabled)' : ''}`).join(' | '));
+    new MutationObserver(note).observe(screen, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
+const buttonLooks = (page: Page) => page.evaluate(() => (window as unknown as { __looks: string[] }).__looks);
 const samePage = (page: Page) => page.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage === true);
 
 /** Neither store takes the pending rows: localStorage refuses them and so does their IndexedDB copy. */
@@ -78,21 +87,27 @@ test('a set only in memory: never called saved, never dropped by Reload, kept on
   await logOnlyInMemory(page);
 
   const screen = await crash(page);
-  // Tapped before the check has answered: it waits for the answer instead of reloading.
-  await screen.getByRole('button', { name: 'Reload', exact: true }).tap();
   await expect(screen).toContainText(NOT_SAVED);
   await expect(screen).not.toContainText('is saved');
   await expect(screen.getByRole('button', { name: 'Reload', exact: true })).toHaveCount(0);
   expect(await samePage(page)).toBe(true);
 
-  // Storage still refuses: it stays, and says so.
-  await screen.getByRole('button', { name: 'Try again' }).tap();
+  // Storage still refuses: it stays, and says so. While it checks, the button says so and takes no
+  // tap, and the way out stays open.
+  const again = screen.getByRole('button', { name: 'Try again' });
+  await watchButtons(page);
+  await expect(again).toBeEnabled();
+  await again.tap();
   await expect(screen).toContainText(STILL_NOT_SAVED);
+  await expect(again).toBeEnabled();
+  const looks = await buttonLooks(page);
+  expect(looks).toContain('Checking (disabled) | Reload and lose the last change');
+  expect(looks.filter((l) => l.includes('Checking') && !l.includes('Checking (disabled)'))).toEqual([]);
   expect(await samePage(page)).toBe(true);
 
   await page.evaluate(() => (window as unknown as { __storesWork: () => void }).__storesWork());
   await failSetWrites(page, 0);
-  await screen.getByRole('button', { name: 'Try again' }).tap();
+  await again.tap();
   await expect(screen).toContainText(SAVED);
   await screen.getByRole('button', { name: 'Reload', exact: true }).tap();
 

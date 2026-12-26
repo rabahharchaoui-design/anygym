@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { everythingSaved, saveAgain } from '../lib/crashReload';
+import { CRASH_OPENED, checkEnded, checkStarted, crashWords, everythingSaved, saveAgain } from '../lib/crashReload';
 import { Button } from '../ui/Button';
 import styles from './AppErrorBoundary.module.css';
 
@@ -13,46 +13,35 @@ const pageReload = () => window.location.reload();
  * holds is never dropped without the person choosing that.
  */
 export function CrashScreen({ check = everythingSaved, retry = saveAgain, reload = pageReload }: Props) {
-  const [saved, setSaved] = useState<boolean | null>(null);
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState(CRASH_OPENED);
 
   useLayoutEffect(() => {
     let here = true;
-    void check().then((ok) => here && setSaved(ok));
+    void check().then((ok) => here && setState((s) => checkEnded(s, ok)));
     return () => void (here = false);
     // Once, when the screen appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const press = async () => {
-    if (busy) return;
-    setBusy(true);
-    const retrying = saved === false;
+    const retrying = state.saved === false;
+    setState(checkStarted);
     const ok = await (retrying ? retry() : check());
-    setBusy(false);
-    setSaved(ok);
-    if (retrying) setTried(true);
-    else if (ok) reload();
+    setState((s) => checkEnded(s, ok, retrying));
+    if (ok && !retrying) reload();
   };
 
-  const words =
-    saved === null
-      ? 'Checking that your workout is saved.'
-      : saved
-        ? 'Your workout is saved. Reload to pick up where you left off.'
-        : tried
-          ? 'Your last change is still not saved. Try again in a moment.'
-          : 'Your last change is not saved yet. Try again before you reload.';
+  const { text, action, canGiveUp } = crashWords(state);
   return (
     <div className={styles.screen} role="alert" data-testid="app-error">
       <div className={styles.card}>
         <h1 className={styles.title}>Something went wrong</h1>
-        <p className={`${styles.text} ${styles.twoLines}`}>{words}</p>
-        <Button onClick={() => void press()} busy={busy}>
-          {saved === false ? 'Try again' : 'Reload'}
+        <p className={`${styles.text} ${styles.twoLines}`}>{text}</p>
+        {/* Not Button's `busy`: its bar would cover the word Checking. */}
+        <Button onClick={() => void press()} disabled={state.checking} aria-busy={state.checking || undefined}>
+          {action}
         </Button>
-        {saved === false && (
+        {canGiveUp && (
           <Button variant="link" className={styles.link} onClick={reload}>
             Reload and lose the last change
           </Button>
