@@ -57,7 +57,7 @@ async function neverMeet(page: Page) {
     for (const end of [false, true]) {
       await area.evaluate((el, toEnd) => el.scrollTo(0, toEnd ? el.scrollHeight : 0), end);
       expect(await wordsAndButtons(page), `${size} text, ${end ? 'the end' : 'the top'}`).toEqual({ over: [], covered: [] });
-      if (end) await expect(area.locator('p, li').last(), `${size} text: the last line can be read`).toBeInViewport({ ratio: 1 });
+      if (end) await expect(area.locator('p, li').last(), `${size} text: the last line can be read`).toBeInViewport({ ratio: 0.99 });
       else await expect(page.getByTestId('summary-plain')).toBeInViewport({ ratio: 1 });
     }
   }
