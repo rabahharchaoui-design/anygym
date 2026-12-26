@@ -79,10 +79,17 @@ export function WelcomeTour({ show }: { show: boolean }) {
   const open = show && !!step && !state.over;
   const target = open ? step.target : null;
 
-  const act = (action: TourAction) => {
+  /** Where Today rested before a step scrolled it to show what it lights. */
+  const rest = useRef<{ scroller: HTMLElement; top: number } | null>(null);
+
+  /** `used`: the lit element itself was tapped, so the page is about to change and stays as it is. */
+  const act = (action: TourAction, used = false) => {
     const next = tourReducer(state, action, steps?.length ?? 0);
     setState(next);
-    if (next.over) void finishWelcomeTour().catch(() => undefined);
+    if (!next.over) return;
+    void finishWelcomeTour().catch(() => undefined);
+    // First-time user review, Dec 26: what the welcome scrolled it puts back, so Today is left at its top.
+    if (rest.current && !used) rest.current.scroller.scrollTo({ top: rest.current.top, behavior: reduce ? 'auto' : 'smooth' });
   };
   const actRef = useRef(act);
   actRef.current = act;
@@ -103,7 +110,7 @@ export function WelcomeTour({ show }: { show: boolean }) {
     read();
     // Using the lit element (Start, a tab) is the user moving on: the welcome is over, the tap goes through.
     const used = (e: MouseEvent) => {
-      if (e.target instanceof Node && el.contains(e.target)) actRef.current('skip');
+      if (e.target instanceof Node && el.contains(e.target)) actRef.current('skip', true);
     };
     // PLAN 3.5w: Escape moves on like a tap outside (the last step ends it); Skip is the way to end it early.
     const key = (e: KeyboardEvent) => {
@@ -140,6 +147,7 @@ export function WelcomeTour({ show }: { show: boolean }) {
     if (under <= 0) return;
     const header = scroller.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
     if (b.y - under < header && end - GAP <= window.innerHeight - EDGE) return setLoose(true);
+    rest.current ??= { scroller, top: scroller.scrollTop };
     // Never to a rest inside the large title's collapse (the card's top would sit under a half faded bar).
     scroller.scrollBy({ top: scroller.scrollTop < COLLAPSE_PX ? Math.max(under, COLLAPSE_PX - scroller.scrollTop) : under, behavior: reduce ? 'auto' : 'smooth' });
   }, [target, wordsHeight, reduce]);

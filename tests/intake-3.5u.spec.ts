@@ -135,6 +135,16 @@ test('a fresh phone through the intake: no question says Coming soon, Looks good
   expect(await page.evaluate(() => localStorage.getItem('anygym.intakeDraft'))).toBeNull();
 });
 
+/**
+ * First-time user review, Dec 26 (item 3): the welcome scrolls Today to show what it lights, and left
+ * it there: the gym pill gone, the workout's name sliced under the title. It puts back what it moved.
+ */
+async function expectAtTop(page: Page) {
+  const top = () => page.getByRole('region', { name: "Today's plan day" }).evaluate((el) => el.closest('[data-scroller]')!.scrollTop);
+  await expect.poll(top, { message: 'Today is left at its top' }).toBe(0);
+  await expect(page.getByTestId('day-card-title')).toBeInViewport({ ratio: 1 });
+}
+
 test('the welcome: three steps, each spotlight on its element; Done persists; a reload never shows it again @matrix', async ({ page }) => {
   await toReveal(page);
   await revealPrimary(page).tap();
@@ -182,6 +192,7 @@ test('the welcome: three steps, each spotlight on its element; Done persists; a 
   await next.tap();
   await expect(tour(page)).toHaveCount(0);
   await expect.poll(() => flag(page)).toBe('done');
+  await expectAtTop(page);
   expect(await dbAll(page, 'sessions')).toHaveLength(0);
   await shot(page, 'today-after');
   await page.reload();
@@ -211,6 +222,7 @@ test('Skip ends it for good; a tap outside the light moves on', async ({ page })
   await page.getByTestId('tour-skip').tap();
   await expect(tour(page)).toHaveCount(0);
   await expect.poll(() => flag(page)).toBe('done');
+  await expectAtTop(page);
   await page.reload();
   await expect(page.getByTestId('day-card-title')).toBeVisible();
   await page.waitForTimeout(1200);
