@@ -50,6 +50,14 @@
   cursor: grab;
 }
 
+/* Reduce Motion: the handle does not drag (ReviewList), so a finger on it scrolls the page. */
+@media (prefers-reduced-motion: reduce) {
+  .handle {
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+}
+
 .text {
   flex: 1;
   min-width: 0;
