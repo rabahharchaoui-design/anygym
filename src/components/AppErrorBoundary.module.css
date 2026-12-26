@@ -28,3 +28,8 @@
   color: var(--text-2);
   text-wrap: pretty;
 }
+
+/* The crash screen's words change in place: room for two lines, so the button under them stays put. */
+.twoLines {
+  min-height: 2lh;
+}
