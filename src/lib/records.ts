@@ -28,9 +28,9 @@ const working = (sets: readonly PastSet[], like: Load): Work[] => sets.filter((s
 
 /** `fmt` is formatWeight ("1005 lb") or, for the numbers the celebration shows big, formatTotal ("1,005 lb"). */
 const weightText = (load: Load, fmt: typeof formatWeight = formatWeight): string => {
-  if (load.kind === 'dumbbell_each') return `${fmt(heldWeightOf(load)!, load.unit)} each`;
+  if (load.kind === 'dumbbell_each') return `${fmt(heldWeightOf(load)!, load.unit, load.kind)} each`;
   if (load.kind === 'bodyweight') return load.added ? `+${fmt(load.added, load.unit)}` : 'bodyweight';
-  return fmt(load.total, load.unit);
+  return fmt(load.total, load.unit, load.kind);
 };
 
 /**

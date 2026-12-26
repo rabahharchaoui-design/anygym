@@ -23,7 +23,7 @@ export const METRIC_TITLE: Record<Metric, string> = { best: 'Best weight', stren
 export function metricText(metric: Metric, value: number, unit: Unit, kind: Load['kind'] | null = null): string {
   if (metric === 'lifted') return formatTotal(value, unit);
   if (kind === 'bodyweight') return weightWords(bodyweightLoad(unit, value)) ?? formatWeight(value, unit);
-  return formatWeight(value, unit);
+  return formatWeight(value, unit, kind ?? undefined);
 }
 
 /**

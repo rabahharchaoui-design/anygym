@@ -180,7 +180,7 @@ export function progress(input: ProgressionInput): Progression {
   // PLAN 3.5j: last time was heavier than anything on this rack (another gym, or the gym's dumbbell
   // max): the target is the heaviest here, and the line says so ("Heaviest here is 22 kg: add reps").
   const top = loadKind === 'dumbbell_each' || loadKind === 'single' ? heaviestHeld(loadKind, setup) : null;
-  const heaviestLine = top === null ? '' : `Heaviest here is ${formatWeight(top, unit)}: add reps`;
+  const heaviestLine = top === null ? '' : `Heaviest here is ${formatWeight(top, unit, loadKind)}: add reps`;
   const capped = top !== null && here > top + 1e-9;
 
   // Equivalent loads count as the same: 20 kg and 44.09 lb, a 100 + 25 stack and a 125 pin (PLAN 1.7k).
@@ -245,8 +245,8 @@ export function progress(input: ProgressionInput): Progression {
 
   const load = value === null ? null : loadAt(loadKind, value, setup, added);
   const rule = kind;
-  const shown = (l: Load) => formatWeight(l.kind === 'stack' ? l.total : pickedWeight(l)!, unit);
-  const was = formatWeight(quoted, ref.unit);
+  const shown = (l: Load) => formatWeight(l.kind === 'stack' ? l.total : pickedWeight(l)!, unit, l.kind);
+  const was = formatWeight(quoted, ref.unit, ref.kind);
   if (load && converted && loadKind !== 'bodyweight') {
     kind = 'converted';
     // "≈" quotes last time's weight converted and rounded (base), never the weight a rule moved it to.
@@ -266,7 +266,7 @@ export function progress(input: ProgressionInput): Progression {
     if (kind === 'reset') reason = `${RESET}: type a lighter weight you have`;
     else if (converted) {
       kind = 'converted';
-      reason = `Last time ${formatWeight(quoted, ref.unit)}. Type the weight in ${unit}`;
+      reason = `Last time ${was}. Type the weight in ${unit}`;
     }
   }
   if (!load && loadKind === 'bodyweight' && converted && quoted > 0) {
@@ -325,8 +325,8 @@ export function beatLine(p: Pick<Progression, 'next' | 'perSet'>): string | null
   // another weight than last time's, picked because this gym does not have it.
   const lead = p.next.held || p.next.closest ? '' : 'Beat last time: ';
   if (load.kind === 'bodyweight') return `${lead}${load.added ? `${r} + ${formatWeight(load.added, load.unit)}` : r}`;
-  if (load.kind === 'dumbbell_each') return `${lead}${r} at ${formatWeight(heldWeightOf(load)!, load.unit)} each`;
-  return `${lead}${r} at ${formatWeight(load.total, load.unit)}`;
+  if (load.kind === 'dumbbell_each') return `${lead}${r} at ${formatWeight(heldWeightOf(load)!, load.unit, load.kind)} each`;
+  return `${lead}${r} at ${formatWeight(load.total, load.unit, load.kind)}`;
 }
 
 /** Last time's sets in the one wording (setWords.formatSession): "4 sets × 10 at 185 lb", "185 lb × 12, 12, 10". */
