@@ -17,7 +17,25 @@ export function guardTap(x: number, y: number, t: number, ms = GUARD_MS, keepIf?
   keep = keepIf ?? null;
 }
 
+/**
+ * The control the finger went down on. A hold that ends a screen (Hold to end) leaves the finger down on
+ * what replaces it, and Chromium sends that lift's click to the new control: it was never pressed.
+ */
+let pressed: Element | null = null;
+
+/** True for the click of a press whose control has gone (a click with detail 0 has no finger: VoiceOver, a script). */
+function orphan(e: Event): boolean {
+  if (e.type === 'pointerdown') pressed = e.target instanceof Element ? e.target.closest('button, a, [role]') : null;
+  if (e.type !== 'click' || !(e as MouseEvent).detail || !pressed || pressed.isConnected) return false;
+  pressed = null;
+  return true;
+}
+
 function stop(e: Event): void {
+  if (orphan(e)) {
+    e.preventDefault();
+    return e.stopPropagation();
+  }
   if (!guard) return;
   const p = e as MouseEvent & Partial<TouchEvent>;
   const touch = p.changedTouches?.[0];
