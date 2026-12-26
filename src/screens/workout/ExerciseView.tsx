@@ -55,7 +55,7 @@ type Props = {
  */
 export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false }: Props) {
   const rx = useExerciseRows(w, sessionId, exerciseId);
-  const { gym, name, entry, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
+  const { gym, name, entry, swappedFor, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
   useEffect(() => warmAudio(), []);
 
@@ -182,7 +182,12 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
               </>
             }
             footer={
-              <>
+              swappedFor !== undefined ? (
+                // Closed at what was logged: the slot's other sets, and any added one, are the new lift's.
+                <p className={styles.hint} data-testid="swapped-for">
+                  Swapped for {w.nameOf(swappedFor)}
+                </p>
+              ) : (
                 <button
                   type="button"
                   className={`${styles.addSet} pressable`}
@@ -194,7 +199,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
                 >
                   + Add set
                 </button>
-              </>
+              )
             }
           />
           <p className={statusShown ? styles.status : frame.srOnly} data-testid="set-status" role="status">
