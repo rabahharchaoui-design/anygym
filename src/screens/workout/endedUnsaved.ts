@@ -48,17 +48,30 @@ export async function unsavedAfterEnd(sessionId: string, deps: Deps = {}): Promi
 /** How long leaving waits for a Log still running: a write that hangs never keeps the lifter here. */
 export const LEAVE_WAIT_MS = 3000;
 
-/** Waits for the Logs still running (at most `ms`), then counts; after that, what memory knows. Never rejects. */
-export async function settleEnded(sessionId: string, deps: Deps = {}, ms = LEAVE_WAIT_MS): Promise<number> {
-  const queue = deps.queue ?? logQueue;
+/** And for the database to say what it holds. */
+const READ_WAIT_MS = 1000;
+
+/** `run`, or undefined when it fails or takes longer than `ms`. */
+async function within<T>(run: Promise<T>, ms: number): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<number>((resolve) => (timer = setTimeout(() => resolve(checkedHere(sessionId, deps).size), ms)));
-  const count = queue.settle(sessionId).then(() => unsavedAfterEnd(sessionId, deps)).catch(() => checkedHere(sessionId, deps).size);
+  const late = new Promise<undefined>((resolve) => (timer = setTimeout(() => resolve(undefined), ms)));
   try {
-    return await Promise.race([count, late]);
+    return await Promise.race([run, late]);
+  } catch {
+    return undefined;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Waits for the Logs still running (at most `ms`), then counts what the database does not hold. When it
+ * cannot be read, only the Logs known to have failed on the ended workout count: never a number the app
+ * is not sure of. Never rejects.
+ */
+export async function settleEnded(sessionId: string, deps: Deps = {}, ms = LEAVE_WAIT_MS, readMs = READ_WAIT_MS): Promise<number> {
+  await within((deps.queue ?? logQueue).settle(sessionId), ms);
+  return (await within(unsavedAfterEnd(sessionId, deps), readMs)) ?? failedLate.get(sessionId)?.size ?? 0;
 }
 
 /** What Today says; null when every checked set is in the workout. `gone`: the workout was discarded, not saved. */

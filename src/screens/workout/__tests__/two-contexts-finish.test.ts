@@ -167,7 +167,7 @@ it('and nothing is told when every checked set is in the workout', () => {
   expect(runs.filter((r) => r.finished && !leftOut(r) && r.told !== 0).map((r) => r.name)).toEqual([]);
 });
 
-it('leaving waits for a running Log, never past the limit: then what this tab checked still counts', async () => {
+it('leaving waits for a running Log, never past the limit: then only what the database does not hold counts', async () => {
   await freshPhone(A, B);
   const { id: sid } = await A.workouts.startWorkout('g', A.db);
   const log = logSteps(A, sid, 6);
@@ -183,4 +183,30 @@ it('says it in plain words', () => {
   expect(ended.endedText(1, false)).toBe('1 set did not save. It is not in this workout.');
   expect(ended.endedText(2, false)).toBe('2 sets did not save. They are not in this workout.');
   expect(ended.endedText(1, true)).toBe('1 set did not save. That workout was discarded.');
+});
+
+it('the limit passed on a write that had committed already: the database says so, and nothing is told', async () => {
+  await freshPhone(A, B);
+  const { id: sid } = await A.workouts.startWorkout('g', A.db);
+  const log = logSteps(A, sid, 6);
+  log.tap();
+  await log.journal();
+  // The set is in the database; this tab's own write has not come back.
+  await B.workouts.logSet({ id: log.draft().id, sessionId: sid, exerciseId: 'ex', reps: 6, load: log.draft().load!, rev: log.draft().submitted! }, B.db);
+  expect(await ended.settleEnded(sid, {}, 20)).toBe(0);
+  await log.set();
+});
+
+it('the database cannot be read: no number is made up from the drafts; a Log that failed on the ended workout is known', async () => {
+  await freshPhone(A, B);
+  const { id: sid } = await A.workouts.startWorkout('g', A.db);
+  expect(await A.rowLog.submitRow(sid, 'ex', tapLog(A, sid, 'ex', 8))).toBe(true);
+  tapLog(A, sid, 'ex', 6);
+  await drain(A);
+  const stuck = { db: { journal: { where: () => ({ equals: () => ({ filter: () => ({ toArray: () => new Promise(() => undefined) }) }) }) } } as unknown as Tab['db'] };
+  expect(await ended.settleEnded(sid, stuck, 20, 20)).toBe(0);
+  await B.workouts.finishWorkout(sid, B.db, 2, undefined, undefined, null).catch(() => undefined);
+  await A.db.sessions.update(sid, { endedAt: 2 });
+  expect(await A.rowLog.submitRow(sid, 'ex', A.rowLog.rowsOf(sid, 'ex')[0]!)).toBe(false);
+  expect(await ended.settleEnded(sid, stuck, 20, 20)).toBe(1);
 });
