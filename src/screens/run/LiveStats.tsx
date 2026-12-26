@@ -46,7 +46,8 @@ function faceOf(metric: Metric, r: TrackerReading, unit: DistanceUnit): Face {
  * default) is on top at hero size; a tap anywhere on the numbers makes the next one big and it moves
  * to the top. A number the run cannot trust yet (no pace at the start, after a GPS gap) is the data
  * field's honest blank. During interval blocks the ring is on top and the three numbers sit in one
- * row under it.
+ * row under it. With location off nothing is coming to fill distance and pace, so their units stay
+ * beside the dashes.
  */
 export function LiveStats({ reading, unit, big, note, goal, paused, intervals }: Props) {
   const blocks = intervals && !intervals.done ? intervals : null;
@@ -61,7 +62,7 @@ export function LiveStats({ reading, unit, big, note, goal, paused, intervals }:
         value={f.value}
         unit={f.unit}
         size={size}
-        inline={size === 'medium' ? undefined : 'short'}
+        inline={size === 'medium' ? undefined : reading.timeOnly || 'short'}
         spoken={f.spoken}
         className={styles.field}
         testId={hero ? 'live-big-field' : `live-small-${m}`}

@@ -118,6 +118,21 @@ test('location off, no goal: the live screen says only the time is kept, on one 
   }), 'on one line').toBe(1);
 });
 
+test('location off: mi and /mi stand beside their dashes, not on a line of their own @matrix', async ({ page }) => {
+  // The Home Screen's height, where the numbers page is tall enough to stack a unit under its number.
+  if (test.info().project.name === 'iPhone 15') await page.setViewportSize({ width: 393, height: 852 });
+  await timedRun(page, 6);
+  for (const id of ['live-big-field', 'live-small-pace']) {
+    const { value, unit } = await page.getByTestId(id).evaluate((el) => {
+      const v = el.querySelector('[data-value]')!;
+      const box = (e: Element) => (({ left, right, top, bottom }) => ({ left, right, top, bottom }))(e.getBoundingClientRect());
+      return { value: box(v), unit: box(v.parentElement!.lastElementChild!) };
+    });
+    expect(unit.left, `${id}: the unit is beside the dashes`).toBeGreaterThanOrEqual(value.right);
+    expect(unit.bottom).toBeLessThanOrEqual(value.bottom + 2);
+  }
+});
+
 test('location off: the clock runs from GO, and the summary and History show the time alone and say why @matrix', async ({ page }) => {
   await openTimed(page);
   await expect(page.getByTestId('run-location-off')).toContainText('Location is off. Only your time will be kept.');
