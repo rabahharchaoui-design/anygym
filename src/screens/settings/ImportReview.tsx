@@ -166,9 +166,9 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
         </p>
       )}
       {plan.held > 0 && (
-        // Open bug Dec 12: an older version saved one of these and which one is not known; none is written.
+        // It might be a workout already on the phone and the file cannot tell: the person decides, on its row.
         <p className={css.notice} data-testid="import-held">
-          {plan.held} {plan.held === 1 ? 'workout looks like one' : 'workouts look like ones'} imported before and {plan.held === 1 ? 'is' : 'are'} left out.
+          {plan.held} {plan.held === 1 ? 'workout looks like one' : 'workouts look like ones'} imported before and {plan.held === 1 ? 'is' : 'are'} left out. If {plan.held === 1 ? 'it is' : 'one is'} a different workout, tap Import anyway.
         </p>
       )}
 
@@ -265,6 +265,14 @@ function Review({ gym, parsed }: { gym: Gym; parsed: ParsedImport }) {
                   {s.already && <span className={css.tag}>Already imported</span>}
                   {s.held && <span className={css.tag}>Maybe imported before</span>}
                 </p>
+                {(s.held || choices.anyway?.[s.source.importSeq]) && !e.skipped && (
+                  <p className={css.answer} data-testid="import-anyway">
+                    {s.held ? 'Same sets as a workout imported before' : 'You chose to import this one'}
+                    <button type="button" className={`${css.link} pressable`} onClick={() => update((c) => ({ ...c, anyway: { ...c.anyway, [s.source.importSeq]: !!s.held } }))}>
+                      {s.held ? 'Import anyway' : 'Leave out'}
+                    </button>
+                  </p>
+                )}
                 {s.source.note && <p className={css.sub}>{s.source.note}</p>}
                 <ol className={css.sets}>
                   {s.sets.map((x, i) => (

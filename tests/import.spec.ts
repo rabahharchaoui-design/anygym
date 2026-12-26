@@ -209,6 +209,48 @@ test.describe('1.11 import history', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a workout that only might be imported before is held, and Import anyway writes it @matrix', async ({ page }) => {
+    // Two files, each one workout: the same exercise and sets under two names of the file's own.
+    const pickFile = async (name: string) => {
+      const data = { format: 'anygym-import-v1', unit: 'lb', exercises: [{ name, planExercise: 'Dumbbell Bench Press', loadType: 'dumbbell_each', sessions: [{ sets: [{ reps: 10, weight: 50 }, { reps: 8, weight: 55 }] }] }] };
+      await page.goto('./#/settings');
+      await page.getByTestId('import-file').setInputFiles({ name: 'history.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+      await expect(page).toHaveURL(/#\/settings\/import$/);
+    };
+    const confirm = page.getByTestId('import-confirm');
+    await pickFile('Flat press');
+    await expect(confirm).toHaveText('Import 2 sets');
+    await confirm.tap();
+    await expect(page).toHaveURL(/#\/settings$/);
+    await expect.poll(async () => (await dbAll<Session>(page, 'sessions')).length).toBe(1);
+
+    await pickFile('Hotel press');
+    await expect(page.getByTestId('import-held')).toHaveText('1 workout looks like one imported before and is left out. If it is a different workout, tap Import anyway.');
+    await expect(page.getByTestId('import-already')).toHaveCount(0);
+    await expect(confirm).toHaveText('Nothing new to import');
+    const row = page.getByTestId('import-anyway');
+    const box = await row.getByRole('button').boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await row.getByRole('button', { name: 'Import anyway' }).tap();
+    await expect(confirm).toHaveText('Import 2 sets');
+    await row.getByRole('button', { name: 'Leave out' }).tap();
+    await expect(confirm).toHaveText('Nothing new to import');
+    await row.getByRole('button', { name: 'Import anyway' }).tap();
+    await page.screenshot({ path: 'reports/shots/import-anyway/chosen.png' });
+    await confirm.tap();
+    await expect(page).toHaveURL(/#\/settings$/);
+    await expect.poll(async () => (await dbAll<Session>(page, 'sessions')).length).toBe(2);
+
+    // Both files again: both known now, nothing doubles.
+    for (const name of ['Flat press', 'Hotel press']) {
+      await pickFile(name);
+      await expect(page.getByTestId('import-already')).toBeVisible();
+      await expect(page.getByTestId('import-held')).toHaveCount(0);
+      await expect(confirm).toBeDisabled();
+    }
+  });
+
   test('a file that is not an AnyGym history says so in one sentence', async ({ page }) => {
     const errors = watch(page);
     await page.goto('./#/settings');
