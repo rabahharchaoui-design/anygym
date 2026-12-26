@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 27 2:14 AM: both Reduce Motion drag items are with a builder on branch fix-reduce-motion-drag (held for G's yes like the rest).
 Grok Build feel audit, written Dec 27 02:01 at 89d1ab1f. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the spec, the plan, and the newest audit reports so this feel pass only covers what's already built and doesn't repeat known findings.

@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 27 2:14 AM: nothing new. Items 1, 4, 6 are fixed and 7 to 10 are covered by new tests on the held branch integ-1226 (second full suite clean Dec 27 2:07 AM; Codex reads s4-run); 2 is Codex job OBunitrack; 3 and 5 are product calls FOR G; 11 is noted on PLAN 7.5.
+
 I found **six user-facing issues and five test blind spots** in completed work. All were reported earlier and are **STILL OPEN in the reviewed checkout** (`89d1ab1f`). Some have fixes reported on the separate `integ-1226` branch; those fixes are not in this checkout.
 
 The findings are source-traced, not reproduced on an iPhone. I reviewed the relevant prior reports and searched the archive for these issues, but did not read every historical report or every test. I did not run the app or test suites; the environment is read-only. No files were edited.
