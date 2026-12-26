@@ -108,7 +108,7 @@ export function TodayScreen() {
   useToastTimeout(toast, setToast);
 
   // A message from the workout screen ("Workout saved · 6 sets"), shown once, with its Undo.
-  useArrivalToast(setToast, go);
+  useArrivalToast(toast, setToast, go);
 
   const backUp = useBackup(setToast);
   const active = data.value?.active ?? null;

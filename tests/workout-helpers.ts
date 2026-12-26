@@ -294,3 +294,6 @@ export async function squat(page: Page) {
   await navIdle(page);
   return view;
 }
+
+/** A second page of a test has no fixture handler for "Finish anyway?": it is answered here. */
+export const finishAnyway = async (p: Page) => p.getByRole('dialog', { name: 'Finish anyway?' }).getByRole('button', { name: 'Finish anyway' }).tap();

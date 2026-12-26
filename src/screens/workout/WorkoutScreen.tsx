@@ -33,6 +33,7 @@ import { WorkoutStage } from './WorkoutStage';
 import { useAddExercise } from './useAddExercise';
 import { useAfterSet } from './useAfterSet';
 import { useStartNotice } from './useStartNotice';
+import { useEndedWorkout } from './useEndedWorkout';
 import { useExerciseMenu } from './useExerciseMenu';
 import { useExerciseNav } from './useExerciseNav';
 import { useFinish } from './useFinish';
@@ -114,10 +115,14 @@ export function WorkoutScreen() {
   const { ask, finish, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice });
 
   const now = useNow(1000);
+  // Finished in another tab: a Log still running here ends first, and Today says what is not in the workout.
+  const over = w.sessionMissing && !finishing.current;
+  const ended = useEndedWorkout(w, sessionId, over);
 
   // Home only when a read that worked says the workout is gone, never after a failed read.
-  if (w.sessionMissing && !finishing.current) {
-    return <Navigate to="/" replace />;
+  if (over) {
+    if (ended.leave) return <Navigate to="/" replace />;
+    if (!ended.show) return null;
   }
   // An exercise that is not in this workout (removed, or a stale link): the list.
   if (w.ready && exerciseId && !order.includes(exerciseId) && !justAdded.current.has(exerciseId) && moving.current !== exerciseId) {
