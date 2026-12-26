@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { EquipmentStep } from '../../screens/intake/Steps';
 import { equipmentPreset } from '../../db/gyms';
 import { EQUIPMENT_IDS, type DumbbellRange, type EquipmentId } from '../../db/types';
@@ -6,6 +6,7 @@ import { ChoiceCard } from '../../ui/ChoiceCard';
 import { SlidingToggle } from '../../ui/SlidingToggle';
 import { Button } from '../../ui/Button';
 import { SheetFooter } from '../../ui/Sheet';
+import { takeTo, takeToRack } from '../../ui/takeTo';
 import { PRESET_ICON } from './gymIcons';
 import { GYM_PRESETS, presetById, startedFromLine, type GymPresetId } from '../../lib/gymPresets';
 import type { Unit } from '../../db/types';
@@ -35,8 +36,9 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
   const dumbbells = equipment.includes('dumbbells');
   const startedFrom = preset ? startedFromLine(preset) : null;
   const rackMissing = dumbbells && range === undefined;
+  const form = useRef<HTMLDivElement>(null);
   return (
-    <div className={styles.form} data-testid="new-gym">
+    <div className={styles.form} ref={form} data-testid="new-gym">
       <h2 className={styles.title}>New gym</h2>
       <div className={presetStyles.presets} role="group" aria-label="What kind of place" data-testid="gym-presets">
         {GYM_PRESETS.map((p) => (
@@ -136,6 +138,7 @@ export function NewGymForm({ unit: startUnit, busy, submitLabel, onSubmit }: { u
           onClick={() => preset && !rackMissing && onSubmit({ preset, name: name.trim() || presetById(preset).label, ...(city.trim() ? { city } : {}), unit, equipment, dumbbellRange: dumbbells ? range! : null })}
           disabled={!preset || busy || rackMissing}
           disabledReason={!preset ? 'Pick what kind of place it is' : rackMissing ? 'Type the dumbbells it has' : undefined}
+          onReason={() => (preset ? takeToRack(form.current) : takeTo(form.current?.querySelector<HTMLElement>('[data-testid="gym-presets"] button')))}
           busy={busy}
           data-testid="add-gym"
         >
