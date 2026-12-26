@@ -60,7 +60,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Alternate_Heel_Touchers | core | Abs | Crunch | held: abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle |
 | Alternate_Incline_Dumbbell_Curl | biceps | Biceps · Forearms |  | usable |
 | Alternating_Deltoid_Raise | lateral delt | not sure |  | held: shoulder part not sure: the move raises the arm both ways, a person sets it; no sure primary muscle; unsure at the photo pre check: Filed as a side delt raise but the photos show the arm going forward and overhead (front delts). |
-| Alternating_Floor_Press | horizontal push | Chest · Abs, front delts, triceps |  | held: load unknown: the logger cannot count it |
+| Alternating_Floor_Press | horizontal push | Chest · Front delts, triceps |  | held: load unknown: the logger cannot count it |
 | Alternating_Hang_Clean | power | Hamstrings · Biceps, calves, forearms, glutes, lower back, traps |  | held: no deck slot: power is not a swap ladder; load unknown: the logger cannot count it |
 | Alternating_Kettlebell_Press | vertical push | Front delts · Triceps |  | held: load unknown: the logger cannot count it |
 | Alternating_Kettlebell_Row | horizontal pull | Mid back · Biceps, lats |  | held: pattern disagrees with the source mechanic: isolation, a horizontal pull move is compound; load unknown: the logger cannot count it |
@@ -102,7 +102,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Cable_Wrist_Curl | accessory | Forearms |  | held: no deck slot: accessory is not a swap ladder |
 | Calf_Stretch_Elbows_Against_Wall | mobility | Calves |  | held: no deck slot: mobility is not a swap ladder |
 | Calf_Stretch_Hands_Against_Wall | mobility | Calves |  | held: no deck slot: mobility is not a swap ladder |
-| Carioca_Quick_Step | cardio | Inner thighs · Abs, outer hips, calves, glutes, hamstrings, quads |  | held: no deck slot: cardio is not a swap ladder; unsure at the photo pre check: Listed with inner thighs as the main muscle for a footwork drill. |
+| Carioca_Quick_Step | cardio | Inner thighs · Outer hips, calves, glutes, hamstrings, quads |  | held: no deck slot: cardio is not a swap ladder; unsure at the photo pre check: Listed with inner thighs as the main muscle for a footwork drill. |
 | Cat_Stretch | mobility | Lower back · Mid back, traps |  | held: no deck slot: mobility is not a swap ladder |
 | Childs_Pose | mobility | Lower back · Glutes, mid back |  | held: no deck slot: mobility is not a swap ladder |
 | Chin_To_Chest_Stretch | mobility | Neck · Traps |  | held: no deck slot: mobility is not a swap ladder |
@@ -157,7 +157,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Front_Dumbbell_Raise | accessory | Front delts |  | held: no deck slot: accessory is not a swap ladder |
 | Front_Incline_Dumbbell_Raise | accessory | Front delts |  | held: no deck slot: accessory is not a swap ladder |
 | Front_Leg_Raises | mobility | Hamstrings |  | held: no deck slot: mobility is not a swap ladder; photo note: a hand on a chair for balance; a wall works |
-| Front_Squat_Clean_Grip | squat | Quads · Abs, glutes, hamstrings |  | usable |
+| Front_Squat_Clean_Grip | squat | Quads · Glutes, hamstrings |  | usable |
 | Front_Squats_With_Two_Kettlebells | squat | Quads · Calves, glutes |  | held: load unknown: the logger cannot count it |
 | Full_Range-Of-Motion_Lat_Pulldown | vertical pull | Lats · Biceps, mid back, rear delts |  | usable |
 | Groin_and_Back_Stretch | mobility | Inner thighs |  | held: no deck slot: mobility is not a swap ladder |
@@ -201,7 +201,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Lying_One-Arm_Lateral_Raise | lateral delt | Side delts |  | held: gear added by hand: flat_bench or adjustable_bench |
 | Lying_Rear_Delt_Raise | rear delt | Rear delts |  | held: gear added by hand: flat_bench or adjustable_bench |
 | Lying_Supine_Dumbbell_Curl | biceps | Biceps |  | held: gear added by hand: flat_bench or adjustable_bench |
-| Middle_Back_Stretch | mobility | Mid back · Abs, lats, lower back |  | held: no deck slot: mobility is not a swap ladder |
+| Middle_Back_Stretch | mobility | Mid back · Lats, lower back |  | held: no deck slot: mobility is not a swap ladder |
 | Mountain_Climbers | cardio | Quads · Chest, hamstrings |  | held: no deck slot: cardio is not a swap ladder; shoulder part set by hand |
 | Narrow_Stance_Squats | squat | Quads · Calves, glutes, hamstrings, lower back |  | usable |
 | Oblique_Crunches | core | Abs | Crunches | held: obliques named in its own name or steps but not among its muscles; abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle |
@@ -233,7 +233,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Palms-Up_Barbell_Wrist_Curl_Over_A_Bench | accessory | Forearms |  | held: no deck slot: accessory is not a swap ladder |
 | Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench | accessory | Forearms |  | held: no deck slot: accessory is not a swap ladder |
 | Pelvic_Tilt_Into_Bridge | mobility | Lower back |  | held: no deck slot: mobility is not a swap ladder |
-| Plie_Dumbbell_Squat | squat | Quads · Abs, calves, glutes, hamstrings |  | held: load set by hand: single |
+| Plie_Dumbbell_Squat | squat | Quads · Calves, glutes, hamstrings |  | held: load set by hand: single |
 | Plyo_Push-up | power | Chest · Front delts, triceps |  | held: no deck slot: power is not a swap ladder; shoulder part set by hand |
 | Push-Ups_-_Close_Triceps_Position | triceps | Triceps · Chest, front delts |  | held: pattern disagrees with the source mechanic: compound, a triceps move is isolation; shoulder part set by hand |
 | Push_Up_to_Side_Plank | horizontal push | Chest · Abs, front delts, triceps |  | held: shoulder part set by hand |
@@ -272,7 +272,7 @@ Muscles: what the app says for it. Abs shown by: the words of its own name or st
 | Seated_Palm-Up_Barbell_Wrist_Curl | accessory | Forearms |  | held: no deck slot: accessory is not a swap ladder; gear added by hand: flat_bench or adjustable_bench |
 | Seated_Palms-Down_Barbell_Wrist_Curl | accessory | Forearms |  | held: no deck slot: accessory is not a swap ladder; gear added by hand: flat_bench or adjustable_bench |
 | Seated_Triceps_Press | triceps | Triceps |  | held: gear added by hand: flat_bench or adjustable_bench; load set by hand: single |
-| See-Saw_Press_Alternating_Side_Press | vertical push | Front delts · Abs, triceps |  | usable |
+| See-Saw_Press_Alternating_Side_Press | vertical push | Front delts · Triceps |  | usable |
 | Shotgun_Row | horizontal pull | Lats · Biceps, mid back |  | usable |
 | Shoulder_Press_-_With_Bands | vertical push | Front delts · Triceps |  | usable |
 | Shoulder_Stretch | mobility | Rear delts |  | held: no deck slot: mobility is not a swap ladder; shoulder part set by hand |

@@ -5,11 +5,14 @@
 // to name the abs: SPEC 4.5 keeps abs and obliques apart, and the source has one word for both.
 import { describe, expect, it } from 'vitest';
 import candidateFile from '../../../../data/catalog-candidates.json';
+import catalogFile from '../../../../data/catalog.json';
 import cueFile from '../../../../data/candidate-cues.json';
 import precheckFile from '../../../../data/candidate-precheck.json';
 import { parsePrecheck } from '../fastReview';
-import { candidateVerdicts } from '../usable';
-import type { CandidateFile, CandidateRecord } from '../types';
+import { absEvidence } from '../absRule';
+import { steadyOnly } from '../rules';
+import { candidateVerdicts, type CatalogMove } from '../usable';
+import type { CandidateFile, CandidateRecord, SourceExercise } from '../types';
 
 const FILE = candidateFile as unknown as CandidateFile;
 const by = new Map(FILE.candidates.map((c) => [c.id, c]));
@@ -64,4 +67,45 @@ describe('"Abs" needs an abs movement in the candidate\'s own name or steps', ()
   it('no cue is left for a move that was held', () => {
     for (const id of [...MOVED, ...SIDED]) expect((cueFile as { exercises: Record<string, unknown> }).exercises[id], id).toBeUndefined();
   });
+});
+
+describe('abs as a secondary muscle outside the core group', () => {
+  const cues = (cueFile as { exercises: Record<string, { goodFor?: string }> }).exercises;
+  it('See-Saw Press says front delts and triceps, no abs on the line or the map', () => {
+    const c = by.get('See-Saw_Press_Alternating_Side_Press')!;
+    expect(verdicts.get(c.id)?.usable).toBe(true);
+    expect(c.muscleText).toBe('Front delts · Triceps');
+    expect(c.regions).toEqual({ primary: ['front-deltoids'], secondary: ['triceps'] });
+    expect(c.checks.muscles.how).toMatch(/abdominals left out/);
+    expect(cues[c.id]?.goodFor).toBe('Builds the front delts.');
+  });
+  it('Front Squat Clean Grip says quads, glutes and hamstrings, no abs on the line or the map', () => {
+    const c = by.get('Front_Squat_Clean_Grip')!;
+    expect(verdicts.get(c.id)?.usable).toBe(true);
+    expect(c.muscleText).toBe('Quads · Glutes, hamstrings');
+    expect(c.regions).toEqual({ primary: ['quadriceps'], secondary: ['gluteal', 'hamstring'] });
+    expect(cues[c.id]?.goodFor).toBe('Builds the quads.');
+  });
+  it('the held ones lose it too', () => {
+    const said = { Alternating_Floor_Press: 'Chest · Front delts, triceps', Carioca_Quick_Step: 'Inner thighs · Outer hips, calves, glutes, hamstrings, quads', Middle_Back_Stretch: 'Mid back · Lats, lower back', Plie_Dumbbell_Squat: 'Quads · Calves, glutes, hamstrings' };
+    for (const [id, text] of Object.entries(said)) {
+      expect(verdicts.get(id)?.usable, id).toBe(false);
+      expect(by.get(id)!.muscleText, id).toBe(text);
+    }
+  });
+  it('no candidate lists abs as a secondary without an abs movement in its own words', () => {
+    for (const c of FILE.candidates) if (c.pattern !== 'core' && c.secondaryMuscles.includes('abdominals')) expect(absEvidence(c), c.id).not.toBeNull();
+  });
+  it('the rule never touches a primary, a core move or a move whose steps work the abs', () => {
+    const src: SourceExercise = { id: 'X', name: 'X', force: 'push', level: 'beginner', mechanic: 'compound', equipment: 'dumbbell', primaryMuscles: ['shoulders'], secondaryMuscles: ['abdominals', 'triceps'], instructions: ['Press overhead.'], category: 'strength', images: [] };
+    expect(steadyOnly(src, 'vertical push')?.muscles).toEqual(['abdominals']);
+    expect(steadyOnly({ ...src, instructions: ['Press, then squeeze your abs.'] }, 'vertical push')).toBeNull();
+    expect(steadyOnly({ ...src, primaryMuscles: ['abdominals'], secondaryMuscles: ['triceps'] }, 'vertical push')).toBeNull();
+    expect(steadyOnly(src, 'core')).toBeNull();
+  });
+});
+
+it('the usable and held totals', () => {
+  const all = candidateVerdicts({ candidates: FILE.candidates, careful, hasPhotos: () => true, catalog: (catalogFile as { exercises: CatalogMove[] }).exercises });
+  expect([all.filter((v) => v.usable).length, all.filter((v) => !v.usable).length]).toEqual([77, 211]);
 });
