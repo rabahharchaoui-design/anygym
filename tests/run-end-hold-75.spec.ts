@@ -25,3 +25,20 @@ test('hold to end, lifting the finger a moment late: the summary stays until a b
   await page.getByTestId('run-summary').getByRole('button', { name: 'Keep it anyway' }).tap();
   await expect(page.getByTestId('run-start')).toBeVisible();
 });
+
+// Full suite, Dec 26: near the right edge of the button WebKit sent a tap's lift to the row around it and the
+// button only lost the pointer, so the hold ran on by itself and one tap ended the run (src/hooks/useHold.ts).
+for (const inset of [1, 3]) {
+  test(`one tap ${inset} px inside the right edge of a paused run's Hold to end does not end it`, async ({ page, context }) => {
+    await startRun(page, context);
+    await page.getByTestId('live-pause').tap();
+    await expect(page.getByTestId('live-resume')).toBeVisible();
+    const end = (await page.getByTestId('live-end').boundingBox())!;
+    await page.touchscreen.tap(end.x + end.width - inset, end.y + end.height / 2);
+    // Twice the hold's one second: the live run must not leave the screen in that time.
+    const ended = await live(page).waitFor({ state: 'hidden', timeout: 2000 }).then(() => true, () => false);
+    expect(ended, 'one tap ended the run').toBe(false);
+    await expect(page.getByTestId('live-end')).toHaveAttribute('data-fraction', '0.00');
+    expect((await dbAll<{ endedAt?: number }>(page, 'runs')).filter((r) => r.endedAt !== undefined)).toHaveLength(0);
+  });
+}
