@@ -1,7 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SetKind, WorkoutSet } from '../../db/types';
 import { addExtraSet } from '../../lib/extraSets';
-import { lastTimeCell, lastTimeNote, loggedLastTime, typeOfSet, type PendingRow } from '../../lib/setTable';
+import { lastTimeCell, lastTimeNote, loggedLastTime, type PendingRow } from '../../lib/setTable';
 import { logQueue } from '../../lib/logQueue';
 import { warmAudio } from '../../lib/tone';
 import { Button } from '../../ui/Button';
@@ -141,8 +141,8 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
             // with a stopped one of that length (PLAN 1.7h).
             onAmountChange={((id) => (_r: PendingRow, v: number) => id && latest.current(id, v))(editing)}
             onAmountDone={() => setEditing(null)}
-            onType={(r) => !logQueue.closed(sessionId) && setTyping({ n: r.index + 1, type: r.type, rowId: idOf(r) })}
-            onLoggedType={(s) => !logQueue.closed(sessionId) && setTyping({ n: logged.indexOf(s) + 1, type: typeOfSet(s), set: s })}
+            onType={(r) => !logQueue.closed(sessionId) && setTyping({ rowId: idOf(r) })}
+            onLoggedType={(s) => !logQueue.closed(sessionId) && setTyping({ setId: s.id })}
             onLastTime={copyLast}
             onEdit={onEditSet}
             hold={timed && current ? { running, onToggle: toggleWatch } : undefined}
