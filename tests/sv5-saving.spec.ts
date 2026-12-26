@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import type { WorkoutSet } from '../src/db/types';
-import { bar185, checkCurrent, dbAll, exerciseView, loggedRows, navIdle, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, checkCurrent, dbAll, exerciseView, finishAnyway, loggedRows, navIdle, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
 
 // PLAN SV5: three saving bugs next to the protected set saving code.
 // (A1) Finish counts a submitted row as saved only when the set saved under its id holds what it
@@ -70,9 +70,6 @@ async function mirrorOnly(page: Page, sessionId: string, draft: Record<string, u
 
 const lighter = { ...bar185, total: 135, perSide: [45] };
 const submitted135 = (id: string) => ({ id, load: lighter, reps: 10, type: 'normal', rev: 1, submitted: 1, sent: { load: lighter, reps: 10, type: 'normal', at: Date.now() } });
-/** A second page has no fixture handler for "Finish anyway?": it is answered here. */
-const finishAnyway = async (p: Page) => p.getByRole('dialog', { name: 'Finish anyway?' }).getByRole('button', { name: 'Finish anyway' }).tap();
-
 test('(A1) two pages: a 135 lb submission held only in the drafts copy, under the id of a saved 185 lb set: Finish ends without a reload, 185 saved once, 135 kept', async ({ page, context }) => {
   const errors = watchErrors(page);
   const view = await squat(page);
