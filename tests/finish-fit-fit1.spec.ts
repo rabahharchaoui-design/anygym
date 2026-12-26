@@ -231,6 +231,7 @@ const ringClearance = (page: Page) =>
     const inner = r.width / 2 - parseFloat(getComputedStyle(track).borderTopWidth);
     const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
     let least = Infinity;
+    const seen: string[] = [];
     const walk = document.createTreeWalker(ring, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       if (!n.textContent!.trim()) continue;
@@ -240,10 +241,14 @@ const ringClearance = (page: Page) =>
       for (const b of range.getClientRects()) {
         // Inter: the baseline is 80% down its box; capitals and ascenders are 0.74 em tall, no word here goes under it.
         const base = b.top + b.height * 0.8;
-        for (const x of [b.left, b.right]) for (const y of [base - size * 0.74, base]) least = Math.min(least, inner - Math.hypot(x - cx, y - cy));
+        for (const x of [b.left, b.right]) for (const y of [base - size * 0.74, base]) {
+          const room = inner - Math.hypot(x - cx, y - cy);
+          least = Math.min(least, room);
+          seen.push(`${n.textContent!.trim()} at ${(x - cx).toFixed(1)},${(y - cy).toFixed(1)} room ${room.toFixed(1)}`);
+        }
       }
     }
-    return Math.round(least * 10) / 10;
+    return { least: Math.round(least * 10) / 10, seen };
   });
 
 test.describe('FIT1: the finish screen fits one screen', () => {
@@ -347,9 +352,11 @@ test.describe('FIT1: the finish screen fits one screen', () => {
       if (state === 'over the goal') await fourMoreThisWeek(page);
       await openFinish(page, id);
       await expect(page.getByTestId('finish-week')).toContainText(state === '1 of 3' ? /\d of \d/ : 'workouts');
-      expect(await ringClearance(page), 'at the normal size').toBeGreaterThanOrEqual(1.5);
+      const normal = await ringClearance(page);
+      expect(normal.least, `at the normal size: ${normal.seen.join('; ')}`).toBeGreaterThanOrEqual(1.5);
       await largestTextExact(page);
-      expect(await ringClearance(page), 'at the largest text').toBeGreaterThanOrEqual(1.5);
+      const large = await ringClearance(page);
+      expect(large.least, `at the largest text: ${large.seen.join('; ')}`).toBeGreaterThanOrEqual(1.5);
       const ring = (await page.getByTestId('finish-week').boundingBox())!;
       const time = (await page.getByTestId('finish-duration').boundingBox())!;
       expect(time.x + time.width, 'the ring grows beside Time, not over it').toBeLessThanOrEqual(ring.x);
