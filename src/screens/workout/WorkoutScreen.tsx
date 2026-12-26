@@ -121,7 +121,7 @@ export function WorkoutScreen() {
 
   // Home only when a read that worked says the workout is gone, never after a failed read.
   if (over) {
-    if (ended.leave !== undefined) return <Navigate to="/" replace state={ended.leave} />;
+    if (ended.leave) return <Navigate to="/" replace />;
     if (!ended.show) return null;
   }
   // An exercise that is not in this workout (removed, or a stale link): the list.

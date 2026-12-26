@@ -2,7 +2,7 @@
 // once. After Finish it carries Undo: the workout opens again and the plan goes back to where it was
 // (SPEC 13.1); after a plan was chosen, Undo puts back the plan that was in use (PLAN 2.2d).
 // Moved out of TodayScreen as it was (PLAN 3.5g, code organization), behavior unchanged.
-import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { ToastMessage } from '../../ui/Toast';
 import type { useNav } from '../../ui/nav';
@@ -11,12 +11,14 @@ import type { PlanState } from '../../db/types';
 import { reopenWorkoutWithPending } from '../../db/workouts';
 import { restorePending } from '../../lib/finishPending';
 import { logQueue } from '../../lib/logQueue';
+import { whenVisible } from '../../ui/afterPaint';
 import { takeDiscard } from './discardHandover';
+import { heldEnded, onEnded, takeEnded } from './endedHandover';
 import { discardedToast } from './useDiscard';
 
 type ArrivalState = { toast?: string; undo?: { sessionId: string }; planUndo?: { chosen: PlanState; previous: PlanState | null }; discarded?: string } | null;
 
-export function useArrivalToast(setToast: Dispatch<SetStateAction<ToastMessage | null>>, go: ReturnType<typeof useNav>): void {
+export function useArrivalToast(toast: ToastMessage | null, setToast: Dispatch<SetStateAction<ToastMessage | null>>, go: ReturnType<typeof useNav>): void {
   const location = useLocation();
   const navigate = useNavigate();
   const undoing = useRef(false);
@@ -79,4 +81,16 @@ export function useArrivalToast(setToast: Dispatch<SetStateAction<ToastMessage |
     navigate('.', { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state, navigate, go]);
+
+  // A set left out of a workout finished in another tab: said here once it is known, to a page that is
+  // seen, and after a message already showing (its Undo is never pushed away).
+  const news = useSyncExternalStore(onEnded, heldEnded);
+  const busy = !!toast || !!(location.state as ArrivalState)?.toast;
+  useEffect(() => {
+    if (!news || busy) return;
+    return whenVisible(() => {
+      const text = takeEnded();
+      if (text) setToast({ id: Date.now(), text });
+    });
+  }, [news, busy, setToast]);
 }

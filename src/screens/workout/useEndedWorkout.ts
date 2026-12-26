@@ -1,38 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { logQueue } from '../../lib/logQueue';
-import { whenVisible } from '../../ui/afterPaint';
-import { endedText, settleEnded } from './endedUnsaved';
+import { openedAgain, tellEnded } from './endedUnsaved';
 import type { Workout } from './useWorkout';
 
 /**
  * The workout is over (finished or discarded in another tab, or a stale link): `leave` once this screen
- * may go to Today, with what Today says when a set checked here is not in it. Until then the screen
- * stays as it was, also while the page is hidden with something to say (`show`; nothing for a workout that was never open here), and no new ✓ starts.
+ * may go to Today. A set checked here that is not in it is told there (tellEnded), also when the lifter
+ * left this screen first. Until then the screen stays as it was (`show`; nothing for a workout that was
+ * never open here), and no new ✓ and no Finish starts.
  */
-export function useEndedWorkout(w: Workout, sessionId: string, over: boolean): { leave: { toast: string } | null | undefined; show: boolean } {
-  const [leave, setLeave] = useState<{ toast: string } | null | undefined>(undefined);
+export function useEndedWorkout(w: Workout, sessionId: string, over: boolean): { leave: boolean; show: boolean } {
+  const [leave, setLeave] = useState(false);
   const open = useRef(false);
-  if (w.ready && !w.sessionMissing) open.current = true;
-  const gone = !w.session;
+  const active = w.ready && !w.sessionMissing;
+  if (active) open.current = true;
+  useEffect(() => {
+    if (active) openedAgain(sessionId);
+  }, [active, sessionId]);
   useEffect(() => {
     if (!over) {
-      setLeave(undefined);
+      setLeave(false);
       return;
     }
     let live = true;
-    let stop = () => {};
     logQueue.close(sessionId);
-    void settleEnded(sessionId).then((n) => {
-      if (!live) return;
-      const toast = endedText(n, gone);
-      if (toast) stop = whenVisible(() => setLeave({ toast }));
-      else setLeave(null);
-    });
+    void tellEnded(sessionId).then(() => live && setLeave(true));
     return () => {
       live = false;
-      stop();
       logQueue.reopen(sessionId); // Undo of that Finish opens the workout again
     };
-  }, [over, sessionId, gone]);
-  return { leave: over ? leave : undefined, show: open.current && !gone };
+  }, [over, sessionId]);
+  return { leave: over && leave, show: open.current && !!w.session };
 }

@@ -36,7 +36,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
   const openedAt = useRef(-Infinity);
 
   const tap = useTapGuard(async () => {
-    if (finishing.current) return;
+    if (finishing.current || w.sessionMissing) return; // over already (useEndedWorkout): this screen is leaving
     // Not loaded yet, or a set still saving: Finish as before (it says so and waits, PLAN SV1).
     if (!w.ready || logQueue.busy(sessionId)) return void finishNow();
     const q = finishAsk(w.entries, w.done, w.sets.length);
@@ -57,7 +57,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
   };
 
   const discard = async () => {
-    if (finishing.current) return;
+    if (finishing.current || w.sessionMissing) return;
     finishing.current = true;
     try {
       const d = await discardWorkout(sessionId);

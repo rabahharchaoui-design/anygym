@@ -37,6 +37,7 @@ let A: Tab;
 let B: Tab;
 /** The module of context A (its own memory), taken as A was made. */
 let ended: typeof import('../endedUnsaved');
+let handover: typeof import('../../today/endedHandover');
 let puts: ReturnType<typeof refusePuts>;
 const runs: Run[] = [];
 
@@ -94,7 +95,7 @@ async function run(order: Step[], fault: Fault): Promise<Run> {
   for (const t of [A, B]) t.storageEvent();
   const faults = [fault.local && 'localStorage', fault.mirror && 'mirror', fault.journal && 'journal'].filter(Boolean).join('+') || 'nothing';
   return {
-    told: await ended.settleEnded(sid), order, fault, finished, refused, sessionId: sid,
+    told: (await ended.settleEnded(sid)).length, order, fault, finished, refused, sessionId: sid,
     name: `${order.join(' ')} (${faults} fails, event ${fault.event})`,
     ok: await log.ok(),
     saved: (await A.db.sets.toArray()).map((s) => s.reps!).sort((a, b) => a - b),
@@ -111,6 +112,7 @@ beforeAll(async () => {
   puts = refusePuts();
   A = await tab();
   ended = await import('../endedUnsaved'); // before B: the same modules as A
+  handover = await import('../../today/endedHandover');
   B = await tab();
   await A.db.open();
   await B.db.open();
@@ -173,13 +175,12 @@ it('leaving waits for a running Log, never past the limit: then only what the da
   const log = logSteps(A, sid, 6);
   log.tap();
   await log.journal(); // the set's own write hangs
-  expect(await ended.settleEnded(sid, {}, 20)).toBe(1);
+  expect(await ended.settleEnded(sid, {}, 20)).toHaveLength(1);
   await log.set();
-  expect(await ended.settleEnded(sid, {}, 1000)).toBe(0);
+  expect(await ended.settleEnded(sid, {}, 1000)).toHaveLength(0);
 });
 
 it('says it in plain words', () => {
-  expect(ended.endedText(0, false)).toBeNull();
   expect(ended.endedText(1, false)).toBe('1 set did not save. It is not in this workout.');
   expect(ended.endedText(2, false)).toBe('2 sets did not save. They are not in this workout.');
   expect(ended.endedText(1, true)).toBe('1 set did not save. That workout was discarded.');
@@ -193,7 +194,7 @@ it('the limit passed on a write that had committed already: the database says so
   await log.journal();
   // The set is in the database; this tab's own write has not come back.
   await B.workouts.logSet({ id: log.draft().id, sessionId: sid, exerciseId: 'ex', reps: 6, load: log.draft().load!, rev: log.draft().submitted! }, B.db);
-  expect(await ended.settleEnded(sid, {}, 20)).toBe(0);
+  expect(await ended.settleEnded(sid, {}, 20)).toHaveLength(0);
   await log.set();
 });
 
@@ -204,9 +205,31 @@ it('the database cannot be read: no number is made up from the drafts; a Log tha
   tapLog(A, sid, 'ex', 6);
   await drain(A);
   const stuck = { db: { journal: { where: () => ({ equals: () => ({ filter: () => ({ toArray: () => new Promise(() => undefined) }) }) }) } } as unknown as Tab['db'] };
-  expect(await ended.settleEnded(sid, stuck, 20, 20)).toBe(0);
+  expect(await ended.settleEnded(sid, stuck, 20, 20)).toHaveLength(0);
   await B.workouts.finishWorkout(sid, B.db, 2, undefined, undefined, null).catch(() => undefined);
   await A.db.sessions.update(sid, { endedAt: 2 });
   expect(await A.rowLog.submitRow(sid, 'ex', A.rowLog.rowsOf(sid, 'ex')[0]!)).toBe(false);
-  expect(await ended.settleEnded(sid, stuck, 20, 20)).toBe(1);
+  expect(await ended.settleEnded(sid, stuck, 20, 20)).toHaveLength(1);
+});
+
+it('Today is told by the failed Log itself, without the workout on screen: once, and again only after the workout was opened again', async () => {
+  await freshPhone(A, B);
+  const { id: sid } = await A.workouts.startWorkout('g', A.db);
+  expect(await A.rowLog.submitRow(sid, 'ex', tapLog(A, sid, 'ex', 8))).toBe(true);
+  const row = tapLog(A, sid, 'ex', 6);
+  await drain(A);
+  await A.db.sessions.update(sid, { endedAt: 2 });
+  expect(await A.rowLog.submitRow(sid, 'ex', row)).toBe(false);
+  await vi.waitFor(() => expect(handover.heldEnded()).toBe('1 set did not save. It is not in this workout.'));
+  expect(handover.takeEnded()).not.toBeNull();
+  await ended.tellEnded(sid);
+  expect(handover.heldEnded()).toBeNull(); // told once
+  // Undo of that Finish, and it ends once more without the set.
+  await A.db.sessions.update(sid, { endedAt: undefined });
+  await ended.tellEnded(sid);
+  expect(handover.heldEnded()).toBeNull(); // open: nothing to say
+  ended.openedAgain(sid);
+  await A.db.sessions.update(sid, { endedAt: 3 });
+  await ended.tellEnded(sid);
+  expect(handover.takeEnded()).toBe('1 set did not save. It is not in this workout.');
 });

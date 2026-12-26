@@ -15,7 +15,7 @@ import { checkCurrent, dbAll, exerciseView, fillReps, finishAnyway, loggedRows, 
 const SQUAT = 'barbell-back-squat';
 type Win = Window & { __release?: () => void; __heal?: () => void; __setWrite?: 'committed' | 'refused'; __refused?: string[] };
 
-test.beforeEach(() => test.skip(test.info().project.name !== 'iPhone 15', 'two pages run on iPhone 15'));
+test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'two pages run on iPhone 15 and SE'));
 
 const own = async (page: Page) => (await dbAll<WorkoutSet>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);
 const reps = async (page: Page) => (await own(page)).map((s) => s.reps);
@@ -149,6 +149,45 @@ test('(A) both copies of the ✓ refused and the journal waits: the other page f
   expect(errors).toEqual([]);
 });
 
+/** Set 2 checked and held in the first page; the other page finished without it. */
+async function finishedWithout(page: Page, context: BrowserContext) {
+  const held = await secondSetHeld(page, context, { local: true, mirror: true });
+  await held.other.getByRole('button', { name: 'Finish', exact: true }).tap();
+  await finishAnyway(held.other);
+  await expect(held.other.getByTestId('finish-screen')).toBeVisible();
+  return held;
+}
+
+test('(A) the lifter goes back to Today while the Log is still running: Today says it once the Log failed', async ({ page, context }) => {
+  await finishedWithout(page, context);
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(page).toHaveURL(/#\/$/);
+  await release(page);
+  await expect(page.getByTestId('toast-text')).toHaveText(NOT_IN_WORKOUT);
+  await expect(page.getByTestId('toast-text')).toHaveCount(0, { timeout: 15_000 });
+});
+
+test('(A) minimized before the other page finished: Today says it once the Log failed', async ({ page, context }) => {
+  const { other } = await secondSetHeld(page, context, { local: true, mirror: true });
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect(page).toHaveURL(/#\/$/);
+  await other.getByRole('button', { name: 'Finish', exact: true }).tap();
+  await finishAnyway(other);
+  await expect(other.getByTestId('finish-screen')).toBeVisible();
+  await release(page);
+  await expect(page.getByTestId('toast-text')).toHaveText(NOT_IN_WORKOUT);
+});
+
+test('(A) Finish tapped while the first page waits for its Log: no second Finish, and Today says it', async ({ page, context }) => {
+  await finishedWithout(page, context);
+  await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+  const anyway = page.getByRole('button', { name: 'Finish anyway' });
+  if (await anyway.isVisible()) await anyway.tap();
+  await release(page);
+  await expect(page.getByTestId('toast-text')).toHaveText(NOT_IN_WORKOUT);
+  await expect(page).toHaveURL(/#\/$/);
+});
+
 test('(A) finished while the first page is hidden: it says so when the lifter is back, not before', async ({ page, context }) => {
   const { other } = await secondSetHeld(page, context, { local: true, mirror: true });
   await other.getByRole('button', { name: 'Finish', exact: true }).tap();
@@ -157,9 +196,9 @@ test('(A) finished while the first page is hidden: it says so when the lifter is
   await heal(page);
   await showPage(page, false); // the Log is written now, without frames
   await expect.poll(() => setWrite(page)).toBe('refused');
-  await expect(page.getByTestId('toast-text').filter({ hasText: NOT_IN_WORKOUT })).toHaveCount(0);
-  expect(page.url()).toContain('#/workout/');
   await release(page);
+  await expect(page).toHaveURL(/#\/$/); // on Today already, with nothing said to a hidden page
+  await expect(page.getByTestId('toast-text').filter({ hasText: NOT_IN_WORKOUT })).toHaveCount(0);
   await showPage(page, true);
   await expect(page.getByTestId('toast-text')).toHaveText(NOT_IN_WORKOUT);
 });

@@ -187,7 +187,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
   return queue.submit(
     logKey(sessionId, exerciseId),
     draft.id,
-    () => noteLate(sessionId, draft.id, fp, db, async () => {
+    () => noteLate(sessionId, draft.id, fp, deps, async () => {
       // Journaled in IndexedDB first (PLAN 1.7i); a full phone frees pictures and tries once more (R7 4). If it fails, nothing is written and the row reports it (its mark stays, Finish refuses).
       const key = [...sessionDrafts(sessionId, ...storageArg(deps))].find(([, d]) => d.id === draft.id)?.[0] ?? rowKey(exerciseId, 0);
       const { submitted: _mark, ...values } = draft;

@@ -66,7 +66,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
 
   const finishNow = () => pending.track(runFinish());
   const runFinish = async () => {
-    if (finishing.current) return;
+    // Over already (finished in another tab): this screen waits for its last Log and leaves (useEndedWorkout).
+    if (finishing.current || w.sessionMissing) return;
     // Nothing is counted while a required read failed or is still loading (PLAN 1.7h).
     if (!w.ready) {
       notice(w.error ? 'Could not load this workout. Try again.' : 'Still loading. Try again in a moment.');
