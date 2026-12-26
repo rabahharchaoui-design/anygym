@@ -28,7 +28,8 @@ function stop(e: Event): void {
   if (keep?.(target)) return;
   const commit = !!target.closest('[data-commit]');
   if (!shouldSwallow(guard, { x, y, t: e.timeStamp, commit })) return;
-  e.preventDefault();
+  // A finger already scrolling the page: its touchend cannot be cancelled, and brings no click to stop.
+  if (e.cancelable) e.preventDefault();
   e.stopPropagation();
 }
 
