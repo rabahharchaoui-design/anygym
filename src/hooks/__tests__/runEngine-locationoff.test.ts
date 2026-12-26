@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { T0 } from '../../lib/gps/__tests__/fixtures';
 import { freshApp, phone, run, settle } from './enginePhone';
-import { DEFAULT_RUN_SETUP, liveMovingSec, liveNote, measurableRuns, readLive, runVerdict } from '../../lib/run';
+import { DEFAULT_RUN_SETUP, goalProgress, liveMovingSec, liveNote, measurableRuns, readLive, runVerdict } from '../../lib/run';
 
 // First-time user review, Dec 26 (items 1 and 2): with location off the start screen says "You can
 // still start", and the clock then stood at 0:00 for the whole run. There is no position to wait for,
@@ -62,6 +62,18 @@ describe('a run with location off is timed (first-time user review, Dec 26)', ()
     expect(clock(engine)).toBe(0);
     sec(16);
     expect(clock(engine)).toBe(10);
+    await engine.end();
+  });
+
+  it('a Distance goal is not counted down on a guess: it shows, and says it is not measured', async () => {
+    const { engine } = await freshApp();
+    engine.warmGps();
+    deny();
+    engine.start({ ...DEFAULT_RUN_SETUP, type: 'distance' }, 'km');
+    await settle();
+    sec(30);
+    const live = engine.get().live!;
+    expect(goalProgress(live.goal, readLive(live), 'km')).toEqual({ fraction: 0, reached: false, label: 'Goal 5 km', line: 'Not measured without location' });
     await engine.end();
   });
 

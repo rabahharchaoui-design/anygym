@@ -11,18 +11,20 @@ export type GoalProgress = {
   reached: boolean;
   /** "Goal 5 km", the quiet label. */
   label: string;
-  /** "3.80 km to go", "12:40 to go", or "Goal reached". */
+  /** "3.80 km to go", "12:40 to go", "Goal reached", or that it cannot be measured. */
   line: string;
 };
 
 export const GOAL_REACHED = 'Goal reached';
+export const GOAL_NOT_MEASURED = 'Not measured without location';
 
 export function goalProgress(goal: RunGoal | null, now: { distanceM: number; movingSec: number; timeOnly?: boolean }, unit: DistanceUnit): GoalProgress | null {
-  // Location off: how far is not known, so nothing is said about a distance goal.
-  if (!goal || (goal.kind === 'distance' && now.timeOnly)) return null;
+  if (!goal) return null;
   const total = goal.kind === 'distance' ? goal.meters : goal.seconds;
   const done = goal.kind === 'distance' ? now.distanceM : now.movingSec;
   if (!(total > 0)) return null;
+  // Location off: how far is not known, so nothing is counted down; the goal still shows, and why.
+  if (goal.kind === 'distance' && now.timeOnly) return { fraction: 0, reached: false, label: `Goal ${goal.label}`, line: GOAL_NOT_MEASURED };
   // The same hair that formatDistance allows, so a goal of exactly 5 km is reached at "5.00".
   const reached = done >= total - 1e-6;
   const left = Math.max(0, total - done);
