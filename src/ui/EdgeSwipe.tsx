@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
-import { EASE_CSS, PAGE, prefersReducedMotion } from './motion';
+import { DUR, EASE_CSS, PAGE, prefersReducedMotion } from './motion';
 
 /** The page underneath at progress p (0 covered, 1 home): the shared page transition, followed by the finger. */
 const underAt = (w: number, p: number) => `translate3d(${-0.3 * w * (1 - p)}px,0,0) scale(${1 - (1 - PAGE.scale) * (1 - p)})`;
@@ -76,11 +76,15 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
   const place = (dx: number, w: number) => {
     const layer = layerRef.current;
     const p = Math.min(1, dx / w);
+    // Asked at every move, so a change of the setting counts at once. Reduce Motion: nothing moves, the
+    // pushed screen fades as the finger goes (SPEC 13.2).
+    const reduce = prefersReducedMotion();
     if (layer) {
-      layer.style.transform = `translate3d(${dx}px,0,0)`;
+      layer.style.transform = reduce ? '' : `translate3d(${dx}px,0,0)`;
+      layer.style.opacity = reduce ? String(1 - p) : '';
       layer.style.boxShadow = 'var(--shadow-push)';
     }
-    if (underRef.current) underRef.current.style.transform = underAt(w, p);
+    if (underRef.current) underRef.current.style.transform = reduce ? '' : underAt(w, p);
     if (shadeRef.current) shadeRef.current.style.opacity = String((1 - PAGE.dim) * (1 - p));
   };
 
@@ -89,6 +93,7 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
     if (layer) {
       layer.getAnimations().forEach((a) => a.cancel());
       layer.style.transform = '';
+      layer.style.opacity = '';
       layer.style.boxShadow = '';
     }
     settling.current = false;
@@ -137,12 +142,12 @@ export function EdgeSwipe({ layerRef, onBack, under }: Props) {
     if (!layer) return reset();
     settling.current = true;
     const to = finish ? d.w : 0;
-    const duration = reduce ? 0 : Math.max(140, Math.min(260, (Math.abs(to - d.dx) / d.w) * 300));
+    const duration = reduce ? DUR.reduced : Math.max(140, Math.min(260, (Math.abs(to - d.dx) / d.w) * 300));
     const opts: KeyframeAnimationOptions = { duration, easing: EDGE_EASE, fill: 'forwards' };
-    const anim = layer.animate([{ transform: `translate3d(${d.dx}px,0,0)` }, { transform: `translate3d(${to}px,0,0)` }], opts);
     const p0 = Math.min(1, d.dx / d.w);
     const p1 = finish ? 1 : 0;
-    underRef.current?.animate([{ transform: underAt(d.w, p0) }, { transform: underAt(d.w, p1) }], opts);
+    const anim = layer.animate(reduce ? [{ opacity: 1 - p0 }, { opacity: 1 - p1 }] : [{ transform: `translate3d(${d.dx}px,0,0)` }, { transform: `translate3d(${to}px,0,0)` }], opts);
+    if (!reduce) underRef.current?.animate([{ transform: underAt(d.w, p0) }, { transform: underAt(d.w, p1) }], opts);
     shadeRef.current?.animate([{ opacity: (1 - PAGE.dim) * (1 - p0) }, { opacity: (1 - PAGE.dim) * (1 - p1) }], opts);
     anim.onfinish = () => {
       if (finish) {
