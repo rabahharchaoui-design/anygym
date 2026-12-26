@@ -345,6 +345,23 @@ test.describe('FIT1: the finish screen fits one screen', () => {
       });
   });
 
+  test('the celebration still lands on the compact end state (a tap skips to it)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const id = await seed(page, 'plain');
+    await page.goto(`./#/workout/${id}/done`);
+    await expect.poll(() => main(page).getAttribute('data-phase')).toBe('play');
+    await main(page).tap();
+    await expect.poll(() => main(page).getAttribute('data-phase')).toBe('end');
+    await expect.poll(() => main(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
+    await styled(page);
+    const s = await scrollOf(page);
+    expect(s.mainScroll).toBeLessThanOrEqual(s.mainHeight);
+  });
+});
+
+test.describe('FIT1: the week ring @matrix', () => {
+  test.use({ reducedMotion: 'reduce' });
+
   // First-time user review, Dec 26: "this week" ran into the ring on a short phone, and over it at the largest text.
   for (const state of ['1 of 3', 'over the goal'] as const) {
     test(`(g) the week ring's words stay clear of its arc at both text sizes (${state})`, async ({ page }) => {
@@ -363,17 +380,4 @@ test.describe('FIT1: the finish screen fits one screen', () => {
       expect(ring.x + ring.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     });
   }
-
-  test('the celebration still lands on the compact end state (a tap skips to it)', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const id = await seed(page, 'plain');
-    await page.goto(`./#/workout/${id}/done`);
-    await expect.poll(() => main(page).getAttribute('data-phase')).toBe('play');
-    await main(page).tap();
-    await expect.poll(() => main(page).getAttribute('data-phase')).toBe('end');
-    await expect.poll(() => main(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
-    await styled(page);
-    const s = await scrollOf(page);
-    expect(s.mainScroll).toBeLessThanOrEqual(s.mainHeight);
-  });
 });
