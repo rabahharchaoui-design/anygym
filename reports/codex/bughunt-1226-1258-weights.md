@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 5:14 PM: nothing new. Every item is either fixed on the held branch integ-1226 (crash screen, edge swipe, 3.125 lb wording; Codex reads s4-run, where these wait for G's yes), a Codex job in test (unit rack, city history), or a product call FOR G on PLAN (machine stations, all demos offline, two contexts).
+
 1. **MAJOR — STILL OPEN: Machine settings can describe the wrong station.**  
    [exerciseLoad.ts:63](/Users/rabah/projects/anygym/src/screens/workout/exerciseLoad.ts:63), [gyms.ts:60](/Users/rabah/projects/anygym/src/db/gyms.ts:60)  
    Settings are keyed by exercise rather than physical machine. Two stations for the same exercise can have different starting resistance, loaded sides or stack increments. An unanswered cable exercise can also inherit a shared cable answer without confirmation. The displayed and saved load can therefore describe a different station from the one used.  

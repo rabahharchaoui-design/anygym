@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 5:14 PM: nothing new. Every item is either fixed on the held branch integ-1226 (crash screen, edge swipe, 3.125 lb wording; Codex reads s4-run, where these wait for G's yes), a Codex job in test (unit rack, city history), or a product call FOR G on PLAN (machine stations, all demos offline, two contexts).
+
 I found **10 user-facing issues** in completed features. All were reported earlier and are still present in this checkout. The cross-context saving race is source-traced but **not reproduced**.
 
 1. **MAJOR — STILL OPEN: Crash recovery can discard a memory-only draft.**  

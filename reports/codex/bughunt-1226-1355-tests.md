@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 26 5:14 PM: nothing new. Every item is either fixed on the held branch integ-1226 (crash screen, edge swipe, 3.125 lb wording; Codex reads s4-run, where these wait for G's yes), a Codex job in test (unit rack, city history), or a product call FOR G on PLAN (machine stations, all demos offline, two contexts). Test gaps 8, 9, 10 are covered on integ-1226 by tests-75-gaps (offline unvisited screens, golden 11 full first workout, touch monkey with Run); 11 by its hand-computed Quick numbers; 12 (full device matrix at the release gate) is noted for PLAN 7.5.
+
 I found **seven user-facing issues and five test blind spots** in completed features. All were reported earlier and remain open in the code I inspected. The findings are source-traced; I did not run the app, tests, or fault-injection scenarios on a phone. No files were edited.
 
 1. **MAJOR — STILL OPEN: Crash recovery can discard a memory-only edit.**  
