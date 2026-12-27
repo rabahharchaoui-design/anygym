@@ -2,6 +2,7 @@
 // to progress, origin-aware sheets and menus, search expand. Transform and opacity only, Reduce Motion
 // respected, and nothing about what is saved or when changes.
 import { expect, test, type Locator, type Page } from './fixtures';
+import { placeAtRest } from './helpers/controls';
 import { addIdbSeams, holdNextSetWrite, releaseSetWrite } from './helpers/idb';
 import { bar185, checkCurrent, dbAll, exerciseView, navIdle, quickWith, seedFinished } from './workout-helpers';
 
@@ -258,6 +259,7 @@ test.describe('origin-aware menus and sheets', () => {
     await navIdle(page);
     const more = page.getByRole('button', { name: 'More for Barbell Back Squat' });
     // Where the button is when tapped (the app behind steps back once a sheet is open).
+    await placeAtRest(more);
     const m = await centre(more);
     await more.tap();
     const menu = page.getByRole('dialog', { name: 'Barbell Back Squat options' });

@@ -121,6 +121,16 @@ export async function sheetAtRest(sheet: Locator): Promise<void> {
   await expect.poll(() => sheet.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
 }
 
+/**
+ * A control on a screen that is still arriving is measured scaled and shifted (the exercise screen grows in
+ * after the navigation is over). Waits until nothing that holds the control moves any more.
+ */
+export async function placeAtRest(control: Locator): Promise<void> {
+  await expect
+    .poll(() => control.evaluate((el) => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.target?.contains(el)).length))
+    .toBe(0);
+}
+
 /** The control problems of the screen as it is now (see auditControls). */
 export async function controlProblems(page: Page, scope?: string): Promise<string[]> {
   await rootAtRest(page);
