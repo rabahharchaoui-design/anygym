@@ -65,6 +65,14 @@
   border-bottom: var(--divider);
 }
 
+/* Issue 21: the smallest Android phones (360 x 640). The words beside Restore a backup take two lines there, so the
+   rows give up some of their inner room and every goal still shows without a scroll. The iPhones are taller. */
+@media (max-height: 650px) {
+  .grid button[aria-pressed][data-block] {
+    padding-block: var(--space-1);
+  }
+}
+
 .grid button[aria-pressed][data-block]:disabled {
   background: none;
 }

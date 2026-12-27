@@ -338,7 +338,8 @@
 }
 
 /* Issue 21: the welcome screen's quiet second way, on the line under Continue, at the right edge. It
-   takes no height (the goals keep theirs on the SE): the end of its 48 pt to tap is in the foot's padding. */
+   takes no height (the goals keep theirs on the SE): the end of its 48 pt to tap is in the foot's padding.
+   At 360 wide and under the note beside it wraps, one line more (IntakeRows makes the room). */
 .cta .restore[data-variant] {
   align-items: flex-start;
   margin-bottom: calc(-1 * var(--space-1));
