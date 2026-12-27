@@ -30,6 +30,8 @@ export type EaseDeps = {
   never?: readonly string[];
   /** Moves that take years to learn only for someone who has them behind them. */
   skilled: boolean;
+  /** How demanding the catalog says a move is, higher is harder: a stand-in is never a step up. Undefined: not known. */
+  level: (id: string) => number | undefined;
   profile: (id: string) => Profile;
   name: (id: string) => string;
   eachSide: (id: string) => boolean;
@@ -109,7 +111,9 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
       const opts = optsOf(it, others(i));
       const why = ruledOut(it.exerciseId, opts);
       if (!why) return;
-      const allow = (x: string) => !never(x) && (d.skilled || !d.profile(x).advanced);
+      // A move of no known level never stands in, and for one only the easiest do.
+      const most = d.level(it.exerciseId) ?? 0;
+      const allow = (x: string) => !never(x) && (d.skilled || !d.profile(x).advanced) && (d.level(x) ?? Infinity) <= most;
       const [to] = easySwaps(d.data, it.exerciseId, d.gym, opts, joints, d.profile, allow).found.map(workoutIdOf);
       now[i] = to ? become(it, to) : undefined;
       if (to) note(it.name, why, { day: n + 1, to: d.name(to) });

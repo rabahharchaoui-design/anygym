@@ -6,6 +6,7 @@ import { easePlan, type Eased } from '../lib/intake/easePlan';
 import { gymKitOf, planFit } from '../lib/intake/planFit';
 import { pickPlan } from '../lib/intake/planPick';
 import type { Plan } from '../lib/plans';
+import { catalogLevelOf } from './catalogLevel';
 import { exerciseNameOf } from './importMatch';
 import { easyRule, profileFor } from './order';
 import { countsEachSide, SWAP_DATA } from './patterns';
@@ -19,7 +20,7 @@ export function easedPick(a: IntakeAnswers): EasedPick | null {
   if (!rule) return null;
   const pick = pickPlan(PLANS, SWAP_DATA, a);
   if (pick.kind !== 'plan') return null;
-  const deps = { data: SWAP_DATA, gym: gymKitOf(a), easyOn: a.easyOn!, never: a.never, skilled: a.experience === '3y', profile: profileFor, name: (id: string) => exerciseNameOf(id) ?? id, eachSide: countsEachSide };
+  const deps = { data: SWAP_DATA, gym: gymKitOf(a), easyOn: a.easyOn!, never: a.never, skilled: a.experience === '3y', level: catalogLevelOf, profile: profileFor, name: (id: string) => exerciseNameOf(id) ?? id, eachSide: countsEachSide };
   for (const base of [pick.plan, ...pick.others]) {
     const made = easePlan(base, deps);
     const plan = made && definitionPlan(made.raw);

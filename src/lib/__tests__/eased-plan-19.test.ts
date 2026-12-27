@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { generate } from '../../data/generator';
 import { easyRule, profileFor } from '../../data/order';
 import { SWAP_DATA } from '../../data/patterns';
+import { catalogLevelOf } from '../../data/catalogLevel';
 import { easedPick } from '../../data/easedPlan';
 import { definitionPlan, PLANS } from '../../data/plans';
 import { equipmentPreset } from '../../db/gyms';
@@ -95,19 +96,37 @@ describe('the plan reveal is never empty because of Go easy on', () => {
     expect(easedPick({ ...sore, easyOn: ['wrists', 'knees'] })!.plan).toEqual(easedPick({ ...sore, easyOn: ['knees', 'wrists'] })!.plan);
     expect(easedPick({ ...sore, never: ['leg-press'] })!.plan.id).toBe(easedPick(sore)!.plan.id);
   });
+  it('a stand-in is never a step up: no handstand for a push up, even after years of training', () => {
+    const a: IntakeAnswers = { ...sore, experience: '3y', never: ['Pushups', 'Incline_Push-Up'] };
+    expect(idsOf(easedPick(a)!.plan)).not.toContain('Handstand_Push-Ups');
+    expect(catalogLevelOf('elbow-plank'), 'a plan exercise through the catalog').toBe(0);
+    // The next choice is tried: with the plain squat never wanted too, nothing harder comes in for any move.
+    const base = PLANS.find((p) => p.id === 'no-equipment-3-day')!;
+    const before = Math.max(...idsOf(base).map((id) => catalogLevelOf(id)!));
+    for (const joint of JOINTS) for (const never of [[], ...idsOf(base).map((x) => [x]), idsOf(base)]) expect(Math.max(...idsOf(easedPick({ ...a, easyOn: [joint], never })!.plan).map((id) => catalogLevelOf(id)!)), `${joint} ${never}`).toBeLessThanOrEqual(before);
+  });
+  it('the next choice is tried when the first is harder', () => {
+    const base = PLANS.find((p) => p.id === 'no-equipment-3-day')!;
+    const forPushUps = (level: (id: string) => number | undefined) => easePlan(base, { data: SWAP_DATA, gym: equipmentPreset('full', 'lb'), easyOn: ['knees'], never: ['Pushups'], skilled: true, level, profile: profileFor, name: (id) => id, eachSide: () => false })!.eased.moves.find((m) => m.name === 'Pushups')!.days[0]!.to;
+    const first = forPushUps(() => 0)!;
+    const next = forPushUps((id) => (id === first ? 1 : 0));
+    expect(first).toBeTruthy();
+    expect(next).toBeTruthy();
+    expect(next).not.toBe(first);
+  });
   it('a name is short: two joints by name when they fit, else how many', () => {
     const name = (easyOn: IntakeAnswers['easyOn']) => easedPick({ ...sore, easyOn })!.plan.name;
     expect(name(['knees', 'hips'])).toBe('No Equipment 3 Day, easy on knees and hips');
     expect(name(['knees', 'hips', 'neck'])).toBe('No Equipment 3 Day, easy on 3 joints');
     for (const base of PLANS)
       for (const a of JOINTS) for (const easyOn of [[a], ...JOINTS.filter((b) => b !== a).map((b) => [a, b]), [...JOINTS]]) {
-        const made = easePlan(base, { data: SWAP_DATA, gym: equipmentPreset('full', 'lb'), easyOn, skilled: true, profile: profileFor, name: (id) => id, eachSide: () => false });
+        const made = easePlan(base, { data: SWAP_DATA, gym: equipmentPreset('full', 'lb'), easyOn, skilled: true, level: catalogLevelOf, profile: profileFor, name: (id) => id, eachSide: () => false });
         if (made) expect(`${made.raw.name as string} 2`.length, made.raw.name as string).toBeLessThanOrEqual(EASED_NAME_MAX);
       }
   });
   it('every shipped plan with nothing ruled out reads back the same', () => {
     for (const base of PLANS) {
-      const { raw } = easePlan(base, { data: SWAP_DATA, gym: equipmentPreset('full', 'lb'), easyOn: [], skilled: true, profile: profileFor, name: (id) => id, eachSide: () => false })!;
+      const { raw } = easePlan(base, { data: SWAP_DATA, gym: equipmentPreset('full', 'lb'), easyOn: [], skilled: true, level: catalogLevelOf, profile: profileFor, name: (id) => id, eachSide: () => false })!;
       expect(definitionPlan(raw)!.days, base.id).toEqual(base.days);
     }
   });
