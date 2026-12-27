@@ -83,11 +83,12 @@ test('a full gym with sore knees is told about the knees, not about gear', async
   await expect(page.getByTestId('reveal-card')).not.toContainText("gear you don't have");
 });
 
-test('a focus pick the sore shoulders leave out says the shoulders, on its row and in the line @matrix', async ({ page }) => {
-  await drafted(page, 'reveal', { ...ANSWERS, place: 'home', equipmentFor: 'home', equipment: ['dumbbells', 'flat_bench'], days: 3, easyOn: ['shoulders'], focusPicks: ['triceps', 'abs'] });
-  await expect(page.getByTestId('focus-line-triceps')).toHaveText(/Triceps\s*no exercise\s*Easy on your shoulders/);
-  await expect(page.getByTestId('focus-fit')).toContainText('Triceps gets no exercise of its own: you asked to go easy on your shoulders.');
-  await expect(page.getByTestId('reveal-card')).not.toContainText(/equipment you do not have here|with this equipment|No exercises for triceps/);
+test('a focus pick the sore knees leave out says the knees, on its row and in the line; gear stays gear @matrix', async ({ page }) => {
+  await drafted(page, 'reveal', { ...HOME, days: 3, focusPicks: ['hamstrings', 'biceps', 'abs'] });
+  await expect(page.getByTestId('focus-line-hamstrings')).toHaveText(/Hamstrings\s*no exercise\s*Easy on your knees/);
+  await expect(page.getByTestId('focus-fit')).toContainText('Hamstrings gets no exercise of its own: you asked to go easy on your knees.');
+  await expect(page.getByTestId('focus-fit')).toContainText('Biceps needs equipment you do not have here.');
+  await expect(page.getByTestId('reveal-card')).not.toContainText(/Hamstrings (needs|has no)|No exercises for hamstrings/);
   await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
 });
 

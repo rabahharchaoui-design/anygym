@@ -17,7 +17,8 @@ import { focusLine, focusRow } from '../plan/focusWords';
 import { supports, workoutIdOf } from '../swap';
 
 const base: IntakeAnswers = { goals: ['muscle'], experience: '1_2y', days: 3, minutes: 45 };
-const homeBench: IntakeAnswers = { ...base, place: 'home', equipment: ['dumbbells', 'flat_bench'] };
+/** A bench and nothing else: the bench dip is the one triceps move. (Dumbbells count only with their range, which the questions always ask.) */
+const homeBench: IntakeAnswers = { ...base, place: 'home', equipment: ['flat_bench'] };
 const full: IntakeAnswers = { ...base, place: 'full', equipment: [...EQUIPMENT_IDS] };
 const reveal = (a: IntakeAnswers) => {
   const r = generate(generatorInputOf(a));
@@ -30,7 +31,7 @@ const liftsFor = (pick: FocusPickId) => Object.values(SWAP_DATA.patterns).flatMa
 
 describe('a focus pick with no exercise says the real reason', () => {
   it.each([
-    ['home with a bench, triceps, sore shoulders', homeBench, ['triceps'], 'shoulders', 'Triceps gets no exercise of its own: you asked to go easy on your shoulders.'],
+    ['home with a bench only, triceps, sore shoulders', homeBench, ['triceps'], 'shoulders', 'Triceps gets no exercise of its own: you asked to go easy on your shoulders.'],
     ['no gear, hamstrings, sore knees', { ...base, place: 'home', equipment: [] }, ['hamstrings'], 'knees', 'Hamstrings gets no exercise of its own: you asked to go easy on your knees.'],
     ['a full gym, front shoulders, sore shoulders', full, ['front_delts'], 'shoulders', 'Front shoulders gets no exercise of its own: you asked to go easy on your shoulders.'],
   ] as const)('%s', (_, who, picks, joint, says) => {
