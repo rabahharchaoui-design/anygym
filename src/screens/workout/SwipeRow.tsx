@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { tick } from '../../ui/haptics';
 import { DUR, EASE_CSS, prefersReducedMotion } from '../../ui/motion';
+import { collapseOut, expandIn } from '../../ui/collapse';
 import { useRowPress } from './useRowPress';
 import styles from './SetRow.module.css';
 
@@ -12,9 +13,8 @@ const FULL_SHARE = 0.55;
 const SLOP = 8;
 /** A quick flick opens even when short (px per ms). */
 const FLICK = 0.45;
-/** The slide out, then the row's height and gap close (critic B3). */
+/** The slide out, then the row folds away (critic B3; PLAN POL1: by transform, ui/collapse). */
 const SLIDE_MS = DUR.tap;
-const COLLAPSE_MS = DUR.nav;
 
 /** Rows removed with the animation, by key: when one comes back (Undo) it opens up again. */
 const removedKeys = new Set<string>();
@@ -61,7 +61,6 @@ type Drag = { id: number; x: number; y: number; t: number; base: number; width: 
 
 /** The list item a row lives in (its height and the list gap close when it goes). */
 const itemOf = (host: HTMLElement | null) => host?.closest('li') ?? null;
-const gapOf = (li: HTMLElement) => parseFloat(getComputedStyle(li.parentElement ?? li).rowGap) || 0;
 
 /**
  * A set row that swipes left to show a red Delete (PLAN 2.2d, iOS style): the row follows the
@@ -81,7 +80,6 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
   const swallow = useRef(false);
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
-  const anims = useRef<Animation[]>([]);
   /**
    * The identity this row is sliding out for (PLAN 2.0l, Codex 1811 #7), from the delete's start to
    * the data change. When the row starts showing another identity meanwhile (rows moved under it),
@@ -127,9 +125,9 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
 
   /**
    * Slide out left; then, in one frame, the data changes (`then`: the rows renumber, the header
-   * counts again, round 3 critic B3) while a detached copy of the row closes its height and gap, so
-   * the rows below glide up instead of jumping. The copy is no part of the data: no test ids, hidden
-   * from assistive tech, no taps.
+   * counts again, round 3 critic B3) while a copy of the row, out of the flow, fades and shrinks where
+   * it was and the rows below glide up by transform (PLAN POL1, ui/collapse). The copy is no part of
+   * the data: no test ids, hidden from assistive tech, no taps.
    */
   const animateOut = (then: () => void, target: string = rowKey) => {
     openRef.current = false;
@@ -148,40 +146,14 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
         return;
       }
       outTarget.current = null;
-      const list = li.parentElement;
-      if (!list) return then();
-      const h = li.getBoundingClientRect().height;
-      const ghost = li.cloneNode(true) as HTMLElement;
-      ghost.removeAttribute('data-testid');
-      ghost.removeAttribute('data-set-id');
-      for (const n of ghost.querySelectorAll('[data-testid],[id]')) {
-        n.removeAttribute('data-testid');
-        n.removeAttribute('id');
-      }
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.setAttribute('inert', '');
-      ghost.dataset.ghost = '';
-      ghost.style.pointerEvents = 'none';
-      ghost.style.overflow = 'hidden';
-      list.insertBefore(ghost, li);
-      // The real row waits hidden until React shows what comes next in its place (or drops it).
-      li.style.display = 'none';
-      then();
-      const frames = reduce
-        ? [{ opacity: 1 }, { opacity: 0 }]
-        : [
-            { height: `${h}px`, marginBottom: '0px', opacity: 1 },
-            { height: '0px', marginBottom: `${-gapOf(li)}px`, opacity: 0 },
-          ];
-      const a = ghost.animate(frames, { duration: reduce ? DUR.fast : COLLAPSE_MS, easing: reduce ? EASE_CSS.out : EASE_CSS.drawer, fill: 'forwards' });
-      const done = () => {
-        ghost.remove();
+      if (!li.parentElement) return then();
+      // PLAN POL1: the row folds away and the rows below glide up into its place (ui/collapse: FLIP,
+      // transform and opacity only); the data changes in this same frame, exactly as before.
+      collapseOut(li, then, () => {
         li.style.display = '';
         // Still the same row (the change was refused): it comes home.
         if (faceRef.current) place(0, false);
-      };
-      a.onfinish = done;
-      a.oncancel = done;
+      });
     };
     if (reduce) return collapse();
     const w = el.offsetWidth;
@@ -222,32 +194,13 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     // Sliding out for another identity: cancelled, the row shows what is here now.
     outTarget.current = null;
     const li = itemOf(hostRef.current);
-    for (const a of anims.current) a.cancel();
-    anims.current = [];
-    if (li) {
-      li.style.overflow = '';
-      li.style.display = '';
-    }
+    if (li) li.style.display = '';
     if (labelRef.current) labelRef.current.style.opacity = '';
     place(0, false);
     if (!li || !removedKeys.has(rowKey)) return;
     removedKeys.delete(rowKey);
-    const a = prefersReducedMotion()
-      ? li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.fast, easing: EASE_CSS.out })
-      : (() => {
-          const h = li.getBoundingClientRect().height;
-          li.style.overflow = 'hidden';
-          const anim = li.animate(
-            [
-              { height: '0px', marginBottom: `${-gapOf(li)}px`, opacity: 0 },
-              { height: `${h}px`, marginBottom: '0px', opacity: 1 },
-            ],
-            { duration: COLLAPSE_MS, easing: EASE_CSS.drawer },
-          );
-          anim.onfinish = () => (li.style.overflow = '');
-          return anim;
-        })();
-    anims.current.push(a);
+    // PLAN POL1: back by Undo: it opens up in its place, the rows below glide back down (ui/collapse).
+    expandIn(li);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowKey]);
 

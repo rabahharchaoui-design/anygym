@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { TabBar } from '../ui/TabBar';
 import { ResumeBar } from '../ui/ResumeBar';
@@ -10,7 +10,9 @@ import { useLive } from '../hooks/useLive';
 import { EdgeSwipe } from '../ui/EdgeSwipe';
 import { hasBackStep, runBackStep } from '../ui/backStep';
 import { backTo } from '../ui/backTrail';
-import { playTabArrival, takeEntering, useNav } from '../ui/nav';
+import { depthOf, lastNavMove, playTabArrival, takeEntering, useNav } from '../ui/nav';
+import { ArrivalSpot, ScrollSpot } from '../ui/ScrollSpot';
+import { arrivalRestores, recallSpot } from '../lib/scrollMemory';
 import { playEntranceWhenDrawn } from '../ui/entrance';
 import { TodayScreen } from '../screens/TodayScreen';
 import { PlansScreen } from '../screens/plans/PlansScreen';
@@ -58,6 +60,17 @@ export function AppShell() {
   const go = useNav();
   const layerRef = useRef<HTMLElement>(null);
   const parent = parentOf(pathname);
+  // PLAN POL1: Back and a tab switch show the screen where it was scrolled; a push starts at the top.
+  const lastPath = useRef<string | null>(null);
+  const back = useMemo(() => {
+    const move = lastNavMove();
+    const kind = move && move.from === lastPath.current ? move.kind : 'none';
+    return arrivalRestores(kind, lastPath.current === null ? null : depthOf(lastPath.current), depthOf(pathname));
+  }, [pathname]);
+  useEffect(() => {
+    lastPath.current = pathname;
+  }, [pathname]);
+  const arrival = back ? recallSpot(pathname) : null;
   // PLAN 3.5w: a tab switch moves only the arriving screen (never the tab bar), before its first paint.
   useLayoutEffect(() => {
     playTabArrival(layerRef.current);
@@ -89,9 +102,12 @@ export function AppShell() {
     <div className={styles.shell} data-shell data-resume={resuming || running || undefined}>
       <div className={styles.stage}>
         <main key={pathname} ref={layerRef} className={styles.page} data-scroller>
+          <ScrollSpot route={pathname} restore={back} />
           {/* Always a little taller than the screen, so a large title can hand over to the compact
               one on short pages too (iOS pages always scroll). */}
-          <div className={styles.content}>{outlet}</div>
+          <ArrivalSpot.Provider value={arrival}>
+            <div className={styles.content}>{outlet}</div>
+          </ArrivalSpot.Provider>
         </main>
         {parent && (
           <EdgeSwipe
@@ -101,7 +117,13 @@ export function AppShell() {
             onBack={() => runBackStep() || backTo(go, parent, 'none')}
             under={() => (
               <div className={styles.page} data-scroller>
-                {hasBackStep() ? null : underFor(parent)}
+                {hasBackStep() ? null : (
+                  <>
+                    {/* PLAN POL1: the screen under the finger is where Back will show it. */}
+                    <ScrollSpot route={parent} restore save={false} />
+                    <ArrivalSpot.Provider value={recallSpot(parent)}>{underFor(parent)}</ArrivalSpot.Provider>
+                  </>
+                )}
               </div>
             )}
           />

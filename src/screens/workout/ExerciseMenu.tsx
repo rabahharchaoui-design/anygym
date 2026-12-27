@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import { MAX_REST_SEC } from '../../db/exerciseSettings';
 import { RepsStepper } from './RepsStepper';
@@ -134,9 +135,7 @@ function RestPage({ rest, off, onSave }: { rest: number; off: boolean; onSave: (
       <div className={styles.restStepper} data-off={isOff || undefined} aria-hidden={isOff || undefined} {...(isOff ? { inert: '' } : {})}>
         <RepsStepper label="Rest" unit="seconds" value={value} onChange={setValue} min={15} max={MAX_REST_SEC} step={15} />
       </div>
-      <button type="button" className={`${sheet.logButton} pressable`} onClick={() => onSave(value, isOff)}>
-        Save
-      </button>
+      <Button onClick={() => onSave(value, isOff)}>Save</Button>
     </div>
   );
 }
@@ -147,9 +146,7 @@ function NotePage({ note, onSave }: { note: string; onSave: (n: string) => void 
     <div className={sheet.sheetBody}>
       <h2 className={sheet.sheetTitle}>Note</h2>
       <textarea className={styles.noteInput} aria-label="Note" value={value} maxLength={200} rows={3} placeholder="Seat on 4, wide grip…" onChange={(e) => setValue(e.target.value)} />
-      <button type="button" className={`${sheet.logButton} pressable`} onClick={() => onSave(value)}>
-        Save note
-      </button>
+      <Button onClick={() => onSave(value)}>Save note</Button>
     </div>
   );
 }

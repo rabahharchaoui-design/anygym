@@ -515,7 +515,7 @@ test('screen changes: open and back settle in under 350 ms (round 3, B1) @matrix
 test('delete: the rows renumber and the header counts again as the collapse starts (round 3, B3) @matrix', async ({ page }) => {
   const view = await squatWith(page, 2);
   await expect(page.getByTestId('live-stats')).toHaveText('2 sets · Total lifted 2,960 lb');
-  // Times, in the page: the finger lifting, the collapse starting (the row's ghost goes in after the 180 ms
+  // Times, in the page: the finger lifting, the collapse starting (the row's copy, ui/collapse, goes in after the 180 ms
   // slide) and the header saying 1 set. The rule (f005f458) is the header in the frame the collapse starts;
   // it was timed from the release, which put the browser's late slide timer (up to 100 ms on a loaded
   // Chromium, no long task) into a bound about the header.
@@ -525,7 +525,7 @@ test('delete: the rows renumber and the header counts again as the collapse star
     document.addEventListener('pointerup', () => (w.__b3.up = performance.now()), { capture: true, once: true });
     new MutationObserver((ms) => {
       if (w.__b3.collapse) return;
-      for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement && n.dataset.ghost !== undefined) w.__b3.collapse = performance.now();
+      for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement && n.dataset.collapseGhost !== undefined) w.__b3.collapse = performance.now();
     }).observe(document.body, { subtree: true, childList: true });
     const stats = document.querySelector('[data-testid="live-stats"]')!;
     const mo = new MutationObserver(() => {

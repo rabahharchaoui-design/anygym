@@ -1,3 +1,4 @@
+import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import { leftTitle, type FinishAsk } from '../../lib/finishAsk';
 import { isLeftOver } from './sessionRecovery';
@@ -13,12 +14,12 @@ export function UnsavedSheet({ unsaved, onClose, onRetry, onFinishWithout }: Uns
       <div className={styles.sheetBody} data-testid="unsaved-sheet">
         <h2 className={styles.sheetTitle}>{unsavedTitle(unsaved)}</h2>
         <p className={styles.sheetSub}>{unsavedSub(unsaved)}</p>
-        <button type="button" className={`${styles.logButton} pressable`} onClick={onRetry}>
+        <Button onClick={onRetry}>
           Try again
-        </button>
-        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onFinishWithout} data-commit>
+        </Button>
+        <Button variant="secondary" onClick={onFinishWithout} data-commit>
           {(unsaved?.rows ?? 1) + (unsaved?.edits ?? 0) === 1 ? 'Finish without it' : 'Finish without them'}
-        </button>
+        </Button>
       </div>
     </Sheet>
   );
@@ -37,12 +38,12 @@ export function FinishAskSheet({ ask, onClose, onKeepGoing, onFinish, onDiscard 
       <div className={styles.sheetBody} data-testid="finish-ask" data-ask={ask?.kind}>
         <h2 className={styles.sheetTitle}>{ask?.kind === 'left' ? leftTitle(ask.exercises) : 'Discard workout?'}</h2>
         <p className={styles.sheetSub}>{empty ? 'Nothing is logged yet. Undo brings it back.' : 'Save what you did now, or keep going.'}</p>
-        <button type="button" className={`${styles.logButton} pressable`} onClick={empty ? onDiscard : onFinish} data-commit>
+        <Button onClick={empty ? onDiscard : onFinish} data-commit>
           {empty ? 'Discard' : 'Finish anyway'}
-        </button>
-        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onKeepGoing}>
+        </Button>
+        <Button variant="secondary" onClick={onKeepGoing}>
           Keep going
-        </button>
+        </Button>
       </div>
     </Sheet>
   );
@@ -59,12 +60,12 @@ export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep 
       <div className={styles.sheetBody} data-testid="undo-stuck-sheet">
         <h2 className={styles.sheetTitle}>{undoStuckTitle(undoStuck, leftOver)}</h2>
         <p className={styles.sheetSub}>{leftOver ? 'The app closed right after it was deleted.' : 'You tapped Undo, but it did not save.'}</p>
-        <button type="button" className={`${styles.logButton} pressable`} onClick={onRetry}>
+        <Button onClick={onRetry}>
           {leftOver ? ((undoStuck?.length ?? 1) === 1 ? 'Bring it back' : 'Bring them back') : 'Try again'}
-        </button>
-        <button type="button" className={`${styles.secondaryButton} pressable`} onClick={onKeep} data-commit>
+        </Button>
+        <Button variant="secondary" onClick={onKeep} data-commit>
           {(undoStuck?.length ?? 1) === 1 ? 'Keep it deleted' : 'Keep them deleted'}
-        </button>
+        </Button>
       </div>
     </Sheet>
   );
