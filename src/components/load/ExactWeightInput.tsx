@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Load, Unit } from '../../db/types';
-import { exactHeldLoad, formatAmount, heldWeightOf } from '../../lib/load';
+import { exactHeldLoad, formatLoadAmount, heldWeightOf } from '../../lib/load';
 import { parseTyped, pressKey } from '../../lib/numpad';
 import { KettlebellPicture, UprightDumbbellPicture } from './PickerArt';
 import { NumPad } from './NumPad';
@@ -33,7 +33,7 @@ export const EXACT_COPY = {
  */
 export function ExactWeightInput({ unit, exerciseName, value, onChange, onTyped, dense = false }: Props) {
   const own = value?.kind === 'single' && value.unit === unit ? heldWeightOf(value) : null;
-  const [text, setText] = useState(own !== null ? formatAmount(own) : '');
+  const [text, setText] = useState(own !== null ? formatLoadAmount(own, 'single') : '');
   const kettlebell = /kettlebell/i.test(exerciseName);
   const key = (k: Parameters<typeof pressKey>[1]) => {
     const next = pressKey(text, k);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 
 // PLAN 3.6k (audit A4, SPEC 0 rule 4): a fresh phone finishes the intake online, the current plan's
 // photos are saved in the background, then the first workout offline shows every picture.
@@ -47,7 +48,7 @@ test('fresh phone: intake online, then the first workout offline shows every exe
   await expect(today).toBeVisible();
 
   // The app's own first save, then the background photo save: wait until the kept list stops growing.
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await swInCharge(page);
   let last = -1;
   let steady = 0;
   await expect

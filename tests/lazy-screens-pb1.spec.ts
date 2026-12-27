@@ -60,8 +60,24 @@ test('PB1 every app file, the lazy screens included, is in the service worker pr
   const dist = process.env.PW_DIST ?? 'dist';
   const sw = readFileSync(`${dist}/sw.js`, 'utf8');
   const js = readdirSync(`${dist}/assets`).filter((f) => f.endsWith('.js') && !f.startsWith('catalog-candidates-'));
-  for (const name of ['SettingsScreen-', 'GymsScreen-', 'GymDetail-', 'GymEquipment-', 'ImportReview-', 'ReviewScreen-', 'CandidateReviewScreen-', 'RunScreen-', 'RunDetail-', 'RunRecords-', 'RunMapGl-']) {
+  for (const name of ['GymSheet-', 'TimeBudgetSheet-', 'ViewportDevScreen-', 'SettingsScreen-', 'GymsScreen-', 'GymDetail-', 'GymEquipment-', 'ImportReview-', 'ReviewScreen-', 'CandidateReviewScreen-', 'RunScreen-', 'RunDetail-', 'RunRecords-', 'RunMapGl-']) {
     expect(js.some((f) => f.startsWith(name)), name).toBe(true);
   }
   for (const f of js) expect(sw, f).toContain(`"assets/${f}"`);
+});
+
+// Dec 26: the gym sheet is its own file, fetched once Today has loaded. If that file cannot be
+// fetched, the pill still answers: the sheet says so with Try again, and Today stays as it was.
+test('the gym sheet whose file cannot load says so in a sheet, with Try again', async ({ page }) => {
+  allowConsoleErrors(/assets\/GymSheet-[^ ]+\.js/);
+  await page.route(/\/assets\/GymSheet-[^/]+\.js$/, (route) => route.abort('internetdisconnected'));
+  await pastIntake(page);
+  await page.getByTestId('gym-pill').first().tap();
+  const sheet = page.getByRole('dialog', { name: 'Gyms' });
+  await expect(sheet.getByTestId('load-error')).toContainText('Could not open this. Check your signal.');
+  await expect(sheet.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByTestId('app-error')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Close' }).tap();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('gym-pill').first()).toBeEnabled();
 });

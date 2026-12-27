@@ -39,7 +39,8 @@ async function waitsForAPart(page: Page) {
   await row.tap();
   await expect(done(page)).toBeEnabled();
   await expect(sheetOf(page).getByRole('note')).toHaveCount(0);
-  expect((await row.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  // Polled: the row is still springing back from its own press (0.98 scale, ui/ChoiceCard.module.css).
+  await expect.poll(async () => (await row.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   // Unpicked again: back to waiting.
   await row.tap();
   await expect(done(page)).toBeDisabled();

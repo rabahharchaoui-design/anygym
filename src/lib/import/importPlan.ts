@@ -3,7 +3,7 @@
 // give is never made up: the set is kept as reps only and stays uncertain.
 import { defaultBars } from '../../db/gyms';
 import type { BarId, Load, SetKind, Unit } from '../../db/types';
-import { barbellLoad, bodyweightLoad, dumbbellLoad, formatAmount, loadAt, plateMachineLoad, platesForSide, singleLoad, stackLoad, type Horns, type LoadSetup } from '../load';
+import { barbellLoad, bodyweightLoad, dumbbellLoad, formatAmount, formatWeight, loadAt, plateMachineLoad, platesForSide, singleLoad, stackLoad, type Horns, type LoadSetup } from '../load';
 import type { PlanExercise } from '../loadTypeRule';
 import { autoTarget, pickedTarget, type ImportMapping, type ImportTarget, type MatchData } from './exerciseMatch';
 import { knownSessions, type KnownImports, type KnownSet } from './importKnown';
@@ -42,6 +42,8 @@ export type ReviewChoices = {
   kinds: Record<number, Load['kind']>;
   /** Set key (setKey) → the user's fix. */
   edits: Record<string, SetEdit>;
+  /** importSeq of the held workouts (PlannedSession.held) the person chose to import anyway. */
+  anyway?: Record<number, boolean>;
 };
 
 /**
@@ -96,8 +98,8 @@ export type PlannedSet = {
 };
 
 /**
- * held: an import by an older build saved one of several sessions of this file that it could not tell
- * apart, and which one is not known (open bug Dec 12): none of them is written or called imported.
+ * held: it might be a workout imported before, and the phone cannot tell (importKnown.ts): never called
+ * imported, and written only when the person says so (ReviewChoices.anyway).
  */
 export type PlannedSession = { source: ImportedSession; already: boolean; held?: true; sets: PlannedSet[] };
 
@@ -137,7 +139,7 @@ export type ImportPlan = {
   open: PlannedExercise[];
   /** Sessions already imported before (same content): left out. */
   already: number;
-  /** Sessions held back: maybe imported before by an older build, which one is not known (PlannedSession.held). */
+  /** Sessions held back: maybe imported before (PlannedSession.held). */
   held: number;
 };
 
@@ -169,7 +171,7 @@ export function kindOf(t: FileLoadType): Load['kind'] | undefined {
 export function fileSetText(set: ImportedSet): string {
   // Weight first, like every other set (Session 2 gate B1, src/lib/setWords.ts).
   if (set.weight === undefined) return `${set.reps} reps`;
-  const w = `${formatAmount(set.weight)} ${set.unit}`;
+  const w = formatWeight(set.weight, set.unit, kindOf(set.loadType));
   if (set.loadType === 'dumbbell_each') return `${w} each × ${set.reps}`;
   if (set.loadType === 'barbell_per_side' || set.loadType === 'smith_per_side' || set.loadType === 'plate_machine_per_side') return `${w} per side × ${set.reps}`;
   return set.loadType === 'bodyweight' ? `+${w} × ${set.reps}` : `${w} × ${set.reps}`;
@@ -183,7 +185,7 @@ export function fileRepsText(set: ImportedSet): string {
 /** The file's weight on its own, in plain words ("45 lb per side", "30 lb each"), or null for none. No × math. */
 export function fileWeightText(set: ImportedSet): string | null {
   if (set.weight === undefined) return null;
-  const w = `${formatAmount(set.weight)} ${set.unit}`;
+  const w = formatWeight(set.weight, set.unit, kindOf(set.loadType));
   if (set.loadType === 'dumbbell_each') return `${w} each`;
   if (set.loadType.endsWith('_per_side')) return `${w} per side`;
   if (set.loadType === 'fixed_bar_total' || set.loadType === 'unknown') return `${w} total`;
@@ -287,6 +289,7 @@ export function planImport(parsed: ParsedImport, choices: ReviewChoices, deps: P
   const exOf = (s: ImportedSession) => parsed.exercises.find((e) => e.index === s.exerciseIndex);
   const { already: alreadyImported, held } = knownSessions(parsed.sessions, deps.existing, {
     skipped: (s) => choices.picks[s.exerciseIndex] === SKIP,
+    anyway: (s) => !!choices.anyway?.[s.importSeq],
     targetId: (s) => {
       const ex = exOf(s);
       return ex ? targetOf(ex)?.id : undefined;

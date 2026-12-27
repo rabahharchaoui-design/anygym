@@ -1,6 +1,7 @@
 // PLAN 3.6f: real phone intake, saved priorities, weekly choices and recovery. The helper runs these.
 import { test, expect, type Page } from './fixtures';
-import { touchDragVertical } from './helpers/touch';
+import { swInCharge } from './helpers/offline';
+import { dragHandleUp } from './helpers/reviewDrag';
 import { checkLayout, rootAtRest, simulateSafeAreas } from './helpers/layout';
 import { dbAll, dbPut } from './workout-helpers';
 
@@ -146,7 +147,7 @@ for (const scale of [1, 1.3]) test(`flexible intake, five ranked parts, saved re
   expect(sessions).toHaveLength(1); expect(sessions[0]!.planId).toBe(before.planId);
   expect(sessions[0]!.dayId).toBe(String(before.nextDayIndex + 1));
   // The service worker must have control before proving offline reload.
-  await page.evaluate(() => navigator.serviceWorker.ready);
+  await swInCharge(page);
   await context.setOffline(true); await page.reload(); await expect(page.getByTestId('workout-title')).toBeVisible(); await context.setOffline(false);
 });
 
@@ -166,7 +167,7 @@ test('five priorities, sheet dismissal, balance clearing, accessible ranking and
   await expect(page.getByTestId('focus-rank').locator('li')).toHaveCount(5);
   await page.getByRole('button', { name: 'Move Abs up', exact: true }).tap();
   const last = page.getByRole('button', { name: 'Drag Side shoulders for width', exact: true });
-  await touchDragVertical(page, last, -70);
+  await dragHandleUp(last);
   await expect(page.getByTestId('rank-side_delts')).not.toContainText('5.');
   await rankDone(page);
   // A choice the app has no sure exercise for says so before it is picked, on the tile and in the sheet.

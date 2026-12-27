@@ -1,54 +1,14 @@
 // GOLDEN 1: a brand new phone. The intake, Today, then the first workout with a first set logged.
 import { expect, test, type Locator } from '../fixtures';
 import { checkCurrent, dbAll, exerciseView, loggedRows } from '../workout-helpers';
+import { classicPlanIntake } from '../helpers/freshIntake';
 
 test.describe.configure({ retries: 0 });
 test.use({ intake: 'fresh' });
 
 test('golden: fresh intake to Today, then the first workout and its first set', async ({ page }) => {
   const tap = (control: Locator) => control.tap();
-  const step = (name: string) => expect(page.getByTestId('intake')).toHaveAttribute('data-step', name);
-  const pick = (screen: string, value: string) => tap(page.getByTestId(`q-${screen}-${value}`));
-  const next = () => tap(page.getByTestId('intake-cta').locator('button[data-variant="primary"]'));
-  const skip = () => tap(page.getByTestId('skip'));
-
-  await page.goto('./');
-  await step('goal');
-  await pick('goal', 'muscle');
-  await next();
-  await step('units');
-  await tap(page.getByTestId('units-weight').getByRole('radio', { name: 'lb', exact: true }));
-  await next();
-  await step('focus');
-  await pick('focus', 'balance');
-  await next();
-  await step('experience');
-  await pick('experience', '3y');
-  await step('days');
-  await pick('days', '5');
-  await step('weekdays');
-  await pick('schedule', 'flexible');
-  await next();
-  await step('minutes');
-  await pick('minutes', '60');
-  await step('place');
-  await pick('place', 'full');
-  await step('equipment');
-  await next();
-  await step('style');
-  await pick('style', 'mix');
-  await step('cardio');
-  await pick('cardio', 'little');
-  await next();
-  await step('easyOn');
-  await skip();
-  await step('exercises');
-  await skip();
-  await step('about');
-  await skip();
-  await step('reveal');
-  await expect(page.getByTestId('reveal-card')).toContainText('Classic 5 Day Split');
-  await tap(page.getByTestId('reveal-cta').getByRole('button', { name: 'Looks good', exact: true }));
+  await classicPlanIntake(page);
 
   // Today, with the plan's first day waiting and nothing started yet.
   await expect(page).toHaveURL(/#\/$/);

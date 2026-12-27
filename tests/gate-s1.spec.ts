@@ -173,7 +173,7 @@ async function dayList(page: Page) {
   await expect(page.getByTestId('workout-title')).toBeVisible();
 }
 
-test('day list: no hint bubble, one line "Start · <name>" pill in the thumb zone, the current row above it, "My Gym · ~N min" @matrix', async ({ page }) => {
+test('day list: no hint bubble, "Start" over the whole name in the thumb zone, the current row above it, "My Gym · ~N min" @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   await dayList(page);
   await expect(page.locator('[data-hint="dayList"]')).toHaveCount(0);
@@ -186,12 +186,12 @@ test('day list: no hint bubble, one line "Start · <name>" pill in the thumb zon
   const next = page.locator('[data-state="next"]');
   const pill = page.getByTestId('start-next');
   const nextName = (await next.getAttribute('aria-label'))!.split(',')[0]!;
-  await expect(pill).toHaveText(`Start · ${nextName}`);
+  await expect(pill).toHaveText(`Start ${nextName}`); // two lines: the verb, then the name
   await expect(pill).toHaveAccessibleName(`Start ${nextName}`);
   const pb = (await pill.boundingBox())!;
   const vh = page.viewportSize()!.height;
   expect(pb.y + pb.height).toBeGreaterThan(vh * 0.7); // the thumb zone
-  expect(pb.height).toBeLessThanOrEqual(56); // one line
+  expect(pb.height).toBeLessThanOrEqual(96); // the verb and at most two lines of name
   const nb = (await next.boundingBox())!;
   expect(nb.y + nb.height).toBeLessThanOrEqual(pb.y);
   await pill.tap();
@@ -200,15 +200,15 @@ test('day list: no hint bubble, one line "Start · <name>" pill in the thumb zon
   expect(errors).toEqual([]);
 });
 
-test('day list at 360 wide: the pill stays one line with an ellipsis; the row up next opens above it', async ({ page }) => {
+test('day list at 360 wide: the name in the Start button is whole; the row up next opens above it', async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 360, height: 640 });
   await dayList(page);
   const pill = page.getByTestId('start-next');
   const label = pill.locator('span').last();
-  expect(await label.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap');
-  expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
-  expect((await pill.boundingBox())!.height).toBeLessThanOrEqual(56);
+  expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('clip');
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth || getComputedStyle(el).display === 'inline')).toBe(true);
+  expect((await pill.boundingBox())!.height).toBeLessThanOrEqual(96);
   const next = (await page.locator('[data-state="next"]').boundingBox())!;
   expect(next.y + next.height).toBeLessThanOrEqual((await pill.boundingBox())!.y);
   expect(errors).toEqual([]);
@@ -475,7 +475,7 @@ test('the Start pill says Continue with the set once one is logged; surfaces are
   await expect(loggedRows(exerciseView(page, 'barbell-back-squat'))).toHaveCount(1);
   const rest = page.getByTestId('rest-timer');
   await page.getByRole('button', { name: 'Back to the list' }).tap();
-  await expect(page.getByTestId('start-next')).toHaveText('Continue · Barbell Back Squat · set 2 of 4');
+  await expect(page.getByTestId('start-next')).toHaveText('Continue Barbell Back Squat · set 2 of 4');
   const glass = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--glass-bg-strong'));
   const nums = glass.match(/[\d.]+/g)!.map(Number);
   expect(nums[nums.length - 1]).toBeGreaterThanOrEqual(0.9);

@@ -63,6 +63,22 @@
   visibility: visible;
 }
 
+/* Reduce Motion: the row stays put and Delete lies over its right end, as wide as the open width
+   (SwipeRow openPx: 80, or the label and 32); over the whole row once letting go deletes. */
+.swipe[data-still] {
+  isolation: isolate;
+}
+
+.swipe[data-still] .swipeDelete {
+  z-index: 1;
+}
+
+.swipe[data-still]:not([data-full]) .swipeDelete {
+  left: auto;
+  min-width: 80px;
+  padding-left: 16px;
+}
+
 .swipe > .row {
   touch-action: pan-y;
   -webkit-user-select: none;

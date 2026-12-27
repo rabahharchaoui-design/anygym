@@ -7,8 +7,9 @@ import { formatTotal, sumLoad } from '../src/lib/load';
 import { slugify, type PlanExercise } from '../src/lib/loadTypeRule';
 import { dayIndexOf, normalizePlan, type Plan } from '../src/lib/plans';
 import { dayWorkout, isWorkingEntry } from '../src/lib/planWorkout';
-import { checkControls, checkLayout, fullyShown, simulateSafeAreas } from './helpers/layout';
+import { checkControls, checkLayout, fullyShown, sheetAtRest, simulateSafeAreas } from './helpers/layout';
 import { dbAll, dbPut, exerciseView, loggedRows, usePlan, watchErrors } from './workout-helpers';
+import { swInCharge } from './helpers/offline';
 import { sureDemo } from './helpers/demoOracle';
 
 test.describe.configure({ timeout: 150_000 });
@@ -518,9 +519,11 @@ test('V8 130% text, reduced motion, back with the sheet open, offline double tap
   await page.goto(`./#/workout/${(await session(page)).id}`);
   await expect(page.getByTestId('swap-line-Dumbbell_Squat')).toBeVisible();
   // Offline, double tap.
+  await swInCharge(page);
   await context.setOffline(true);
   await page.getByTestId('swap-line-Dumbbell_Squat').getByRole('button', { name: /^Change/ }).tap();
   const sheet = page.getByRole('dialog', { name: 'Replace Dumbbell Squat' });
+  await sheetAtRest(sheet);
   await sheet.getByTestId('swap-choice-Bodyweight_Squat').evaluate((el: HTMLElement) => {
     el.click();
     el.click();

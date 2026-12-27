@@ -1,6 +1,6 @@
 import type { DistanceUnit } from '../../lib/intake/answers';
 import type { TrackerReading } from '../../lib/gps';
-import { formatDistance, formatPace, paceUnit, spokenPace, type GoalProgress, type IntervalReading, type LiveNoteWords } from '../../lib/run';
+import { liveDistance, formatPace, paceUnit, spokenPace, type GoalProgress, type IntervalReading, type LiveNoteWords } from '../../lib/run';
 import { formatElapsed } from '../../lib/timer';
 import { DataField } from '../../ui/DataField';
 import { Divider } from '../../ui/Divider';
@@ -29,8 +29,8 @@ type Face = { label: string; value: string; unit?: string; spoken: string };
 
 function faceOf(metric: Metric, r: TrackerReading, unit: DistanceUnit): Face {
   if (metric === 'distance') {
-    const value = formatDistance(r.distanceM, unit);
-    return { label: 'Distance', value, unit, spoken: `${value} ${unit === 'mi' ? 'miles' : 'kilometers'}` };
+    const value = liveDistance(r, unit);
+    return { label: 'Distance', value, unit, spoken: r.timeOnly ? 'No distance' : `${value} ${unit === 'mi' ? 'miles' : 'kilometers'}` };
   }
   if (metric === 'time') {
     const value = formatElapsed(r.movingSec);
@@ -46,7 +46,8 @@ function faceOf(metric: Metric, r: TrackerReading, unit: DistanceUnit): Face {
  * default) is on top at hero size; a tap anywhere on the numbers makes the next one big and it moves
  * to the top. A number the run cannot trust yet (no pace at the start, after a GPS gap) is the data
  * field's honest blank. During interval blocks the ring is on top and the three numbers sit in one
- * row under it.
+ * row under it. With location off nothing is coming to fill distance and pace, so their units stay
+ * beside the dashes.
  */
 export function LiveStats({ reading, unit, big, note, goal, paused, intervals }: Props) {
   const blocks = intervals && !intervals.done ? intervals : null;
@@ -61,7 +62,7 @@ export function LiveStats({ reading, unit, big, note, goal, paused, intervals }:
         value={f.value}
         unit={f.unit}
         size={size}
-        inline={size === 'medium' ? undefined : 'short'}
+        inline={size === 'medium' ? undefined : reading.timeOnly || 'short'}
         spoken={f.spoken}
         className={styles.field}
         testId={hero ? 'live-big-field' : `live-small-${m}`}

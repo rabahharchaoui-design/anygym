@@ -14,6 +14,9 @@ import { rowsOf, submitRow } from './rowLog';
 import { NOT_SAVED_SET } from './useUnsavedOnReturn';
 import type { ExerciseRows } from './useExerciseRows';
 
+/** The same row was checked in two tabs and the other one was saved first. */
+const OTHER_TAB_FIRST = 'This set was logged in another tab. Your numbers are the next row.';
+
 type Deps = {
   rx: ExerciseRows;
   onLogged: (exerciseId: string, kind: SetKind, tappedAt?: number) => void;
@@ -63,7 +66,7 @@ export function useLogRow({ rx, onLogged, onNotice }: Deps) {
     // The row already shows checked (its submitted draft is stored): the IndexedDB write and the
     // record lookup it triggers start once the check's frame has painted (critic B1, round 3).
     if (!now) await idleAfterPaint();
-    const ok = await submitRow(sessionId, exerciseId, draft, { onLanded: () => onLogged(exerciseId, storedType(draft.type ?? 'normal').kind, draft.sent?.at) });
+    const ok = await submitRow(sessionId, exerciseId, draft, { onLanded: () => onLogged(exerciseId, storedType(draft.type ?? 'normal').kind, draft.sent?.at), onConflict: () => onNotice(OTHER_TAB_FIRST) });
     if (!ok && !logQueue.closed(sessionId)) onNotice(NOT_SAVED_SET, () => void retry(draft.id));
     refresh();
     return ok;

@@ -10,7 +10,7 @@ import type { useRowEditors } from './useRowEditors';
 
 /** The words and flags the exercise view shows: the target line, the guides, the status under the table and what the weight sheet is titled. */
 export function useExerciseText(rx: ExerciseRows, picking: ReturnType<typeof useRowEditors>['picking']) {
-  const { w, exerciseId, kind, progression, logged, rows, current, entry, workDone, blockedOf, rowById } = rx;
+  const { w, exerciseId, kind, progression, logged, rows, current, entry, swappedFor, workDone, blockedOf, rowById } = rx;
   const lastTime = progression?.lastTime;
   // The first time line stays for as long as this view is open once it showed (PLAN 2.0e): it going
   // away with the first logged set moved every row up under the thumb, so the second tap of a fast
@@ -45,6 +45,8 @@ export function useExerciseText(rx: ExerciseRows, picking: ReturnType<typeof use
 
   const targetText = !kind
     ? (entry?.line ?? '')
+    : swappedFor !== undefined && rows.length === 0
+      ? `${workSetCount(logged)} ${workSetCount(logged) === 1 ? 'set' : 'sets'} logged`
     : rows.length === 0 && logged.length > 0
       ? `All ${workSetCount(logged)} ${workSetCount(logged) === 1 ? 'set' : 'sets'} done`
       : entry

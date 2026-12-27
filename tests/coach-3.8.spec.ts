@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { fixedDaysAfter } from './helpers/fixedSchedule';
-import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, navIdle, quickWith, shotOn, usePlan } from './workout-helpers';
+import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, logSets, navIdle, quickWith, shotOn, usePlan } from './workout-helpers';
 
 // PLAN 3.8 (SPEC 15): the coach. Settings → Coach → Auto level up and its first time sheet, the
 // effort tap after the last set, the weekly Level up card (from seeded history, applied with
@@ -169,10 +169,7 @@ test.describe('the coach (PLAN 3.8)', () => {
     await quickWith(page, [['back squat', 'Barbell Back Squat']]);
     const view = exerciseView(page, 'barbell-back-squat');
     await expect(view.getByTestId('effort')).toHaveCount(0);
-    for (let i = 1; i <= 3; i++) {
-      await checkCurrent(view).tap();
-      await expect(loggedRows(view)).toHaveCount(i);
-    }
+    await logSets(page, view, 3);
     // 3.5g: the question is asked on the day list row only (the exercise view's own prompt was yanked away
     // by the SPEC 20.2 return), after the last set: never on the exercise view.
     await expect(view.getByTestId('effort')).toHaveCount(0);

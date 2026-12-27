@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { WorkoutSet } from '../../db/types';
 import { newId } from '../../db/ids';
 import { saveMutation } from '../../db/mutations';
@@ -9,6 +9,7 @@ import { writeDrafts } from '../../lib/drafts';
 import { removeRowAnimated, rowReturning } from './SwipeRow';
 import { rowsOf } from './rowLog';
 import type { ExerciseRows } from './useExerciseRows';
+import { typingSet, type TypingTarget } from './typingSet';
 import type { useRowEditors } from './useRowEditors';
 
 type Deps = {
@@ -21,10 +22,15 @@ type Deps = {
 
 /** The "Set type" sheet and removing a row: a row still to do (with Undo) or a logged set. */
 export function useRowTypes({ rx, ed, onNotice, onRemoveSet, onUndoable }: Deps) {
-  const { w, sessionId, exerciseId, key, rows, slotOf, writeRow, refresh, idOf, rowById } = rx;
+  const { w, sessionId, exerciseId, key, logged, rows, slotOf, writeRow, refresh, idOf, rowById } = rx;
   const { editing, setEditing, picking, setPicking, gone } = ed;
-  /** The "Set type" sheet: a row still to do, or a logged set. */
-  const [typing, setTyping] = useState<{ n: number; type: SetType; rowId?: string; set?: WorkoutSet } | null>(null);
+  /** The "Set type" sheet: a row still to do, or a logged set, found by its id at every render (typingSet.ts). */
+  const [typingTarget, setTyping] = useState<TypingTarget | null>(null);
+  const typing = typingSet(typingTarget, logged, rowById);
+  // Its set went (removed, or the row was logged): the sheet is closed for good, also when an Undo brings it back.
+  useLayoutEffect(() => {
+    if (typingTarget && !typing) setTyping(null);
+  }, [typingTarget, typing]);
 
   // Finish started (synchronously closed): no type changes from here, also from a stale view (1.7j).
   const setRowType = (row: PendingRow, t: SetType) => {
@@ -50,8 +56,8 @@ export function useRowTypes({ rx, ed, onNotice, onRemoveSet, onUndoable }: Deps)
     const target = typing;
     setTyping(null);
     if (!target) return;
-    if (target.set) void setLoggedType(target.set, t);
-    else if (target.rowId) {
+    if ('set' in target) void setLoggedType(target.set, t);
+    else {
       // The row with that identity as it is now (rows may have moved while the sheet was open).
       const row = rowById(target.rowId);
       if (row) setRowType(row, t);
@@ -126,16 +132,16 @@ export function useRowTypes({ rx, ed, onNotice, onRemoveSet, onUndoable }: Deps)
     const target = typing;
     if (!target) return;
     // The sheet closes while the row slides out and closes up, like a swipe (critic B3).
-    if (target.set) {
+    if ('set' in target) {
       const set = target.set;
       setTyping(null);
       return removeRowAnimated(set.id, () => removeLogged(set));
     }
-    const row = target.rowId ? rowById(target.rowId) : undefined;
+    const row = rowById(target.rowId);
     if (row) {
       setTyping(null);
       // By its id when the slide ends, with the view as it is then (PLAN 2.0l).
-      removeRowAnimated(target.rowId!, () => latestRemove.current(target.rowId!));
+      removeRowAnimated(target.rowId, () => latestRemove.current(target.rowId));
     }
     else {
       setTyping(null);

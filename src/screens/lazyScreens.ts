@@ -31,6 +31,8 @@ export const PlatesDevScreen = lazyScreen(() => import('./dev/PlatesDevScreen').
 export const LoadsDevScreen = lazyScreen(() => import('./dev/LoadsDevScreen').then((m) => m.LoadsDevScreen)).Screen;
 export const InfoDevScreen = lazyScreen(() => import('./dev/InfoDevScreen').then((m) => m.InfoDevScreen)).Screen;
 export const UiDevScreen = lazyScreen(() => import('./dev/UiDevScreen').then((m) => m.UiDevScreen)).Screen;
+// The viewport numbers, opened by 7 taps on Today's title: in every build.
+export const ViewportDevScreen = lazyScreen(() => import('./dev/ViewportDevScreen').then((m) => m.ViewportDevScreen), { title: 'Viewport', back: { to: '/', label: 'Back to Today' } }).Screen;
 
 // The History tab and a workout in it (PLAN 7.1 made them big: the calendar, records, lift links).
 const history = lazyScreen(() => import('./HistoryScreen').then((m) => m.HistoryScreen));

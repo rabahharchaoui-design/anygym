@@ -26,4 +26,8 @@ describe('row facts', () => {
     expect(facts.main).toBe('');
     expect(facts.detail).toBe('No distance recorded');
   });
+  it('a run with location off shows its time and says that is all there is', () => {
+    const timed = { id: 'x', startedAt: 0, endedAt: 600_000, type: 'free', movingSec: 600, elapsedSec: 600, distanceM: 0, points: [], gaps: [], splits: [], timeOnly: true } as Run;
+    expect(runRowFacts(timed, 'km')).toEqual({ main: '10:00', detail: 'Time only' });
+  });
 });

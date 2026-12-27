@@ -39,6 +39,7 @@ export function liveRow(run: LiveRun): Run {
     type: run.type,
     ...(run.goal ? { goal: run.goal.label } : {}),
     movingSec: r.movingSec,
+    ...(r.timeOnly ? { timeOnly: true as const } : {}),
     elapsedSec: r.elapsedSec,
     distanceM: r.distanceM,
     points: run.points.map(toRunPoint),
@@ -90,7 +91,7 @@ function goalFrom(v: unknown): RunGoal | null {
 function trackerFrom(v: unknown): TrackerState | null {
   const t = v as Partial<TrackerState> | null;
   if (!t || typeof t !== 'object') return null;
-  const ok = num(t.splitM) && t.splitM >= 1 && num(t.distanceM) && num(t.timedM) && num(t.movingMs) && typeof t.autoPause === 'boolean' && Array.isArray(t.recent) && Array.isArray(t.pace) && !!t.splits && Array.isArray(t.splits.full) && !!t.splits.open;
+  const ok = num(t.splitM) && t.splitM >= 1 && num(t.distanceM) && num(t.timedM) && num(t.movingMs) && (t.timedAt === undefined || num(t.timedAt)) && typeof t.autoPause === 'boolean' && Array.isArray(t.recent) && Array.isArray(t.pace) && !!t.splits && Array.isArray(t.splits.full) && !!t.splits.open;
   // Snapshots from before PLAN 4.4a have no held time; from before 4.6a no clock rule (standing stopped the clock).
   return ok ? ({ ...t, heldMs: num(t.heldMs) ? t.heldMs : 0, stopped: typeof t.stopped === 'boolean' ? t.stopped : t.still === true } as TrackerState) : null;
 }

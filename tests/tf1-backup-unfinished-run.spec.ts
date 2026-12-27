@@ -49,8 +49,10 @@ test('back up mid run, wipe, restore with Replace: Resume shows the same run, pa
   expect(file.runLive?.runId).toBe(before.id);
 
   // A new phone: nothing saved, the app opened fresh, the Run tab visited first (it shows Start).
-  // Closed first (on Settings), so the run going in memory cannot write itself back after the wipe.
+  // The app is left first: on a reload it reopens the unfinished run, and a live run would write
+  // itself back after the wipe. A plain image has no app code.
   await page.reload();
+  await page.goto('./icons/icon-192.png');
   await wipe(page);
   await page.goto('./#/run');
   await expect(page.getByTestId('run-start')).toBeVisible();

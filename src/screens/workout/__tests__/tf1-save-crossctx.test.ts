@@ -6,43 +6,8 @@
 // IndexedDB transaction created in the tap's task, and IndexedDB runs overlapping readwrite
 // transactions in creation order across connections, so Finish's check (workoutFinish.ts
 // hasUnresolvedSubmission) sees it even before the journal or the set write has started.
-import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Load } from '../../../db/types';
-
-const lb = (total: number): Load => ({ kind: 'single', unit: 'lb', total });
-
-function phoneStorage() {
-  const disk = new Map<string, string>();
-  return {
-    getItem: (k: string) => disk.get(k) ?? null,
-    setItem: (k: string, v: string) => void disk.set(k, v),
-    removeItem: (k: string) => void disk.delete(k),
-  };
-}
-
-/** One app context: fresh modules, so its own drafts memory, log queue and database connection. */
-async function tab() {
-  vi.resetModules();
-  const [workouts, rowLog, setTable, drafts, ids, schema] = await Promise.all([
-    import('../../../db/workouts'),
-    import('../rowLog'),
-    import('../../../lib/setTable'),
-    import('../../../lib/drafts'),
-    import('../../../db/ids'),
-    import('../../../db/schema'),
-  ]);
-  return { workouts, rowLog, setTable, drafts, ids, db: schema.db };
-}
-type Tab = Awaited<ReturnType<typeof tab>>;
-
-/** useLogRow.log lines 51-53, synchronous: the row is marked submitted and stored; no write yet. */
-function tapLog(t: Tab, sessionId: string, exerciseId: string, reps: number) {
-  const before = t.rowLog.rowsOf(sessionId, exerciseId);
-  const marked = t.setTable.markSubmitted(before, [], 0, { load: lb(100), type: 'normal', gymId: 'g', reps }, t.ids.newId);
-  t.drafts.writeDrafts(sessionId, t.setTable.slotChanges(exerciseId, before, marked.slots));
-  return marked.draft;
-}
+import { lb, phoneStorage, tab, tapLog, type Tab } from './twoContexts';
 
 let A: Tab;
 let B: Tab;

@@ -115,6 +115,8 @@ test('(b) Undo acceptance write fails: Finish refuses, tombstone kept, retry res
     });
     w.__failPut = true;
     const r = undo.getBoundingClientRect();
+    // A real finger presses Undo before the click; without the press the tap guard reads the click as a leftover of the Delete press.
+    undo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     undo.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
   });
   await expect(page.getByText('Could not bring that set back')).toBeVisible();

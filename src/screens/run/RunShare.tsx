@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Run } from '../../db/types';
 import type { DistanceUnit } from '../../lib/intake/answers';
-import { gpxDocument, gpxFileName, posterLabel, posterOf } from '../../lib/run';
+import { gpxDocument, gpxFileName, pictureFor, pictureWords, posterLabel, posterOf, type MadePicture, type Poster } from '../../lib/run';
 import { shareOrDownload, type ShareOutcome } from '../../lib/shareFile';
 import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
@@ -27,24 +27,33 @@ export function useRunShare({ run, unit }: Props, shareVariant: 'secondary' | 'p
   const [open, setOpen] = useState(false);
   const [hideEnds, setHideEnds] = useState(true);
   const [note, setNote] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [made, setMade] = useState<MadePicture<Poster, File> | null>(null);
+  const [tries, setTries] = useState(0);
   const preview = useRef<HTMLCanvasElement>(null);
   const poster = useMemo(() => posterOf(run, unit, hideEnds), [run, unit, hideEnds]);
+  // Read while drawing, never kept: a picture of another card (the full route) is gone in the same frame the switch moves.
+  const picture = pictureFor(poster, made);
 
   // The picture is made before the tap on Share, so the tap can open the share sheet at once.
   useEffect(() => {
     if (!open) return;
-    if (preview.current) drawPoster(preview.current, poster);
     let alive = true;
-    setFile(null);
-    void posterFile(poster, `AnyGym-run-${run.id.slice(0, 8)}.png`).then((f) => alive && setFile(f));
+    setMade(null);
+    const make = async () => {
+      if (preview.current) drawPoster(preview.current, poster);
+      return posterFile(poster, `AnyGym-run-${run.id.slice(0, 8)}.png`);
+    };
+    void make()
+      .catch(() => null)
+      .then((file) => alive && setMade({ from: poster, file }));
     return () => {
       alive = false;
     };
-  }, [open, poster, run.id]);
+  }, [open, poster, run.id, tries]);
 
   const shareCard = async () => {
-    if (file) setNote(said(await shareOrDownload(file)));
+    if (picture.state === 'failed') setTries((n) => n + 1);
+    if (picture.file) setNote(said(await shareOrDownload(picture.file)));
   };
   const exportGpx = async () => {
     const gpx = new File([gpxDocument(run)], gpxFileName(run), { type: 'application/gpx+xml' });
@@ -72,9 +81,12 @@ export function useRunShare({ run, unit }: Props, shareVariant: 'secondary' | 'p
         <div className={styles.sheet} data-testid="run-share-sheet">
           <canvas ref={preview} className={styles.preview} data-testid="run-share-preview" data-hidden={poster.routeHidden || undefined} role="img" aria-label={posterLabel(poster)} />
           <Switch label="Hide start and end" hint="Leaves out the first and last 200 m, so your door stays private." checked={hideEnds} onChange={setHideEnds} />
-          <Button onClick={() => void shareCard()} disabled={!file} data-testid="run-share-go">
-            Share
+          <Button onClick={() => void shareCard()} disabled={picture.state === 'making'} busy={picture.state === 'making'} data-testid="run-share-go">
+            {picture.state === 'failed' ? 'Try again' : 'Share'}
           </Button>
+          <p className={styles.status} data-state={picture.state} role="status" data-testid="run-share-status">
+            {pictureWords(picture.state)}
+          </p>
         </div>
       </Sheet>
     ),

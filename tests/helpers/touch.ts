@@ -14,7 +14,7 @@ const yAt = (p: Path, i: number) => (p.dy === undefined ? p.y + 1 : p.y + (p.dy 
 
 // Chromium (the Android phones) takes real input through CDP: the browser itself makes the touch
 // stream, the pointer events, touch-action and pointercancel, as Android Chrome does.
-async function cdpGesture(page: Page, p: Path) {
+export async function cdpGesture(page: Page, p: Path) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 7 }] });
@@ -179,28 +179,14 @@ export async function mouseFlick(page: Page, x: number, y: number, dx: number, d
   }
 }
 
-/** A vertical touch-pointer drag for a motion drag handle (never a mouse gesture). */
-export async function touchDragVertical(page: Page, target: Locator, dy: number) {
-  await target.scrollIntoViewIfNeeded();
-  const point = await middle(target);
-  await target.evaluate(async (el, p) => {
-    const under = document.elementFromPoint(p.x, p.y);
-    if (!under || !el.contains(under)) throw new Error('The drag handle is covered');
-    const fire = (type: string, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 37, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, button: 0 }));
-    fire('pointerdown', p.y);
-    const steps = Math.max(5, Math.round(Math.abs(p.dy) / 8));
-    for (let i = 1; i <= steps; i++) { await new Promise((r) => setTimeout(r, 24)); fire('pointermove', p.y + p.dy * i / steps); }
-    fire('pointerup', p.y + p.dy);
-  }, { ...point, dy });
-  await page.waitForTimeout(400);
-}
-
 /**
  * The longest a double tap's two touches are apart, by the page's own event times (SPEC 13.3: the app's
  * TAP_GUARD_MS and the close guard). Two touches further apart are two taps, and the app rightly treats
  * them so: a test whose harness delivered them that late repeats the attempt instead of judging the app.
  */
 export const DOUBLE_TAP_MS = 350;
+/** How far from the tap that closed a sheet the close guard still drops a tap on a control that commits (SPEC 13.3). */
+export { GUARD_PX } from '../../src/lib/tapGuard';
 
 /** Starts counting finger downs on the page (their event times), for touchGap. */
 export const watchTouches = (page: Page) =>
@@ -249,6 +235,40 @@ export async function doubleTap(page: Page, l: Locator, gap = 60): Promise<numbe
     await page.touchscreen.tap(x, y);
   }
   return touchGap(page);
+}
+
+/**
+ * The same double tap where the page itself makes both taps in WebKit, `gap` ms apart on its own clock:
+ * Playwright's WebKit sends each touch as its own round trip, and on a busy machine the second lands after
+ * the guard window (two taps). For a test of the guard itself. Fails, naming the gap, if even the page
+ * could not keep the two inside DOUBLE_TAP_MS.
+ */
+export async function doubleTapInPage(page: Page, l: Locator, gap = 60): Promise<number> {
+  let seen: number;
+  if (page.context().browser()?.browserType().name() === 'chromium') seen = await doubleTap(page, l, gap);
+  else {
+    await l.tap({ trial: true });
+    await watchTouches(page);
+    await l.evaluate(async (el, ms) => {
+      const r = el.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const tap = () => {
+        // Whatever lies at that point then, as for a finger.
+        const at = document.elementFromPoint(x, y);
+        const point = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: 1 };
+        const finger = { ...point, pointerId: 9, pointerType: 'touch', isPrimary: true };
+        at?.dispatchEvent(new PointerEvent('pointerdown', { ...finger, buttons: 1 }));
+        at?.dispatchEvent(new PointerEvent('pointerup', finger));
+        at?.dispatchEvent(new MouseEvent('click', point));
+      };
+      tap();
+      await new Promise((done) => setTimeout(done, ms));
+      tap();
+    }, gap);
+    seen = await touchGap(page);
+  }
+  expect(seen, 'the two taps are one double tap by the page clock').toBeLessThanOrEqual(DOUBLE_TAP_MS);
+  return seen;
 }
 
 /**

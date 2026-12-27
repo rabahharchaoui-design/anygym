@@ -19,6 +19,7 @@
 //   ghost.ts     the result of a ghost race, when one was stored
 //   privacy.ts   the share card's 200 m trim
 //   poster.ts    the share card as a line and words
+//   sharePicture.ts which picture may be shared: only the one made from the card on screen
 //   gpx.ts       a run as a GPX file
 //   heatmap.ts   every run in one city, as one route
 //   routeGeo.ts  the route as map coordinates: solid pieces, dashed joins
@@ -52,6 +53,7 @@ export * from './city';
 export * from './ghost';
 export * from './privacy';
 export * from './poster';
+export * from './sharePicture';
 export * from './gpx';
 export * from './heatmap';
 export * from './hold';

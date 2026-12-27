@@ -554,7 +554,6 @@
     "chest"
    ],
    "secondaryMuscles": [
-    "abdominals",
     "shoulders",
     "triceps"
    ],
@@ -567,12 +566,11 @@
      "chest"
     ],
     "secondary": [
-     "abs",
      "front-deltoids",
      "triceps"
     ]
    },
-   "muscleText": "Chest · Abs, front delts, triceps",
+   "muscleText": "Chest · Front delts, triceps",
    "instructions": [
     "Lie on the floor with two kettlebells next to your shoulders.",
     "Position one in place on your chest and then the other, gripping the kettlebells on the handle with the palms facing forward.",
@@ -598,9 +596,9 @@
     },
     "muscles": {
      "source": "chest · abdominals, shoulders, triceps",
-     "ours": "Chest · Abs, front delts, triceps",
+     "ours": "Chest · Front delts, triceps",
      "agree": true,
-     "how": "horizontal push works chest or triceps or shoulders; the source's primary chest matches"
+     "how": "horizontal push works chest or triceps or shoulders; the source's primary chest matches; abdominals left out: nothing in its name or steps works the abs, so they are not a sure secondary"
     },
     "pattern": {
      "source": "strength, force push, compound",
@@ -3891,7 +3889,6 @@
     "adductors"
    ],
    "secondaryMuscles": [
-    "abdominals",
     "abductors",
     "calves",
     "glutes",
@@ -3903,14 +3900,13 @@
      "adductor"
     ],
     "secondary": [
-     "abs",
      "gluteal",
      "calves",
      "hamstring",
      "quadriceps"
     ]
    },
-   "muscleText": "Inner thighs · Abs, outer hips, calves, glutes, hamstrings, quads",
+   "muscleText": "Inner thighs · Outer hips, calves, glutes, hamstrings, quads",
    "instructions": [
     "Begin with your feet a few inches apart and your left arm up in a relaxed, athletic position.",
     "With your right foot, quick step behind and pull the knee up.",
@@ -3935,9 +3931,9 @@
     },
     "muscles": {
      "source": "adductors · abdominals, abductors, calves, glutes, hamstrings, quadriceps",
-     "ours": "Inner thighs · Abs, outer hips, calves, glutes, hamstrings, quads",
+     "ours": "Inner thighs · Outer hips, calves, glutes, hamstrings, quads",
      "agree": true,
-     "how": "cardio: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules"
+     "how": "cardio: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules; abdominals left out: nothing in its name or steps works the abs, so they are not a sure secondary"
     },
     "pattern": {
      "source": "plyometrics, force none, no mechanic",
@@ -8221,7 +8217,6 @@
     "quadriceps"
    ],
    "secondaryMuscles": [
-    "abdominals",
     "glutes",
     "hamstrings"
    ],
@@ -8230,12 +8225,11 @@
      "quadriceps"
     ],
     "secondary": [
-     "abs",
      "gluteal",
      "hamstring"
     ]
    },
-   "muscleText": "Quads · Abs, glutes, hamstrings",
+   "muscleText": "Quads · Glutes, hamstrings",
    "instructions": [
     "To begin, first set the bar in a rack slightly below shoulder level. Rest the bar on top of the deltoids, pushing into the clavicles, and lightly touching the throat. Your hands should be in a clean grip, touching the bar only with your fingers to help keep it in position.",
     "Lift the bar off the rack by first pushing with your legs and at the same time straightening your torso. Step away from the rack and position your legs using a shoulder width medium stance with the toes slightly pointed out. Keep your head and elbows up at all times. This will be your starting position.",
@@ -8261,9 +8255,9 @@
     },
     "muscles": {
      "source": "quadriceps · abdominals, glutes, hamstrings",
-     "ours": "Quads · Abs, glutes, hamstrings",
+     "ours": "Quads · Glutes, hamstrings",
      "agree": true,
-     "how": "squat works quadriceps or glutes; the source's primary quadriceps matches"
+     "how": "squat works quadriceps or glutes; the source's primary quadriceps matches; abdominals left out: nothing in its name or steps works the abs, so they are not a sure secondary"
     },
     "pattern": {
      "source": "strength, force push, compound",
@@ -11702,7 +11696,6 @@
     "middle back"
    ],
    "secondaryMuscles": [
-    "abdominals",
     "lats",
     "lower back"
    ],
@@ -11711,12 +11704,11 @@
      "upper-back"
     ],
     "secondary": [
-     "abs",
      "upper-back",
      "lower-back"
     ]
    },
-   "muscleText": "Mid back · Abs, lats, lower back",
+   "muscleText": "Mid back · Lats, lower back",
    "instructions": [
     "Stand so your feet are shoulder width apart and your hands are on your hips.",
     "Twist at your waist until you feel a stretch. Hold for 10 to 15 seconds, then twist to the other side."
@@ -11740,9 +11732,9 @@
     },
     "muscles": {
      "source": "middle back · abdominals, lats, lower back",
-     "ours": "Mid back · Abs, lats, lower back",
+     "ours": "Mid back · Lats, lower back",
      "agree": true,
-     "how": "mobility: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules"
+     "how": "mobility: the source's muscles kept as they are, shoulders by the SPEC 4.5 rules; abdominals left out: nothing in its name or steps works the abs, so they are not a sure secondary"
     },
     "pattern": {
      "source": "stretching, force static, isolation",
@@ -14234,7 +14226,6 @@
     "quadriceps"
    ],
    "secondaryMuscles": [
-    "abdominals",
     "calves",
     "glutes",
     "hamstrings"
@@ -14244,13 +14235,12 @@
      "quadriceps"
     ],
     "secondary": [
-     "abs",
      "calves",
      "gluteal",
      "hamstring"
     ]
    },
-   "muscleText": "Quads · Abs, calves, glutes, hamstrings",
+   "muscleText": "Quads · Calves, glutes, hamstrings",
    "instructions": [
     "Hold a dumbbell at the base with both hands and stand straight up. Move your legs so that they are wider than shoulder width apart from each other with your knees slightly bent.",
     "Your toes should be facing out. Note: Your arms should be stationary while performing the exercise. This is the starting position.",
@@ -14277,9 +14267,9 @@
     },
     "muscles": {
      "source": "quadriceps · abdominals, calves, glutes, hamstrings",
-     "ours": "Quads · Abs, calves, glutes, hamstrings",
+     "ours": "Quads · Calves, glutes, hamstrings",
      "agree": true,
-     "how": "squat works quadriceps or glutes; the source's primary quadriceps matches"
+     "how": "squat works quadriceps or glutes; the source's primary quadriceps matches; abdominals left out: nothing in its name or steps works the abs, so they are not a sure secondary"
     },
     "pattern": {
      "source": "strength, force push, compound",
@@ -17297,7 +17287,6 @@
     "shoulders"
    ],
    "secondaryMuscles": [
-    "abdominals",
     "triceps"
    ],
    "muscleOverride": {
@@ -17309,11 +17298,10 @@
      "front-deltoids"
     ],
     "secondary": [
-     "abs",
      "triceps"
     ]
    },
-   "muscleText": "Front delts · Abs, triceps",
+   "muscleText": "Front delts · Triceps",
    "instructions": [
     "Grab a dumbbell with each hand and stand up erect.",
     "Clean (lift) the dumbbells to the chest/shoulder level and then rotate your wrists so that your palms are facing towards you as if you were getting ready to perform an Arnold Press. This will be your starting position.",
@@ -17340,9 +17328,9 @@
     },
     "muscles": {
      "source": "shoulders · abdominals, triceps",
-     "ours": "Front delts · Abs, triceps",
+     "ours": "Front delts · Triceps",
      "agree": true,
-     "how": "vertical push works shoulders or triceps; the source's primary shoulders matches"
+     "how": "vertical push works shoulders or triceps; the source's primary shoulders matches; abdominals left out: nothing in its name or steps works the abs, so they are not a sure secondary"
     },
     "pattern": {
      "source": "strength, force push, compound",

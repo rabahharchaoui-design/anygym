@@ -5,7 +5,7 @@ import { runEngine, type EngineState } from '../../hooks/useRunEngine';
 import { usePocketDim } from '../../hooks/usePocketDim';
 import { useLiveReading } from '../../hooks/useLiveReading';
 import { useRunSetup } from '../../hooks/useRunSetup';
-import { blockEffort, DEFAULT_VOICE, liveNote, readIntervals, distanceWithUnit, formatDistance, formatPace, goalProgress, paceUnit, spokenPace, type LiveRun as Live, type VoiceSettings } from '../../lib/run';
+import { blockEffort, DEFAULT_VOICE, liveNote, readIntervals, distanceWithUnit, liveDistance, formatPace, goalProgress, paceUnit, spokenPace, type LiveRun as Live, type VoiceSettings } from '../../lib/run';
 import { formatElapsed } from '../../lib/timer';
 import { tick } from '../../ui/haptics';
 import { IconButton } from '../../ui/IconButton';
@@ -162,7 +162,7 @@ export function LiveRun({ live, wake, saveFailed, ending, autosaveFailed, reduce
 
   // The map page's one stat row (board 07): distance, time and pace, each as printed by lib/run.
   const readout: MapStat[] = [
-    { value: formatDistance(reading.distanceM, live.unit), unit: live.unit, spoken: distanceWithUnit(reading.distanceM, live.unit) },
+    { value: liveDistance(reading, live.unit), unit: live.unit, spoken: reading.timeOnly ? 'No distance' : distanceWithUnit(reading.distanceM, live.unit) },
     { value: formatElapsed(reading.movingSec), spoken: `${formatElapsed(reading.movingSec)} moving time` },
     { value: formatPace(reading.currentPace, live.unit), unit: paceUnit(live.unit), spoken: `Pace ${spokenPace(reading.currentPace, live.unit)}` },
   ];

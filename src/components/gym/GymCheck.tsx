@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { EQUIPMENT_IDS, type DumbbellRange, type Gym, type Unit } from '../../db/types';
 import { EquipmentStep } from '../../screens/intake/Steps';
 import { Button } from '../../ui/Button';
 import { SheetFooter } from '../../ui/Sheet';
+import { takeToRack } from '../../ui/takeTo';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { rackHold } from '../../lib/gymCheck';
 import { useEquipmentEdit } from './useEquipmentEdit';
@@ -29,6 +30,7 @@ type Props = {
 export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLooksRight, onNotNow }: Props) {
   const edit = useEquipmentEdit(gym);
   const reduce = useReducedMotionLive();
+  const frame = useRef<HTMLDivElement>(null);
   const failWords = switched ? `You're at ${gym.name} now. Could not save that it looks right. Try again.` : 'Could not save that. Try again.';
   const dumbbells = gym.equipment.includes('dumbbells');
   // TF1 B: a half typed rack never touches the saved one. Nothing is written until the fields hold
@@ -51,7 +53,7 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
   const hold = rackHold(dumbbells, !!gym.dumbbellRange, unfinished);
   // PLAN G1c: pushed in (220 ms) and faded in (160 ms) on the motion tokens; Reduce Motion (live) fades only.
   return (
-    <div className={styles.pushFrame}>
+    <div className={styles.pushFrame} ref={frame}>
       <div className={`${styles.body} ${styles.push}`} data-reduce={reduce} data-testid="gym-check">
         <h2 className={styles.title}>What does {gym.name} have?</h2>
         {gym.city && <p className={styles.sub}>{gym.city}</p>}
@@ -72,7 +74,7 @@ export function GymCheck({ gym, busy, saveFailed = false, switched = false, onLo
         </p>
         <SheetFooter>
           <div className={styles.footer}>
-            <Button onClick={onLooksRight} disabled={busy || hold !== null} disabledReason={hold ?? undefined} data-commit data-testid="gym-check-ok">
+            <Button onClick={onLooksRight} disabled={busy || hold !== null} disabledReason={hold ?? undefined} onReason={() => takeToRack(frame.current)} data-commit data-testid="gym-check-ok">
               Looks right
             </Button>
             <Button variant="quiet" block onClick={onNotNow} disabled={busy} data-testid="gym-check-later">

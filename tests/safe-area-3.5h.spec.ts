@@ -216,7 +216,7 @@ test.describe('safe areas: the intake funnel @matrix', () => {
     const intake = page.getByTestId('intake');
     await expect(intake).toHaveAttribute('data-step', 'goal');
     await screen(page, 'intake-goal');
-    // The fastest honest path to the reveal (as tests/intake-3.3.spec.ts walks it).
+    // The fastest honest path to the reveal (as tests/intake-3.3-funnel.spec.ts walks it).
     const at = (step: string) => expect(intake).toHaveAttribute('data-step', step);
     const pick = (q: string, id: string) => page.getByTestId(`q-${q}-${id}`).tap();
     const next = () => page.getByTestId('intake-cta').locator('button[data-variant="primary"]').tap();

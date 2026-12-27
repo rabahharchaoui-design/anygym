@@ -19,7 +19,7 @@ export function WeekRing({ week }: { week: WeekCount }) {
     <section className={styles.ringSection} aria-label="This week" data-testid="finish-week">
       <div className={styles.ring} data-seq="ring" role="img" aria-label={aria}>
         <WeekDial fraction={fraction} seq />
-        <span className={styles.ringInner} data-seq="ring-words" aria-hidden="true">
+        <span className={styles.ringInner} data-over={words.over || undefined} data-seq="ring-words" aria-hidden="true">
           {words.over ? (
             <>
               <span className={`${styles.ringCount} num`} data-testid="finish-week-count">{week.count}</span>
@@ -35,7 +35,8 @@ export function WeekRing({ week }: { week: WeekCount }) {
       </div>
       {words.done ? (
         <p className={styles.weekDone} data-seq="ring-words" data-testid="finish-week-complete">
-          {words.done}.
+          {/* One text node: Safari draws a gap before a period that stands in its own ("met ."). */}
+          {`${words.done}.`}
         </p>
       ) : null}
     </section>

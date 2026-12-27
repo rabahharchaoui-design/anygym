@@ -378,7 +378,7 @@ test('reduced motion: crossfades instead of movement @matrix', async ({ page }) 
   const mark = face.locator('[class*="checkDone"]');
   expect(await mark.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/mark-in/);
   expect(await mark.evaluate((el) => getComputedStyle(el, '::after').display)).toBe('none');
-  // The swipe still follows the finger (direct), but snaps without a slide.
+  // The swipe shows Delete in place, without a slide (tests/reduce-motion-swipe-1226.spec.ts).
   await swipe(page, loggedRows(view).first(), -110);
   await expect(loggedRows(view).first().getByTestId('swipe-delete')).toBeVisible();
   expect(await face.evaluate((el) => (el as HTMLElement).style.transition)).toBe('none');

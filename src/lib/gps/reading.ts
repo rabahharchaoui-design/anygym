@@ -20,11 +20,14 @@ export type TrackerReading = {
   /** Seconds per meter, or null: not enough distance yet. */
   averagePace: number | null;
   splits: { full: readonly Split[]; partial: Split | null };
+  /** Location is off: only the time is known (timed.ts). */
+  timeOnly: boolean;
 };
 
 /** Everything the live screen and the finish screen show, read from the state. */
 export function readTracker(state: TrackerState): TrackerReading {
-  const status: RunStatus = state.manual ? 'paused' : !state.lastGood ? 'waiting' : clockStopped(state) ? 'auto-paused' : 'running';
+  const timeOnly = state.timedAt !== undefined;
+  const status: RunStatus = state.manual ? 'paused' : !state.lastGood && !timeOnly ? 'waiting' : clockStopped(state) ? 'auto-paused' : 'running';
   const movingSec = state.movingMs / 1000;
   return {
     status,
@@ -37,5 +40,6 @@ export function readTracker(state: TrackerState): TrackerReading {
     currentPace: state.manual || state.still || state.lastRecorded === null || state.afterPause ? null : (speedPace(state.speeds ?? [], state.lastGood) ?? currentPace(state.pace)),
     averagePace: averagePace(movingSec - (state.heldMs ?? 0) / 1000, state.timedM),
     splits: readSplits(state.splits),
+    timeOnly,
   };
 }

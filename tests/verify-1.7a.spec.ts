@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { pickExercises } from './workout-helpers';
 
 // PLAN 1.7a verify, adapted to the 1.7c flow: hints live in the weight sheet and on the check.
@@ -39,6 +40,7 @@ test('1.7a verify: hints persist, tap targets, double tap, reload, offline', asy
   await page.reload();
   await expect(page.getByText('Tap plates to load the bar')).toHaveCount(0);
   // offline + double tap the check
+  await swInCharge(page);
   await context.setOffline(true);
   await card.getByTestId('check-current').dblclick();
   await expect(card.getByTestId('set-row')).toHaveCount(1);

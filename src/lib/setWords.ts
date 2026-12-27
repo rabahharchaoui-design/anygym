@@ -1,5 +1,5 @@
 // One wording for sets everywhere (Session 2 gate B1). Words only: every number comes from
-// load.ts (formatWeight, heldWeightOf, sameLoad), this file never does weight math.
+// load.ts (formatWeight, formatLoadAmount, heldWeightOf, sameLoad), this file never does weight math.
 //   one set:        "185 lb × 6", "30 lb each × 12", "+25 lb × 8", "12 reps", "45 s"
 //   a session:      "4 sets × 5 at 185 lb", "3 sets × 12 at 30 lb each", "3 sets × 12 reps",
 //                   "3 sets × 45 s", "3 sets × 8 at +25 lb"
@@ -7,7 +7,7 @@
 //   a target:       "190 lb × 8 to 12"
 // Table cells stay numeric columns (cellWords: "185 × 6"), weight first like the rest.
 import type { Load } from '../db/types';
-import { formatAmount, formatWeight, heldWeightOf, sameLoad } from './load';
+import { formatAmount, formatLoadAmount, formatWeight, heldWeightOf, sameLoad } from './load';
 
 export type SetLike = { reps?: number; seconds?: number; load?: Load };
 type Loaded = { reps?: number; seconds?: number; load: Load };
@@ -18,8 +18,8 @@ const isTimed = (s: SetLike): boolean => s.load?.kind === 'timed' || (s.reps ===
 export function weightWords(load: Load): string | null {
   if (load.kind === 'timed') return null;
   if (load.kind === 'bodyweight') return load.added ? `+${formatWeight(load.added, load.unit)}` : null;
-  if (load.kind === 'dumbbell_each') return `${formatWeight(heldWeightOf(load)!, load.unit)} each`;
-  return formatWeight(load.total, load.unit);
+  if (load.kind === 'dumbbell_each') return `${formatWeight(heldWeightOf(load)!, load.unit, load.kind)} each`;
+  return formatWeight(load.total, load.unit, load.kind);
 }
 
 const repsWords = (n: number | string, count: number): string => `${n} ${count === 1 ? 'rep' : 'reps'}`;
@@ -93,5 +93,5 @@ export function cellWords(s: Loaded, cellWeight: number | null, activeUnit?: Loa
   if (s.load.kind === 'timed') return `${s.seconds ?? 0} s`;
   const reps = s.reps ?? 0;
   if (s.load.kind === 'bodyweight') return s.load.added ? `+${formatAmount(s.load.added)}${unit} × ${reps}` : `${reps} reps`;
-  return cellWeight === null ? `${reps}` : `${formatAmount(cellWeight)}${unit} × ${reps}`;
+  return cellWeight === null ? `${reps}` : `${formatLoadAmount(cellWeight, s.load.kind)}${unit} × ${reps}`;
 }

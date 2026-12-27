@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { tick } from '../../ui/haptics';
 import { DUR, EASE_CSS, prefersReducedMotion } from '../../ui/motion';
+import { useRowPress } from './useRowPress';
 import styles from './SetRow.module.css';
 
 /** How far the row stays open to show Delete at least (iOS: about 80 pt); a bigger label gets more. */
@@ -9,8 +10,6 @@ export const OPEN_PX = 80;
 const FULL_SHARE = 0.55;
 /** Movement before a press counts as a drag (and stops being a long press). */
 const SLOP = 8;
-/** Hold this long without moving for the row's menu. */
-const LONG_PRESS_MS = 480;
 /** A quick flick opens even when short (px per ms). */
 const FLICK = 0.45;
 /** The slide out, then the row's height and gap close (critic B3). */
@@ -69,15 +68,16 @@ const gapOf = (li: HTMLElement) => parseFloat(getComputedStyle(li.parentElement 
  * finger, snaps open, a full swipe deletes, a tap anywhere else closes. Pointer events, so touch,
  * pen and a mouse drag all work. The drag writes the face's transform directly (no React render per
  * move, transform only). On delete the row slides out, then its height and gap close; on Undo it
- * opens up again (round 2, critic B3). A long press dims and shrinks the row, then opens its menu.
+ * opens up again (round 2, critic B3). With Reduce Motion the row stays put and Delete fades in over it
+ * (SPEC 13.2), the thresholds the same. A long press dims and shrinks the row, then opens its menu.
  */
 export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLongPress, enabled = true, face }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const drag = useRef<Drag | null>(null);
-  const press = useRef(0);
-  const dim = useRef(0);
+  const press = useRowPress(hostRef);
   const swallow = useRef(false);
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
@@ -96,14 +96,20 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     const el = faceRef.current;
     const host = hostRef.current;
     if (!el || !host) return;
-    const moving = animate && !prefersReducedMotion();
+    // Asked at every move, so a change of the setting counts at once. Reduce Motion: nothing moves, Delete
+    // fades in over the row's end as the finger goes; past the point where letting go deletes, over all of it.
+    const still = prefersReducedMotion();
+    const moving = animate && !still;
+    host.toggleAttribute('data-still', still && x < 0);
+    host.toggleAttribute('data-full', still && !!drag.current && x < -drag.current.width * FULL_SHARE);
+    if (deleteRef.current) deleteRef.current.style.opacity = still && x < 0 ? String(Math.min(1, -x / openPx())) : '';
     el.style.transition = moving ? `transform ${DUR.base}ms ${EASE_CSS.drawer}` : 'none';
-    el.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
+    el.style.transform = x && !still ? `translate3d(${x}px, 0, 0)` : '';
     // The label rides the row's edge once the row passes the open width (iOS full swipe).
     const label = labelRef.current;
     if (label) {
       label.style.transition = el.style.transition;
-      label.style.transform = `translate3d(${Math.min(0, x + openPx())}px, 0, 0)`;
+      label.style.transform = still ? '' : `translate3d(${Math.min(0, x + openPx())}px, 0, 0)`;
     }
     if (x < 0) host.dataset.revealed = '';
     else if (!moving) delete host.dataset.revealed;
@@ -256,25 +262,16 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     return () => document.removeEventListener('pointerdown', close, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  useEffect(
-    () => () => {
-      window.clearTimeout(press.current);
-      window.clearTimeout(dim.current);
-    },
-    [],
-  );
   // Turned off while open (Finish started): it closes.
   useEffect(() => {
     if (!enabled && openRef.current) settle('closed');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 
-  const pressing = (on: boolean) => {
-    if (!on) window.clearTimeout(dim.current);
-    const host = hostRef.current;
-    if (!host) return;
-    if (on) host.dataset.pressing = '';
-    else delete host.dataset.pressing;
+  /** The finger lifted or went somewhere else before it moved the row: no press and no drag is left behind. */
+  const letGo = () => {
+    press.end();
+    if (drag.current && !drag.current.axis) drag.current = null;
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -289,18 +286,14 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     }
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, base: 0, width: faceRef.current?.offsetWidth ?? 320, axis: null, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
     if (onLongPress) {
-      window.clearTimeout(press.current);
-      // The hold shows: the row shrinks a touch and dims (critic P8), then the menu opens.
-      window.clearTimeout(dim.current);
-      dim.current = window.setTimeout(() => pressing(true), 120);
-      press.current = window.setTimeout(() => {
-        pressing(false);
+      const held = () => {
         if (!drag.current || drag.current.axis) return;
         drag.current = null;
         swallow.current = true;
         tick();
         onLongPress();
-      }, LONG_PRESS_MS);
+      };
+      press.start(e.pointerId, held, letGo);
     }
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -310,8 +303,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     const dy = e.clientY - d.y;
     if (!d.axis) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
-      window.clearTimeout(press.current);
-      pressing(false);
+      press.end();
       d.axis = enabled && Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       if (d.axis === 'y') {
         drag.current = null;
@@ -332,8 +324,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
     place(x > 0 ? Math.min(24, x * 0.2) : x, false);
   };
   const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    window.clearTimeout(press.current);
-    pressing(false);
+    press.end();
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
     drag.current = null;
@@ -351,6 +342,7 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
   return (
     <div ref={hostRef} className={styles.swipe} data-open={open || undefined}>
       <button
+        ref={deleteRef}
         type="button"
         className={styles.swipeDelete}
         onClick={remove}
@@ -371,12 +363,13 @@ export function SwipeRow({ children, rowKey, deleteLabel, onDelete, claim, onLon
         onPointerMove={onPointerMove}
         onPointerUp={(e) => onPointerEnd(e, false)}
         onPointerCancel={(e) => onPointerEnd(e, true)}
+        // A mouse is not held to the row it pressed: off it, its moves are no longer heard here.
+        onPointerLeave={(e) => drag.current?.id === e.pointerId && letGo()}
         onContextMenu={(e) => {
           // Android's long press and a right click: the row's menu, never the browser's.
           e.preventDefault();
           if (!onLongPress || swallow.current) return;
-          window.clearTimeout(press.current);
-          pressing(false);
+          press.end();
           drag.current = null;
           swallow.current = true;
           onLongPress();

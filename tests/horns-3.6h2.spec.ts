@@ -14,9 +14,9 @@ type StoredSet = { exerciseId: string; sessionId: string; load?: { total: number
 
 /** The weight sheet of the calf raise, open and at rest. */
 async function openWeight(page: Page) {
-  const back = page.getByRole('button', { name: 'Back to the list' });
-  if (await back.isVisible()) await back.tap();
-  await page.getByText(NAME, { exact: true }).first().tap();
+  // Adding one exercise opens it, and a reload stays on it: the view is waited for, never guessed at (its
+  // name, tapped there, opens the demo).
+  await expect(exerciseView(page, ID)).toBeVisible();
   await exerciseView(page, ID).getByTestId('weight-cell').first().tap();
   await expect(sheet(page)).toHaveAttribute('data-state', 'open');
   await rootAtRest(page);

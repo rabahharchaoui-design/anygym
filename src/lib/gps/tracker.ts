@@ -30,6 +30,7 @@ import { haversineM } from './geo';
 import { pushPace, pushSpeed, type PaceSample } from './pace';
 import { addSplitStep, startSplits, type Split, type SplitState } from './splits';
 import { clockStill, leftStill, minStepM, movedLately, pushRecent, walkingLately, type Recent } from './stillness';
+import { bankTimed } from './timed';
 import { AUTO_PAUSE_SEC, GAP_SEC, MAX_ACCURACY_M, SETTLE_FIXES, SPEED_MOVING_MPS, STILL_SPEED_MPS, STILL_TRUST_M, START_MAX_MPS, type GpsPoint, type HeldReason, type RawPoint, type RejectReason, type TrackBreak } from './types';
 
 export type TrackerOptions = {
@@ -74,6 +75,8 @@ export type TrackerState = {
    */
   heldMs: number;
   recent: Recent;
+  /** Location is off: the clock runs without positions, counted up to here (timed.ts). Absent: a measured run. */
+  timedAt?: number;
   /**
    * PLAN 4.4d: the phone's own speed has said "standing" (under STILL_SPEED_MPS) on every reading
    * since `since`; `last` is the newest reading. Null: it said moving, or never spoke.
@@ -306,6 +309,7 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
  * GAP_SEC: then it is a gap, and none of it is moving time (RUN15, the owner, Dec 20; SPEC 12.2).
  */
 export function pendingMs(state: TrackerState, now: number): number {
+  if (state.timedAt !== undefined) return state.manual ? 0 : Math.max(0, now - state.timedAt);
   if (state.manual || state.afterPause || !state.lastGood || !state.lastRecorded || clockStopped(state)) return 0;
   const since = now - state.lastGood.t;
   return since > 0 && since <= GAP_SEC * 1000 ? since : 0;
@@ -365,6 +369,7 @@ export function flushStill(state: TrackerState): { state: TrackerState; point: G
  */
 export function pauseTrack(state: TrackerState, now?: number): { state: TrackerState; point: GpsPoint | null; completed: Split[] } {
   if (state.manual) return { state, point: null, completed: [] };
+  if (state.timedAt !== undefined) return { state: { ...(now === undefined ? state : bankTimed(state, now)), manual: true }, point: null, completed: [] };
   const flushed = flushStill(state);
   const s = flushed.state;
   const ms = now === undefined ? 0 : pendingMs(s, now);
@@ -381,8 +386,10 @@ export const pauseRun = (state: TrackerState, now?: number): TrackerState => pau
  * while auto paused it simply ends the standing state (the runner says they are moving). Either
  * way the speeds and the pace window from before are dropped (PLAN R1 2): no current pace is shown
  * until a new accepted position gives one, never the old pace as if it were current.
+ * `now`: only a run with location off needs it (its clock goes on from the tap).
  */
-export function resumeRun(state: TrackerState): TrackerState {
+export function resumeRun(state: TrackerState, now?: number): TrackerState {
+  if (state.timedAt !== undefined) return state.manual ? { ...state, manual: false, timedAt: now ?? state.timedAt } : state;
   const fresh = { still: false, stopped: false, stopAt: null, recent: [], speeds: [], pace: [] };
   if (state.manual) return { ...state, ...fresh, manual: false, afterPause: state.lastGood !== null };
   return state.still ? { ...state, ...fresh } : state;
