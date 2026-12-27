@@ -2,7 +2,7 @@
 // to go easy on, an exercise they never want, or moves that take years of training. The generator records the
 // reason with each gap (generator/pick.ts gapOf); nothing here guesses one. Pure.
 import type { Gap, Reason } from './generator/types';
-import type { Eased } from './intake/easePlan';
+import type { DayFate, Eased, EasedMove } from './intake/easePlan';
 import type { Pattern } from './swap';
 import { cap, list, wordList } from './words';
 
@@ -91,27 +91,60 @@ export function gapLines(gaps: readonly Gap[]): string[] {
 
 const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 
+const plural = (name: string) => /[^s]s$/.test(name);
+const onDays = (days: readonly number[]) => `on Day${days.length > 1 ? 's' : ''} ${list(days.map(String))}`;
+/** Days with the same fate together, in the order they come. */
+function fates(days: readonly DayFate[]): Array<DayFate & { on: number[] }> {
+  const out: Array<DayFate & { on: number[] }> = [];
+  for (const f of days) {
+    const same = out.find((x) => x.to === f.to && x.stays === f.stays);
+    if (same) same.on.push(f.day);
+    else out.push({ ...f, on: [f.day] });
+  }
+  return out;
+}
+/** Replaced on every day it was on, left out on every one, staying on every one, or `mixed`: then each day is said. */
+function fateOf({ days }: EasedMove): 'changed' | 'left' | 'stays' | 'mixed' {
+  const kinds = [...new Set(days.map((f) => (f.stays ? 'stays' : f.to ? 'changed' : 'left')))] as Array<'changed' | 'left' | 'stays'>;
+  return kinds.length === 1 ? kinds[0]! : 'mixed';
+}
+
 /**
- * A shipped plan made around their answers (intake/easePlan.ts), one sentence per reason: "1 move changed and 2
- * left out: you asked to go easy on your knees. 1 move left out: you asked never to see it. Bodyweight Squat stays
- * on Day 2: nothing else fits there."
+ * A shipped plan made around their answers (intake/easePlan.ts). Moves with one fate are counted, one sentence per
+ * reason: "1 move changed and 2 left out: you asked to go easy on your knees." A move that stays is named with its
+ * days, and a move with more than one fate is said once, day by day: "You asked never to see Elbow Plank: left out
+ * on Day 1, stays on Day 2 because nothing else fits there."
  */
-export function easedLine({ changed, left, kept, joints }: Eased): string | null {
+export function easedLine({ moves: all, joints }: Eased): string | null {
+  const of = (fate: ReturnType<typeof fateOf>, why?: EasedMove['why']) => all.filter((m) => fateOf(m) === fate && (!why || m.why === why));
   const lines = (['easy', 'never'] as const).flatMap((why) => {
-    const c = new Set(changed.filter((x) => x.why === why).map((x) => x.from)).size, l = left.filter((x) => x.why === why).length;
+    const c = of('changed', why).length, l = of('left', why).length;
     if (!c && !l) return [];
     const what = c && l ? `${moves(c)} changed and ${l} left out` : c ? `${moves(c)} changed` : `${moves(l)} left out`;
     return [`${what}: ${why === 'easy' ? becauseWords({ why: ['easy'], joints }) : `you asked never to see ${c + l === 1 ? 'it' : 'them'}`}.`];
   });
-  // A move they never want that a day could not do without: named, with its days.
+  for (const m of of('mixed')) {
+    const said = fates(m.days).map((f) => (f.stays ? `${plural(m.name) ? 'stay' : 'stays'} ${onDays(f.on)} because nothing else fits there` : f.to ? `replaced by ${f.to} ${onDays(f.on)}` : `left out ${onDays(f.on)}`)).join(', ');
+    lines.push(m.why === 'never' ? `You asked never to see ${m.name}: ${said}.` : `To go easy on ${yourJoints(joints, joints.length)}, ${m.name}: ${said}.`);
+  }
   const on = new Map<string, string[]>();
-  for (const k of kept) { const days = `Day${k.days.length > 1 ? 's' : ''} ${list(k.days.map(String))}`; on.set(days, [...(on.get(days) ?? []), k.name]); }
-  for (const [days, names] of on) lines.push(`${list(names)} ${names.length > 1 || /[^s]s$/.test(names[0]!) ? 'stay' : 'stays'} on ${days}: nothing else fits there.`);
+  for (const m of of('stays')) { const days = onDays(m.days.map((f) => f.day)); on.set(days, [...(on.get(days) ?? []), m.name]); }
+  for (const [days, names] of on) lines.push(`${list(names)} ${names.length > 1 || plural(names[0]!) ? 'stay' : 'stays'} ${days}: nothing else fits there.`);
   return lines.length ? lines.join(' ') : null;
 }
 
-/** Which moves those were: "Bodyweight Walking Lunge is now Bodyweight Squat. Nothing here stands in for Pushups." */
-export const easedMoves = ({ changed, left }: Eased): string => [...changed.map((c) => `${c.from} is now ${c.to}.`), ...(left.length ? [`Nothing here stands in for ${list(left.map((l) => l.name))}.`] : [])].join(' ');
+/**
+ * Which moves those were: "Bodyweight Walking Lunge is now Bodyweight Squat. Nothing here stands in for Pushups."
+ * A move that stays, or whose days differ, is told in full by easedLine and never again here.
+ */
+export function easedMoves({ moves: all }: Eased): string {
+  const now = all.filter((m) => fateOf(m) === 'changed').map((m) => {
+    const f = fates(m.days);
+    return `${m.name} ${plural(m.name) ? 'are' : 'is'} now ${f.length === 1 ? f[0]!.to : list(f.map((x) => `${x.to} ${onDays(x.on)}`))}.`;
+  });
+  const left = all.filter((m) => fateOf(m) === 'left').map((m) => m.name);
+  return [...now, ...(left.length ? [`Nothing here stands in for ${list(left)}.`] : [])].join(' ');
+}
 
 /** Why a day cannot be built: the gear when that is what is missing, and always what their own answers left out. */
 export function tooFewWords(day: string, moves: number, min: number, gaps: readonly Gap[]): string {

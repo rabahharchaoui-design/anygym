@@ -169,7 +169,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
     builds && !daysMatch ? `It builds muscle, ${plan.daysPerWeek} days a week.` : builds ? 'It builds muscle.' : !daysMatch ? `It runs ${plan.daysPerWeek} days a week.` : null,
     newLifter && plan.level === 'intermediate' ? 'It expects some experience, so start light.' : null,
     swappedLine(swapped, skipped),
-    eased ? easedMoves(eased) : null,
+    eased ? easedMoves(eased) || null : null,
   ].filter((x): x is string => !!x);
   const reason = [elsewhere ? 'It needs no equipment, so it runs here too.' : `Picked for ${list(used)}.`, ...facts].join(' ');
 

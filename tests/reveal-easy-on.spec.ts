@@ -54,7 +54,12 @@ test('an exercise never wanted goes too, with its own reason @matrix', async ({ 
 
 test('never moves a day cannot do without stay, each named with its day', async ({ page }) => {
   await drafted(page, 'reveal', { ...HOME, never: ['Bodyweight_Squat', 'elbow-plank'] });
-  await expect(page.getByTestId('reveal-summary')).toContainText('Bodyweight Squat stays on Day 1: nothing else fits there.');
+  const said = page.getByTestId('reveal-summary');
+  await expect(said).toContainText('Bodyweight Squat stays on Day 1: nothing else fits there.');
+  await expect(said).toContainText('You asked never to see Elbow Plank: left out on Day 1, stays on Day 2 because nothing else fits there.');
+  await expect(said).not.toContainText('left out: you asked never');
+  await page.getByTestId('reveal-why').locator('summary').tap();
+  await expect(page.getByTestId('reveal-reason')).toContainText('Nothing here stands in for Bodyweight Walking Lunge.');
   await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
   await page.getByTestId('reveal-cta').locator('button').tap();
   await expect(page.getByTestId('day-card-title')).toBeVisible();

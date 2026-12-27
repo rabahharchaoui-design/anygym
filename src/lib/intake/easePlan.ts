@@ -16,11 +16,11 @@ import { requiresOf, supports, swapCandidates, workoutIdOf, type SwapData, type 
 
 /** Whose word took the move out: a joint to go easy on, or the list of exercises never wanted. */
 type Why = 'easy' | 'never';
-/**
- * What changed, by name, each once: moves that became another, moves left out, and moves on the never list that
- * a day could not do without (`days`: 1 is the first).
- */
-export type Eased = { changed: Array<{ from: string; to: string; why: Why }>; left: Array<{ name: string; why: Why }>; kept: Array<{ name: string; days: number[] }>; joints: string[] };
+/** What happened to a move on one of its days (1 is the first): `to` another move, it `stays` (a never-list move the day could not do without), or neither: left out. */
+export type DayFate = { day: number; to?: string; stays?: true };
+/** Every move their answers ruled out, once each, with each day it was on (the words: gapWords easedLine, easedMoves). */
+export type EasedMove = { name: string; why: Why; days: DayFate[] };
+export type Eased = { moves: EasedMove[]; joints: string[] };
 export type EasedPlan = { raw: Record<string, unknown>; eased: Eased };
 
 export type EaseDeps = {
@@ -67,9 +67,11 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
   const avoid = (id: string) => easyOnAvoids(joints, d.profile(id));
   const neverKeys = new Set((d.never ?? []).map(d.data.sameAs));
   const never = (id: string) => neverKeys.has(d.data.sameAs(id));
-  const changed = new Map<string, Eased['changed'][number]>();
-  const left = new Map<string, Why>();
-  const kept = new Map<string, number[]>();
+  const moves = new Map<string, EasedMove>();
+  const note = (name: string, why: Why, fate: DayFate) => {
+    const k = `${why}/${name}`;
+    moves.set(k, { name, why, days: [...(moves.get(k)?.days ?? []), fate] });
+  };
 
   const here = (id: string) => {
     const needs = requiresOf(d.data, id);
@@ -110,22 +112,22 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
       const allow = (x: string) => !never(x) && (d.skilled || !d.profile(x).advanced);
       const [to] = easySwaps(d.data, it.exerciseId, d.gym, opts, joints, d.profile, allow).found.map(workoutIdOf);
       now[i] = to ? become(it, to) : undefined;
-      if (to) changed.set(`${it.name}/${to}`, { from: it.name, to: d.name(to), why });
-      else if (why === 'easy') left.set(it.name, why);
+      if (to) note(it.name, why, { day: n + 1, to: d.name(to) });
+      else if (why === 'easy') note(it.name, why, { day: n + 1 });
       else out.push(i);
     });
-    const moves = () => now.filter((it, i) => it && onTheDay(it.exerciseId, optsOf(it, others(i)))).length;
+    const count = () => now.filter((it, i) => it && onTheDay(it.exerciseId, optsOf(it, others(i)))).length;
     for (const i of out) {
       const it = slots[i]!;
-      const id = moves() < MIN_MOVES ? onTheDay(it.exerciseId, optsOf(it, others(i))) : undefined;
+      const id = count() < MIN_MOVES ? onTheDay(it.exerciseId, optsOf(it, others(i))) : undefined;
       if (!id || others(i).some((x) => d.data.sameAs(x) === d.data.sameAs(id))) {
-        left.set(it.name, 'never');
+        note(it.name, 'never', { day: n + 1 });
         continue;
       }
       now[i] = become(it, id);
-      kept.set(now[i]!.name, [...(kept.get(now[i]!.name) ?? []), n + 1]);
+      note(now[i]!.name, 'never', { day: n + 1, stays: true });
     }
-    if (moves() < MIN_MOVES) return null;
+    if (count() < MIN_MOVES) return null;
     let at = 0;
     const blocks = day.blocks.flatMap((b): PlanBlock[] => {
       const items = b.items.flatMap(() => now[at++] ?? []);
@@ -134,7 +136,7 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
     days.push({ ...day, blocks });
   }
 
-  const eased: Eased = { changed: [...changed.values()], left: [...left].map(([name, why]) => ({ name, why })), kept: [...kept].map(([name, on]) => ({ name, days: on })), joints };
+  const eased: Eased = { moves: [...moves.values()], joints };
   const { id: _, days: __, name, summary, ...head } = plan;
   const body = {
     ...head,
