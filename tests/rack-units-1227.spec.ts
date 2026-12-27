@@ -2,7 +2,7 @@
 // a unit never answered asks (no preset shown as the gym's own rack). The Undo window is over in every
 // switch back here (the page's clock is moved), so only the switch itself can bring the rack back.
 import { expect, test, type Page } from './fixtures';
-import { UNDO_MS } from '../src/lib/undoQueue';
+import { PAST_UNDO_MS } from './helpers/undo';
 import { dbAll, dbPut, quickWith, seedFinished, watchErrors } from './workout-helpers';
 
 type Gym = { id: string; isActive: boolean; unit: string; dumbbellRange: { min: number; max: number; step: number } | null; [key: string]: unknown };
@@ -37,7 +37,7 @@ async function switchTo(page: Page, unit: 'lb' | 'kg') {
   await page.getByTestId('settings-units').getByRole('radio', { name: unit, exact: true }).tap();
   await expect(page.getByTestId('toast-text').filter({ hasText: `Units changed to ${unit}` })).toBeVisible();
   await expect.poll(async () => (await activeGym(page)).unit).toBe(unit);
-  await page.clock.runFor(UNDO_MS + 1000);
+  await page.clock.runFor(PAST_UNDO_MS);
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 }
 

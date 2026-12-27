@@ -46,6 +46,16 @@ Presets:
 - **Home:** dumbbells, bands, pull up bar off by default; user picks.
 - **No equipment:** nothing; floor and bodyweight only.
 
+What a gym has in each unit (Dec 28; every weight a gym stores is in its unit):
+- lb and kg each keep their own answers: the dumbbell rack, plates, bars, stack step, machine answers and when the equipment was confirmed. Switching the unit puts the ones in use aside and brings back exactly the ones given in the other unit before. Nothing is deleted by a switch, and logged sets keep their unit.
+- Rack numbers are never converted: a 50 lb dumbbell is not shown as a kg one.
+- A unit never answered has only the true standards of 5.3 and no rack: the picker says "No dumbbells set for this gym" with a link to the gym's equipment (Back returns to where it was opened), and Today asks "Check what <gym> has".
+- A preset nobody confirmed follows the unit: that kind of gym's preset in the new unit, still not confirmed, so Today still asks.
+- Dumbbells off means the gym has none, in both units. The racks given are put aside and come back, each in its unit, when Dumbbells are on again; a rack cleared by hand does not.
+- Dumbbells on with no rack yet are "not set", never "missing": a changed plan day, the swap sheet and Quick say "Dumbbells not set in kg yet", not "no dumbbells here". A Quick target that only waits for them opens the equipment.
+- Before Dec 27 a switch could replace a confirmed rack with the preset. When a workout logged since the confirmation proves it, Today asks "Check what <gym> has" once; units switched before that was seen, it is asked when that unit is back.
+- Redoing the intake starts a gym's weights fresh only when the place really changed.
+
 ## 4. Exercise catalog
 
 ### 4.1 Source
