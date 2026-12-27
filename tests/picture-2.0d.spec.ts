@@ -1,4 +1,5 @@
 import { waitOutCloseGuard } from './helpers/touch';
+import { watchAdded } from './helpers/seen';
 import { expect, test, type Page } from './fixtures';
 import { solvePlates } from '../src/lib/load';
 import { plateColor } from '../src/lib/plateColors';
@@ -377,8 +378,9 @@ test.describe('2.0d critic round @matrix', () => {
     // drawing over the new one (both there for a moment), never through black.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.getByTestId('plate-svg')).toHaveAttribute('data-reduce', 'true');
+    const ghosts = await watchAdded(page, 'svg[data-ghost]');
     await page.getByRole('button', { name: 'Add 10 lb plate to each side', exact: true }).tap();
-    await expect(page.locator('svg[data-ghost]')).toHaveCount(1);
+    await expect.poll(ghosts).toBe(1);
     await expect(page.locator('svg[data-ghost]')).toHaveCount(0);
     await expect(page.locator('[data-plate][data-side="right"]')).toHaveCount(6);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
