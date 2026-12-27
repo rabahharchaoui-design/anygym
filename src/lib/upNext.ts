@@ -35,8 +35,9 @@ const EASY_ON_AVOID: Record<string, (p: Profile) => boolean> = {
   // Supported rows and machines over loaded hinges, bent over rows and bar squats.
   lower_back: (p) => (p.pattern === 'hinge' && p.tier <= 1) || /good_morning|bent_over|bent-over|barbell_squat|barbell-back-squat|front_barbell_squat|front-squat/i.test(p.id),
   // Issue 19 (SPEC 15): lunges, loaded squats and leg extensions ('quads isolation') are out. The leg press,
-  // a squat with no weight and deadlifts (they bend the hips) stay.
-  knees: (p) => p.pattern === 'lunge' || p.pattern === 'quads isolation' || (p.pattern === 'squat' && !p.legPress && !/box|bodyweight/i.test(p.id)) || /jump|sissy/i.test(p.id),
+  // a squat with no weight and deadlifts (they bend the hips) stay. The hack squat is in no ladder, so it has
+  // no pattern: it is named.
+  knees: (p) => p.pattern === 'lunge' || p.pattern === 'quads isolation' || (p.pattern === 'squat' && !p.legPress && !/box|bodyweight/i.test(p.id)) || /jump|sissy|hack_squat/i.test(p.id),
   shoulders: (p) => p.pattern === 'vertical push' || /dips|upright/i.test(p.id),
   wrists: (p) => /wrist|skullcrusher|barbell_curl|barbell-bicep-curl/i.test(p.id),
   hips: (p) => /sumo|adductor|abductor/i.test(p.id),

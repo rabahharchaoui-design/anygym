@@ -44,8 +44,14 @@ const LEGS: ReadonlySet<Pattern> = new Set<Pattern>(['squat', 'hinge', 'lunge', 
 const avoids = (id: string) => easyOnAvoids(['knees'], profileFor(id));
 
 describe('go easy on knees', () => {
-  it.each(['barbell-back-squat', 'front-squat', 'Smith_Machine_Squat', 'Dumbbell_Squat', 'kettlebell-goblet-squat', 'Barbell_Lunge', 'Dumbbell_Step_Ups', 'Split_Squats', 'leg-extension', 'machine-seated-leg-extension', 'Leg_Extensions', 'Single-Leg_Leg_Extension'])('%s is out', (id) => expect(avoids(id)).toBe(true));
+  it.each(['barbell-back-squat', 'front-squat', 'Smith_Machine_Squat', 'Dumbbell_Squat', 'kettlebell-goblet-squat', 'Barbell_Lunge', 'Dumbbell_Step_Ups', 'Split_Squats', 'leg-extension', 'machine-seated-leg-extension', 'Leg_Extensions', 'Single-Leg_Leg_Extension', 'Hack_Squat'])('%s is out', (id) => expect(avoids(id)).toBe(true));
   it.each(['leg-press', 'machine-leg-press', 'Bodyweight_Squat', 'deadlift', 'Sumo_Deadlift', 'romanian-deadlift', 'hip-thrust', 'machine-lying-leg-curl'])('%s stays', (id) => expect(avoids(id)).toBe(false));
+
+  it('no squat, lunge, step up or leg extension by name slips past the rule, with a movement pattern or without one', () => {
+    const named = [...CATALOG_NAMES, ...Object.keys(SWAP_DATA.planExercises).map((id) => ({ id, name: id }))].filter((c) => /squat|lunge|step.?up|leg.extension/i.test(`${c.id} ${c.name}`));
+    expect(named.length).toBeGreaterThan(20);
+    expect([...new Set(named.map((c) => c.id))].filter((id) => !avoids(id))).toEqual(['Bodyweight_Squat']);
+  });
 
   // Every id the data groups as a leg press (a squat pattern move done on the leg press), however it is spelled.
   const ids = [...new Set([...Object.keys(SWAP_DATA.planExercises), ...CATALOG_NAMES.map((c) => c.id), ...Object.values(SWAP_DATA.patterns).flatMap((l) => l.candidates.flatMap((c) => [c.id, workoutIdOf(c)]))])];
