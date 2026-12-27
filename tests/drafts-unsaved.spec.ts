@@ -31,13 +31,24 @@ async function refuseDrafts(page: Page, stores: { local: boolean; idb: boolean }
 }
 
 const box = async (l: ReturnType<Page['getByTestId']>) => (await l.boundingBox())!;
+/** Its place once the screen change that brought it is over: the same in readings 100 ms apart. */
+async function restingY(page: Page, l: ReturnType<Page['getByTestId']>): Promise<number> {
+  let y = NaN;
+  await expect.poll(async () => {
+    const was = y;
+    await pagePast(page, 100);
+    y = (await box(l)).y;
+    return y === was;
+  }).toBe(true);
+  return y;
+}
 
 for (const [name, size] of [['iPhone 15', null], ['320 wide', { width: 320, height: 568 }]] as const) {
   test(`both stores refuse what was typed: the notice stays, then goes once it is stored (${name})`, async ({ page }) => {
     if (size) await page.setViewportSize(size);
     let view = await squat(page);
     const log = view.getByTestId('log-set');
-    const logBefore = await box(log);
+    const logBefore = await restingY(page, log);
     await refuseDrafts(page, { local: true, idb: true });
     await view.getByTestId('weight-cell').first().tap();
     const picker = page.getByRole('dialog', { name: 'Pick the weight' });
@@ -48,7 +59,7 @@ for (const [name, size] of [['iPhone 15', null], ['320 wide', { width: 320, heig
     await expect(picker).toHaveCount(0);
 
     // Its own room: inside the screen, clear of Log set (which has not moved) and of the big weight.
-    await expect.poll(async () => (await box(log)).y).toBeCloseTo(logBefore.y, 0);
+    expect(await restingY(page, log)).toBeCloseTo(logBefore, 0);
     const n = await box(notice(page));
     const b = await box(log);
     expect(n.x).toBeGreaterThanOrEqual(0);
