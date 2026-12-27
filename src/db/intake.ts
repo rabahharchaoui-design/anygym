@@ -5,7 +5,7 @@
 import { getActiveGym } from './bootstrap';
 import { equipmentPreset } from './gyms';
 import { setGymUnit } from './equipment';
-import { withDumbbells } from './gymUnitAnswers';
+import { ownRack, withDumbbells } from './gymUnitAnswers';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types';
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
@@ -131,7 +131,11 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
       if (!used && answers.place && kitAsked) {
         const type = GYM_TYPE_OF[answers.place];
         const equipment = answers.equipment ?? equipmentPreset(type, gym.unit).equipment;
-        const samePlace = baseline?.place === answers.place;
+        // Only a place known before (answered, or the gym's own) can have changed. None known: a rack the
+        // person gave stays, the app's own guess makes way for this place's.
+        const before = baseline?.place ?? gym.place;
+        const moved = before !== undefined && before !== answers.place;
+        const samePlace = before === undefined ? ownRack(gym) : !moved;
         const next: Gym = {
           ...withDumbbells(gym, equipment.includes('dumbbells')),
           type,
@@ -142,7 +146,7 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
           dumbbellRange: dumbbellRangeFor(gym, type, equipment, answers, samePlace, switched),
         };
         // Another place: the weights kept for the other unit were the old one's.
-        if (!samePlace) {
+        if (moved) {
           delete next.otherUnit;
           delete next.rackAside;
         }

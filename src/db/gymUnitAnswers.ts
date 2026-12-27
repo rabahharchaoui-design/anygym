@@ -10,6 +10,9 @@ type GymUnitAnswers = NonNullable<Gym['otherUnit']>;
 const answered = (gym: Pick<Gym, 'type'>, a: Pick<GymUnitAnswers, 'unit' | 'dumbbellRange' | 'equipmentCheckedAt'>): DumbbellRange | undefined =>
   !a.dumbbellRange || (a.equipmentCheckedAt === undefined && hasPresetRack({ type: gym.type, unit: a.unit, dumbbellRange: a.dumbbellRange })) ? undefined : a.dumbbellRange;
 
+/** A rack in this unit that is the person's answer (typed or confirmed), set or put aside; never the app's own guess. */
+export const ownRack = (gym: Gym): boolean => !!(answered(gym, gym) ?? gym.rackAside);
+
 /**
  * Dumbbells off or on. Off: the gym has none, in both units, so no rack is used; the rack given in this unit
  * is put aside (Gym.rackAside) and the other unit's stays where it is. On: the rack put aside is back.

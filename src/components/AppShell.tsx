@@ -17,7 +17,7 @@ import { playEntranceWhenDrawn } from '../ui/entrance';
 import { TodayScreen } from '../screens/TodayScreen';
 import { PlansScreen } from '../screens/plans/PlansScreen';
 import { PlacePlans } from '../screens/plans/PlacePlans';
-import { HistoryScreen, SettingsScreen } from '../screens/lazyScreens';
+import { HistoryScreen, QuickScreen, SettingsScreen, WorkoutUnder } from '../screens/lazyScreens';
 import type { CameFrom } from '../ui/takeTo';
 import styles from './AppShell.module.css';
 
@@ -43,11 +43,13 @@ const UNDER: Record<string, () => ReactNode> = {
   '/plans': () => <PlansScreen />,
   '/history': () => <HistoryScreen />,
   '/settings': () => <SettingsScreen />,
+  '/quick': () => <QuickScreen />,
 };
 
 /** The screen drawn under an edge swipe back to `parent` (a place's plan list reads its own URL). */
 function underFor(parent: string): ReactNode {
   if (parent.startsWith('/plans/place/')) return <PlacePlans placeId={parent.slice('/plans/place/'.length)} />;
+  if (parent.startsWith('/workout/')) return <WorkoutUnder path={parent} />;
   return UNDER[parent]?.() ?? null;
 }
 

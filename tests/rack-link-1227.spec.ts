@@ -1,7 +1,8 @@
 // A picker at a gym with no rack: "Set them in Settings" opens that gym's equipment at the rack (not You),
 // and Back comes back to the exercise, once: the next Back is the workout's list, with no dead press.
 import { expect, test, type Page } from './fixtures';
-import { dbAll, dbPut, quickWith, watchErrors } from './workout-helpers';
+import { touchSwipe } from './helpers/touchSwipe';
+import { dbAll, dbPut, navIdle, quickWith, watchErrors } from './workout-helpers';
 
 type Gym = { id: string; isActive: boolean; dumbbellRange: unknown; equipment: string[] };
 const ID = 'dumbbell-bench-press';
@@ -67,4 +68,29 @@ test('after a reload on the equipment, Back still goes to the exercise', async (
   await page.getByRole('link', { name: 'Back to workout' }).tap();
   await expect(page).toHaveURL(exercise);
   await expect(page.getByTestId(`exercise-${ID}`)).toBeVisible();
+});
+
+test('the edge swipe back has the exercise under the finger, writes nothing by itself, and lands on it', async ({ page }) => {
+  const errors = watchErrors(page);
+  await pickerWithNoRack(page);
+  const exercise = page.url();
+  await picker(page).getByRole('link', { name: 'Set them in Settings' }).tap();
+  await expect(page.getByTestId('gym-equipment')).toBeVisible();
+  await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+  await navIdle(page);
+  const under = page.locator('[inert] [data-workout-screen]');
+  // Held part way: the finger is still down while the screen under it is looked at.
+  const held = touchSwipe(page, { x: 8, y: 300, dx: 60, dy: 0, steps: 60, stepMs: 25 });
+  await expect(under.getByTestId(`exercise-${ID}`)).toBeVisible();
+  await expect(under.getByRole('button', { name: 'Back to the list', includeHidden: true })).toBeVisible();
+  await held;
+  await expect(under).toHaveCount(0);
+  await expect(page.getByTestId('gym-equipment')).toBeVisible();
+  expect(await dbAll(page, 'sets')).toEqual([]);
+
+  await touchSwipe(page, { x: 8, y: 300, dx: 260, dy: 0, steps: 10, stepMs: 16 });
+  await expect(page).toHaveURL(exercise);
+  await expect(page.getByTestId(`exercise-${ID}`)).toBeVisible();
+  await openPicker(page);
+  expect(errors).toEqual([]);
 });

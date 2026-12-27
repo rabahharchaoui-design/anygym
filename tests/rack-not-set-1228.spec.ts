@@ -1,7 +1,8 @@
 // Dumbbells ticked, but which ones never answered in this unit: a changed plan day and Quick say "not set
 // yet" (never "no dumbbells here") and lead to where they are set.
 import { expect, test, type Page } from './fixtures';
-import { dbAll, dbPut, usePlan, watchErrors } from './workout-helpers';
+import { touchSwipe } from './helpers/touchSwipe';
+import { dbAll, dbPut, navIdle, usePlan, watchErrors } from './workout-helpers';
 
 type Gym = { id: string; isActive: boolean; dumbbellRange: unknown; equipment: string[]; unit: string };
 const NOT_SET = /dumbbells not set in lb yet/i;
@@ -62,7 +63,11 @@ test('Quick: the row that only waits for the dumbbells opens them, and builds on
   await full.tap();
   await expect(page).toHaveURL(new RegExp(`#/settings/gyms/${gym.id}/equipment$`));
   await typeRack(page);
-  await page.getByRole('link', { name: 'Back to Quick workout' }).tap();
+  // The edge swipe back has Quick under the finger, as its Back button goes there.
+  await navIdle(page);
+  const swipe = touchSwipe(page, { x: 8, y: 300, dx: 260, dy: 0, steps: 40, stepMs: 25 });
+  await expect(page.locator('[inert]').getByTestId('target-full')).toBeVisible();
+  await swipe;
   await expect(page).toHaveURL(/#\/quick/);
   await expect(full).toHaveAttribute('data-available', 'true');
   expect(errors).toEqual([]);

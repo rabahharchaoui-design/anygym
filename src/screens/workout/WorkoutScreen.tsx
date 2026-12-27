@@ -63,6 +63,9 @@ function toastBottom(onExercise: boolean, startPill: boolean, bars: number): str
   return onExercise ? `calc(${lift} + var(--log-dock, 0px))` : bars ? `calc(${lift} + 8px)` : '8px';
 }
 
+/** Under an edge swipe back to a workout: in this file's download, so it is here whenever the workout was. */
+export { WorkoutUnder } from './WorkoutUnder';
+
 export function WorkoutScreen() {
   const { sessionId = '', '*': sub = '' } = useParams();
   const exerciseId = sub ? decodeURIComponent(sub.split('/')[0]!) : null;

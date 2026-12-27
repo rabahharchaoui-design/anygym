@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setEquipmentWeight, setGymUnit, undoGymUnit } from '../equipment';
 import { confirmGymEquipment } from '../gymCheck';
 import { setGymEquipment } from '../gymList';
-import { makeGym } from '../gyms';
+import { equipmentPreset, makeGym } from '../gyms';
 import { saveIntake } from '../intake';
 import { AnyGymDB } from '../schema';
 import type { Gym, Session, WorkoutSet } from '../types';
@@ -240,6 +240,40 @@ describe('the intake', () => {
     const g = (await db.gyms.get(fresh.id))!;
     expect(g).toMatchObject({ unit: 'kg', dumbbellRange: { min: 2, max: 50, step: 2 } });
     expect(g.equipmentCheckedAt).toBeUndefined();
+  });
+
+  it('a redo with no earlier answers is not another place: the racks given in both units stay', async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymEquipment(gym.id, gym.equipment, KG, db, 'kg');
+    await confirmGymEquipment(gym.id, 200, db);
+    const was = await stored();
+    await saveIntake({ units: units('kg'), place: 'full' }, db, 5);
+    const g = await stored();
+    expect(g.otherUnit).toEqual(was.otherUnit);
+    expect(g.dumbbellRange).toEqual(KG);
+    expect((await setGymUnit(gym.id, 'lb', db)).dumbbellRange).toEqual(ODD);
+  });
+
+  it('nor when only the gym says its place, and it is the same one', async () => {
+    await db.gyms.put({ ...gym, place: 'full' });
+    await setGymUnit(gym.id, 'kg', db);
+    await saveIntake({ units: units('kg'), place: 'full' }, db, 5);
+    expect((await stored()).otherUnit?.dumbbellRange).toEqual(ODD);
+  });
+
+  it('the gym says another place: its old racks go, with no earlier answers too', async () => {
+    await db.gyms.put({ ...gym, place: 'full' });
+    await setGymUnit(gym.id, 'kg', db);
+    await saveIntake({ units: units('kg'), place: 'hotel' }, db, 5);
+    expect((await stored()).otherUnit).toBeUndefined();
+  });
+
+  it('a first intake at a gym still on the app\'s own preset gets the preset of the place said', async () => {
+    const fresh = makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 3);
+    await db.gyms.clear();
+    await db.gyms.add(fresh);
+    await saveIntake({ units: units('lb'), place: 'hotel' }, db);
+    expect((await db.gyms.get(fresh.id))!.dumbbellRange).toEqual(equipmentPreset('hotel', 'lb').dumbbellRange);
   });
 
   it('another place drops the weights kept for the old one', async () => {
