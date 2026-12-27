@@ -17,6 +17,8 @@ type Props = {
   reasonAndNote?: boolean;
   /** Above the button (a quiet "Next up" line, an error). */
   above?: ReactNode;
+  /** Under everything, a quiet second way (the welcome screen's "Restore a backup"). */
+  below?: ReactNode;
   /** One quiet honest line under the button ("Stays on this phone."). */
   note?: string;
   /**
@@ -40,7 +42,7 @@ type Props = {
  * PLAN 2.2e: the screen's one primary action, pinned in the thumb zone. Owns the bottom safe area.
  * The button is the app's accent primary (press 0.97 in one frame); disabled it is grey.
  */
-export function BottomCTA({ children, onPress, disabled, disabledReason, reasonAndNote, above, note, floating, testId, className, variant = 'primary', commit, fit, describedBy }: Props) {
+export function BottomCTA({ children, onPress, disabled, disabledReason, reasonAndNote, above, below, note, floating, testId, className, variant = 'primary', commit, fit, describedBy }: Props) {
   // One reserved line under the button (critic B2): the reason while it is grey, the quiet note
   // once it is valid, swapped in place, so the button never moves when it becomes valid.
   const why = disabled && disabledReason ? disabledReason : null;
@@ -61,6 +63,7 @@ export function BottomCTA({ children, onPress, disabled, disabledReason, reasonA
           {under ?? note ?? ''}
         </p>
       ) : null}
+      {below}
     </div>
   );
 }

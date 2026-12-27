@@ -38,7 +38,7 @@
 /* Words, error lines and hidden pickers inside a stack draw no line of their own; an empty error
    line takes no room. */
 .card > .note,
-.card > .file,
+.card > input[type='file'],
 .card > .error {
   border-bottom: none;
 }
@@ -154,15 +154,6 @@
   width: 18px;
   height: 18px;
   color: var(--text-2);
-}
-
-/* The file picker is opened by the row; the input itself is never shown. */
-.file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* Kept for the rows that name it: the stack already draws every line. */

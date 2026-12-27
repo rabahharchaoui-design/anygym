@@ -34,9 +34,6 @@ import { RestDefaultSetting } from './settings/RestDefaultSetting';
 import { BackupRows } from './settings/BackupRows';
 import { DemoCredits } from './settings/DemoCredits';
 import { useRunVoice } from '../hooks/useRunVoice';
-import { getActiveSession } from '../db/workouts';
-import { finishFirst } from '../lib/finishFirst';
-import { getActiveRun } from '../db/runs';
 import styles from './Settings.module.css';
 import { useToastTimeout } from '../ui/useToastTimeout';
 
@@ -94,8 +91,6 @@ export function SettingsScreen() {
     setProfileUnits(patch).catch(() => setProfileError(true));
   };
   const toastMaker = (make: (id: number) => ToastMessage) => setToast(make(++toastSeq));
-  // A restore waits for a workout or a run in progress to end (PLAN 1.8).
-  const whyBusy = async () => finishFirst({ workout: !!(await getActiveSession()), run: !!(await getActiveRun()) }, 'restore');
 
   // Back from the review screen: "Imported N sets · Undo" (SPEC 13.1: undo, never a confirm).
   useEffect(() => {
@@ -227,7 +222,7 @@ export function SettingsScreen() {
           </div>
         </div>
       </section>
-      <BackupRows canImport={!!gym} toast={toastMaker} setToast={setToast} whyBusy={whyBusy} />
+      <BackupRows canImport={!!gym} toast={toastMaker} setToast={setToast} />
       <section className={styles.group} aria-labelledby="set-privacy">
         <h2 id="set-privacy" className={styles.groupTitle}>
           Privacy and help

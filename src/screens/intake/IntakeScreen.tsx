@@ -38,6 +38,7 @@ import { NO_HANDLERS, stepBody, type StepHandlers } from './stepBody';
 import { NoPlanNotice } from './NoPlan';
 import { PlanSoFar, PlanSoFarLine, STRIP_SCREENS, useStripFit } from './PlanSoFar';
 import { Reveal } from './Reveal';
+import { WelcomeFoot } from './WelcomeFoot';
 import { generate } from '../../data/generator';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import { STAYS_HERE, STAYS_HERE_FIRST } from './copy';
@@ -269,6 +270,8 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
       </button>
     ) : null;
     const ready = canContinue(step, answers);
+    // Issue 21: the welcome screen also offers Restore a backup. Never in a redo: You has it.
+    const Foot = first && !redo ? WelcomeFoot : BottomCTA;
     content = (
       <div className={styles.screen} data-testid="intake" data-step={step}>
         <header className={styles.top}>
@@ -313,9 +316,9 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
             <p className={noPlanStyles.footNote}>{first ? STAYS_HERE_FIRST : STAYS_HERE}</p>
           </div>
         ) : (
-          <BottomCTA onPress={next} disabled={!ready} {...(deckStep ? {} : { disabledReason: step === 'weekdays' && answers.days ? `Pick ${answers.days}, or Skip to stay flexible` : WHY[step] })} reasonAndNote={!deckStep} above={skipRestButton} {...(deckStep ? {} : { note: first ? STAYS_HERE_FIRST : STAYS_HERE })} testId="intake-cta" className={styles.cta}>
+          <Foot onPress={next} disabled={!ready} {...(deckStep ? {} : { disabledReason: step === 'weekdays' && answers.days ? `Pick ${answers.days}, or Skip to stay flexible` : WHY[step] })} reasonAndNote={!deckStep} above={skipRestButton} {...(deckStep ? {} : { note: first ? STAYS_HERE_FIRST : STAYS_HERE })} testId="intake-cta" className={styles.cta}>
             Continue
-          </BottomCTA>
+          </Foot>
         )}
       </div>
     );

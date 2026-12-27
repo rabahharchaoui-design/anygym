@@ -18,6 +18,7 @@ import { sessionsToAdd } from './mergeSessions';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { UNDO_PREFIX } from './undoIntents';
 import { readSnapshot, tablesOf } from './backupSnapshot';
+import { isUntouched } from './untouched';
 import { LOG_CANCEL_PREFIX, MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX } from './workouts';
 import { heldRows, restoreHeldMutations } from './mutations';
 import type { Profile, Run } from './types';
@@ -38,6 +39,14 @@ export class ActiveRunError extends ActiveWorkoutError {
     super();
     this.message = 'Finish your run first';
     this.name = 'ActiveRunError';
+  }
+}
+
+/** Issue 21: a restore for a new phone only, on a phone that has something on it by now. */
+export class PhoneInUseError extends Error {
+  constructor() {
+    super('This phone has data on it');
+    this.name = 'PhoneInUseError';
   }
 }
 
@@ -139,12 +148,15 @@ async function storeDraftsDurably(db: AnyGymDB, blob: DraftsBlob): Promise<void>
 /**
  * Replace everything: clear every table, then write the backup's records as they are, and the
  * backup's drafts durably, all in one transaction. localStorage is filled once it committed.
+ * `newPhoneOnly` (the welcome screen, issue 21): refused, inside the same transaction, unless the phone
+ * holds nothing but the untouched first gym.
  */
-export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
+export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined, opts: { newPhoneOnly?: boolean } = {}): Promise<RestoreResult> {
   // A full phone (PLAN R8 2): the picture cache goes once and the transaction, rolled back whole by
   // the failure, runs once more.
   const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
+    if (opts.newPhoneOnly && !(await isUntouched(db))) throw new PhoneInUseError();
     // Open bug (TF1, open-bugs-1201 #81): the runs leaving this phone, so their GPS diagnostics go too.
     const kept = new Set((restorable('runs', backup.tables.runs) as Run[]).map((r) => r.id));
     const gone = ((await db.runs.toCollection().primaryKeys()) as string[]).filter((id) => !kept.has(id));

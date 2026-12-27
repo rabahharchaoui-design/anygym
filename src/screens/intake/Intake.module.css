@@ -337,6 +337,18 @@
   height: 100%;
 }
 
+/* Issue 21: the welcome screen's quiet second way, its words on the button's own left edge. */
+.restore {
+  display: flex;
+  margin: 0 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+}
+
+.restored {
+  margin: 0 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
 .error {
   margin: 0 0 var(--space-2);
   color: var(--red-text);

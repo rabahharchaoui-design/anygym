@@ -3,6 +3,9 @@ import { dropWarmLive } from './warmLive';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Gym } from './types';
 
+/** The gym the first start makes (issue 21: db/untouched.ts compares with it). */
+export const firstGym = (now?: number): Gym => makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, now);
+
 /**
  * First launch: if there are no gyms, create "My Gym" (full, lb, active).
  * Idempotent: the count and the add run in one readwrite transaction, which
@@ -12,7 +15,7 @@ import type { Gym } from './types';
 export async function ensureFirstGym(db: AnyGymDB = defaultDb): Promise<Gym> {
   return db.transaction('rw', db.gyms, async () => {
     if ((await db.gyms.count()) === 0) {
-      await db.gyms.add(makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }));
+      await db.gyms.add(firstGym());
     }
     const gym = await activeGymIn(db);
     if (!gym) throw new Error('No gym after ensureFirstGym');
