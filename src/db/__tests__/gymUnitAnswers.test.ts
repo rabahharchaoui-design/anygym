@@ -63,6 +63,27 @@ describe('switching units', () => {
     }
   });
 
+  it.each(['full', 'hotel', 'home'] as const)('a new %s gym still on its preset, never confirmed, is just what a new one in kg is', async (type) => {
+    const fresh = makeGym({ name: 'New', type, unit: 'lb' }, 2);
+    await db.gyms.add(fresh);
+    const kg = await setGymUnit(fresh.id, 'kg', db);
+    expect(withoutKept(kg)).toEqual({ ...makeGym({ name: 'New', type, unit: 'kg' }, 2), id: fresh.id });
+    expect(withoutKept(await setGymUnit(fresh.id, 'lb', db))).toEqual(fresh);
+  });
+
+  it.each([
+    ['confirmed, though it is the preset', { dumbbellRange: { min: 5, max: 100, step: 5 }, equipmentCheckedAt: 9 }],
+    ['typed, though never confirmed', { dumbbellRange: { min: 5, max: 90, step: 5 } }],
+    ['typed as one dumbbell', { dumbbellRange: { min: 100, max: 100, step: 0.25, heaviestOnly: true as const } }],
+    ['cleared', { dumbbellRange: null }],
+  ])('a rack %s: the new unit starts empty and asks', async (_what, own) => {
+    const g: Gym = { ...makeGym({ name: 'Mine', type: 'full', unit: 'lb' }, 2), ...own };
+    await db.gyms.add(g);
+    const kg = await setGymUnit(g.id, 'kg', db);
+    expect(kg.dumbbellRange).toBeNull();
+    expect(kg.equipmentCheckedAt).toBeUndefined();
+  });
+
   it('a rack only the app guessed comes back as it was: never confirmed', async () => {
     const guessed = makeGym({ name: 'New', type: 'hotel', unit: 'lb' }, 2);
     await db.gyms.add(guessed);
@@ -120,6 +141,18 @@ describe('the intake', () => {
     expect(await stored()).toMatchObject({ unit: 'kg', dumbbellRange: null });
     expect((await stored()).equipmentCheckedAt).toBeUndefined();
     expect((await setGymUnit(gym.id, 'lb', db)).dumbbellRange).toEqual(ODD);
+  });
+
+  it('a redo at a place never confirmed gets the preset of the new unit, as a new gym does', async () => {
+    const fresh = makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 3);
+    await db.gyms.clear();
+    await db.gyms.add(fresh);
+    const start = { units: units('lb'), place: 'full' as const, dumbbellRange: fresh.dumbbellRange!, skipped: ['equipment' as const] };
+    const { dumbbellRange: _rack, ...rest } = start;
+    await saveIntake({ ...rest, units: units('kg') }, db, 5, { start });
+    const g = (await db.gyms.get(fresh.id))!;
+    expect(g).toMatchObject({ unit: 'kg', dumbbellRange: { min: 2, max: 50, step: 2 } });
+    expect(g.equipmentCheckedAt).toBeUndefined();
   });
 
   it('another place drops the weights kept for the old one', async () => {

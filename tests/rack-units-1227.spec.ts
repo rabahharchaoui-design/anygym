@@ -106,6 +106,17 @@ test('kg is asked with the gym check, and each unit then keeps its own rack and 
   expect(errors).toEqual([]);
 });
 
+test("a gym still on the app's own unconfirmed preset is a new gym in kg: dumbbells to pick, and the same question on Today", async ({ page }) => {
+  await page.clock.install();
+  await page.goto('./');
+  await expect(page.getByTestId('gym-check-row')).toBeVisible();
+  await switchTo(page, 'kg');
+  await page.goto('./#/');
+  await expect(page.getByTestId('gym-check-row')).toBeVisible();
+  await quickWith(page, [['dumbbell bench', 'Dumbbell Bench Press']]);
+  await expect((await openPicker(page)).getByRole('option').first()).toHaveText('2');
+});
+
 test('Undo inside its window puts the whole gym back exactly', async ({ page }) => {
   const lb = await confirmedLbGym(page);
   await page.goto('./#/settings');

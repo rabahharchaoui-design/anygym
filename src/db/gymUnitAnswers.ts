@@ -1,6 +1,6 @@
 // A gym's weights per unit (SPEC 3: lb or kg is per gym). Every weight a gym stores is in its unit, so a
 // switch puts the ones it has aside (Gym.otherUnit) and brings back the ones kept for the new unit. Pure.
-import { defaultBars, defaultPlateInventory, defaultStackStep } from './gyms';
+import { defaultBars, defaultPlateInventory, defaultStackStep, equipmentPreset, hasPresetRack } from './gyms';
 import type { Gym, Unit } from './types';
 
 /** Everything a gym stores in its unit, and when its equipment was confirmed in that unit. */
@@ -12,10 +12,14 @@ function answersOf(gym: Gym): GymUnitAnswers {
   return { unit, dumbbellRange, bars, stackStep, plateInventory, equipmentWeights, ...(equipmentCheckedAt !== undefined ? { equipmentCheckedAt } : {}) };
 }
 
-/** A unit nothing was ever said in: true standards only. No dumbbell rack: it is asked, never a preset or a converted guess. */
-const unansweredIn = (unit: Unit): GymUnitAnswers => ({
+/**
+ * A unit nothing was ever said in: true standards only, as a new gym in that unit has. A rack typed or
+ * confirmed in the unit being left makes no rack here: it is asked, never a preset or a converted guess.
+ * Still on the app's own unconfirmed preset: that kind of gym's preset here too, just as unconfirmed.
+ */
+const unansweredIn = (gym: Gym, unit: Unit): GymUnitAnswers => ({
   unit,
-  dumbbellRange: null,
+  dumbbellRange: gym.equipmentCheckedAt === undefined && hasPresetRack(gym) ? equipmentPreset(gym.type, unit).dumbbellRange : null,
   bars: defaultBars(unit),
   stackStep: defaultStackStep(unit),
   plateInventory: defaultPlateInventory(unit),
@@ -36,7 +40,7 @@ function checkedAt(gym: Gym, kept: GymUnitAnswers): number | undefined {
 /** The gym in the other unit: exactly what was kept for it, or nothing answered yet. The rest of the gym stays. */
 export function gymInUnit(gym: Gym, unit: Unit): Gym {
   if (gym.unit === unit) return gym;
-  const kept = gym.otherUnit?.unit === unit ? gym.otherUnit : unansweredIn(unit);
+  const kept = gym.otherUnit?.unit === unit ? gym.otherUnit : unansweredIn(gym, unit);
   const { equipmentCheckedAt: _was, ...rest } = gym;
   const checked = checkedAt(gym, kept);
   return {

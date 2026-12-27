@@ -82,7 +82,7 @@ describe('setPlateColors (Settings, PLAN 1.7e)', () => {
 });
 
 describe('setGymUnit (Settings, SPEC 3: unit per gym)', () => {
-  it('a unit never answered starts from its standards, with no rack and no answers from the other unit; keeps colors', async () => {
+  it('switches lb ↔ kg with that unit’s defaults, clears answers from the other unit, keeps colors', async () => {
     const gym = makeGym({ name: 'G', type: 'full', unit: 'lb', isActive: true });
     await db.gyms.add(gym);
     await setEquipmentWeight(gym.id, 'smith_machine', { kind: 'bar_weight', value: 15 }, db);
@@ -90,9 +90,7 @@ describe('setGymUnit (Settings, SPEC 3: unit per gym)', () => {
     const kg = await setGymUnit(gym.id, 'kg', db);
     expect(kg).toMatchObject({ unit: 'kg', stackStep: 2.5, bars: { olympic: 20, womens: 15, smith: null }, equipmentWeights: {}, plateColors: 'color' });
     expect(kg.plateInventory.find((p) => p.weight === 25)?.enabled).toBe(true);
-    // Dumbbells stay on, but nobody said which ones in kg: never the full gym's preset (bug hunt Dec 27).
-    expect(kg.equipment).toContain('dumbbells');
-    expect(kg.dumbbellRange).toBeNull();
+    expect(kg.dumbbellRange).toEqual({ min: 2, max: 50, step: 2 });
     expect(await db.gyms.get(gym.id)).toEqual(kg);
     // The same unit again changes nothing.
     expect(await setGymUnit(gym.id, 'kg', db)).toEqual(kg);

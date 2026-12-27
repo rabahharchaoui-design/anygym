@@ -59,7 +59,7 @@ const DEFAULT_GYM_NAME = 'My Gym';
 
 /**
  * Typed, else the gym's own range at the same place (custom ones survive), else the SPEC 3 preset, else none. Never invented.
- * `switched`: a redo changed the unit, so the same place has the rack kept for that unit, or none until it is asked.
+ * `switched`: a redo changed the unit, so the same place has what the switch gave it (setGymUnit): maybe no rack, until it is asked.
  */
 function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly EquipmentId[], answers: IntakeAnswers, samePlace: boolean, switched: boolean): DumbbellRange | null {
   if (!equipment.includes('dumbbells')) return null;
@@ -126,12 +126,6 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
       const unitAsked = answers.units && (baseline?.units ? answers.units.weight !== baseline.units.weight : !used);
       if (answers.units && unitAsked && gym.unit !== answers.units.weight) gym = await setGymUnit(gym.id, answers.units.weight, db);
       const switched = gym.unit !== active.unit;
-      // A first intake sets up a gym nobody has answered about yet: it starts in the new unit as a new gym does, with its
-      // kind's preset and never confirmed, so Today asks.
-      if (switched && !baseline && !used && gym.equipment.includes('dumbbells') && !gym.dumbbellRange) {
-        gym = { ...gym, dumbbellRange: equipmentPreset(gym.type, gym.unit).dumbbellRange };
-        await db.gyms.put(gym);
-      }
       const kitAsked = !baseline || baseline.place !== answers.place || !sameList(baseline.equipment, answers.equipment) || !sameJson(baseline.dumbbellRange, answers.dumbbellRange);
       if (!used && answers.place && kitAsked) {
         const type = GYM_TYPE_OF[answers.place];
