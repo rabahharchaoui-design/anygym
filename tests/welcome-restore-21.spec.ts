@@ -94,7 +94,7 @@ test('a new phone restores from the welcome screen: one My Gym, the history, no 
   await page.goto('about:blank');
   await page.goto('./');
   await expect(page.getByTestId('tab-today')).toBeVisible();
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId('intake')).toHaveCount(0);
   await check();
   await page.goto('./#/history');
   await expect(page.getByTestId('history-row')).toHaveCount(1);

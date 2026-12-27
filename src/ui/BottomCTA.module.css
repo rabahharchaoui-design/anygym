@@ -42,6 +42,11 @@
   color: var(--text);
 }
 
+/* The lines with a quiet second way beside them. */
+.lines {
+  position: relative;
+}
+
 /* The note right under the reason line. */
 .note[data-after] {
   margin-top: 0;

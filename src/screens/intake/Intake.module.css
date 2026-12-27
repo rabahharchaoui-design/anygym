@@ -337,10 +337,17 @@
   height: 100%;
 }
 
-/* Issue 21: the welcome screen's quiet second way, its words on the button's own left edge. */
-.restore {
-  display: flex;
-  margin: 0 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+/* Issue 21: the welcome screen's quiet second way, on the line under Continue, at the right edge. It
+   takes no height (the goals keep theirs on the SE): its 48 pt to tap reach down past the note. */
+.cta .restore[data-variant] {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: 0;
+  align-items: flex-start;
+  padding: var(--space-2) 0 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.3;
 }
 
 .restored {

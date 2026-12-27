@@ -1,4 +1,4 @@
-// The first screen's foot (issue 21): Continue as on every question, and under it a quiet "Restore a
+// The first screen's foot (issue 21): Continue as on every question, and under it, on the right, a quiet "Restore a
 // backup", so someone coming back restores before the questions set up a gym. The file picker, its
 // checks and the sheet are You's own (screens/settings/).
 import { useRef, useState, type ComponentProps } from 'react';
@@ -46,7 +46,7 @@ export function WelcomeFoot(cta: ComponentProps<typeof BottomCTA>) {
             </p>
           ) : null
         }
-        below={
+        aside={
           <Button variant="link" className={styles.restore} onClick={() => picker.current?.click()} data-testid="welcome-restore">
             Restore a backup
           </Button>

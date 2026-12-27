@@ -409,6 +409,7 @@ Places it appears: the first use weight prompts (Smith machine, EZ bar, plate lo
 
 ## 14. Getting to know them: the intake funnel (G's rule: more options, all taps)
 Replaces the short onboarding in 7.1. Every screen is big tappable prompt chips (with icons), multi select where it makes sense, a "Skip" on anything personal, progress bar, back always works, about 2 minutes total. More options are better, but every screen asks one clear thing.
+The first (welcome) screen also offers a quiet "Restore a backup" (9.2; the owner, Dec 27, issue 21): on a phone with nothing on it yet the backup simply takes the place of the empty first gym, so there is never a second "My Gym", and the questions are skipped when the backup already answers them.
 1. Main goal (pick up to 2; G Nov 5: the first tap is tagged Main and leads the plan, the second is tagged Also and adds to it; a third tap swaps out the Also): Build muscle · Get stronger · Lose fat · Tone up · Stay healthy · Athletic performance · Train for a race · Get back into it
 2. Focus areas (pick any): Chest · Back · Shoulders · Arms · Abs and core · Glutes · Legs · Whole body balance
 3. What would make this a win? (pick any): Look better in clothes · Bigger arms · Stronger lifts · More energy · Better posture · Lose belly fat · Run farther · Feel less stiff
