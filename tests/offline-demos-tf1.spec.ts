@@ -2,10 +2,11 @@
 // background (hooks/gymPhotoWarm.ts). A photo that failed is fetched again, another gym's set is saved
 // after a switch, a demo that is not on the phone says so, and pictures cleared for room are never
 // drawn from a remembered answer.
+import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
 import { openInfo } from './helpers/demo';
 import { demosKept, keptPhotos, offlineReady, onMobileData } from './helpers/offline';
-import { pastIntake, pickTarget, waitForTargets } from './helpers/quick';
+import { pastIntake } from './helpers/quick';
 import { bar185, checkCurrent, dbAll, dbPut, exerciseView, loggedRows, quickWith, seedFinished, watchErrors } from './workout-helpers';
 
 test.beforeEach(() => test.skip(!['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and iPhone SE'));
@@ -57,19 +58,14 @@ test('another gym: its demos are saved after the switch', async ({ page }) => {
   expect(await keptPhotos(page)).not.toContain('Barbell_Squat/0.webp');
 });
 
-test('a deck was opened: the extra moves it offers get their photos too', async ({ page }) => {
+test('a move approved on this phone gets its photos too', async ({ page }) => {
   await pastIntake(page, []);
-  await page.goto('./#/quick?min=45');
-  await waitForTargets(page);
-  await pickTarget(page);
-  // Both photos of at least five of them; the deck itself draws only the card on top and the next.
-  const whole = () =>
-    page.evaluate(async () => {
-      if (!(await caches.has('candidate-photos'))) return 0;
-      const kept = (await (await caches.open('candidate-photos')).keys()).map((r) => new URL(r.url).pathname);
-      return kept.filter((p) => p.endsWith('/1.webp') && kept.includes(p.replace('/1.webp', '/0.webp'))).length;
-    });
-  await expect.poll(whole, { timeout: 60_000 }).toBeGreaterThanOrEqual(5);
+  const move = (JSON.parse(readFileSync('data/catalog-candidates.json', 'utf8')) as { candidates: { id: string; ladder: boolean; requires: unknown[] }[] }).candidates.find((c) => c.ladder && !c.requires.length)!;
+  await dbPut(page, { candidateReviews: [{ id: move.id, decision: 'approve', at: 1 }] });
+  await page.reload();
+  const kept = () =>
+    page.evaluate(async () => ((await caches.has('candidate-photos')) ? (await (await caches.open('candidate-photos')).keys()).map((r) => new URL(r.url).pathname.split('/exc/')[1]!).sort() : []));
+  await expect.poll(kept, { timeout: 60_000 }).toEqual([`${move.id}/0.webp`, `${move.id}/1.webp`]);
 });
 
 test('offline with a demo that is not on the phone: the plain line, no picture', async ({ page, context }) => {

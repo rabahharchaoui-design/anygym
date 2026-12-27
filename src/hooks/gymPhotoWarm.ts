@@ -3,12 +3,13 @@
 // for offline, quietly: a few at a time in idle time, first frames first (lib/gymPhotos.ts). Never on
 // mobile data or Save Data where the browser tells, never during a run or a workout's first seconds,
 // never while the page is hidden or the phone is short of room. Another gym: its set. Its own small
-// file, loaded after the app has settled. Sizes: data/__tests__/gymPhotoSizes.test.ts.
-import { deckCandidatesSet, onApprovedChange } from '../data/candidateGate';
+// file, loaded after the app has settled. The decks' extra moves nobody approved stay as they were:
+// their photos are asked for only while a deck is open (PLAN DECK1, tests/verify-3.5e.spec.ts).
+// Sizes: data/__tests__/gymPhotoSizes.test.ts.
+import { onApprovedChange } from '../data/candidateGate';
 import { assetUrl, demoFor } from '../data/exerciseInfo';
-import { DECK_SWAP_DATA } from '../data/patterns';
+import { SWAP_DATA } from '../data/patterns';
 import { getActiveGym } from '../db/bootstrap';
-import { loadDeckCandidates } from '../db/deckCandidates';
 import { framesFirst, gymExerciseIds } from '../lib/gymPhotos';
 import { liveRunInMemory } from '../lib/liveRunProbe';
 import { LIVE_START, subscribeLive, type LiveState } from '../lib/liveState';
@@ -18,8 +19,8 @@ import { transitionRunning } from '../ui/nav';
 import { pageLeaving } from '../ui/pageLeaving';
 import { lessData } from './useWarmPlanPhotos';
 
-/** The deck's extra moves keep their photos (exc/) in their own cache (vite.config.ts). */
-const DECK_PHOTO_CACHE = 'candidate-photos';
+/** A move approved on this phone (PLAN 3.5e) keeps its photos (exc/) in their own cache (vite.config.ts). */
+const APPROVED_CACHE = 'candidate-photos';
 /** A workout just opened has the phone to itself this long. */
 export const WORKOUT_FIRST_MS = 20_000;
 const LOOK_AGAIN_MS = 2_000;
@@ -62,7 +63,7 @@ async function shortOfRoom(): Promise<boolean> {
 /** The photos this gym needs, as one string (so the same list never starts again). */
 async function gymPhotoUrls(): Promise<string> {
   const gym = await getActiveGym();
-  return gym ? framesFirst(gymExerciseIds(DECK_SWAP_DATA, gym), demoFor).map(assetUrl).join('\n') : '';
+  return gym ? framesFirst(gymExerciseIds(SWAP_DATA, gym), demoFor).map(assetUrl).join('\n') : '';
 }
 
 /** Which of these photos the cache does not hold: one look at its list, not one lookup each. */
@@ -84,16 +85,6 @@ async function saveInto(cacheName: string, urls: readonly string[], busy: () => 
   return (await missingFrom(cacheName, urls)).length ? { ...r, stopped: true, full: true } : r;
 }
 
-/** A deck opened on an earlier visit left its extra moves on this phone: they are offered offline, so their photos count too. */
-async function keptDeckMoves(): Promise<void> {
-  if (deckCandidatesSet()) return;
-  try {
-    if ((await (await caches.open('candidate-list')).keys()).length) await loadDeckCandidates();
-  } catch {
-    // Not readable now: the deck asks for them itself when it opens.
-  }
-}
-
 /** Starts saving `planUrls` still missing, then the active gym's photos. Returns the stop for good. */
 export function startGymPhotoWarm(planUrls: readonly string[]): () => void {
   if (!browserWarmDeps()) return () => undefined;
@@ -107,12 +98,11 @@ export function startGymPhotoWarm(planUrls: readonly string[]): () => void {
     appKept = true;
     if (await shortOfRoom()) return NO_ROOM;
     const urls = [...new Set([...planUrls, ...(gymUrls ? gymUrls.split('\n') : [])])];
-    const deck = (u: string) => u.includes('/exc/');
-    const sure = await saveInto(PHOTO_CACHE, urls.filter((u) => !deck(u)), busy, signal);
+    const approved = (u: string) => u.includes('/exc/');
+    const sure = await saveInto(PHOTO_CACHE, urls.filter((u) => !approved(u)), busy, signal);
     if (sure.stopped) return sure;
     if (await shortOfRoom()) return NO_ROOM;
-    const extra = await saveInto(DECK_PHOTO_CACHE, urls.filter(deck), busy, signal);
-    if (!extra.stopped) void keptDeckMoves();
+    const extra = await saveInto(APPROVED_CACHE, urls.filter(approved), busy, signal);
     return { ...extra, failed: sure.failed + extra.failed };
   };
   const usable = () => live && gymUrls !== null && document.visibilityState !== 'hidden' && !pageLeaving() && !lessData();
