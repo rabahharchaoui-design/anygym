@@ -132,6 +132,16 @@ describe('a confirmation given in a unit', () => {
     expect((await setGymUnit(gym.id, 'kg', db)).equipmentCheckedAt).toBe(200);
   });
 
+  it('off is an answer (no question in a unit never answered); on again there, it is asked', async () => {
+    const list = gym.equipment;
+    await setGymEquipment(gym.id, list.filter((e) => e !== 'dumbbells'), undefined, db);
+    expect((await setGymUnit(gym.id, 'kg', db)).equipmentCheckedAt).toBe(100);
+    const on = await setGymEquipment(gym.id, list, undefined, db);
+    expect(on.dumbbellRange).toBeNull();
+    expect(on.equipmentCheckedAt).toBeUndefined();
+    expect(await setGymUnit(gym.id, 'lb', db)).toMatchObject({ dumbbellRange: ODD, equipmentCheckedAt: 100 });
+  });
+
   it('is not lent for good to a unit never answered: off there is no question, on again it is asked after the next switch', async () => {
     const list = gym.equipment;
     await setGymEquipment(gym.id, list.filter((e) => e !== 'dumbbells'), undefined, db);

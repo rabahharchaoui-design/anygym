@@ -13,13 +13,20 @@ const answered = (gym: Pick<Gym, 'type'>, a: Pick<GymUnitAnswers, 'unit' | 'dumb
 /** A rack in this unit that is the person's answer (typed or confirmed), set or put aside; never the app's own guess. */
 export const ownRack = (gym: Gym): boolean => !!(answered(gym, gym) ?? gym.rackAside);
 
+/** Confirmed only in the other unit, whose date stood here while Dumbbells was off (checkedAt): not an answer given in this one. */
+const lent = (gym: Gym): boolean => !gym.dumbbellRange && !gym.rackAside && gym.equipmentCheckedAt === gym.otherUnit?.equipmentCheckedAt;
+
 /**
  * Dumbbells off or on. Off: the gym has none, in both units, so no rack is used; the rack given in this unit
- * is put aside (Gym.rackAside) and the other unit's stays where it is. On: the rack put aside is back.
+ * is put aside (Gym.rackAside) and the other unit's stays where it is. On: the rack put aside is back; in a unit never answered there is none, so the gym is asked about.
  */
 export function withDumbbells(gym: Gym, on: boolean): Gym {
   const { rackAside, ...rest } = gym;
-  if (on) return { ...rest, dumbbellRange: gym.dumbbellRange ?? rackAside ?? null };
+  if (on) {
+    const next: Gym = { ...rest, dumbbellRange: gym.dumbbellRange ?? rackAside ?? null };
+    if (!gym.equipment.includes('dumbbells') && lent(gym)) delete next.equipmentCheckedAt;
+    return next;
+  }
   const aside = answered(gym, gym) ?? rackAside;
   return { ...rest, dumbbellRange: null, ...(aside ? { rackAside: aside } : {}) };
 }
@@ -27,9 +34,7 @@ export function withDumbbells(gym: Gym, on: boolean): Gym {
 /** What the gym holds in its unit now, to keep for when that unit comes back. */
 function answersOf(gym: Gym): GymUnitAnswers {
   const { unit, bars, stackStep, plateInventory, equipmentWeights, rackDoubt } = gym;
-  // Lent by the other unit while Dumbbells was off (checkedAt): not an answer given in this one.
-  const lent = !gym.dumbbellRange && !gym.rackAside && gym.equipmentCheckedAt === gym.otherUnit?.equipmentCheckedAt;
-  const equipmentCheckedAt = lent ? undefined : gym.equipmentCheckedAt;
+  const equipmentCheckedAt = lent(gym) ? undefined : gym.equipmentCheckedAt;
   return { unit, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null, bars, stackStep, plateInventory, equipmentWeights, ...(equipmentCheckedAt !== undefined ? { equipmentCheckedAt } : {}), ...(rackDoubt !== undefined ? { rackDoubt } : {}) };
 }
 
