@@ -1,0 +1,153 @@
+// Open bug TF1 (first offline demo; SPEC 0 rule 4): after the plan's photos (useWarmPlanPhotos), the
+// photos of every move Quick, Replace, the gear swap and search can offer at the active gym are saved
+// for offline, quietly: a few at a time in idle time, first frames first (lib/gymPhotos.ts). Never on
+// mobile data or Save Data where the browser tells, never during a run or a workout's first seconds,
+// never while the page is hidden or the phone is short of room. Another gym: its set. Its own small
+// file, loaded after the app has settled. Sizes: data/__tests__/gymPhotoSizes.test.ts.
+import { deckCandidatesSet, onApprovedChange } from '../data/candidateGate';
+import { assetUrl, demoFor } from '../data/exerciseInfo';
+import { DECK_SWAP_DATA } from '../data/patterns';
+import { getActiveGym } from '../db/bootstrap';
+import { loadDeckCandidates } from '../db/deckCandidates';
+import { framesFirst, gymExerciseIds } from '../lib/gymPhotos';
+import { liveRunInMemory } from '../lib/liveRunProbe';
+import { LIVE_START, subscribeLive, type LiveState } from '../lib/liveState';
+import { browserWarmDeps, PHOTO_CACHE, warmPhotos, type WarmResult } from '../lib/photoWarm';
+import { warmRounds } from '../lib/warmRounds';
+import { transitionRunning } from '../ui/nav';
+import { pageLeaving } from '../ui/pageLeaving';
+import { lessData } from './useWarmPlanPhotos';
+
+/** The deck's extra moves keep their photos (exc/) in their own cache (vite.config.ts). */
+const DECK_PHOTO_CACHE = 'candidate-photos';
+/** A workout just opened has the phone to itself this long. */
+export const WORKOUT_FIRST_MS = 20_000;
+const LOOK_AGAIN_MS = 2_000;
+/** Less room than this left for the app: nothing extra is saved. */
+const ROOM_BYTES = 50_000_000;
+/** The app's own files come first on a first visit: wait for them at most this long. */
+const APP_FIRST_MS = 15_000;
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+type Link = EventTarget & { type?: string };
+const link = () => (navigator as Navigator & { connection?: Link }).connection;
+/** The browser says this is mobile data (Safari never tells). */
+const onMobileData = () => ['cellular', 'wimax', 'bluetooth'].includes(link()?.type ?? '');
+
+/** `busy`: a run, a screen sliding, or a workout opened under 20 s ago. Asked again and again, so it sees the workout open. */
+export function busyNow(clock: () => number = Date.now): () => boolean {
+  let workoutSince: number | null = null;
+  return () => {
+    const { hash } = window.location;
+    if (!/^#\/workout(\/|$|\?)/.test(hash)) workoutSince = null;
+    else workoutSince ??= clock();
+    return liveRunInMemory() || /^#\/run(\/|$|\?)/.test(hash) || transitionRunning() || (workoutSince !== null && clock() - workoutSince < WORKOUT_FIRST_MS);
+  };
+}
+
+async function shortOfRoom(): Promise<boolean> {
+  try {
+    const { quota, usage } = await navigator.storage.estimate();
+    return quota !== undefined && usage !== undefined && quota - usage < ROOM_BYTES;
+  } catch {
+    return false; // The browser does not tell: a refused save still ends it.
+  }
+}
+
+/** The photos this gym needs, as one string (so the same list never starts again). */
+async function gymPhotoUrls(): Promise<string> {
+  const gym = await getActiveGym();
+  return gym ? framesFirst(gymExerciseIds(DECK_SWAP_DATA, gym), demoFor).map(assetUrl).join('\n') : '';
+}
+
+/** Which of these photos the cache does not hold: one look at its list, not one lookup each. */
+async function missingFrom(cacheName: string, urls: readonly string[]): Promise<string[]> {
+  const kept = new Set((await (await caches.open(cacheName)).keys()).map((r) => r.url));
+  return urls.filter((u) => !kept.has(new URL(u, window.location.href).href));
+}
+
+/** One quiet pass over the photos one cache still misses, then a look at whether they really are there. */
+async function saveInto(cacheName: string, urls: readonly string[], busy: () => boolean, signal: AbortSignal): Promise<WarmResult> {
+  const own = browserWarmDeps(cacheName)!;
+  const idle = async () => {
+    await own.idle();
+    while (busy() && !signal.aborted) await wait(LOOK_AGAIN_MS);
+  };
+  const r = await warmPhotos(await missingFrom(cacheName, urls), { ...own, idle, online: () => own.online() && !onMobileData() }, signal);
+  if (r.stopped || r.failed || !r.saved) return r;
+  // The service worker empties its photo cache when the phone runs out (purgeOnQuotaError) and tells nobody.
+  return (await missingFrom(cacheName, urls)).length ? { ...r, stopped: true, full: true } : r;
+}
+
+/** A deck opened on an earlier visit left its extra moves on this phone: they are offered offline, so their photos count too. */
+async function keptDeckMoves(): Promise<void> {
+  if (deckCandidatesSet()) return;
+  try {
+    if ((await (await caches.open('candidate-list')).keys()).length) await loadDeckCandidates();
+  } catch {
+    // Not readable now: the deck asks for them itself when it opens.
+  }
+}
+
+/** Starts saving `planUrls` still missing, then the active gym's photos. Returns the stop for good. */
+export function startGymPhotoWarm(planUrls: readonly string[]): () => void {
+  if (!browserWarmDeps()) return () => undefined;
+  const busy = busyNow();
+  let gymUrls: string | null = null;
+  let live = true;
+  let appKept = false;
+
+  const round = async (signal: AbortSignal): Promise<WarmResult> => {
+    if (!appKept && 'serviceWorker' in navigator) await Promise.race([navigator.serviceWorker.ready, wait(APP_FIRST_MS)]);
+    appKept = true;
+    if (await shortOfRoom()) return { saved: 0, kept: 0, failed: 0, stopped: true, full: true };
+    const urls = [...new Set([...planUrls, ...(gymUrls ? gymUrls.split('\n') : [])])];
+    const deck = (u: string) => u.includes('/exc/');
+    const sure = await saveInto(PHOTO_CACHE, urls.filter((u) => !deck(u)), busy, signal);
+    if (sure.stopped) return sure;
+    const extra = await saveInto(DECK_PHOTO_CACHE, urls.filter(deck), busy, signal);
+    if (!extra.stopped) void keptDeckMoves();
+    return { ...extra, failed: sure.failed + extra.failed };
+  };
+  const usable = () => live && gymUrls !== null && document.visibilityState !== 'hidden' && !pageLeaving() && !lessData();
+  const rounds = warmRounds({
+    round,
+    ready: usable,
+    later: (fn, ms) => {
+      const t = setTimeout(fn, ms);
+      return () => clearTimeout(t);
+    },
+  });
+
+  const apply = (urls: string) => {
+    if (!live || urls === gymUrls) return;
+    gymUrls = urls;
+    rounds.renew();
+  };
+  const onVisible = () => (document.visibilityState === 'hidden' ? rounds.pause() : rounds.go());
+  const onShow = () => rounds.go();
+  const onOnline = () => rounds.go(true);
+  let gym: LiveState<string> = LIVE_START;
+  const offGym = subscribeLive(gymPhotoUrls, (next) => {
+    gym = next(gym);
+    if (gym.data !== undefined) apply(gym.data);
+  });
+  const offMoves = onApprovedChange(() => void gymPhotoUrls().then(apply, () => undefined));
+  const listen: ReadonlyArray<readonly [EventTarget | undefined, string, () => void]> = [
+    [document, 'visibilitychange', onVisible],
+    [window, 'pagehide', rounds.pause],
+    [window, 'beforeunload', rounds.pause],
+    [window, 'pageshow', onShow],
+    [window, 'online', onOnline],
+    [link(), 'change', onShow],
+  ];
+  for (const [on, name, fn] of listen) on?.addEventListener?.(name, fn);
+  return () => {
+    live = false;
+    for (const [on, name, fn] of listen) on?.removeEventListener?.(name, fn);
+    offGym();
+    offMoves();
+    rounds.stop();
+  };
+}

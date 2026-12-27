@@ -9,7 +9,7 @@ test('plan photos retry a failed download and keep the photos already saved @mat
   await page.addInitScript(() => {
     const state = { asks: [] as string[], failed: '', active: 0 };
     (window as any).photoRetry = state;
-    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: false } });
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: false, type: 'cellular' } }); // mobile data: only the plan's photos, the save this test is about
     Object.defineProperty(window, 'requestIdleCallback', { configurable: true, value: (cb: () => void) => setTimeout(cb, 0) });
     const original = window.fetch.bind(window);
     window.fetch = async (input, init) => {
