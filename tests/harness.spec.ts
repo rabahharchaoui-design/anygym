@@ -2,6 +2,7 @@ import { allowConsoleErrors, collectedErrors, expect, test } from './fixtures';
 import { activeWorkoutProblems, controlProblems, type ActivePart } from './helpers/layout';
 import { contrastReport } from './helpers/contrast';
 import { monkey } from './helpers/monkey';
+import { ShotAllowance } from './helpers/shotStyleNoise';
 
 // Proof that the automatic error trap in tests/fixtures.ts works (SPEC 13.3, codex bughunt 0800 #8).
 // Each `test.fail()` test emits one kind of error on purpose and is EXPECTED to fail at the
@@ -104,6 +105,78 @@ test.describe('error trap @matrix', () => {
     await page.evaluate(() => console.error('harness: provoked on purpose'));
     await page.waitForTimeout(100);
     expect(collectedErrors()).toEqual([]);
+  });
+
+  // Review finding, Dec 27: only a screenshot's own refused <style> is exempt, never the app's.
+  const blockedStyle = () => {
+    const s = document.createElement('style');
+    s.textContent = '.harness-blocked { color: red }';
+    document.head.append(s);
+  };
+
+  test('an inline style the CSP refuses fails the test', async ({ page }) => {
+    test.fail();
+    await page.goto('./');
+    await page.evaluate(blockedStyle);
+    await caught('style-src');
+  });
+
+  // These two read the trap directly (what its teardown throws on), then let their own errors go.
+  const trapped = async () => {
+    await expect.poll(() => collectedErrors().filter((e) => e.includes('style-src')).length).toBeGreaterThan(0);
+    allowConsoleErrors(/style-src/);
+  };
+
+  test('an inline style refused right after a screenshot is caught', async ({ page }) => {
+    await page.goto('./');
+    await page.screenshot();
+    expect(collectedErrors()).toEqual([]);
+    await page.evaluate(blockedStyle);
+    await trapped();
+  });
+
+  test('an inline style refused while a screenshot is taken is caught', async ({ page }) => {
+    await page.goto('./');
+    // The page answers the screenshot's own style with one of the app's, so both fall inside the shot.
+    await page.evaluate(() => {
+      new MutationObserver((seen, watcher) => {
+        if (!seen.some((r) => [...r.addedNodes].some((n) => n.nodeName === 'STYLE'))) return;
+        watcher.disconnect();
+        const s = document.createElement('style');
+        s.textContent = '.harness-blocked { color: red }';
+        document.head.append(s);
+        (window as unknown as { __during: boolean }).__during = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.screenshot();
+    test.skip(!(await page.evaluate(() => (window as unknown as { __during?: boolean }).__during)), 'This browser injects no style for a screenshot');
+    await trapped();
+  });
+
+  test('screenshots of the page and of an element raise nothing', async ({ page }) => {
+    await page.goto('./');
+    const title = page.getByRole('heading', { level: 1, name: 'Today' });
+    await expect(title).toBeVisible();
+    await page.screenshot();
+    await page.screenshot({ animations: 'disabled' });
+    await title.screenshot();
+    // Any late line would be in by now: a round trip to the page comes after it.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(collectedErrors()).toEqual([]);
+  });
+
+  test('the screenshot allowance: one line per shot, that text only, nothing left over', () => {
+    const line = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.";
+    const a = new ShotAllowance();
+    expect(a.take(line)).toBe(false);
+    a.begin(1);
+    expect(a.take('some other error')).toBe(false);
+    expect(a.take("Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive")).toBe(false);
+    expect([a.take(line), a.take(line)]).toEqual([true, false]);
+    a.end();
+    a.begin(1);
+    a.end();
+    expect(a.take(line)).toBe(false);
   });
 
   test('a clean page passes', async ({ page }) => {
