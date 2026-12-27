@@ -389,7 +389,7 @@ export const pauseRun = (state: TrackerState, now?: number): TrackerState => pau
  * `now`: only a run with location off needs it (its clock goes on from the tap).
  */
 export function resumeRun(state: TrackerState, now?: number): TrackerState {
-  if (state.timedAt !== undefined) return state.manual ? { ...state, manual: false, timedAt: now ?? state.timedAt } : state;
+  if (state.timedAt !== undefined) return state.manual ? { ...state, manual: false, timedAt: now ?? state.timedAt, afterPause: state.lastGood !== null } : state;
   const fresh = { still: false, stopped: false, stopAt: null, recent: [], speeds: [], pace: [] };
   if (state.manual) return { ...state, ...fresh, manual: false, afterPause: state.lastGood !== null };
   return state.still ? { ...state, ...fresh } : state;

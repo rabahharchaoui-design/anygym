@@ -2,7 +2,7 @@
 // a tap on Pause or Resume, the auto pause switch). Pure: lib/gps does every number; this file only
 // keeps the track, its breaks and what the run was started as. No clock: time comes in with the points.
 import type { DistanceUnit } from '../intake/answers';
-import { addPoint, bankTimed, clockStopped, countShown, endTimed, pauseTrack, pendingMs, readTracker, resumeRun, startTimed, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
+import { addPointTimed, bankTimed, clockStopped, countShown, pauseTrack, pendingMs, readTracker, resumeRun, startTimed, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
 import { distanceLabel, goalMeters, goalSeconds, timeLabel, type RunSetup, type RunType } from './goal';
 import { planFor, startIntervals, tickIntervals, type IntervalChoice, type IntervalState } from './intervals';
 
@@ -104,7 +104,7 @@ const shownMs = (tracker: TrackerState, now: number): number => tracker.movingMs
 export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
   switch (action.type) {
     case 'fix': {
-      const { state: added, event } = addPoint(endTimed(run.tracker, action.point), action.point);
+      const { state: added, event } = addPointTimed(run.tracker, action.point);
       // A dropped fix changes nothing on the screen; the estimate may remember it (a jump, PLAN 4.4d).
       if (event.type === 'rejected') return added === run.tracker ? run : { ...run, tracker: added };
       const tracker = action.now === undefined ? added : countShown(added, shownMs(run.tracker, action.now) - shownMs(added, action.now));
