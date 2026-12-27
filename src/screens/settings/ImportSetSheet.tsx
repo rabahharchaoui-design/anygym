@@ -178,13 +178,13 @@ function Body({ set, index, exerciseId, exerciseName, kind, bar, gym, onSave, on
               <button type="button" className={`${css.restore} pressable`} onClick={revert} data-testid="import-weight-revert">
                 {restoreWords(set.load)}
               </button>
-              <Button onClick={save} disabled={blocked}>
+              <Button size="md" onClick={save} disabled={blocked}>
                 Save
               </Button>
             </div>
           ) : (
             <>
-              <Button onClick={save} disabled={blocked}>
+              <Button size="md" onClick={save} disabled={blocked}>
                 {set.uncertain && !changedLoad && reps === set.reps && load ? 'Looks right' : 'Save'}
               </Button>
               <button type="button" className={`${styles.deleteButton} pressable`} onClick={() => onSkip(!set.skipped)}>
