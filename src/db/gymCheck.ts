@@ -4,12 +4,13 @@ import type { Gym } from './types';
 import { lastWorkoutByGym } from '../lib/gymCheck';
 import { wasSwitchedAfterCheck } from '../lib/oldUnitSwitch';
 
-/** "Looks right": the gym's equipment is confirmed now. Only that one field changes. */
+/** "Looks right": the gym's equipment is confirmed now. Only that changes (and a doubt about the rack is answered). */
 export async function confirmGymEquipment(gymId: string, now = Date.now(), db: AnyGymDB = defaultDb): Promise<Gym> {
   return db.transaction('rw', db.gyms, async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym, equipmentCheckedAt: now };
+    delete next.rackDoubt;
     await db.gyms.put(next);
     return next;
   });

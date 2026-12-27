@@ -101,8 +101,8 @@ export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defau
     if (gym.unit === unit) return gym;
     await preserveLegacyBars(db, gym);
     const next = gymInUnit(gym, unit);
-    // The rack it leaves may be one the old switch put there, not asked about yet: kept as not confirmed, so it is asked when it is back.
-    if (next.otherUnit && (await oldSwitchFound({ ...gym, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null }, db))) delete next.otherUnit.equipmentCheckedAt;
+    // The rack it leaves may be one the old switch put there, not asked about yet: noted beside its confirmation, so it is asked once it is back.
+    if (next.otherUnit && (await oldSwitchFound({ ...gym, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null }, db))) next.otherUnit.rackDoubt = gym.equipmentCheckedAt!;
     await db.gyms.put(next);
     return next;
   });

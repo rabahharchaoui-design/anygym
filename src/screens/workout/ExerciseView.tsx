@@ -59,7 +59,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
   const rx = useExerciseRows(w, sessionId, exerciseId);
   const { gym, name, entry, swappedFor, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
-  useEffect(() => warmAudio(), []);
+  useEffect(() => (still ? undefined : warmAudio()), [still]);
 
   const { log, toggleWatch } = useLogRow({ rx, onLogged, onNotice, still });
   const ed = useRowEditors({ rx, onNotice });

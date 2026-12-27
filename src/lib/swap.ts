@@ -10,7 +10,7 @@ import type { ExerciseLoadType } from './loadTypeRule';
 import type { GymKit } from './picker';
 import { adjustEntries, countsToward, dayProgress, orderEntries, recount, type DayProgress, type WorkoutEntry } from './planWorkout';
 import { GEAR } from './gearWords';
-import { hasGear, missingHere, setSince } from './missingGear';
+import { hasGear, missingHere, reasonNow } from './missingGear';
 import { amountText } from './plans';
 import { withNumbers } from './swapEntry';
 import type { SlotNumbers } from './swapPrescription';
@@ -243,11 +243,10 @@ export function revertSwap(state: SwapState, from: string, to: string, before: S
 /** The quiet line on a changed row, or null: "Swapped: no cable here", "Nothing fits: no cable here. Skip it." */
 export function swapLine(s: SessionSwap | undefined, gym?: GymKit): string | null {
   if (!s) return null;
-  const was = setSince(s.reason, gym);
-  if (was) return s.noFit ? 'Dumbbells are set now. Open it to do it.' : s.current === s.slot ? null : `Swapped: ${was}`;
-  if (s.noFit) return `Nothing fits: ${s.reason ?? 'not at this gym'}. Skip it.`;
+  const { reason, setNow } = reasonNow(s.reason, gym);
+  if (s.noFit) return setNow ? 'Dumbbells are set now. Open it to do it.' : `Nothing fits: ${reason ?? 'not at this gym'}. Skip it.`;
   if (s.current === s.slot) return null;
-  if (s.reason) return `Swapped: ${s.reason}`;
+  if (reason) return `Swapped: ${reason}`;
   return s.always ? 'Swapped: your pick for this plan' : 'Swapped: your pick today';
 }
 

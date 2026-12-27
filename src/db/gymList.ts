@@ -55,6 +55,8 @@ export async function setGymDetails(gymId: string, patch: { name?: string; city?
   });
 }
 
+const sameRack = (a: DumbbellRange | null | undefined, b: DumbbellRange | null | undefined) => a?.min === b?.min && a?.max === b?.max && a?.step === b?.step;
+
 /**
  * What the gym has (the SPEC 3 picker). The dumbbell range is kept with the dumbbells: `range`
  * undefined keeps the saved one, null clears it. Without dumbbells there is no range (the rack is put
@@ -70,7 +72,10 @@ export async function setGymEquipment(gymId: string, equipment: readonly Equipme
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...withDumbbells(gym, on.has('dumbbells')), equipment: list };
-    if (range !== undefined && on.has('dumbbells')) next.dumbbellRange = range && rangeUnit && rangeUnit !== gym.unit ? null : range;
+    if (range !== undefined && on.has('dumbbells')) {
+      next.dumbbellRange = range && rangeUnit && rangeUnit !== gym.unit ? null : range;
+      if (!sameRack(next.dumbbellRange, gym.dumbbellRange ?? gym.rackAside)) delete next.rackDoubt;
+    }
     await db.gyms.put(next);
     return next;
   });

@@ -94,3 +94,39 @@ test('the edge swipe back has the exercise under the finger, writes nothing by i
   await openPicker(page);
   expect(errors).toEqual([]);
 });
+
+test('a rest that ends while the finger holds the swipe makes no sound and no vibration', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __noise: string[]; AudioContext: unknown; webkitAudioContext: unknown };
+    w.__noise = [];
+    const param = { value: 0, setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined };
+    w.AudioContext = w.webkitAudioContext = class {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      resume = () => Promise.resolve();
+      createGain = () => ({ gain: param, connect: (to: unknown) => to });
+      createOscillator = () => ({ type: '', frequency: param, connect: (to: unknown) => to, start: () => void w.__noise.push('tone'), stop: () => undefined });
+    };
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: () => (w.__noise.push('buzz'), true) });
+  });
+  await pickerWithNoRack(page);
+  const sessionId = /workout\/([^/]+)/.exec(page.url())![1]!;
+  await picker(page).getByRole('link', { name: 'Set them in Settings' }).tap();
+  await expect(page.getByTestId('gym-equipment')).toBeVisible();
+  await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+  await navIdle(page);
+  await page.evaluate((id) => {
+    const now = Date.now();
+    localStorage.setItem('anygym-rest', JSON.stringify({ sessionId: id, endsAt: now + 8000, totalSec: 8 }));
+  }, sessionId);
+  await page.reload();
+  await expect(page.getByTestId('gym-equipment')).toBeVisible();
+  await expect(page.getByTestId('arrival-guard')).toHaveCount(0);
+  const held = touchSwipe(page, { x: 8, y: 300, dx: 60, dy: 0, steps: 400, stepMs: 25 });
+  const rest = page.locator('[inert]').getByTestId('rest-timer');
+  await expect(rest).toHaveAttribute('data-done', 'false');
+  await expect(rest).toHaveAttribute('data-done', 'true');
+  await held;
+  expect(await page.evaluate(() => (window as unknown as { __noise: string[] }).__noise)).toEqual([]);
+});

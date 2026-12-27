@@ -123,7 +123,12 @@ export type Gym = {
    */
   place?: GymPlace;
   /** Additive, not indexed: the weights kept for the gym's other unit (db/gymUnitAnswers.ts). Missing: never switched. */
-  otherUnit?: Pick<Gym, 'unit' | 'dumbbellRange' | 'bars' | 'stackStep' | 'plateInventory' | 'equipmentWeights' | 'equipmentCheckedAt'>;
+  otherUnit?: Pick<Gym, 'unit' | 'dumbbellRange' | 'bars' | 'stackStep' | 'plateInventory' | 'equipmentWeights' | 'equipmentCheckedAt' | 'rackDoubt'>;
+  /**
+   * Additive, not indexed: the confirmation (its equipmentCheckedAt) whose rack the old unit switch may have put
+   * there, noted when the unit is switched (lib/oldUnitSwitch.ts). Gone with "Looks right" or a rack typed.
+   */
+  rackDoubt?: number;
   /**
    * Additive, not indexed: the rack in this unit while Dumbbells is off (dumbbellRange is null then); it is
    * the gym's rack again when they are turned on. The other unit's stays in otherUnit. Never the app's own guess.

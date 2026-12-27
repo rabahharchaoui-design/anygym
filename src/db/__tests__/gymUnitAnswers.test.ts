@@ -10,6 +10,7 @@ import { saveIntake } from '../intake';
 import { AnyGymDB } from '../schema';
 import type { Gym, Session, WorkoutSet } from '../types';
 import { dumbbellsInRange } from '../../lib/load';
+import { asksOldSwitch } from '../../lib/oldUnitSwitch';
 
 let db: AnyGymDB;
 let gym: Gym;
@@ -121,6 +122,36 @@ describe('switching units', () => {
   });
 });
 
+describe('a confirmation given in a unit', () => {
+  it('comes back exactly, also with the rack cleared by hand, and with a later one in the other unit', async () => {
+    await setGymEquipment(gym.id, gym.equipment, null, db);
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymEquipment(gym.id, gym.equipment, KG, db, 'kg');
+    await confirmGymEquipment(gym.id, 200, db);
+    expect((await setGymUnit(gym.id, 'lb', db)).equipmentCheckedAt).toBe(100);
+    expect((await setGymUnit(gym.id, 'kg', db)).equipmentCheckedAt).toBe(200);
+  });
+
+  it('off is an answer (no question in a unit never answered); on again there, it is asked', async () => {
+    const list = gym.equipment;
+    await setGymEquipment(gym.id, list.filter((e) => e !== 'dumbbells'), undefined, db);
+    expect((await setGymUnit(gym.id, 'kg', db)).equipmentCheckedAt).toBe(100);
+    const on = await setGymEquipment(gym.id, list, undefined, db);
+    expect(on.dumbbellRange).toBeNull();
+    expect(on.equipmentCheckedAt).toBeUndefined();
+    expect(await setGymUnit(gym.id, 'lb', db)).toMatchObject({ dumbbellRange: ODD, equipmentCheckedAt: 100 });
+  });
+
+  it('is not lent for good to a unit never answered: off there is no question, on again it is asked after the next switch', async () => {
+    const list = gym.equipment;
+    await setGymEquipment(gym.id, list.filter((e) => e !== 'dumbbells'), undefined, db);
+    expect((await setGymUnit(gym.id, 'kg', db)).equipmentCheckedAt).toBe(100);
+    await setGymUnit(gym.id, 'lb', db);
+    await setGymEquipment(gym.id, list, undefined, db);
+    expect((await setGymUnit(gym.id, 'kg', db)).equipmentCheckedAt).toBeUndefined();
+  });
+});
+
 describe('Dumbbells turned off', () => {
   const off = (g: Gym) => setGymEquipment(g.id, g.equipment.filter((e) => e !== 'dumbbells'), undefined, db);
   const on = (g: Gym) => setGymEquipment(g.id, [...g.equipment, 'dumbbells'], undefined, db);
@@ -184,7 +215,23 @@ describe('a rack the old switch put there, units switched again before it was as
     expect(lb.equipmentCheckedAt).toBeUndefined();
     const kg = await setGymUnit(old.id, 'kg', db);
     expect(kg.dumbbellRange).toEqual(old.dumbbellRange);
-    expect(kg.equipmentCheckedAt).toBeUndefined();
+    // The confirmation given for kg comes back with it; the question about it is kept beside it.
+    expect(kg.equipmentCheckedAt).toBe(100);
+    expect(kg.rackDoubt).toBe(100);
+    expect(asksOldSwitch(kg)).toBe(100);
+    // "Looks right" answers it for good, however often the unit is switched after.
+    await confirmGymEquipment(old.id, 300, db);
+    await setGymUnit(old.id, 'lb', db);
+    const again = await setGymUnit(old.id, 'kg', db);
+    expect(again.equipmentCheckedAt).toBe(300);
+    expect(asksOldSwitch(again)).toBeUndefined();
+  });
+
+  it('a rack typed since answers it too', async () => {
+    const old = await hit('lb');
+    await setGymUnit(old.id, 'lb', db);
+    await setGymUnit(old.id, 'kg', db);
+    expect((await setGymEquipment(old.id, old.equipment, KG, db, 'kg')).rackDoubt).toBeUndefined();
   });
 
   it('also with Dumbbells turned off in between', async () => {
@@ -192,7 +239,7 @@ describe('a rack the old switch put there, units switched again before it was as
     await setGymEquipment(old.id, old.equipment.filter((e) => e !== 'dumbbells'), undefined, db);
     await setGymUnit(old.id, 'lb', db);
     await setGymEquipment(old.id, old.equipment, undefined, db);
-    expect((await setGymUnit(old.id, 'kg', db)).equipmentCheckedAt).toBeUndefined();
+    expect(asksOldSwitch(await setGymUnit(old.id, 'kg', db))).toBe(100);
   });
 
   it('Undo of the switch is still the exact gym', async () => {

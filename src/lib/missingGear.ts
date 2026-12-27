@@ -33,12 +33,17 @@ export function missingHere(requires: Requires, gym: GymKit): string | null {
   return group.includes('dumbbells') && rackNotSet(gym) ? `dumbbells ${notSet(gym)}` : `no ${GEAR[group[0]!].word} here`;
 }
 
+const NOT_SET = /^dumbbells not set\b/;
+
 /**
- * A workout keeps the reason it changed with. Its dumbbells set since: said as it was then, never "not set yet".
- * Null: the reason stands as it is.
+ * A workout keeps the reason it changed with. One about dumbbells not set follows the gym as it is now: still not
+ * set (in the unit it has now), turned off since ("no dumbbells here"), or set since (`setNow`, said as it was
+ * then). Any other reason stands as it is.
  */
-export function setSince(reason: string | undefined, gym: GymKit | undefined): string | null {
-  return gym && !rackNotSet(gym) && gym.equipment.includes('dumbbells') && reason && /^dumbbells not set\b/.test(reason) ? reason.replace(/^dumbbells not (set.*) yet$/, 'dumbbells were not $1') : null;
+export function reasonNow(reason: string | undefined, gym: GymKit | undefined): { reason: string | undefined; setNow?: true } {
+  if (!gym || !reason || !NOT_SET.test(reason)) return { reason };
+  const now = missingHere([['dumbbells']], gym);
+  return now ? { reason: now } : { reason: reason.replace(/^dumbbells not (set.*) yet$/, 'dumbbells were not $1'), setNow: true };
 }
 
 /** The same said about "your gym" (a stand in's note): "your gym has no barbell"; null when nothing is missing. */

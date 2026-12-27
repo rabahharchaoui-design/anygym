@@ -59,6 +59,16 @@ describe('backup of a gym that switched units', () => {
     expect(parseBackup(serializeBackup(await exportBackup(from))).ok).toBe(false);
   });
 
+  it('a doubt noted about a kept rack comes back too, and a broken one is refused', async () => {
+    const now = await setGymUnit(gym.id, 'kg', from);
+    const noted = { ...now, otherUnit: { ...now.otherUnit!, rackDoubt: 100 } };
+    await from.gyms.put(noted);
+    await restoreReplace(await parsed(), to);
+    expect(await to.gyms.toArray()).toEqual([noted]);
+    await from.gyms.put({ ...noted, rackDoubt: 'x' as never });
+    expect(parseBackup(serializeBackup(await exportBackup(from))).ok).toBe(false);
+  });
+
   it('a gym that never switched (an old backup) restores as it was', async () => {
     await restoreReplace(await parsed(), to);
     expect(await to.gyms.toArray()).toEqual([gym]);
