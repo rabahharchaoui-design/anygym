@@ -4,7 +4,7 @@ import { expect, test, type Page } from './fixtures';
 import { atStep, cta, drafted } from './helpers/intakeFunnel';
 import { largestTextExact } from './helpers/largeText';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
-import { dbAll, dbPut, exerciseView, watchErrors } from './workout-helpers';
+import { dbAll, dbPut, exerciseView, usePlan, watchErrors } from './workout-helpers';
 
 const CURL = /Dumbbell Bicep Curl/;
 const DUMBBELLS = { equipment: ['dumbbells', 'adjustable_bench'], dumbbellRange: { min: 5, max: 50, step: 5 } };
@@ -86,4 +86,59 @@ test('Replace never offers it, and says why nothing is left @matrix', async ({ p
   await expect(page.getByTestId('swap-empty')).toContainText('You asked never to see the others');
   await expect(page.getByTestId('swap-sheet')).not.toContainText(CURL);
   await checkLayout(page);
+});
+
+/** Classic 5 Day Split, its leg day next, for someone who never wants a dumbbell squat; their gym has dumbbells only, or a full gym and that one beside it. */
+async function legDay(page: Page, here: 'full' | 'dumbbells') {
+  await usePlan(page);
+  const [gym] = await dbAll<Record<string, unknown>>(page, 'gyms');
+  const away = { type: 'home', equipment: ['dumbbells'], dumbbellRange: DUMBBELLS.dumbbellRange, equipmentCheckedAt: Date.now() };
+  await dbPut(page, {
+    gyms: here === 'dumbbells' ? [{ ...gym, ...away }] : [{ ...gym, ...away, id: 'gym-away', name: 'Casa', isActive: false, createdAt: (gym!.createdAt as number) + 5 }],
+    profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle', goals: ['muscle'], experience: '1_2y', minutes: 60, never: ['Dumbbell_Squat'] } }],
+  });
+  await page.reload();
+  await expect(page.getByTestId('day-card-title')).toBeVisible();
+}
+const PRESS = 'Nothing fits: no leg press, and you asked never to see the one that fits here. Skip it.';
+
+/** The leg day as started: another squat, and the leg press says why nothing takes its place. */
+async function checkDay(page: Page) {
+  await expect(page.getByTestId('swap-line-Bodyweight_Squat')).toContainText('Swapped: no barbell here');
+  const line = page.getByTestId('swap-line-angled-machine-leg-press');
+  await expect(line).toHaveText(PRESS);
+  await expect(page.getByTestId('row-Dumbbell_Squat')).toHaveCount(0);
+  await line.scrollIntoViewIfNeeded();
+  await checkLayout(page);
+  await largestTextExact(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the largest text never scrolls sideways').toBe(true);
+}
+
+test('Start at a gym without the gear: the swap is never a move on the list, and says why nothing is left @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await legDay(page, 'dumbbells');
+  await expect(page.getByTestId('next-up-swap')).toContainText('Bodyweight Squat');
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await expect(page.getByTestId('workout-title')).toBeVisible();
+  await checkDay(page);
+  expect(errors).toEqual([]);
+});
+
+test('a gym switch in the middle of a workout keeps to it too, and the preview says it first @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await legDay(page, 'full');
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await expect(page.getByTestId('workout-title')).toBeVisible();
+  await page.getByTestId('gym-pill').tap();
+  await page.getByRole('dialog', { name: 'Gyms' }).getByTestId('gym-gym-away').tap();
+  const preview = page.getByTestId('switch-preview');
+  await expect(preview).toContainText('Bodyweight Squat');
+  await expect(preview).toContainText(PRESS);
+  await expect(preview).not.toContainText('Dumbbell Squat');
+  await page.getByTestId('switch-confirm').tap();
+  await expect(preview).toHaveCount(0);
+  // Undo lies over the list for a few seconds, by design.
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 15_000 });
+  await checkDay(page);
+  expect(errors).toEqual([]);
 });

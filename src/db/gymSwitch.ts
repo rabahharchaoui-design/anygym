@@ -12,6 +12,8 @@ import { SWAP_DATA, candidateLoadOf, countsEachSide } from '../data/patterns';
 import { dayIndexOf } from '../lib/plans';
 import { dayWorkout, doneCounts, quickEntry } from '../lib/planWorkout';
 import { liveEntries } from '../lib/swap';
+import { neverListOf } from '../data/neverList';
+import { neverRule } from '../lib/neverList';
 import { planGymSwitch, type SwitchChange, type SwitchPlan } from '../lib/gymSwitch';
 import { liveRowAdjustments } from '../lib/extraSets';
 import { db as defaultDb, type AnyGymDB } from './schema';
@@ -78,7 +80,7 @@ const sameSets = (now: readonly WorkoutSet[], then: readonly { id: string; gymId
 const sessionSets = (sessionId: string, db: AnyGymDB) => db.sets.where('[sessionId+order]').between([sessionId, -Infinity], [sessionId, Infinity]).toArray();
 
 /** The workout's rows as the day list shows them, and what the new gym does to them. */
-export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym: Pick<Gym, 'equipment' | 'dumbbellRange'>, easyOn: readonly string[] | undefined): SwitchPlan {
+export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym: Pick<Gym, 'equipment' | 'dumbbellRange'>, easyOn: readonly string[] | undefined, never?: readonly string[]): SwitchPlan {
   const plan = planById(session.planId);
   const dayIndex = plan ? dayIndexOf(plan, session.dayId) : -1;
   const planEntries = plan && dayIndex >= 0 ? dayWorkout(trimmedPlan(plan, dayIndex, session.trim, session.weekIndex ?? 0), dayIndex, session.weekIndex ?? 0) : [];
@@ -109,6 +111,7 @@ export function workoutAtGym(session: Session, sets: readonly WorkoutSet[], gym:
     })),
     gym,
     easyRule(easyOn),
+    neverRule(SWAP_DATA, never),
   );
 }
 
@@ -119,7 +122,8 @@ export async function previewGymSwitch(gymId: string, db: AnyGymDB = defaultDb):
     if (!gym) throw new GymMissingError();
     const session = await getActiveSession(db);
     if (!session) return { gymId, workout: null };
-    const { changes } = workoutAtGym(session, await sessionSets(session.id, db), gym, (await getProfile(db))?.intake?.easyOn);
+    const profile = await getProfile(db);
+    const { changes } = workoutAtGym(session, await sessionSets(session.id, db), gym, profile?.intake?.easyOn, neverListOf(profile));
     return { gymId, workout: { sessionId: session.id, changes, fp: JSON.stringify(changes) } };
   });
 }
@@ -155,7 +159,8 @@ export async function switchGym(gymId: string, expect: string | null, db: AnyGym
       if (j.mutation || !((await db.sets.get(j.id)) || (await db.submissions.get(j.id)))) throw new SwapPendingError();
     }
     const sets = await sessionSets(session.id, db);
-    const plan = workoutAtGym(session, sets, gym, (await getProfile(db))?.intake?.easyOn);
+    const profile = await getProfile(db);
+    const plan = workoutAtGym(session, sets, gym, profile?.intake?.easyOn, neverListOf(profile));
     if (JSON.stringify(plan.changes) !== expect) throw new SwitchStaleError();
     const stamped: string[] = [];
     if (session.gymId !== gymId) {

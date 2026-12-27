@@ -140,7 +140,7 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
   const ok = (id: string) => !never(id) && deps.usable(id) && sureGear(data, id, gym) && !quickAvoids(input.easyOn, deps.profile(id));
   const entries = dayWorkout(plan, dayIndex, weekIndex);
   const unique = entries.filter((e, i) => entries.findIndex((x) => x.exerciseId === e.exerciseId) === i);
-  const adapted = adaptDay(data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)));
+  const adapted = adaptDay(data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)), never);
   const currentOf = new Map(unique.map((e) => [e.exerciseId, e.exerciseId]));
   const noFit = new Set<string>();
   for (const sw of adapted.swaps) {

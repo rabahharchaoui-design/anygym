@@ -1,4 +1,4 @@
-// Issue 19, round 2: the reads around the automatic swaps bring Go easy on with them (the profile is
+// Issue 19, round 2: the reads around the automatic swaps bring Go easy on and the never list with them (the profile is
 // inside each transaction), at Start, at a gym switch mid workout and its Undo, and for the coach's variation.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -48,6 +48,24 @@ describe('automatic swaps read Go easy on', () => {
     expect(squatRow(await db.sessions.get(s.id))).toBe('Bodyweight_Squat');
     await undoGymSwitch(receipt, db);
     expect((await db.sessions.get(s.id))!.exerciseIds).toEqual(s.exerciseIds);
+  });
+
+  // The intake's list and a move hidden on a card since are one list.
+  it.each([['intake', { intake: { experience: '1_2y', never: ['Dumbbell_Squat'] } }], ['a hidden card', { dislikes: { never: ['Dumbbell_Squat'] } }]])('the never list from %s: Start, the gym switch and its Undo', async (_, said) => {
+    await db.profile.put({ id: 'me', createdAt: 1, defaultUnit: 'lb', intakeDoneAt: 1, ...said } as never);
+    const s = await startPlanDay(full.id, PLAN.id, DAY, db, 1000);
+    const preview = await previewGymSwitch(away.id, db);
+    expect(preview.workout!.changes).toContainEqual({ kind: 'swap', from: 'barbell-back-squat', to: 'Bodyweight_Squat', reason: 'no barbell here' });
+    expect(preview.workout!.changes).toContainEqual({ kind: 'noFit', id: 'angled-machine-leg-press', reason: 'no leg press, and you asked never to see the one that fits here' });
+    const receipt = await switchGym(away.id, preview.workout!.fp, db, 1100);
+    const moved = (await db.sessions.get(s.id))!;
+    expect(squatRow(moved)).toBe('Bodyweight_Squat');
+    expect(moved.exerciseIds).not.toContain('Dumbbell_Squat');
+    await undoGymSwitch(receipt, db);
+    expect((await db.sessions.get(s.id))!.exerciseIds).toEqual(s.exerciseIds);
+    await db.sessions.delete(s.id);
+    const there = await startPlanDay(away.id, PLAN.id, DAY, db, 1200);
+    expect(there.exerciseIds).toEqual(moved.exerciseIds);
   });
 
   it.each([[undefined, 'front-squat'], [['knees'], 'leg-press']] as [['knees'] | undefined, string][])("the coach's variation of a back squat, %j", async (easyOn, to) => {

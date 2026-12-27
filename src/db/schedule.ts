@@ -1,6 +1,7 @@
 // Schedule reads and weekly choices; writes commit together on the phone, offline.
 import { planById } from '../data/plans';
 import { profileFor } from '../data/order';
+import { neverListOf } from '../data/neverList';
 import { adaptedPlanDay, alwaysPicks } from './planAdapt';
 import { weekKey, weekStart } from '../lib/coach/time';
 import { weekDaysOf } from '../lib/plan/weekStrip';
@@ -37,7 +38,7 @@ export async function resolveSchedule(state: PlanState, profile: Profile | undef
   const own = kept ?? { dayIndex: state.nextDayIndex, trained: countedTraining(log, now, (e) => e.quickStyle === QUICK_PLAN_STYLE && familyDayIndex(plan, e.planId, e.dayId) === state.nextDayIndex) };
   const gym = gymId ? await db.gyms.get(gymId) : await db.gyms.filter((g) => g.isActive).first();
   const always = await alwaysPicks(plan.id, db);
-  const days = plan.days.map((_, i) => [...new Set(adaptedPlanDay(plan, i, state.weekIndex, gym, always, profile?.intake?.easyOn).exerciseIds.flatMap((id) => {
+  const days = plan.days.map((_, i) => [...new Set(adaptedPlanDay(plan, i, state.weekIndex, gym, always, profile?.intake?.easyOn, neverListOf(profile)).exerciseIds.flatMap((id) => {
     const p = profileFor(id);
     return p.role === 'lift' ? p.targets : [];
   }))]);
@@ -72,8 +73,9 @@ async function readScheduleTx(now: number, db: AnyGymDB) {
     const doneToday = !!state && keptDayOf(state) === undefined && finished.some((s) => s.startedAt >= midnight);
     const weekDays = plan ? weekDaysOf(style, finished.map((s) => ({ startedAt: s.startedAt, dayIndex: familyDayIndex(plan, s.planId, s.dayId) })), now) : null;
     return {
-      /** Go easy on: what this gym swaps in the day up next follows it (hooks/useNextUpSwaps). */
+      /** Go easy on and the never list: what this gym swaps in the day up next follows them (hooks/useNextUpSwaps). */
       easyOn: profile?.intake?.easyOn,
+      never: neverListOf(profile),
       weekKey: weekKey(now), style, weekly: profile?.weeklySchedule, resolved, planDays, fixedDays,
       /** Fixed schedule: the plan days trained this calendar week (the strip's "This week"). Null on a rotation. */
       weekDays,
