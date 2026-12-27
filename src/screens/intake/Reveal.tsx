@@ -14,14 +14,16 @@ import { ChoiceCard } from '../../ui/ChoiceCard';
 import { useNav } from '../../ui/nav';
 import { titleLineEm } from '../../ui/titleFit';
 import { useTapGuard } from '../../hooks/useTapGuard';
+import { usePlanRegistry } from '../../hooks/usePlanRegistry';
 import { usePlanPlace } from '../../hooks/usePlanPlace';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
+import { savedNameOf } from '../../lib/intake/easePlan';
 import { explainPick, noPlanWords, pickPlan, weekOf } from '../../lib/intake/planPick';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import { focusFit } from '../../lib/intake/focusFit';
 import { persistAnswers, persistRedo } from './persist';
 import { useMoreBelow } from './useMoreBelow';
-import { PLANS, definitionPlan, planById } from '../../data/plans';
+import { PLANS, definitionPlan, planById, savedPlans } from '../../data/plans';
 import { SWAP_DATA } from '../../data/patterns';
 import { easyRule } from '../../data/order';
 import { generate } from '../../data/generator';
@@ -52,7 +54,9 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   const built = useMemo(() => (exact ? null : generate(generatorInputOf(answers))), [exact, answers]);
   // No shipped plan fits as it is and none can be built: the one that fits best, made around their joints (SPEC 15).
   const eased = useMemo(() => (pick.kind === 'none' && built && !built.ok ? easedPick(answers) : null), [pick, built, answers]);
-  const mine = useMemo(() => (built?.ok ? definitionPlan(built.plan) : eased?.plan), [built, eased]);
+  // The saved plans are read as the app starts; a name taken there gets its number here, as it will be saved.
+  const saved = usePlanRegistry().state;
+  const mine = useMemo(() => (built?.ok ? definitionPlan(built.plan) : eased && saved && { ...eased.plan, name: savedNameOf(eased.raw, eased.plan, savedPlans()) }) ?? undefined, [built, eased, saved]);
   /** What is saved when `mine` is chosen: a definition of its own, never a shipped plan. */
   const definition = (built?.ok ? built.plan : eased?.raw) as Record<string, unknown> | undefined;
   // PLAN 3.6f: what did not fit, and a day or minutes only when a rebuild with it really fits more.

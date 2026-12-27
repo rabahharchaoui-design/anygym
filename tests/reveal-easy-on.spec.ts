@@ -67,6 +67,29 @@ test('never moves a day cannot do without stay, each named with its day', async 
   for (const d of mine[0]!.definition.days) expect(d.blocks.length).toBeGreaterThanOrEqual(3);
 });
 
+test('a second plan of the same name shows its number on the reveal, as it is saved', async ({ page }) => {
+  const name = page.getByTestId('reveal-plan-name');
+  const again = async (answers: Record<string, unknown>) => {
+    await page.evaluate((a) => localStorage.setItem('anygym.intakeDraft', JSON.stringify({ step: 'reveal', answers: a })), answers);
+    await page.goto('./#/welcome');
+    await page.reload();
+  };
+  const accept = async () => {
+    await page.getByTestId('reveal-cta').locator('button').tap();
+    await expect(page.getByTestId('day-card-title')).toBeVisible();
+  };
+  await drafted(page, 'reveal', HOME);
+  await expect(name).toHaveText('No Equipment 3 Day, easy on knees');
+  await accept();
+  await again({ ...HOME, never: ['Pushups'] });
+  await expect(name).toHaveText('No Equipment 3 Day, easy on knees 2');
+  await accept();
+  expect((await dbAll<{ name: string; source: string }>(page, 'plans')).filter((p) => p.source === 'generated').map((p) => p.name).sort()).toEqual(['No Equipment 3 Day, easy on knees', 'No Equipment 3 Day, easy on knees 2']);
+  // The same answers again: the plan it already is, under the name it has.
+  await again({ ...HOME, never: ['Pushups'] });
+  await expect(name).toHaveText('No Equipment 3 Day, easy on knees 2');
+});
+
 test('the longest name takes two lines at most, on the reveal and on the Plan tab @matrix', async ({ page }) => {
   const lines = (at: Locator) => at.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
   const answers = { ...HOME, easyOn: ['knees', 'wrists'] };

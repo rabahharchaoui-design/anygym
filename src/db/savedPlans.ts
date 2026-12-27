@@ -5,17 +5,9 @@
 // answers a new plan, and a past workout keeps the plan it was started from.
 import { definitionPlan, registerSavedPlan } from '../data/plans';
 import type { Plan as PlanDefinition } from '../lib/plans';
-import { isEased } from '../lib/intake/easePlan';
+import { savedNameOf } from '../lib/intake/easePlan';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { loadPlanRegistry } from './planRegistry';
-
-/** "No Equipment 3 Day, easy on knees 2": the first of the name and its numbers that no saved plan has. */
-function freeName(name: string, taken: ReadonlySet<string>): string {
-  for (let n = 1; ; n++) {
-    const next = n === 1 ? name : `${name} ${n}`;
-    if (!taken.has(next)) return next;
-  }
-}
 
 /** Saves a generated plan (once: the same id is the same plan, with the name it was saved under) and makes it known. Throws for a definition the app cannot run. */
 export async function saveGeneratedPlan(raw: Record<string, unknown>, db: AnyGymDB = defaultDb, now = Date.now()): Promise<PlanDefinition> {
@@ -24,7 +16,7 @@ export async function saveGeneratedPlan(raw: Record<string, unknown>, db: AnyGym
   const definition = await db.transaction('rw', db.plans, async () => {
     const saved = await db.plans.get(plan.id);
     if (saved) return saved.definition ?? raw;
-    const name = isEased(raw) ? freeName(plan.name, new Set((await db.plans.toArray()).map((p) => p.name))) : plan.name;
+    const name = savedNameOf(raw, plan, await db.plans.filter((p) => p.source === 'generated').toArray());
     const own = name === plan.name ? raw : { ...raw, name };
     await db.plans.add({ id: plan.id, name, source: 'generated', createdAt: now, definition: own });
     return own;

@@ -51,8 +51,21 @@ const rawBlock = (b: PlanBlock): Record<string, unknown> => {
 const inOrder = (easyOn: readonly string[]) => Object.keys(JOINT_WORD).filter((j) => easyOn.includes(j));
 
 const MADE_FROM = 'Made from ';
-/** A definition this file wrote (its name says little, so a second one takes a number: db/savedPlans.ts). */
-export const isEased = (raw: Record<string, unknown>): boolean => typeof raw.source === 'string' && raw.source.startsWith(MADE_FROM);
+/**
+ * The name a plan is saved under, among the plans built on this phone (`saved`): the one it already has there, else
+ * its own. A plan this file made says little in its name, so a second one takes a number: "No Equipment 3 Day,
+ * easy on knees 2". The reveal shows this name, and db/savedPlans.ts saves it.
+ */
+export function savedNameOf(raw: Record<string, unknown>, plan: Pick<Plan, 'id' | 'name'>, saved: ReadonlyArray<{ id: string; name: string }>): string {
+  const own = saved.find((p) => p.id === plan.id);
+  if (own) return own.name;
+  if (typeof raw.source !== 'string' || !raw.source.startsWith(MADE_FROM)) return plan.name;
+  const taken = new Set(saved.map((p) => p.name));
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? plan.name : `${plan.name} ${n}`;
+    if (!taken.has(name)) return name;
+  }
+}
 
 /** A plan's name is one or two lines on the smallest phone. */
 export const EASED_NAME_MAX = 48;
