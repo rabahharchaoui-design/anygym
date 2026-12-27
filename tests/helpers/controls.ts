@@ -113,8 +113,8 @@ export async function rootAtRest(page: Page): Promise<void> {
 }
 
 /**
- * An open sheet at rest: its entrance is over and nothing in it still moves. A sheet opened again draws
- * what it held last time for a moment and then its own rows, so a row is tapped only after this.
+ * An open sheet at rest: its entrance is over and nothing in it still moves, so a row tapped after this is
+ * where it was seen. Not for a sheet with a looping demo (a swipe deck): that never rests.
  */
 export async function sheetAtRest(sheet: Locator): Promise<void> {
   await expect(sheet).toHaveAttribute('data-state', 'open');

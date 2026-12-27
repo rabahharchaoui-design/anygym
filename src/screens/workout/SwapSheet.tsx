@@ -40,7 +40,23 @@ type Props = {
  * end the line says so. A demo photo only for a sure match (SPEC 4.3). The switch makes the pick
  * stick for the plan, and it starts off every time.
  */
-export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onStopAlways }: Props) {
+export function SwapSheet({ open, ...body }: Props) {
+  // Kept here, not in the body: the question can arrive just after a close, and is only ever asked once.
+  const [ask, setAsk] = useState<SwapChoice | null>(null);
+  return (
+    <Sheet open={open} onClose={body.onClose} label={`Replace ${body.name}`} scroll>
+      {open && <SwapBody {...body} ask={ask} setAsk={setAsk} />}
+    </Sheet>
+  );
+}
+
+type BodyProps = Omit<Props, 'open'> & { ask: SwapChoice | null; setAsk: (c: SwapChoice | null) => void };
+
+/**
+ * One open of the sheet. The sheet makes a new one every time it opens, so all of this starts fresh in
+ * the first draw: nothing of the last open (its hidden moves, place, switch) is ever shown or tappable.
+ */
+function SwapBody({ onClose, name, options, canAlways, onPick, onStopAlways, ask, setAsk }: BodyProps) {
   // This workout: a left here counts once toward "3 lefts across workouts".
   const workout = options.workout ?? 'replace';
   const reduced = useReducedMotionLive();
@@ -58,18 +74,7 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
   const [hidden, setHidden] = useState<SwapChoice | null>(null);
   const [gone, setGone] = useState<string[]>([]);
   const [fact, setFact] = useState<Fact | null>(null);
-  const [ask, setAsk] = useState<SwapChoice | null>(null);
   useEffect(() => {
-    if (!open) return;
-    setAlways(false);
-    setIndex(0);
-    setLefts(0);
-    setList(false);
-    setEnded(false);
-    setHidden(null);
-    setGone([]);
-    setDislikes(null);
-    setReadFailed(false);
     let alive = true;
     // What was learned on the decks: never shown moves are left out, swiped away ones rank lower.
     getDislikes().then(
@@ -79,7 +84,11 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
     return () => {
       alive = false;
     };
-  }, [open, readTick]);
+  }, [readTick]);
+  const retry = () => {
+    setReadFailed(false);
+    setReadTick((n) => n + 1);
+  };
   const { restore, noPattern } = options;
   const choices = useMemo(() => {
     if (!dislikes) return [];
@@ -123,105 +132,103 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
   };
 
   return (
-    <Sheet open={open} onClose={onClose} label={`Replace ${name}`} scroll>
-      {open && (
-        <div className={styles.body} data-testid="swap-sheet" data-mode={asList ? 'list' : 'deck'}>
-          <h2 className={styles.title}>Replace {name}</h2>
-          {readFailed ? (
-            <LoadError text="Could not load your choices" onRetry={() => setReadTick((n) => n + 1)} />
-          ) : !dislikes ? (
-            <Skeleton height={248} />
-          ) : none ? (
-            <div className={styles.empty} data-testid="swap-empty">
-              <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : options.easing ? `${options.easing} leaves nothing else here` : 'Nothing else fits this gym'}</p>
-              <p className={styles.emptySub}>Keep it, or skip it. The rest of your workout is not affected.</p>
-              <button type="button" className={`${styles.keep} pressable`} onClick={onClose}>
-                Keep it
-              </button>
-            </div>
-          ) : (
-            <>
-              <p className={styles.sub}>{always ? 'From now on in this plan' : 'For this workout only'}</p>
-              {!asList && top ? (
-                <div className={styles.deckBox} data-testid="swap-deck">
-                  <p className={styles.line} aria-live="polite" data-testid="swap-line">
-                    {hidden ? (
-                      <>
-                        <span>{hidden.name} hidden</span>
-                        <button type="button" className={`${curate.offer} pressable`} onClick={undoHide} data-testid="swap-undo-hide">
-                          <UndoIcon width={16} height={16} strokeWidth={2.2} aria-hidden="true" />
-                          Undo
-                        </button>
-                      </>
-                    ) : ended && last ? (
-                      <span data-testid="deck-end">{END_LINE}</span>
-                    ) : (
-                      'Right uses it, left shows the next one.'
-                    )}
-                  </p>
-                  <SwipeDeck
-                    items={choices}
-                    index={index}
-                    canSwap={!last}
-                    reduced={reduced}
-                    fling={fling}
-                    onDecide={decide}
-                    onNever={() => hide(top)}
-                    onNothingToSwap={() => setEnded(true)}
-                    label={(c) => `${c.name}. ${noteOf(c).why}`}
-                    renderCard={(c, at) => {
-                      const note = noteOf(c);
-                      return <ExerciseFace demo={c.photo} name={c.name} {...(c.sets ? { sets: c.sets } : {})} why={note.why} fact={note.fact} under={at.under} onInfo={() => setFact({ name: c.name, why: note.why, more: note.more, rows: [c.reason] })} />;
-                    }}
-                  />
-                  <DeckButtons
-                    left={{ kind: 'swap', testId: 'swap-next', onClick: () => setFling((f) => ({ kind: 'swap', n: (f?.n ?? 0) + 1 })), icon: <SwapIcon width={20} height={20} strokeWidth={2.2} aria-hidden="true" />, label: <span>Next</span> }}
-                    middle={{ kind: 'other', testId: 'swap-hide', onClick: () => hide(top), ariaLabel: 'Never show me this', icon: <NeverIcon width={20} height={20} strokeWidth={2} aria-hidden="true" />, label: <span>Hide</span> }}
-                    right={{ kind: 'keep', testId: 'swap-use', onClick: () => setFling((f) => ({ kind: 'keep', n: (f?.n ?? 0) + 1 })), icon: <CheckIcon width={20} height={20} strokeWidth={2.8} aria-hidden="true" />, label: <span>Use it</span> }}
-                  />
-                </div>
-              ) : (
-                <ul className={styles.list} data-testid="swap-list">
-                  {choices.slice(0, SHOW_SIX).map((c) => (
-                    <li key={c.id}>
-                      <button type="button" className={`${styles.row} pressable`} data-testid={`swap-choice-${c.id}`} onClick={() => onPick(c.id, canAlways && always)}>
-                        <Thumb name={c.name} loadType={c.loadType} photo={c.photo} />
-                        <span className={styles.text}>
-                          <span className={styles.name}>{c.name}</span>
-                          <span className={styles.reason}>{c.reason}</span>
-                          {c.sets && (
-                            <span className={`${styles.reason} num`} data-testid="choice-sets">
-                              {c.sets}
-                            </span>
-                          )}
-                        </span>
+    <>
+      <div className={styles.body} data-testid="swap-sheet" data-mode={asList ? 'list' : 'deck'}>
+        <h2 className={styles.title}>Replace {name}</h2>
+        {readFailed ? (
+          <LoadError text="Could not load your choices" onRetry={retry} />
+        ) : !dislikes ? (
+          <Skeleton height={248} />
+        ) : none ? (
+          <div className={styles.empty} data-testid="swap-empty">
+            <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : options.easing ? `${options.easing} leaves nothing else here` : 'Nothing else fits this gym'}</p>
+            <p className={styles.emptySub}>Keep it, or skip it. The rest of your workout is not affected.</p>
+            <button type="button" className={`${styles.keep} pressable`} onClick={onClose}>
+              Keep it
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className={styles.sub}>{always ? 'From now on in this plan' : 'For this workout only'}</p>
+            {!asList && top ? (
+              <div className={styles.deckBox} data-testid="swap-deck">
+                <p className={styles.line} aria-live="polite" data-testid="swap-line">
+                  {hidden ? (
+                    <>
+                      <span>{hidden.name} hidden</span>
+                      <button type="button" className={`${curate.offer} pressable`} onClick={undoHide} data-testid="swap-undo-hide">
+                        <UndoIcon width={16} height={16} strokeWidth={2.2} aria-hidden="true" />
+                        Undo
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {!asList && (
-                // Always one tap away; after 3 lefts it steps forward (the same offer as every deck's "Show me 6").
-                <Button variant={lefts >= SHOW_SIX_AFTER ? 'secondary' : 'quiet'} onClick={() => setList(true)} data-testid="swap-all" data-offered={lefts >= SHOW_SIX_AFTER || undefined}>
-                  {/* 3.5f round 3: one label for this offer everywhere, "Show me N" (N: what is really there, at most 6). */}
-                  Show me {Math.min(SHOW_SIX, choices.length)}
-                </Button>
-              )}
-              {restore && (
-                <Button variant="quiet" data-testid="swap-restore" onClick={() => onPick(restore.id, false)}>
-                  Back to the plan: {restore.name}
-                </Button>
-              )}
-              {canAlways && choices.length > 0 && <Switch label="Always use this" hint="Turn this on, then tap your pick" checked={always} onChange={setAlways} />}
-              {options.always && (
-                <button type="button" className={`${styles.keep} pressable`} data-testid="swap-stop-always" onClick={() => onStopAlways(options.always!.slot)}>
-                  Stop always using {options.always.name}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
+                    </>
+                  ) : ended && last ? (
+                    <span data-testid="deck-end">{END_LINE}</span>
+                  ) : (
+                    'Right uses it, left shows the next one.'
+                  )}
+                </p>
+                <SwipeDeck
+                  items={choices}
+                  index={index}
+                  canSwap={!last}
+                  reduced={reduced}
+                  fling={fling}
+                  onDecide={decide}
+                  onNever={() => hide(top)}
+                  onNothingToSwap={() => setEnded(true)}
+                  label={(c) => `${c.name}. ${noteOf(c).why}`}
+                  renderCard={(c, at) => {
+                    const note = noteOf(c);
+                    return <ExerciseFace demo={c.photo} name={c.name} {...(c.sets ? { sets: c.sets } : {})} why={note.why} fact={note.fact} under={at.under} onInfo={() => setFact({ name: c.name, why: note.why, more: note.more, rows: [c.reason] })} />;
+                  }}
+                />
+                <DeckButtons
+                  left={{ kind: 'swap', testId: 'swap-next', onClick: () => setFling((f) => ({ kind: 'swap', n: (f?.n ?? 0) + 1 })), icon: <SwapIcon width={20} height={20} strokeWidth={2.2} aria-hidden="true" />, label: <span>Next</span> }}
+                  middle={{ kind: 'other', testId: 'swap-hide', onClick: () => hide(top), ariaLabel: 'Never show me this', icon: <NeverIcon width={20} height={20} strokeWidth={2} aria-hidden="true" />, label: <span>Hide</span> }}
+                  right={{ kind: 'keep', testId: 'swap-use', onClick: () => setFling((f) => ({ kind: 'keep', n: (f?.n ?? 0) + 1 })), icon: <CheckIcon width={20} height={20} strokeWidth={2.8} aria-hidden="true" />, label: <span>Use it</span> }}
+                />
+              </div>
+            ) : (
+              <ul className={styles.list} data-testid="swap-list">
+                {choices.slice(0, SHOW_SIX).map((c) => (
+                  <li key={c.id}>
+                    <button type="button" className={`${styles.row} pressable`} data-testid={`swap-choice-${c.id}`} onClick={() => onPick(c.id, canAlways && always)}>
+                      <Thumb name={c.name} loadType={c.loadType} photo={c.photo} />
+                      <span className={styles.text}>
+                        <span className={styles.name}>{c.name}</span>
+                        <span className={styles.reason}>{c.reason}</span>
+                        {c.sets && (
+                          <span className={`${styles.reason} num`} data-testid="choice-sets">
+                            {c.sets}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!asList && (
+              // Always one tap away; after 3 lefts it steps forward (the same offer as every deck's "Show me 6").
+              <Button variant={lefts >= SHOW_SIX_AFTER ? 'secondary' : 'quiet'} onClick={() => setList(true)} data-testid="swap-all" data-offered={lefts >= SHOW_SIX_AFTER || undefined}>
+                {/* 3.5f round 3: one label for this offer everywhere, "Show me N" (N: what is really there, at most 6). */}
+                Show me {Math.min(SHOW_SIX, choices.length)}
+              </Button>
+            )}
+            {restore && (
+              <Button variant="quiet" data-testid="swap-restore" onClick={() => onPick(restore.id, false)}>
+                Back to the plan: {restore.name}
+              </Button>
+            )}
+            {canAlways && choices.length > 0 && <Switch label="Always use this" hint="Turn this on, then tap your pick" checked={always} onChange={setAlways} />}
+            {options.always && (
+              <button type="button" className={`${styles.keep} pressable`} data-testid="swap-stop-always" onClick={() => onStopAlways(options.always!.slot)}>
+                Stop always using {options.always.name}
+              </button>
+            )}
+          </>
+        )}
+      </div>
       <FactSheet fact={fact} onClose={() => setFact(null)} />
       <HideAskSheet
         name={ask?.name ?? null}
@@ -230,6 +237,6 @@ export function SwapSheet({ open, onClose, name, options, canAlways, onPick, onS
           setAsk(null);
         }}
       />
-    </Sheet>
+    </>
   );
 }
