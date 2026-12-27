@@ -20,7 +20,7 @@ type Props = {
 export function ChangeDaySheet({ open, onClose, plan, state, onPick, picked, title = 'Which day today?' }: Props) {
   const weekIndex = plan.progressionMode === 'weekly_table' ? state.weekIndex : 0;
   return (
-    <Sheet open={open} onClose={onClose} label="Change day" scroll startWaits>
+    <Sheet open={open} onClose={onClose} label="Change day" scroll>
       <div className={styles.sheetBody}>
         <h2 className={styles.sheetTitle}>{title}</h2>
         <div className={styles.dayChoices}>
@@ -31,6 +31,7 @@ export function ChangeDaySheet({ open, onClose, plan, state, onPick, picked, tit
               className={`${styles.dayChoice} pressable`}
               aria-current={i === state.nextDayIndex ? 'true' : undefined}
               data-picked={i === picked || undefined}
+              data-start-waits
               onClick={() => onPick(i)}
             >
               <span className={styles.dayChoiceName}>{dayTitle(d.n, d.name)}</span>

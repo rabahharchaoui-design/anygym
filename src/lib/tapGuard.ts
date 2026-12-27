@@ -6,8 +6,9 @@
 //  2. A tap a little further off in the window (up to GUARD_PX, a double tap's drift) dies only on a
 //     control that commits or destroys data (data-commit); every other control gets it, so a quick
 //     deliberate tap on the next control (Continue under a sheet's Done) is delivered.
-//  3. After picking a gym or a day on Today, a tap on Start is never dropped: Start shows it is pressed,
-//     waits until the window ends, then acts (waitLeft; the owner's decision of Dec 27).
+//  3. After a row that picks a gym or a day, rule 2 waits instead of dropping the tap on Start: Start shows it
+//     is pressed until the window ends, then acts (waitLeft; the owner's decision of Dec 27). Rule 1 still
+//     holds there: a double tap on the row never starts a workout.
 //  4. Everything later or elsewhere lives. Decided from the events' own timestamps, never a timer.
 
 /** A tap within this long of the closing one is the same double tap (the app's TAP_GUARD_MS). */
@@ -24,14 +25,19 @@ export type Guard = { x: number; y: number; from: number; until: number };
 export const guardAt = (x: number, y: number, t: number, ms = GUARD_MS): Guard => ({ x, y, from: t, until: t + ms });
 export type Tap = { x: number; y: number; t: number; commit: boolean };
 
-/** True when the tap must be swallowed (rules 1 and 2 above). */
-export function shouldSwallow(guard: Guard | null, tap: Tap): boolean {
-  if (!guard) return false;
+/** Which rule meets this tap: 'same' the second half of a double tap (1), 'near' a control that commits close by (2). */
+function met(guard: Guard | null, tap: Tap): 'same' | 'near' | null {
   // From the closing tap's own down, so a tap queued while the close was still being handled counts.
-  if (tap.t < guard.from || tap.t >= guard.until) return false;
+  if (!guard || tap.t < guard.from || tap.t >= guard.until) return null;
   const d = Math.hypot(tap.x - guard.x, tap.y - guard.y);
-  return d <= SAME_SPOT_PX || (tap.commit && d <= GUARD_PX);
+  return d <= SAME_SPOT_PX ? 'same' : tap.commit && d <= GUARD_PX ? 'near' : null;
+}
+
+/** True when the tap must be swallowed (rules 1 and 2 above); `waits`: on a control that waits instead (rule 3). */
+export function shouldSwallow(guard: Guard | null, tap: Tap, waits = false): boolean {
+  const rule = met(guard, tap);
+  return rule === 'same' || (rule === 'near' && !waits);
 }
 
 /** How long (ms, from `now`) a control that waits instead of being swallowed holds this tap: 0, act at once. */
-export const waitLeft = (guard: Guard | null, tap: Tap, now: number): number => (guard && shouldSwallow(guard, tap) ? Math.max(0, guard.until - now) : 0);
+export const waitLeft = (guard: Guard | null, tap: Tap, now: number): number => (guard && met(guard, tap) === 'near' ? Math.max(0, guard.until - now) : 0);

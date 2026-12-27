@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUARD_MS, guardAt, shouldSwallow, waitLeft, type Guard } from '../tapGuard';
+import { GUARD_MS, guardAt, SAME_SPOT_PX, shouldSwallow, waitLeft, type Guard } from '../tapGuard';
 
 const guard: Guard = { x: 100, y: 600, from: 1000, until: 1000 + GUARD_MS };
 
@@ -40,8 +40,15 @@ describe('shouldSwallow (PLAN M17e, M17f)', () => {
 });
 
 describe('waitLeft (Start after a gym or a day was picked)', () => {
-  const tap = { x: 110, y: 605, t: 1200, commit: true };
-  it('a tap the guard would drop waits out exactly what is left of the window', () => {
+  const tap = { x: 100, y: 630, t: 1200, commit: true };
+  it('the second half of a double tap (the same spot) is swallowed there too, never waited for', () => {
+    const twice = { ...tap, y: 600 + SAME_SPOT_PX };
+    expect(shouldSwallow(guard, twice, true)).toBe(true);
+    expect(waitLeft(guard, twice, 1210)).toBe(0);
+    expect(shouldSwallow(guard, tap, true)).toBe(false);
+    expect(shouldSwallow(guard, tap)).toBe(true);
+  });
+  it('a tap near it, off the same spot, waits out exactly what is left of the window', () => {
     expect(waitLeft(guard, tap, 1210)).toBe(1000 + GUARD_MS - 1210);
   });
   it('handled after the window (a busy phone): at once, never a negative wait', () => {

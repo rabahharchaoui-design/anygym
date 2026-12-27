@@ -7,7 +7,7 @@ import { GUARD_MS, guardAt, shouldSwallow, waitLeft, type Guard } from '../lib/t
 let guard: Guard | null = null;
 /** A tap on these goes through all the same (a sheet still open under the one that closed). */
 let keep: ((target: Node) => boolean) | null = null;
-/** The closed sheet picked what Start starts (a gym, a day): a control marked [data-waits] waits instead of losing the tap. */
+/** The closing tap picked what Start starts (a gym's or a day's row): a control marked [data-waits] waits for a tap near it. */
 let waits = false;
 
 /**
@@ -51,9 +51,8 @@ function stop(e: Event): void {
   const target = e.target instanceof Element ? e.target : null;
   if (typeof x !== 'number' || typeof y !== 'number' || !target) return;
   if (keep?.(target)) return;
-  if (waits && target.closest('[data-waits]')) return;
   const commit = !!target.closest('[data-commit]');
-  if (!shouldSwallow(guard, { x, y, t: e.timeStamp, commit })) return;
+  if (!shouldSwallow(guard, { x, y, t: e.timeStamp, commit }, waits && !!target.closest('[data-waits]'))) return;
   // A finger already scrolling the page: its touchend cannot be cancelled, and brings no click to stop.
   if (e.cancelable) e.preventDefault();
   e.stopPropagation();

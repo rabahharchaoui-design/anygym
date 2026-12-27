@@ -145,7 +145,6 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false, ch
       onClose={onClose}
       label={confirming ? 'Switch gym' : checking ? 'Gym check' : view === 'new' ? 'New gym' : 'Gyms'}
       scroll
-      startWaits
       footer={confirming || !!checking || view === 'new'}
       header={back ? <BackButton onPress={back} label={confirming ? 'Back to gyms' : 'Back to gyms'} /> : undefined}
     >
@@ -171,6 +170,7 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false, ch
                     disabled={sw.busy}
                     onClick={() => pick(g)}
                     data-testid={`gym-${g.id}`}
+                    data-start-waits
                   >
                     <span className={styles.tile} aria-hidden="true">
                       <Icon width={22} height={22} strokeWidth={2} />

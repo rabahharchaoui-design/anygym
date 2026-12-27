@@ -244,14 +244,21 @@ export async function doubleTap(page: Page, l: Locator, gap = 60): Promise<numbe
  * could not keep the two inside DOUBLE_TAP_MS.
  */
 export async function doubleTapInPage(page: Page, l: Locator, gap = 60): Promise<number> {
+  const seen = await doubleTapTimed(page, l, gap);
+  expect(seen, 'the two taps are one double tap by the page clock').toBeLessThanOrEqual(DOUBLE_TAP_MS);
+  return seen;
+}
+
+/** doubleTapInPage without its check on the gap, for asDoubleTap. `spot` (WebKit): this screen point, not the middle of `l`. */
+export async function doubleTapTimed(page: Page, l: Locator, gap = 60, spot?: { x: number; y: number }): Promise<number> {
   let seen: number;
   if (page.context().browser()?.browserType().name() === 'chromium') seen = await doubleTap(page, l, gap);
   else {
-    await l.tap({ trial: true });
+    if (!spot) await l.tap({ trial: true });
     await watchTouches(page);
-    await l.evaluate(async (el, ms) => {
+    await l.evaluate(async (el, { ms, spot }) => {
       const r = el.getBoundingClientRect();
-      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const { x, y } = spot ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       const tap = () => {
         // Whatever lies at that point then, as for a finger.
         const at = document.elementFromPoint(x, y);
@@ -264,10 +271,9 @@ export async function doubleTapInPage(page: Page, l: Locator, gap = 60): Promise
       tap();
       await new Promise((done) => setTimeout(done, ms));
       tap();
-    }, gap);
+    }, { ms: gap, spot });
     seen = await touchGap(page);
   }
-  expect(seen, 'the two taps are one double tap by the page clock').toBeLessThanOrEqual(DOUBLE_TAP_MS);
   return seen;
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { dbAll, dbPut, seedFinished, shotOn, watchErrors } from './workout-helpers';
+import { dbAll, dbClear, dbPut, seedFinished, shotOn, watchErrors } from './workout-helpers';
 import { backToRows, card, deckItems, firstGrouped, gearMissing, hideEveryMove, logFirstWorkSet, openTargets, pastIntake, pickTarget, PROFILE, readRow, readRows, TARGETS, targetIds, targetRow, targetRows, waitForTargets, type Target } from './helpers/quick';
 import { readFileSync } from 'node:fs';
 
@@ -663,26 +663,6 @@ async function inspectAllNoOpen(page: Page): Promise<Inspected[]> {
 }
 
 
-const dbClear = (page: Page, stores: string[]) =>
-  page.evaluate(
-    (names) =>
-      new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open('anygym');
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => {
-          const db = req.result;
-          const have = names.filter((n) => db.objectStoreNames.contains(n));
-          const tx = db.transaction(have, 'readwrite');
-          for (const n of have) tx.objectStore(n).clear();
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    stores,
-  );
 
 // PLAN Q3a1: the Push row at 45 holds a pair (the pump card at 30 before it).
 async function startPump(page: Page, m = 45) {
