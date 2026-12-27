@@ -88,15 +88,22 @@ export function gapLines(gaps: readonly Gap[]): string[] {
 
 const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 
-/** A shipped plan made around their joints (intake/easePlan.ts): "1 move changed and 2 left out: you asked to go easy on your knees." */
+/**
+ * A shipped plan made around their answers (intake/easePlan.ts), one sentence per reason: "1 move changed and 2
+ * left out: you asked to go easy on your knees. 1 move left out: you asked never to see it."
+ */
 export function easedLine({ changed, left, joints }: Eased): string | null {
-  if (!changed.length && !left.length) return null;
-  const what = changed.length && left.length ? `${moves(changed.length)} changed and ${left.length} left out` : changed.length ? `${moves(changed.length)} changed` : `${moves(left.length)} left out`;
-  return `${what}: you asked to go easy on ${yourJoints(joints)}.`;
+  const lines = (['easy', 'never'] as const).flatMap((why) => {
+    const c = changed.filter((x) => x.why === why).length, l = left.filter((x) => x.why === why).length;
+    if (!c && !l) return [];
+    const what = c && l ? `${moves(c)} changed and ${l} left out` : c ? `${moves(c)} changed` : `${moves(l)} left out`;
+    return [`${what}: ${why === 'easy' ? becauseWords({ why: ['easy'], joints }) : `you asked never to see ${c + l === 1 ? 'it' : 'them'}`}.`];
+  });
+  return lines.length ? lines.join(' ') : null;
 }
 
 /** Which moves those were: "Bodyweight Walking Lunge is now Bodyweight Squat. Nothing here stands in for Pushups." */
-export const easedMoves = ({ changed, left }: Eased): string => [...changed.map((c) => `${c.from} is now ${c.to}.`), ...(left.length ? [`Nothing here stands in for ${list(left)}.`] : [])].join(' ');
+export const easedMoves = ({ changed, left }: Eased): string => [...changed.map((c) => `${c.from} is now ${c.to}.`), ...(left.length ? [`Nothing here stands in for ${list(left.map((l) => l.name))}.`] : [])].join(' ');
 
 /** Why a day cannot be built: the gear when that is what is missing, and always what their own answers left out. */
 export function tooFewWords(day: string, moves: number, min: number, gaps: readonly Gap[]): string {

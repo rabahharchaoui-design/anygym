@@ -205,6 +205,8 @@ const ROOMS: Array<Pick<IntakeAnswers, 'place' | 'equipment'>> = [
   ...EQUIPMENT_IDS.map((id) => ({ place: 'home' as const, equipment: [id] })),
 ];
 
+const idsOf = (plan: (typeof PLANS)[number]) => plan.days.flatMap((d) => d.blocks.flatMap((b) => b.items.map((i) => i.exerciseId)));
+
 describe('the plan reveal is never empty because of Go easy on', () => {
   it.each(DAYS)('%s days: every room, level and joint has a plan where there was one, with no ruled out move, and says its own days', (days) => {
     const hows = new Set<string>();
@@ -252,10 +254,29 @@ describe('the plan reveal is never empty because of Go easy on', () => {
     // The squat that would stand in for the lunge is on the never list; so is every other choice.
     const never = [...LEGS].flatMap((p) => SWAP_DATA.patterns[p].candidates.map(workoutIdOf));
     const got = easedPick({ ...sore, never })!;
-    expect(got.eased).toMatchObject({ changed: [], left: ['Bodyweight Walking Lunge'] });
-    const words = explainPick(got.plan, sore, 0, 0, undefined, got.eased);
-    expect(words.summary).toContain('1 move left out: you asked to go easy on your knees.');
-    expect(words.reason).toContain('Nothing here stands in for Bodyweight Walking Lunge.');
+    expect(got.eased.changed).toEqual([]);
+    expect(got.eased.left).toContainEqual({ name: 'Bodyweight Walking Lunge', why: 'easy' });
+    const words = explainPick(got.plan, { ...sore, never }, 0, 0, undefined, got.eased);
+    expect(words.summary).toContain('1 move left out: you asked to go easy on your knees. 2 moves left out: you asked never to see them.');
+    expect(words.reason).toMatch(/Nothing here stands in for .*Bodyweight Walking Lunge/);
+  });
+  it('the never list is kept to as in a built plan: the move goes, with its own reason, and nothing claims it is not built in', () => {
+    const a: IntakeAnswers = { ...sore, never: ['Pushups'] };
+    expect(generate({ ...generatorInputOf({ ...a, days: 3 }) })).toMatchObject({ ok: true, applied: { never: 1 } });
+    const got = easedPick(a)!;
+    expect(idsOf(got.plan)).not.toContain('Pushups');
+    expect(idsOf(got.plan)).not.toContain('Bodyweight_Walking_Lunge');
+    const words = explainPick(got.plan, a, 0, 0, undefined, got.eased);
+    expect(words.summary).toContain('1 move changed: you asked to go easy on your knees. 1 move changed: you asked never to see it.');
+    expect(words.warning).not.toContain('avoid');
+    // A shipped plan as it is still says so: nothing in it was changed.
+    expect(explainPick(PLANS.find((p) => p.id === 'no-equipment-3-day')!, a).warning).toContain('to avoid');
+  });
+  it('a never list that would empty a day keeps to the joints, and says the list is not built in', () => {
+    const never = Object.values(SWAP_DATA.patterns).flatMap((l) => l.candidates.map(workoutIdOf));
+    const got = easedPick({ ...sore, never })!;
+    expect(got.eased.never).toBeUndefined();
+    expect(explainPick(got.plan, { ...sore, never }, 0, 0, undefined, got.eased).warning).toContain('xercises to avoid');
   });
   it('every shipped plan with nothing ruled out reads back the same', () => {
     for (const base of PLANS) {

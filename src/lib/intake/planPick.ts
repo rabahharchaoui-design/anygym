@@ -119,7 +119,7 @@ export type PlanExplain = {
  * not built in yet, never implied. The numbers repeated are the days per week answer and the time
  * picked (never the weekday count). `swapped` and `skipped`: plan moves that take a swap or that
  * nothing at this gym stands in for (planFit).
- * With `eased`: a shipped plan made around the joints to go easy on (easePlan.ts), so those are built in.
+ * With `eased`: a shipped plan made around the joints to go easy on and the never list (easePlan.ts), so those are built in.
  * With `generated` (PLAN 3.5): the words for a plan built from these answers, from what it did.
  */
 /** Never exercises, go easy on and focus: a curated plan is not built around them, so it never counts as a true match (3.6a, SPEC 15). */
@@ -196,7 +196,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   else if (easy.length > 1) left.push('easy-on areas');
   if (a.style === 'bodyweight' && plan.gymType !== 'bodyweight') left.push('bodyweight only');
   if (normalizeFocusPicks(a.focusPicks ?? a.focus).some((f) => f !== 'balance')) left.push('focus');
-  if (a.never?.length) left.push('exercises to avoid');
+  if (a.never?.length && !eased?.never) left.push('exercises to avoid');
   // TF1-pickschedule: cardio None and a plan with cardio finishers is no match; the reveal builds one instead.
   const unwantedCardio = a.cardio === 'none' && plan.days.some((day) => !!day.finisher);
   if (unwantedCardio) left.push('no cardio');
