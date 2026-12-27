@@ -26,8 +26,11 @@ export function withDumbbells(gym: Gym, on: boolean): Gym {
 
 /** What the gym holds in its unit now, to keep for when that unit comes back. */
 function answersOf(gym: Gym): GymUnitAnswers {
-  const { unit, bars, stackStep, plateInventory, equipmentWeights, equipmentCheckedAt } = gym;
-  return { unit, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null, bars, stackStep, plateInventory, equipmentWeights, ...(equipmentCheckedAt !== undefined ? { equipmentCheckedAt } : {}) };
+  const { unit, bars, stackStep, plateInventory, equipmentWeights, rackDoubt } = gym;
+  // Lent by the other unit while Dumbbells was off (checkedAt): not an answer given in this one.
+  const lent = !gym.dumbbellRange && !gym.rackAside && gym.equipmentCheckedAt === gym.otherUnit?.equipmentCheckedAt;
+  const equipmentCheckedAt = lent ? undefined : gym.equipmentCheckedAt;
+  return { unit, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null, bars, stackStep, plateInventory, equipmentWeights, ...(equipmentCheckedAt !== undefined ? { equipmentCheckedAt } : {}), ...(rackDoubt !== undefined ? { rackDoubt } : {}) };
 }
 
 /**
@@ -45,12 +48,12 @@ const unansweredIn = (gym: Gym, unit: Unit): GymUnitAnswers => ({
 });
 
 /**
- * When the equipment counts as confirmed in the new unit. With dumbbells on it needs a rack confirmed in
- * that unit: else never confirmed, so the gym check asks (Today's row, the check on a switch), the same
- * as for a gym nobody was asked about. Otherwise the latest "Looks right" in either unit stands.
+ * When the equipment counts as confirmed in the new unit. With dumbbells on: exactly as the person left it there;
+ * never confirmed in it, the gym check asks (Today's row, the check on a switch), as for a gym nobody was asked
+ * about. With dumbbells off nothing is left to ask per unit ("none" is the answer): the latest in either stands.
  */
 function checkedAt(gym: Gym, kept: GymUnitAnswers): number | undefined {
-  if (gym.equipment.includes('dumbbells') && (!kept.dumbbellRange || kept.equipmentCheckedAt === undefined)) return undefined;
+  if (gym.equipment.includes('dumbbells')) return kept.equipmentCheckedAt;
   const times = [gym.equipmentCheckedAt, kept.equipmentCheckedAt].filter((t) => t !== undefined);
   return times.length ? Math.max(...times) : undefined;
 }
@@ -59,7 +62,7 @@ function checkedAt(gym: Gym, kept: GymUnitAnswers): number | undefined {
 export function gymInUnit(gym: Gym, unit: Unit): Gym {
   if (gym.unit === unit) return gym;
   const kept = gym.otherUnit?.unit === unit ? gym.otherUnit : unansweredIn(gym, unit);
-  const { equipmentCheckedAt: _was, rackAside: _aside, ...rest } = gym;
+  const { equipmentCheckedAt: _was, rackAside: _aside, rackDoubt: _doubt, ...rest } = gym;
   const checked = checkedAt(gym, kept);
   const on = gym.equipment.includes('dumbbells');
   const aside = on ? undefined : answered(gym, kept);
@@ -73,6 +76,7 @@ export function gymInUnit(gym: Gym, unit: Unit): Gym {
     plateInventory: kept.plateInventory,
     equipmentWeights: kept.equipmentWeights,
     ...(checked !== undefined ? { equipmentCheckedAt: checked } : {}),
+    ...(kept.rackDoubt !== undefined ? { rackDoubt: kept.rackDoubt } : {}),
     otherUnit: answersOf(gym),
   };
 }

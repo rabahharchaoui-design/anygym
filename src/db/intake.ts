@@ -150,6 +150,7 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
           delete next.otherUnit;
           delete next.rackAside;
         }
+        delete next.rackDoubt;
         // PLAN G1b: the equipment step answered is the gym's equipment confirmed; skipped (the
         // place's preset used), it is a guess, so it stays (or becomes) unconfirmed and Today asks.
         if (equipmentAnswered(answers) && !(switched && equipment.includes('dumbbells') && !next.dumbbellRange)) next.equipmentCheckedAt = now;

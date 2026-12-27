@@ -5,10 +5,13 @@
 import { hasPresetRack } from '../db/gyms';
 import type { Gym, Session, WorkoutSet } from '../db/types';
 
-type Rack = Pick<Gym, 'type' | 'unit' | 'dumbbellRange' | 'equipmentCheckedAt' | 'otherUnit'>;
+type Rack = Pick<Gym, 'type' | 'unit' | 'dumbbellRange' | 'equipmentCheckedAt' | 'otherUnit' | 'rackDoubt'>;
 
-/** Could this gym's rack be one the old switch put there? Never once it switched the new way (otherUnit): that keeps the rack, and setGymUnit asked this of the one it left. */
+/** Could this gym's rack be one the old switch put there? Never once it switched the new way (otherUnit): that keeps the rack, and setGymUnit noted it on the one it left (rackDoubt). */
 export const mayBeOldSwitch = (gym: Rack): boolean => gym.equipmentCheckedAt !== undefined && gym.otherUnit === undefined && hasPresetRack(gym);
+
+/** The confirmation a doubt noted at a switch is about, while its preset rack is still the one in use; undefined: nothing to ask. */
+export const asksOldSwitch = (gym: Rack): number | undefined => (gym.equipmentCheckedAt !== undefined && hasPresetRack(gym) ? gym.rackDoubt : undefined);
 
 /**
  * True only with that proof. `sessions`: the ones at this gym, `sets`: theirs. Left out, as they prove

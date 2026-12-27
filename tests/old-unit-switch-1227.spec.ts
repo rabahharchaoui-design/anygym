@@ -53,6 +53,25 @@ test('Looks right confirms it again and it is not asked any more', async ({ page
   await expect(row(page)).toHaveCount(0);
 });
 
+test('declined, then units switched and back: still confirmed, and never asked again', async ({ page }) => {
+  const gym = await confirmedPreset(page, 'kg');
+  await row(page).tap();
+  await page.getByTestId('gym-check-later').tap();
+  await expect(row(page)).toHaveCount(0);
+  await page.goto('./#/settings');
+  for (const unit of ['kg', 'lb']) {
+    await page.getByTestId('settings-units').getByRole('radio', { name: unit, exact: true }).tap();
+    await expect.poll(async () => (await dbAll<Gym>(page, 'gyms')).find((g) => g.id === gym.id)!.unit).toBe(unit);
+  }
+  expect((await dbAll<Gym>(page, 'gyms')).find((g) => g.id === gym.id)!.equipmentCheckedAt).toBe(gym.equipmentCheckedAt);
+  // Another day: "Not now" is only for its own day.
+  await page.evaluate(() => localStorage.removeItem('anygym.gymCheckLater'));
+  await page.goto('./#/');
+  await page.reload();
+  await expect(page.getByTestId('gym-pill').first()).toBeVisible();
+  await expect(row(page)).toHaveCount(0);
+});
+
 test('units switched again before it was seen: still asked once that unit is back', async ({ page }) => {
   await page.goto('./');
   await expect(row(page)).toBeVisible();
