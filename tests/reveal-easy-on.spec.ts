@@ -38,6 +38,21 @@ test('home with nothing, 5 days, sore knees: a plan with no lunge, said plainly,
   await expect(page.getByTestId('day-card-title')).toBeVisible();
 });
 
+test('an exercise never wanted goes too, with its own reason, and other answers never save a second plan of the same name @matrix', async ({ page }) => {
+  await drafted(page, 'reveal', { ...HOME, never: ['Pushups'] });
+  await expect(page.getByTestId('reveal-plan-name')).toHaveText('No Equipment 3 Day, easy on knees, Incline Push-Up for Pushups');
+  await expect(page.getByTestId('reveal-summary')).toContainText('1 move changed: you asked to go easy on your knees. 1 move changed: you asked never to see it.');
+  await expect(page.getByTestId('reveal-warning')).not.toContainText('xercises to avoid');
+  await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+  await largestTextExact(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the largest text never scrolls sideways').toBe(true);
+  await page.getByTestId('reveal-cta').locator('button').tap();
+  await expect(page.getByTestId('day-card-title')).toBeVisible();
+  const mine = (await dbAll<{ source: string; definition: unknown }>(page, 'plans')).filter((p) => p.source === 'generated');
+  expect(mine).toHaveLength(1);
+  expect(JSON.stringify(mine[0]!.definition)).not.toContain('"Pushups"');
+});
+
 test('a full gym with sore knees is told about the knees, not about gear', async ({ page }) => {
   await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: [...EQUIPMENT_IDS], days: 4, minutes: 45 });
   await expect(page.getByTestId('reveal-warning')).toContainText('No lunges or leg extensions: you asked to go easy on your knees.');

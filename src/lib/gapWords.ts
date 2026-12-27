@@ -8,6 +8,9 @@ import { cap, list, wordList } from './words';
 
 export const JOINT_WORD: Record<string, string> = { lower_back: 'lower back', knees: 'knees', shoulders: 'shoulders', wrists: 'wrists', neck: 'neck', hips: 'hips' };
 
+/** "knees, hips and neck": every joint, never "and more". */
+export const jointList = (joints: readonly string[]): string => list(joints.map((j) => JOINT_WORD[j] ?? j));
+
 /** "your knees", "your knees and hips": the joints on the go easy on list, wherever a reason names them. */
 export const yourJoints = (joints: readonly string[], max?: number): string => `your ${wordList(joints.map((j) => JOINT_WORD[j] ?? j), max)}`;
 

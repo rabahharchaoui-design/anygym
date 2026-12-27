@@ -266,6 +266,7 @@ describe('the plan reveal is never empty because of Go easy on', () => {
     const got = easedPick(a)!;
     expect(idsOf(got.plan)).not.toContain('Pushups');
     expect(idsOf(got.plan)).not.toContain('Bodyweight_Walking_Lunge');
+    expect(got.plan.name).toBe('No Equipment 3 Day, easy on knees, Incline Push-Up for Pushups');
     const words = explainPick(got.plan, a, 0, 0, undefined, got.eased);
     expect(words.summary).toContain('1 move changed: you asked to go easy on your knees. 1 move changed: you asked never to see it.');
     expect(words.warning).not.toContain('avoid');
@@ -277,6 +278,23 @@ describe('the plan reveal is never empty because of Go easy on', () => {
     const got = easedPick({ ...sore, never })!;
     expect(got.eased.never).toBeUndefined();
     expect(explainPick(got.plan, { ...sore, never }, 0, 0, undefined, got.eased).warning).toContain('xercises to avoid');
+  });
+  it('one name, one plan: the joints in any order are the same plan, other answers have another name', () => {
+    expect(easedPick({ ...sore, easyOn: ['wrists', 'knees'] })!.plan).toEqual(easedPick({ ...sore, easyOn: ['knees', 'wrists'] })!.plan);
+    // A never exercise this plan does not hold changes nothing: no second plan.
+    expect(easedPick({ ...sore, never: ['leg-press'] })!.plan.id).toBe(easedPick(sore)!.plan.id);
+    const byName = new Map<string, string>();
+    const moves = [...new Set(PLANS.find((p) => p.id === 'no-equipment-3-day')!.days.flatMap((d) => d.blocks.flatMap((b) => b.items.map((i) => i.exerciseId))))];
+    for (const room of ROOMS)
+      for (const easyOn of [['knees'], ['knees', 'hips'], ['knees', 'wrists'], ['knees', 'hips', 'wrists'], ['knees', 'hips', 'neck'], [...JOINTS]] as Array<NonNullable<IntakeAnswers['easyOn']>>)
+        for (const never of [[], ...moves.map((m) => [m]), moves.slice(0, 2), moves.slice(0, 3)]) {
+          const a: IntakeAnswers = { ...sore, ...room, easyOn, never };
+          const got = generate(generatorInputOf(a)).ok ? null : easedPick(a);
+          if (!got) continue;
+          expect(byName.get(got.plan.name) ?? got.plan.id, `${got.plan.name} (${room.equipment})`).toBe(got.plan.id);
+          byName.set(got.plan.name, got.plan.id);
+        }
+    expect(byName.size).toBeGreaterThan(20);
   });
   it('every shipped plan with nothing ruled out reads back the same', () => {
     for (const base of PLANS) {
