@@ -56,12 +56,13 @@ const PICK: Record<string, boolean> = {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const shot: Step = async (page: Page, screen: string) => {
+  // Also for a screen with no picture: a sheet closed as fast as this would be the same double tap to the app (its tap guard).
+  await page.waitForTimeout(400);
   const phone = test.info().project.name;
   if (!(screen in PICK)) return;
   if (phone === 'iPhone SE' && !PICK[screen]) return;
   const dir = join('reports', '7.4', LABEL!);
   mkdirSync(dir, { recursive: true });
-  await page.waitForTimeout(400);
   await page.screenshot({ path: join(dir, `${slug(screen)}-${slug(phone)}.png`), scale: 'css' });
 };
 
