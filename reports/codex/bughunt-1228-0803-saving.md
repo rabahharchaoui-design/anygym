@@ -1,4 +1,4 @@
-STATUS: HANDLED by Claude Dec 28: nothing new; all four are two-copy or stored-shape cases already on the open list (reports/codex/open-bugs-1201.md). (2) one journal slot per row id: G deferred to v1.1 on Dec 27; (3) review minor 4 of the draft warning fix; (4) machine settings per station: v1.1.
+STATUS: HANDLED by Claude Dec 28: nothing to fix now; all four are two-copy or stored-shape cases. (1) was NOT on the open list (my first mark said it was); added today (reports/codex/open-bugs-1201.md). (2) one journal slot per row id: G deferred to v1.1 on Dec 27; (3) review minor 4 of the draft warning fix; (4) machine settings per station: v1.1.
 
 The review found three save-safety risks and one load-recording issue in completed features. All were raised in earlier reports and remain **STILL OPEN** in the code reviewed. The save-safety scenarios involve multiple app contexts and storage failures; I did not reproduce them, so their reachability remains uncertain.
 
