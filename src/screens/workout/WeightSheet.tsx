@@ -146,7 +146,9 @@ function WeightBody({
         padInSheet
       />
       <SheetFooter>
-        <Button disabled={!canDone} onClick={() => void confirm()}>
+        {/* The paired size, on one line: a held Done says a whole sentence, and at the big size it
+            wrapped and pushed the plates under the bar (PLAN FIT2). */}
+        <Button size="md" fit disabled={!canDone} onClick={() => void confirm()}>
           {held ?? 'Done'}
         </Button>
       </SheetFooter>
