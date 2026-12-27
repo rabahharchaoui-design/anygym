@@ -24,7 +24,7 @@ export type WeekSlot = { label: string; dayName: string; dayIndex: number };
 /** `lastResort` (brand new only): made for another kind of place, so it shows only when no plan can be built here. */
 export type PlanPick = { kind: 'plan'; plan: Plan; others: Plan[]; fit: PlanFit; lastResort?: true } | ({ kind: 'none' } & NoPlanWords);
 
-/** Plans that can run at this gym (swaps included) and may be offered to this person, in shipped order, with how. */
+/** Plans that can run at this gym (swaps included), hold nothing `avoid` (Go easy on) rules out and may be offered to this person, in shipped order, with how. */
 export function fittingPlans(plans: readonly Plan[], data: SwapData, a: IntakeAnswers, avoid?: SwapOptions['avoid']): Array<{ plan: Plan; fit: PlanFit }> {
   return plans.filter((plan) => offeredTo(plan, a)).map((plan) => ({ plan, fit: planFit(data, plan, a, avoid) })).filter((x) => x.fit.fits);
 }

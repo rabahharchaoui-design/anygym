@@ -3,15 +3,21 @@
 // automatic swaps and the coach's variation: easy-auto-swaps). Leg presses and deadlifts stay.
 import { describe, expect, it, vi } from 'vitest';
 import { generate } from '../../data/generator';
-import { profileFor, upNextPool } from '../../data/order';
+import { easyRule, profileFor, upNextPool } from '../../data/order';
 import { CATALOG_NAMES } from '../../data/importMatch';
 import { SWAP_DATA } from '../../data/patterns';
 import { QUICK_DEPS } from '../../data/quick';
-import { registerSavedPlan } from '../../data/plans';
+import { PLANS, registerSavedPlan } from '../../data/plans';
 import { equipmentPreset } from '../../db/gyms';
 import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
 import type { GeneratorInput } from '../generator';
-import { DAYS, EXPERIENCE } from '../intake/options';
+import { DAYS, EXPERIENCE, PLACES } from '../intake/options';
+import { adaptDay } from '../adaptDay';
+import { gymKitOf } from '../intake/planFit';
+import { fittingPlans, pickPlan } from '../intake/planPick';
+import type { IntakeAnswers } from '../intake/funnel';
+import { generatorInputOf } from '../intake/yourPlan';
+import { dayWorkout } from '../planWorkout';
 import { easyOnAvoids, upNextIdeas } from '../order';
 import type { GymKit } from '../picker';
 import { planConcept, QUICK_MINUTES } from '../quick';
@@ -151,5 +157,32 @@ describe('Replace follows Go easy on', () => {
   });
   it('nothing on the list, or None: the choices are exactly as before', () => {
     for (const id of Object.values(SWAP_DATA.patterns).flatMap((l) => l.candidates.map((c) => c.planId ?? c.id))) expect(choices(id, GYMS.full!, ['none'])).toEqual(choices(id, GYMS.full!));
+  });
+});
+
+describe('the plan reveal offers no shipped plan that breaks the rule', () => {
+  const people = PLACES.flatMap(({ id: place }) => EXPERIENCE.map(({ id: experience }): IntakeAnswers => ({ place, experience, days: 3, minutes: 45, goals: ['muscle'], easyOn: ['knees'] })));
+  const rule = easyRule(['knees'])!;
+  /** What each day of a shipped plan really is at this person's gym. */
+  const movesOf = (plan: (typeof PLANS)[number], a: IntakeAnswers) =>
+    plan.days.flatMap((_, i) => {
+      const s = adaptDay(SWAP_DATA, dayWorkout(plan, i), gymKitOf(a), {}, rule);
+      return s.exerciseIds.filter((id) => !s.swaps.some((x) => x.noFit && x.current === id));
+    });
+
+  it('every offered plan, at every place and level, holds no loaded squat, lunge or leg extension', () => {
+    for (const a of people) for (const { plan } of fittingPlans(PLANS, SWAP_DATA, a, rule)) expect(movesOf(plan, a).filter(avoids), `${a.place} ${a.experience} ${plan.id}`).toEqual([]);
+  });
+  it.each(['knees', 'lower_back', 'shoulders', 'wrists', 'hips', 'neck'] as const)('%s: wherever that leaves none, the generator still builds a plan', (joint) => {
+    for (const who of people) {
+      const a: IntakeAnswers = { ...who, easyOn: [joint] };
+      if (pickPlan(PLANS, SWAP_DATA, a, easyRule([joint])).kind === 'plan' || pickPlan(PLANS, SWAP_DATA, { ...a, easyOn: [] }).kind === 'none') continue;
+      expect(generate(generatorInputOf(a)).ok, `${a.place} ${a.experience}`).toBe(true);
+    }
+  });
+  it('at a full gym with sore knees no shipped plan is left', () => expect(pickPlan(PLANS, SWAP_DATA, { place: 'full', experience: '1_2y', easyOn: ['knees'] }, rule).kind).toBe('none'));
+  it('nothing on the list: the same plans as ever', () => {
+    const a: IntakeAnswers = { place: 'full', experience: '1_2y', days: 5, goals: ['muscle'] };
+    expect(fittingPlans(PLANS, SWAP_DATA, a, easyRule(['none'])).map((x) => x.plan.id)).toContain('five-day-split');
   });
 });

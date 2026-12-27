@@ -58,6 +58,9 @@ export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers, avoid?: Sw
       } else if (s.current !== s.slot) swapped.add(s.slot);
     }
     if (skipped > entries.length * MAX_SKIPPED_SHARE) fits = false;
+    // Issue 19: the day list never changes a move whose gear is here, so a plan that would still give a sore
+    // joint a move Go easy on rules out is not offered: the generator builds one around it.
+    if (avoid && adapted.exerciseIds.some((id) => avoid(id) && !adapted.swaps.some((s) => s.noFit && s.current === id))) fits = false;
     // Not sure of the gear and not a full gym: never claimed to fit.
     // A generated finisher says its gear (PLAN 3.5): it fits only where that gear is.
     const finisherOk = !day.finisher || (day.finisher.requires !== undefined && supports(day.finisher.requires, kit));
