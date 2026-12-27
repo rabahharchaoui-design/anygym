@@ -1,0 +1,130 @@
+// lb / kg on a gym keeps what was given in each unit (bug hunt Dec 27): switching back brings back exactly
+// that rack and those answers, a unit never answered has no rack and is not confirmed.
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setEquipmentWeight, setGymUnit, undoGymUnit } from '../equipment';
+import { confirmGymEquipment } from '../gymCheck';
+import { setGymEquipment } from '../gymList';
+import { makeGym } from '../gyms';
+import { saveIntake } from '../intake';
+import { AnyGymDB } from '../schema';
+import type { Gym } from '../types';
+import { dumbbellsInRange } from '../../lib/load';
+
+let db: AnyGymDB;
+let gym: Gym;
+let n = 0;
+
+const ODD = { min: 3.125, max: 50, step: 3.125 };
+const KG = { min: 2, max: 24, step: 2 };
+
+beforeEach(async () => {
+  db = new AnyGymDB(`anygym-unit-answers-${n++}`);
+  await db.open();
+  gym = {
+    ...makeGym({ name: 'Test', type: 'full', unit: 'lb', isActive: true }, 1),
+    dumbbellRange: ODD,
+    stackStep: 10,
+    equipmentCheckedAt: 100,
+  };
+  gym.plateInventory = gym.plateInventory.map((p) => (p.weight === 35 ? { ...p, enabled: false } : p));
+  await db.gyms.add(gym);
+  await setEquipmentWeight(gym.id, 'trap_bar', { kind: 'bar_weight', value: 55 }, db);
+  await setEquipmentWeight(gym.id, 'leg_press', { kind: 'starting_resistance', value: 118 }, db);
+  gym = (await db.gyms.get(gym.id))!;
+});
+afterEach(async () => {
+  await db.delete();
+});
+
+const stored = async () => (await db.gyms.get(gym.id))!;
+const withoutKept = ({ otherUnit: _kept, ...rest }: Gym) => rest;
+
+describe('switching units', () => {
+  it('and back: the rack, plates, bars, stack step, machine answers and the confirmation are exactly as they were', async () => {
+    const kg = await setGymUnit(gym.id, 'kg', db);
+    expect(kg.dumbbellRange).toBeNull();
+    expect(kg.equipmentCheckedAt).toBeUndefined();
+    const back = await setGymUnit(gym.id, 'lb', db);
+    expect(withoutKept(back)).toEqual(withoutKept(gym));
+    expect(dumbbellsInRange(back.dumbbellRange!)).toEqual(dumbbellsInRange(ODD));
+    expect(await stored()).toEqual(back);
+  });
+
+  it('each unit keeps its own, however often it is switched', async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymEquipment(gym.id, gym.equipment, KG, db, 'kg');
+    await setEquipmentWeight(gym.id, 'leg_press', { kind: 'starting_resistance', value: 50 }, db, 'kg');
+    await confirmGymEquipment(gym.id, 200, db);
+    const kg = await stored();
+    for (let i = 0; i < 2; i++) {
+      expect(await setGymUnit(gym.id, 'lb', db)).toMatchObject({ dumbbellRange: ODD, equipmentWeights: gym.equipmentWeights });
+      expect(withoutKept(await setGymUnit(gym.id, 'kg', db))).toEqual(withoutKept(kg));
+    }
+  });
+
+  it('a rack only the app guessed comes back as it was: never confirmed', async () => {
+    const guessed = makeGym({ name: 'New', type: 'hotel', unit: 'lb' }, 2);
+    await db.gyms.add(guessed);
+    await setGymUnit(guessed.id, 'kg', db);
+    await setGymEquipment(guessed.id, guessed.equipment, KG, db, 'kg');
+    await confirmGymEquipment(guessed.id, 300, db);
+    const back = await setGymUnit(guessed.id, 'lb', db);
+    expect(back.dumbbellRange).toEqual(guessed.dumbbellRange);
+    expect(back.equipmentCheckedAt).toBeUndefined();
+  });
+
+  it('dumbbells turned off meanwhile stay off, and the gym stays confirmed', async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymEquipment(gym.id, gym.equipment.filter((e) => e !== 'dumbbells'), undefined, db);
+    await confirmGymEquipment(gym.id, 200, db);
+    expect(await setGymUnit(gym.id, 'lb', db)).toMatchObject({ dumbbellRange: null, equipmentCheckedAt: 200 });
+  });
+
+  it('Undo puts back the whole record, what was kept for the other unit included', async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymEquipment(gym.id, gym.equipment, KG, db, 'kg');
+    const before = await setGymUnit(gym.id, 'lb', db);
+    await setGymUnit(gym.id, 'kg', db);
+    expect(await undoGymUnit(before, db)).toEqual(before);
+    expect(await stored()).toEqual(before);
+  });
+
+  it('what was logged there is not touched', async () => {
+    await db.sessions.add({ id: 's', gymId: gym.id, startedAt: 1, endedAt: 2, imported: false, exerciseIds: ['x'] } as never);
+    await db.sets.add({ id: 'a', sessionId: 's', exerciseId: 'x', order: 0, kind: 'work', uncertain: false, reps: 8, load: { kind: 'dumbbell_each', unit: 'lb', total: 6.25 } } as never);
+    const before = [await db.sessions.toArray(), await db.sets.toArray()];
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymUnit(gym.id, 'lb', db);
+    expect([await db.sessions.toArray(), await db.sets.toArray()]).toEqual(before);
+  });
+});
+
+describe('the intake', () => {
+  const units = (weight: 'lb' | 'kg') => ({ weight, distance: 'km' as const, measure: 'cm' as const, body: 'male' as const });
+
+  it('a first intake in kg with no place said starts like a new kg gym: its preset, never confirmed', async () => {
+    const fresh = makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 3);
+    await db.gyms.clear();
+    await db.gyms.add(fresh);
+    await saveIntake({ units: units('kg') }, db);
+    const g = (await db.gyms.get(fresh.id))!;
+    expect(g).toMatchObject({ unit: 'kg', dumbbellRange: { min: 2, max: 50, step: 2 } });
+    expect(g.equipmentCheckedAt).toBeUndefined();
+  });
+
+  it('a redo that changes the unit at the same place has no rack until it is asked; the first one is kept', async () => {
+    const start = { units: units('lb'), place: 'full' as const, equipment: gym.equipment, dumbbellRange: ODD };
+    const { dumbbellRange: _rack, ...rest } = start;
+    await saveIntake({ ...rest, units: units('kg') }, db, 5, { start });
+    expect(await stored()).toMatchObject({ unit: 'kg', dumbbellRange: null });
+    expect((await stored()).equipmentCheckedAt).toBeUndefined();
+    expect((await setGymUnit(gym.id, 'lb', db)).dumbbellRange).toEqual(ODD);
+  });
+
+  it('another place drops the weights kept for the old one', async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await saveIntake({ units: units('kg'), place: 'hotel' }, db, 5, { start: { units: units('kg'), place: 'full' } });
+    expect((await stored()).otherUnit).toBeUndefined();
+  });
+});

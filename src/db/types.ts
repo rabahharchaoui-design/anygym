@@ -114,10 +114,8 @@ export type Gym = {
    * machine's data, else both sides, as before). Not a weight, so a unit change keeps it.
    */
   machineHorns?: Record<string, 1 | 2>;
-  /**
-   * PLAN G1 (additive, not indexed): when the person last said "Looks right" to this gym's equipment
-   * (or made it with + New gym, which asks). Missing: never confirmed, so switching to it asks first.
-   */
+  /** PLAN G1 (additive, not indexed): when the person last said "Looks right" to this gym's equipment
+   * (or made it with + New gym, which asks). Missing: never confirmed, so switching to it asks first. */
   equipmentCheckedAt?: number;
   /**
    * TF1 decision 13 (additive, not indexed): where this gym is, as the person said it (the intake's
@@ -125,6 +123,8 @@ export type Gym = {
    * 'none' gym is never assumed to be outdoors. Read only through lib/intake/gymPlace.ts.
    */
   place?: GymPlace;
+  /** Additive, not indexed: the weights kept for the gym's other unit (db/gymUnitAnswers.ts). Missing: never switched. */
+  otherUnit?: Pick<Gym, 'unit' | 'dumbbellRange' | 'bars' | 'stackStep' | 'plateInventory' | 'equipmentWeights' | 'equipmentCheckedAt'>;
 };
 
 /** The intake's place answers (lib/intake/options.ts PLACES), as a gym records them. */
