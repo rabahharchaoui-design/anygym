@@ -209,7 +209,7 @@ Rep ranges by goal: muscle compounds 8 to 12, isolation 10 to 15, rest 90/60s ·
 Sets: new 2 to 3, under 2 years 3, 2+ years 3 to 4.
 
 ### 7.4 Time budget (before each workout)
-Sheet before Start: "How much time today?" 20 · 30 · 45 · 60 · 75+ min (remember last choice per gym). Estimated duration = sum over sets of (40s work + rest) + 60s per exercise change + warmups. Trim order to fit: drop stretches to 1 combined mobility block → reduce accessory sets to 2 → drop lowest priority accessories (last in the day first) → never drop the first two compound lifts. Show "Fits in ~42 min" and what was cut ("Cut: wrist twist, calf raise").
+Sheet before Start: "How much time today?" 20 · 30 · 45 · 60 · 75+ min (remember last choice per gym). Estimated duration = 40s of work per set (a timed hold: its own seconds, the low end of a range) + the rest after every set (a superset or circuit rests once per round, not after each of its exercises) + 60s per exercise change (each exercise of a superset counts; a combined mobility block is one) + the coach's warm up sets at 40s each with no rest after + the finisher's minutes when the plan gives them, with one more change; rounded to the nearest minute. Trim order to fit: drop stretches to 1 combined mobility block → reduce accessory sets to 2 → drop lowest priority accessories (last in the day first) → never drop the first two compound lifts. Show "Fits in ~42 min" and what was cut ("Cut: wrist twist, calf raise").
 
 ### 7.5 Curated plans (shipped)
 1. **The OhRabah Split** (`data/plans/five-day-split.json (shown as "Classic 5 Day Split"; never show G's name or brand in the app)`): G's 5 day split. Full gym.
