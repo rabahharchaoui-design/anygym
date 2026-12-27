@@ -11,7 +11,7 @@
 //     holds there: a double tap on the row never starts a workout.
 //  4. Everything later or elsewhere lives. Decided from the events' own timestamps, never a timer.
 
-/** A tap within this long of the closing one is the same double tap (the app's TAP_GUARD_MS). */
+/** A tap within this long of the closing one is the same double tap (the one number: hooks/useTapGuard TAP_GUARD_MS is this). */
 export const GUARD_MS = 350;
 /** The same spot: where the second tap of a double tap lands on the first (a finger's own wobble). */
 export const SAME_SPOT_PX = 24;

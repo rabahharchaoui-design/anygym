@@ -4,6 +4,7 @@
 // mouse or pointer events are sent: only the touch stream moves the card.
 import { expect, type Locator, type Page } from '../fixtures';
 import { GUARD_MS } from '../../src/lib/tapGuard';
+export { SAME_SPOT_PX } from '../../src/lib/tapGuard';
 
 /** PLAN Q4: `dy` moves the finger up (negative) or down too; left out, it stays 1 px below its start, as before. `onTarget`: the touch goes to the target even if something covers that point (the deck's own edge dead zone, under the shell's edge strip). */
 type Path = { x: number; y: number; dx: number; dy?: number; steps: number; stepMs: number; holdMs: number; onTarget?: boolean };

@@ -3,8 +3,7 @@
 // pressed at once, waits out the guard, then starts the workout, once; leaving Today first starts nothing.
 // A double tap (the second tap within SAME_SPOT_PX of the first) never starts a workout: the matrix below.
 import { expect, test, type Locator, type Page } from './fixtures';
-import { SAME_SPOT_PX } from '../src/lib/tapGuard';
-import { asDoubleTap, DOUBLE_TAP_MS, doubleTapTimed, GUARD_PX } from './helpers/touch';
+import { asDoubleTap, DOUBLE_TAP_MS, doubleTapTimed, GUARD_PX, SAME_SPOT_PX } from './helpers/touch';
 import { dbAll, dbClear, dbPut, usePlan, watchErrors } from './workout-helpers';
 
 type Sess = { id: string; gymId: string; dayId?: string; endedAt?: number };

@@ -1,9 +1,8 @@
 // The plan reveal for sore knees (SPEC 14, 15): with no gear and 4 days or more no plan can be built, and the
 // one shipped plan that fits holds a walking lunge. It was then empty ("No home plan yet"); now that plan is
 // made around the knees, says so, and is saved as a plan of its own. A gap never blames gear the gym has.
-import { EQUIPMENT_IDS } from '../src/db/types';
 import { expect, test } from './fixtures';
-import { drafted } from './helpers/intakeFunnel';
+import { drafted, FULL_KIT } from './helpers/intakeFunnel';
 import { largestTextExact } from './helpers/largeText';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
 import { dbAll } from './workout-helpers';
@@ -54,7 +53,7 @@ test('an exercise never wanted goes too, with its own reason, and other answers 
 });
 
 test('a full gym with sore knees is told about the knees, not about gear', async ({ page }) => {
-  await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: [...EQUIPMENT_IDS], days: 4, minutes: 45 });
+  await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: FULL_KIT, days: 4, minutes: 45 });
   await expect(page.getByTestId('reveal-warning')).toContainText('No lunges or leg extensions: you asked to go easy on your knees.');
   await expect(page.getByTestId('reveal-card')).not.toContainText("gear you don't have");
 });
@@ -68,7 +67,7 @@ test('a focus pick the sore shoulders leave out says the shoulders, on its row a
 });
 
 test('a full gym, front shoulders, sore shoulders: the same, never "no exercises yet"', async ({ page }) => {
-  await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: [...EQUIPMENT_IDS], days: 3, easyOn: ['shoulders'], focusPicks: ['front_delts', 'abs'] });
+  await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: FULL_KIT, days: 3, easyOn: ['shoulders'], focusPicks: ['front_delts', 'abs'] });
   await expect(page.getByTestId('focus-line-front_delts')).toContainText('Easy on your shoulders');
   await expect(page.getByTestId('focus-fit')).toContainText('Front shoulders gets no exercise of its own: you asked to go easy on your shoulders.');
   await expect(page.getByTestId('reveal-card')).not.toContainText('yet');

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react';
+import { GUARD_MS } from '../lib/tapGuard';
 
-/** Toggles ignore a second tap within this window, so a double tap never undoes itself (SPEC 13.3). */
-export const TAP_GUARD_MS = 350;
+/** Toggles ignore a second tap within this window, so a double tap never undoes itself (SPEC 13.3): the app's one double tap window. */
+export const TAP_GUARD_MS = GUARD_MS;
 
 /**
  * Wraps a handler so repeat calls within `ms` are dropped. `release()` ends the window early: a tap
