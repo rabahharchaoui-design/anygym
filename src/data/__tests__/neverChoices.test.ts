@@ -34,8 +34,10 @@ const NEVER_SUGGESTED: Record<string, string> = {
 // ---- what a label promises: every move whose name is the label plus words the label leaves open.
 const SAME: Record<string, string> = { flyes: 'fly', flye: 'fly', triceps: 'tricep', biceps: 'bicep', curls: 'curl', extensions: 'extension', raises: 'raise', squats: 'squat', crunches: 'crunch', lunges: 'lunge', delts: 'delt', narrow: 'close', laterals: 'lateral', rows: 'row', reverse: 'reverse' };
 const GEAR = new Set(['dumbbell', 'cable', 'machine', 'barbell', 'chest', 'side', 'lat']);
-const OPEN = new Set(['seated', 'lying', 'standing', 'stance', 'close', 'single', 'one', 'leg', 'arm', 'rope', 'v', 'bar', 'attachment', 'front', 'alternate', 'bicep', 'floor', 'on', 'the', 'flat', 'bench', 'with', 'bands', 'smith']);
-const words = (name: string) => name.toLowerCase().split(/[^a-z]+/).filter(Boolean).map((w) => SAME[w] ?? w).filter((w) => !GEAR.has(w));
+const OPEN = new Set(['full', 'wide', 'neutral', 'grip', 'medium', 'seated', 'lying', 'standing', 'stance', 'close', 'single', 'one', 'leg', 'arm', 'rope', 'v', 'bar', 'attachment', 'front', 'alternate', 'bicep', 'floor', 'on', 'the', 'flat', 'bench', 'with', 'bands', 'smith']);
+/** Words that only name the move together: a front squat is no squat of the other kind, a reverse grip no reverse move. */
+const PHRASES: [RegExp, string][] = [[/front (barbell )?squat/, 'frontsquat'], [/back squat/, 'squat'], [/bicep curl/, 'curl'], [/(reverse|clean) grip/, 'grip'], [/hands overhead/, '']];
+const words = (name: string) => PHRASES.reduce((n, [re, to]) => n.replace(re, to), name.toLowerCase().replace(/-(?=grip)/g, ' ')).split(/[^a-z]+/).filter(Boolean).map((w) => SAME[w] ?? w).filter((w) => !GEAR.has(w));
 function promised(id: string): string[] {
   const said = words(label(id)), needs = requiresOf(DECK_SWAP_DATA, id), gear = needs?.[0];
   return ladder().filter((c) => {
@@ -62,6 +64,10 @@ describe('every choice on the never list', () => {
     expect(short).toEqual([]);
   });
 
+  it('grip, stance, depth and handle are the same exercise when its name leaves them open', () => {
+    for (const [a, b] of [['barbell-back-squat', 'Barbell_Full_Squat'], ['barbell-back-squat', 'Narrow_Stance_Squats'], ['barbell-back-squat', 'Wide_Stance_Barbell_Squat'], ['front-squat', 'Front_Squat_Clean_Grip'], ['dumbbell-bench-press', 'Dumbbell_Bench_Press_with_Neutral_Grip'], ['barbell-bent-over-row', 'Reverse_Grip_Bent-Over_Rows'], ['bent-over-barbell-row', 'Reverse_Grip_Bent-Over_Rows'], ['barbell-bicep-curl', 'Close-Grip_Standing_Barbell_Curl'], ['barbell-bicep-curl', 'Wide-Grip_Standing_Barbell_Curl'], ['crunch', 'Crunch_-_Hands_Overhead'], ['cable-tricep-pushdown', 'Reverse_Grip_Triceps_Pushdown'], ['cable-rope-tricep-extension', 'Triceps_Pushdown_-_Rope_Attachment']] as const) expect(neverRule(SWAP_DATA, [a])(b), `${a} / ${b}`).toBe(true);
+  });
+
   it('the same exercise on a card and in the list stands for the same moves', () => {
     for (const [id, row] of Object.entries(PATTERN_FILE.planExercises)) if (row.is) expect(keysOf(SWAP_DATA, row.is).sort(), id).toEqual(keysOf(SWAP_DATA, id).sort());
   });
@@ -77,7 +83,7 @@ describe('every choice on the never list', () => {
   });
 
   it('a choice covers its own words only: a neighbour keeps its place', () => {
-    for (const [a, b] of [['bicep-curl', 'Hammer_Curls'], ['bicep-curl', 'barbell-bicep-curl'], ['chest-fly', 'machine-seated-chest-fly'], ['leg-curl', 'Natural_Glute_Ham_Raise'], ['deadlift', 'romanian-deadlift'], ['crunch', 'Reverse_Crunch'], ['rear-delt-fly', 'machine-seated-reverse-fly'], ['machine-lying-leg-curl', 'Seated_Leg_Curl']] as const) expect(neverRule(SWAP_DATA, [a])(b), `${a} / ${b}`).toBe(false);
+    for (const [a, b] of [['bicep-curl', 'Hammer_Curls'], ['bicep-curl', 'barbell-bicep-curl'], ['chest-fly', 'machine-seated-chest-fly'], ['leg-curl', 'Natural_Glute_Ham_Raise'], ['deadlift', 'romanian-deadlift'], ['crunch', 'Reverse_Crunch'], ['rear-delt-fly', 'machine-seated-reverse-fly'], ['cable-rope-tricep-extension', 'cable-overhead-tricep-extension'], ['barbell-back-squat', 'front-squat'], ['barbell-back-squat', 'Barbell_Hack_Squat'], ['barbell-bicep-curl', 'Reverse_Barbell_Curl'], ['dumbbell-bench-press', 'Incline_Dumbbell_Press'], ['deadlift', 'Sumo_Deadlift'], ['machine-lying-leg-curl', 'Seated_Leg_Curl']] as const) expect(neverRule(SWAP_DATA, [a])(b), `${a} / ${b}`).toBe(false);
   });
 
   it('a loved choice is found the same way, and one a ladder holds is only itself', () => {

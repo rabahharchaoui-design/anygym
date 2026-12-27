@@ -30,7 +30,7 @@ const BROKEN: Record<string, readonly string[]> = {
   'rear-delt-fly': ['Reverse_Flyes', 'Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench'],
   'bulgarian-split-squat': ['Split_Squat_with_Dumbbells'],
   'narrow-grip-lat-pulldown': ['Close-Grip_Front_Lat_Pulldown', 'V-Bar_Pulldown'],
-  'cable-rope-tricep-extension': ['Triceps_Pushdown_-_Rope_Attachment', 'cable-overhead-tricep-extension'],
+  'cable-rope-tricep-extension': ['Triceps_Pushdown_-_Rope_Attachment'],
   'cable-tricep-pushdown': ['cable-tricep-pushdown', 'Triceps_Pushdown_-_Rope_Attachment'],
   'leg-press': ['leg-press', 'machine-leg-press'],
   'machine-leg-press': ['leg-press', 'machine-leg-press'],
