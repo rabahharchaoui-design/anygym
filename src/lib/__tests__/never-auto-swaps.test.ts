@@ -142,3 +142,36 @@ it('a plan made around their answers counts the moves the day really has: one mo
   const day = adaptedPlanDay(definitionPlan(made.raw)!, 0, 0, DUMBBELLS, {}, undefined, never);
   expect(day.exerciseIds.length - day.swaps.filter((s) => s.noFit).length).toBe(MIN_MOVES);
 });
+
+describe('dumbbells not set in kg yet, and a never list', () => {
+  const SLOT = 'dumbbell-bench-press';
+  const RACK = { ...gym('kg', ['dumbbells', 'barbell_rack', 'flat_bench'], null), unit: 'kg' } as Gym;
+  const OFF = { ...RACK, equipment: ['barbell_rack', 'flat_bench'] } as Gym;
+  const plan = PLANS.find((p) => p.days.some((d) => d.blocks.some((b) => b.items.some((i) => i.exerciseId === SLOT))))!;
+  const d = plan.days.findIndex((x) => x.blocks.some((b) => b.items.some((i) => i.exerciseId === SLOT)));
+  const at = (never: string[]) => adaptedPlanDay(plan, d, 0, RACK, {}, undefined, never);
+  const all = swapCandidates(SWAP_DATA, SLOT, RACK).map(workoutIdOf);
+
+  it('the first that fits is on the list: the next one comes in, and the reason is that they are not set', () => {
+    const first = rowOf(at([]), SLOT)!.current;
+    const day = at([first]);
+    const row = rowOf(day, SLOT)!;
+    expect(row).toMatchObject({ auto: true, reason: 'dumbbells not set in kg yet' });
+    expect(all).toContain(row.current);
+    expect([first, SLOT]).not.toContain(row.current);
+    expect(day.exerciseIds).not.toContain(first);
+    // The switch in the middle of a workout, and Preview's note, say the same.
+    const moved = workoutAtGym(session(plan, d, adaptedPlanDay(plan, d, 0, FULL, {}, undefined, [first])), [], RACK, undefined, [first]);
+    expect(moved.changes).toContainEqual({ kind: 'swap', from: SLOT, to: row.current, reason: 'dumbbells not set in kg yet' });
+    const item = previewConcept({ plan, dayIndex: d, weekIndex: 0, gym: RACK, trim: null, never: [first] }, QUICK_DEPS)!.items.find((x) => x.slot === SLOT)!;
+    expect(item).toMatchObject({ id: row.current, standsIn: { reason: 'your dumbbells are not set in kg yet' } });
+  });
+
+  it('all that fit are on the list: both reasons are said, and the first follows the gym as it is now', () => {
+    const row = rowOf(at(all), SLOT)!;
+    expect(row).toMatchObject({ current: SLOT, noFit: true });
+    expect(swapLine(row, RACK)).toBe('Nothing fits: dumbbells not set in kg yet, and you asked never to see the ones that fit here. Skip it.');
+    expect(swapLine(row, OFF)).toBe('Nothing fits: no dumbbells, and you asked never to see the ones that fit here. Skip it.');
+    expect(swapLine(row, { ...RACK, dumbbellRange: RANGE })).toBe('Dumbbells are set now. Open it to do it.');
+  });
+});
