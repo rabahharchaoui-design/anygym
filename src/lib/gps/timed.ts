@@ -7,7 +7,8 @@ import type { RawPoint } from './types';
 
 /**
  * Location is off: the clock runs from `now`. A run that already has a track keeps its gap rule. Rough
- * fixes from before it (still settling) are dropped: the clock did not count while they came.
+ * fixes from before it (still settling) are dropped: the clock did not count while they came. Only the
+ * first refusal does this; refused again while already time only changes nothing here.
  */
 export const startTimed = (state: TrackerState, now: number): TrackerState => (state.timedAt !== undefined || state.lastRecorded ? state : { ...state, timedAt: now, settle: null });
 

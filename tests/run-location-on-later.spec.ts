@@ -43,6 +43,12 @@ test('location on after 30 s: kilometre 1 shows its own time, not "GPS gap"', as
   await expect(splits.first()).toContainText(/Km 1.*5:3[2-4]/);
   await expect(page.getByTestId('run-summary')).not.toContainText('GPS gap');
   await expect(page.getByTestId('summary-splits')).toContainText('Best');
+  const words = 'Location was off at the start: the first 30 s is in your time, not in your pace.';
+  await expect(page.getByTestId('run-note')).toHaveText(words);
+  await page.getByTestId('summary-done').tap();
+  await page.goto('./#/history');
+  await page.getByTestId('history-run-row').tap();
+  await expect(page.getByTestId('run-detail').getByTestId('run-note')).toHaveText(words);
 });
 
 test('one rough position at 8:00 and nothing after it: the clock goes on and the time is kept', async ({ page }) => {

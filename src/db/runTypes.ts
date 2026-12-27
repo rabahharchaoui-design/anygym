@@ -29,7 +29,8 @@ export type Run = {
   timedM?: number;
   /**
    * PLAN 4.4a, additive: moving seconds counted with no distance of their own (the first seconds of
-   * a GPS gap, which the clock on the screen had already shown). An average pace leaves them out.
+   * a GPS gap, which the clock on the screen had already shown; since RUN15 only the time
+   * before the track of a run that started with location off). An average pace leaves them out.
    */
   heldSec?: number;
   /**
