@@ -3,6 +3,8 @@
 // the parts, what a day adds). One meaning each: "sets" is the total, "extra" is the extra. Pure.
 import type { ScheduleStyle } from '../intake/options';
 import { becauseWords, byReason, shortReason } from '../gapWords';
+import type { Gap, Reason } from '../generator/types';
+import type { Pattern } from '../swap';
 import { cap, list, plural } from '../words';
 import type { FocusPickId } from '../intake/options';
 import { STRETCH_BLOCK_MIN, focusName, focusStateOf, stretchBlock, type FocusDayExtra, type FocusResult } from './focus';
@@ -98,6 +100,20 @@ export function focusNoMoveWords(none: readonly FocusResult[]): string | null {
   for (const { items, reason } of own) parts.push(`${names(items)} ${items.length === 1 ? 'gets' : 'get'} no exercise of ${items.length === 1 ? 'its' : 'their'} own: ${becauseWords(reason)}.`);
   if (helped.length) parts.push(`${names(helped)} ${helped.length === 1 ? 'has no exercise of its own' : 'have no exercise of their own'} with this equipment; other exercises here still work ${helped.length === 1 ? 'it' : 'them'}.`);
   return parts.length ? parts.join(' ') : null;
+}
+
+/** The picks whose every exercise a movement is one of: with no exercise for the pick, the movement is missing too. */
+const PICKS_OF: Partial<Record<Pattern, readonly FocusPickId[]>> = {
+  squat: ['quads', 'legs'], lunge: ['legs'], 'horizontal push': ['chest'], 'vertical push': ['front_delts', 'shoulders'], 'horizontal pull': ['back'], 'vertical pull': ['lats', 'back'],
+  'chest isolation': ['chest'], 'lateral delt': ['side_delts', 'shoulders'], 'rear delt': ['rear_delts', 'shoulders', 'posture'], biceps: ['biceps', 'arms'], triceps: ['triceps', 'arms'],
+  'quads isolation': ['quads', 'legs'], 'hamstrings isolation': ['hamstrings', 'legs'], glutes: ['glutes'], calves: ['calves', 'legs'],
+};
+
+/** True when a pick's own line (focusNoMoveWords) already says this movement is missing, for the same reason: it is said once. */
+export function focusSaysGap(gap: Gap, priorities: readonly FocusResult[]): boolean {
+  const key = (r: Reason) => `${r.why.join()}/${(r.joints ?? []).join()}`;
+  const why = (p: FocusResult) => (p.blocked ? key(p.blocked) : p.gear || p.helped ? 'gear/' : null);
+  return priorities.some((p) => !!PICKS_OF[gap.pattern]?.includes(p.id) && focusStateOf(p) === 'no_move' && why(p) === key(gap));
 }
 
 /**

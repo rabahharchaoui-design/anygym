@@ -1,6 +1,7 @@
 // "Your plan" (PLAN 3.5, SPEC 14 step 14): the intake answers as the generator's input, and the plain
 // words on what it built. Every word comes from what the generator really did (Applied), never from
 // what the answers merely asked for. Pure.
+import { focusSaysGap } from '../plan/focusWords';
 import { focusHeadline, focusWorkWord } from '../plan/focusPriority';
 import type { Applied, GeneratorInput } from '../generator';
 import { gapLines } from '../gapWords';
@@ -97,7 +98,8 @@ export function yourPlanWords(applied: Applied, a: IntakeAnswers, days: number):
   const goals = applied.also ? `Main ${GOAL_WORD[applied.main]} · Also ${GOAL_WORD[applied.also]}${applied.alsoUsed ? '' : ' (soon)'}` : null;
 
   const notes: string[] = [];
-  notes.push(...gapLines(applied.gapWhy ?? []));
+  // A movement a focus pick's own line already misses, for the same reason, is not said twice.
+  notes.push(...gapLines((applied.gapWhy ?? []).filter((g) => !focusSaysGap(g, applied.focusReport?.priorities ?? []))));
   const misses: string[] = [];
   // Ranked picks (focusPicks) get their own line beside the reveal's taps: lib/intake/focusFit.ts.
   // Nor is it room when their own answers leave out its exercises: that line says why.

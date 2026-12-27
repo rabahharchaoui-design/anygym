@@ -13,8 +13,9 @@ import { gymKitOf } from '../intake/planFit';
 import { generatorInputOf, yourPlanWords } from '../intake/yourPlan';
 import { readFocusReport } from '../plan/focusMetadata';
 import { focusPassed, focusSummary } from '../plan/focusPriority';
-import { focusLine, focusRow } from '../plan/focusWords';
-import { supports, workoutIdOf } from '../swap';
+import type { FocusResult } from '../plan/focus';
+import { focusLine, focusRow, focusSaysGap } from '../plan/focusWords';
+import { supports, workoutIdOf, type Pattern } from '../swap';
 
 const base: IntakeAnswers = { goals: ['muscle'], experience: '1_2y', days: 3, minutes: 45 };
 /** A bench and nothing else: the bench dip is the one triceps move. (Dumbbells count only with their range, which the questions always ask.) */
@@ -48,6 +49,25 @@ describe('a focus pick with no exercise says the real reason', () => {
   });
   it('two picks for one joint are said once', () => {
     expect(reveal({ ...homeBench, focusPicks: ['front_delts', 'triceps', 'abs'], easyOn: ['shoulders'] }).line).toContain('Front shoulders and Triceps get no exercise of their own: you asked to go easy on your shoulders.');
+  });
+  it('the plan line and the focus line never say the same thing twice, and what only one says stays', () => {
+    const a: IntakeAnswers = { ...homeBench, focusPicks: ['triceps', 'abs'], easyOn: ['shoulders'] };
+    const { line, warning } = reveal(a);
+    expect(line).toContain('Triceps gets no exercise of its own: you asked to go easy on your shoulders.');
+    expect(warning).not.toContain('triceps');
+    expect(reveal({ ...a, focusPicks: ['abs'] }).warning).toContain('No triceps moves: you asked to go easy on your shoulders.');
+    // Another reason is another line: gear for the curls, the knees for the lunges.
+    const bare = reveal({ ...base, place: 'home', equipment: [], focusPicks: ['hamstrings', 'abs'], easyOn: ['knees'] });
+    expect(bare.line).toContain('Hamstrings gets no exercise of its own: you asked to go easy on your knees.');
+    expect(bare.warning).toContain("that takes gear you don't have.");
+  });
+  it('the table of movements and picks is what the exercises say', () => {
+    for (const [pattern, ladder] of Object.entries(SWAP_DATA.patterns)) {
+      const lifts = ladder.candidates.map(workoutIdOf).filter((id) => profileFor(id).role === 'lift');
+      const every = FOCUS_PICKS.map((p) => p.id).filter((p) => lifts.length && lifts.every((id) => focusFacts(id, profileFor(id)).picks.includes(p)));
+      const said = FOCUS_PICKS.map((p) => p.id).filter((id) => focusSaysGap({ pattern: pattern as Pattern, why: ['gear'] }, [{ id, total: 0, extra: 0, state: 'no_move', gear: true } as FocusResult]));
+      expect(said, pattern).toEqual(every);
+    }
   });
   it('the never list and years of training have their own words', () => {
     const never = liftsFor('calves').map(workoutIdOf);
