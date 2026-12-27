@@ -150,7 +150,7 @@ test('(4) "Enter another bar weight" asks for a brand bar once, then uses it', a
   expect(errors).toEqual([]);
 });
 
-test('(5) storage that refuses drafts: a picked weight and reps survive switching exercises, with one plain warning', async ({ page }) => {
+test('(5) storage that refuses drafts: a picked weight and reps survive switching exercises and a reload, with no false warning', async ({ page }) => {
   const errors = watchErrors(page);
   await page.addInitScript(() => {
     const real = Storage.prototype.setItem;
@@ -165,7 +165,6 @@ test('(5) storage that refuses drafts: a picked weight and reps survive switchin
   await openPicker(squat);
   await picker(page).getByRole('button', { name: 'Add 45 lb plate to each side' }).tap();
   await done(page);
-  await expect(page.getByRole('status').filter({ hasText: 'Drafts will not survive a reload on this phone' })).toBeVisible();
   await squat.getByTestId('reps-cell').first().tap();
   await squat.getByRole('button', { name: 'More reps' }).tap();
   await squat.getByRole('button', { name: 'Done', exact: true }).tap();
@@ -179,6 +178,10 @@ test('(5) storage that refuses drafts: a picked weight and reps survive switchin
   await expect(squat.getByTestId('reps-cell').first()).toHaveText('9');
   await expect(logButton(page)).toHaveAccessibleName('Log set 1: 135 lb × 9');
   expect(await page.evaluate(() => localStorage.getItem('anygym-drafts'))).toBeNull();
+  // localStorage alone refused them: IndexedDB kept them, so nothing is warned about and a reload has them.
+  await expect(page.getByTestId('drafts-unsaved')).toHaveCount(0);
+  await page.reload();
+  await expect(logButton(page)).toHaveAccessibleName('Log set 1: 135 lb × 9');
   expect(errors).toEqual([]);
 });
 
