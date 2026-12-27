@@ -226,3 +226,8 @@
   min-height: calc(var(--tap-min) * 7 + var(--space-6));
   margin-bottom: var(--space-5);
 }
+
+/* PLAN POL1: a lift's skeleton starts where its first group does (ui/Reveal hands one over to the other). */
+.groupSkeleton {
+  margin-top: var(--space-6);
+}
