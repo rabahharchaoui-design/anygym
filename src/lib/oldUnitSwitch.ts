@@ -7,7 +7,7 @@ import type { Gym, Session, WorkoutSet } from '../db/types';
 
 type Rack = Pick<Gym, 'type' | 'unit' | 'dumbbellRange' | 'equipmentCheckedAt' | 'otherUnit'>;
 
-/** Could this gym's rack be one the old switch put there? Never once it switched the new way (otherUnit): that keeps the rack. */
+/** Could this gym's rack be one the old switch put there? Never once it switched the new way (otherUnit): that keeps the rack, and setGymUnit asked this of the one it left. */
 export const mayBeOldSwitch = (gym: Rack): boolean => gym.equipmentCheckedAt !== undefined && gym.otherUnit === undefined && hasPresetRack(gym);
 
 /**

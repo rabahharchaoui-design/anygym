@@ -8,7 +8,7 @@ import { setGymEquipment } from '../gymList';
 import { makeGym } from '../gyms';
 import { saveIntake } from '../intake';
 import { AnyGymDB } from '../schema';
-import type { Gym } from '../types';
+import type { Gym, Session, WorkoutSet } from '../types';
 import { dumbbellsInRange } from '../../lib/load';
 
 let db: AnyGymDB;
@@ -163,6 +163,48 @@ describe('Dumbbells turned off', () => {
     const fresh = makeGym({ name: 'New', type: 'full', unit: 'lb' }, 2);
     await db.gyms.add(fresh);
     expect((await off(fresh)).rackAside).toBeUndefined();
+  });
+});
+
+describe('a rack the old switch put there, units switched again before it was asked about', () => {
+  /** Confirmed in lb at 100, switched by the old code (the kg preset, still confirmed), trained in `unit` since. */
+  const hit = async (unit: 'lb' | 'kg') => {
+    const { type } = gym;
+    const old = { ...makeGym({ name: 'Old', type, unit: 'kg' }, 1), equipmentCheckedAt: 100 };
+    await db.gyms.add(old);
+    await db.sessions.add({ id: `s-${old.id}`, gymId: old.id, startedAt: 150, endedAt: 160, imported: false } as Session);
+    await db.sets.add({ id: `x-${old.id}`, sessionId: `s-${old.id}`, exerciseId: 'dumbbell-bench-press', order: 0, kind: 'work', uncertain: false, load: { kind: 'dumbbell_each', unit, total: 40 } } as WorkoutSet);
+    return old;
+  };
+
+  it('is still asked about when its unit is back; the unit switched to is asked, not given a preset', async () => {
+    const old = await hit('lb');
+    const lb = await setGymUnit(old.id, 'lb', db);
+    expect(lb).toMatchObject({ dumbbellRange: null });
+    expect(lb.equipmentCheckedAt).toBeUndefined();
+    const kg = await setGymUnit(old.id, 'kg', db);
+    expect(kg.dumbbellRange).toEqual(old.dumbbellRange);
+    expect(kg.equipmentCheckedAt).toBeUndefined();
+  });
+
+  it('also with Dumbbells turned off in between', async () => {
+    const old = await hit('lb');
+    await setGymEquipment(old.id, old.equipment.filter((e) => e !== 'dumbbells'), undefined, db);
+    await setGymUnit(old.id, 'lb', db);
+    await setGymEquipment(old.id, old.equipment, undefined, db);
+    expect((await setGymUnit(old.id, 'kg', db)).equipmentCheckedAt).toBeUndefined();
+  });
+
+  it('Undo of the switch is still the exact gym', async () => {
+    const old = await hit('lb');
+    await setGymUnit(old.id, 'lb', db);
+    expect(await undoGymUnit(old, db)).toEqual(old);
+  });
+
+  it('a preset confirmed with nothing to say it was switched stays confirmed', async () => {
+    const old = await hit('kg');
+    await setGymUnit(old.id, 'lb', db);
+    expect((await setGymUnit(old.id, 'kg', db)).equipmentCheckedAt).toBe(100);
   });
 });
 

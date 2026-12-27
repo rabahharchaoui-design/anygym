@@ -53,6 +53,23 @@ test('Looks right confirms it again and it is not asked any more', async ({ page
   await expect(row(page)).toHaveCount(0);
 });
 
+test('units switched again before it was seen: still asked once that unit is back', async ({ page }) => {
+  await page.goto('./');
+  await expect(row(page)).toBeVisible();
+  const gym = { ...(await dbAll<Gym>(page, 'gyms')).find((g) => g.isActive)!, equipmentCheckedAt: Date.now() - 10 * DAY };
+  await dbPut(page, { gyms: [gym] });
+  await seedFinished(page, { 'dumbbell-bench-press': [{ reps: 10, load: { kind: 'dumbbell_each', unit: 'kg', total: 40 } }] });
+  await page.goto('./#/settings');
+  await page.reload();
+  for (const unit of ['kg', 'lb']) {
+    await page.getByTestId('settings-units').getByRole('radio', { name: unit, exact: true }).tap();
+    await expect.poll(async () => (await dbAll<Gym>(page, 'gyms')).find((g) => g.id === gym.id)!.unit).toBe(unit);
+  }
+  await page.goto('./#/');
+  await row(page).tap();
+  await expect(page.getByTestId('gym-check').getByTestId('range-max')).toHaveValue('100');
+});
+
 test('a confirmed preset with no sign of a switch is never asked', async ({ page }) => {
   await confirmedPreset(page, 'lb');
   await expect(row(page)).toHaveCount(0);

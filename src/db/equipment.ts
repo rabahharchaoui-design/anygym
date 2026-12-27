@@ -2,6 +2,7 @@
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { BarId, EquipmentWeight, Gym, PlateColors, Unit } from './types';
 import { sharedKey } from './gyms';
+import { oldSwitchFound } from './gymCheck';
 import { gymInUnit } from './gymUnitAnswers';
 import { preserveLegacyBars } from './history';
 
@@ -100,6 +101,8 @@ export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defau
     if (gym.unit === unit) return gym;
     await preserveLegacyBars(db, gym);
     const next = gymInUnit(gym, unit);
+    // The rack it leaves may be one the old switch put there, not asked about yet: kept as not confirmed, so it is asked when it is back.
+    if (next.otherUnit && (await oldSwitchFound({ ...gym, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null }, db))) delete next.otherUnit.equipmentCheckedAt;
     await db.gyms.put(next);
     return next;
   });
