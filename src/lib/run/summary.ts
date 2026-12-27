@@ -6,6 +6,7 @@ import { averagePace, fromRunPoint, GAP_SEC, pathLengthM, toSegments, type Segme
 import { formatElapsed } from '../timer';
 import { formatDistance, formatPace } from './format';
 import type { LiveRun } from './live';
+import { TIMED_RUN } from './runTypes';
 import { liveRow } from './snapshot';
 
 /** The run row with its end (SPEC 12.11). */
@@ -20,7 +21,7 @@ import type { RunVerdict } from './verdict';
 
 export const VERDICT_WORDS: Record<Exclude<RunVerdict, 'ok'>, { title: string; line: string }> = {
   'no-gps': { title: 'No GPS on this run', line: 'The phone never found a position it could trust, so there is no distance or route to show.' },
-  'time-only': { title: 'Timed run', line: 'Location was off for AnyGym, so only the time was kept: no distance, pace or route.' },
+  'time-only': { title: TIMED_RUN, line: 'Location was off for AnyGym, so only the time was kept: no distance, pace or route.' },
   'too-short': { title: 'Too short to measure', line: 'Under 50 m was recorded. That is too little for an honest distance or pace.' },
 };
 

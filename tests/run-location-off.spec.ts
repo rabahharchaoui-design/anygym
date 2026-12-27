@@ -152,6 +152,8 @@ test('location off: the clock runs from GO, and the summary and History show the
   const row = page.getByTestId('history-run-row');
   await expect(row).toContainText(/1:\d\d/);
   await expect(row).toContainText('Time only');
+  await expect(row, 'the title the summary gave it').toContainText('Timed run');
   await row.tap();
+  await expect(page.getByRole('heading', { name: 'Timed run', exact: true })).toBeVisible();
   await expect(page.getByTestId('run-detail-plain')).toContainText('Location was off for AnyGym');
 });

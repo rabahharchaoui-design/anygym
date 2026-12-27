@@ -5,7 +5,7 @@ import { planById } from '../../data/plans';
 import type { Run, Session } from '../../db/types';
 import type { DistanceUnit } from '../../lib/intake/answers';
 import { distanceWithUnit } from '../../lib/run/format';
-import { runLabel } from '../../lib/run/runTypes';
+import { TIMED_RUN, runLabel } from '../../lib/run/runTypes';
 import { runVerdict } from '../../lib/run/verdict';
 import { formatElapsed } from '../../lib/timer';
 import { dayIndexOf } from '../../lib/plans';
@@ -93,12 +93,12 @@ export function importNumbers(sessions: readonly Session[]): Map<string, { n: nu
   return out;
 }
 
-/** "Intervals", or "Distance · 5 km" when the run had a goal (the words the run summary uses). */
-export const runTitle = (run: Run): string => `${runLabel(run.type)}${run.goal ? ` · ${run.goal}` : ''}`;
-
 const NO_DISTANCE = 'No distance recorded';
 /** A timed run (location off): the time is real, there is no distance. */
 const timeOnly = (run: Run): boolean => runVerdict(run) === 'time-only';
+
+/** "Intervals", or "Distance · 5 km" when the run had a goal; "Timed run" with location off (the words the run summary uses). */
+export const runTitle = (run: Run): string => (timeOnly(run) ? TIMED_RUN : `${runLabel(run.type)}${run.goal ? ` · ${run.goal}` : ''}`);
 
 /** "5.02 km · 31:08". A run with no usable distance (SPEC 12.3: no GPS) shows words, never numbers. */
 export function runFacts(run: Run, unit: DistanceUnit): string {

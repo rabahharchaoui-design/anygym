@@ -9,5 +9,8 @@ export const RUN_TYPES: ReadonlyArray<{ value: RunType; label: string }> = [
   { value: 'intervals', label: 'Intervals' },
 ];
 
+/** What a run with location off is called on its summary, its History row and its detail (SPEC 12.2): only its time was kept. */
+export const TIMED_RUN = 'Timed run';
+
 /** The run type as the screens say it. Anything else is just "Run" (never a raw stored word). */
 export const runLabel = (type: string): string => RUN_TYPES.find((t) => t.value === type)?.label ?? 'Run';

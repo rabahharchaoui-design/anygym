@@ -221,7 +221,7 @@ Why this matters: GPS cannot be tested on a desk. Take 10 minutes, go outside.
 
 - [ ] Before you leave: Airplane mode off, location allowed for AnyGym. If the run says "This phone will not keep the screen on by itself. Set Auto-Lock to Never while you run.", do that (iPhone Settings, Display & Brightness, Auto-Lock).
 - [ ] Tap Run. The screen is "Run With Me". If location is off, a small card says "Location is off. Only your time will be kept." and "Turn on GPS" (before the phone has been asked: "No location, so no map. You can still start.").
-- [ ] With location still off, tap Start: the clock runs from GO, distance and pace show "--". Hold to end: "Timed run", the time, a line that says location was off, and how to turn it on. Tap Done; History shows the time and "Time only". (Turn location on and come back before the next step.)
+- [ ] With location still off, tap Start: the clock runs from GO, distance and pace show "--". Hold to end: "Timed run", the time, a line that says location was off, and how to turn it on. Tap Done; History shows "Timed run", the time and "Time only", and opening it shows the same title. (Turn location on and come back before the next step.)
 - [ ] Tap "Turn on GPS" and allow. A dark map shows a blue dot in the middle, near where you stand. Wait about 30 seconds outside.
 - [ ] Choose Free run, then tap Start. The first time, a sheet "Before your first run" says to keep the app open with the screen on, that your music keeps playing, and that locking the phone pauses GPS. Tap "Got it".
 - [ ] A countdown fills the screen: 3, 2, 1, then GO.
