@@ -60,6 +60,12 @@ async function shortOfRoom(): Promise<boolean> {
   }
 }
 
+/** The app's own files are saved: the service worker has taken the page (clientsClaim, vite.config.ts), or it took too long. */
+async function appSaved(signal: AbortSignal): Promise<void> {
+  const end = Date.now() + APP_FIRST_MS;
+  while (navigator.serviceWorker && !navigator.serviceWorker.controller && !signal.aborted && Date.now() < end) await wait(500);
+}
+
 /** The photos this gym needs, as one string (so the same list never starts again). */
 async function gymPhotoUrls(): Promise<string> {
   const gym = await getActiveGym();
@@ -94,7 +100,7 @@ export function startGymPhotoWarm(planUrls: readonly string[]): () => void {
   let appKept = false;
 
   const round = async (signal: AbortSignal): Promise<WarmResult> => {
-    if (!appKept && 'serviceWorker' in navigator) await Promise.race([navigator.serviceWorker.ready, wait(APP_FIRST_MS)]);
+    if (!appKept) await appSaved(signal);
     appKept = true;
     if (await shortOfRoom()) return NO_ROOM;
     const urls = [...new Set([...planUrls, ...(gymUrls ? gymUrls.split('\n') : [])])];
