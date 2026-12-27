@@ -21,9 +21,21 @@ function advance(ch: string): number {
   return OTHER;
 }
 
+const widthOf = (text: string): number => [...text].reduce((sum, ch) => sum + advance(ch) + TRACKING, 0);
+
 /** The printed width in em of the longest word of `title`. Never less than one letter. */
 export function titleEm(title: string): number {
   const words = title.split(/\s+/).filter(Boolean);
-  const widest = Math.max(OTHER, ...words.map((w) => [...w].reduce((sum, ch) => sum + advance(ch) + TRACKING, 0)));
-  return widest * SAFETY;
+  return Math.max(OTHER, ...words.map(widthOf)) * SAFETY;
+}
+
+/** A title longer than this (a plan made around their joints says so in its name) is sized to two lines, never four or five. */
+const LONG_TITLE = 28;
+
+/** The line width in em a title is sized to: its longest word, or for a long title the line at which it takes two. */
+export function titleLineEm(title: string): number {
+  const words = title.split(/\s+/).filter(Boolean);
+  if (title.length <= LONG_TITLE || words.length < 2) return titleEm(title);
+  const halves = words.slice(1).map((_, i) => Math.max(widthOf(words.slice(0, i + 1).join(' ')), widthOf(words.slice(i + 1).join(' '))));
+  return Math.min(...halves) * SAFETY;
 }

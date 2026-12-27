@@ -12,6 +12,7 @@ import { BackButton } from '../../ui/BackButton';
 import { BottomCTA } from '../../ui/BottomCTA';
 import { ChoiceCard } from '../../ui/ChoiceCard';
 import { useNav } from '../../ui/nav';
+import { titleLineEm } from '../../ui/titleFit';
 import { useTapGuard } from '../../hooks/useTapGuard';
 import { usePlanPlace } from '../../hooks/usePlanPlace';
 import type { IntakeAnswers } from '../../lib/intake/funnel';
@@ -157,7 +158,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
           {plan && <ArtScene name="planReady" width={72} end />}
         </div>
         <section className={revealStyles.planCard} aria-label={plan ? plan.name : 'No plan yet'} data-testid="reveal-card">
-          {plan && <p className={revealStyles.planName} data-testid="reveal-plan-name">{plan.name}</p>}
+          {plan && <p className={revealStyles.planName} data-testid="reveal-plan-name" style={{ '--title-em': titleLineEm(plan.name).toFixed(3) } as CSSProperties}>{plan.name}</p>}
           {words?.summary ? (
             <>
               {/* Round 3 (B2): one honest line up front; the fit details one tap away, every fact kept. */}
