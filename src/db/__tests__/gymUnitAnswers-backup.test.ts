@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { exportBackup, restoreMerge, restoreReplace } from '../backup';
 import { setGymUnit } from '../equipment';
+import { setGymEquipment } from '../gymList';
 import { makeGym } from '../gyms';
 import { AnyGymDB } from '../schema';
 import type { Gym } from '../types';
@@ -47,6 +48,15 @@ describe('backup of a gym that switched units', () => {
     await to.gyms.add(makeGym({ name: 'Here', type: 'home', unit: 'kg', isActive: true }, 2));
     await restoreMerge(await parsed(), to);
     expect(await to.gyms.get(gym.id)).toEqual({ ...kg, isActive: false });
+  });
+
+  it('a rack put aside while Dumbbells is off comes back too, and a broken one is refused', async () => {
+    const off = await setGymEquipment(gym.id, gym.equipment.filter((e) => e !== 'dumbbells'), undefined, from);
+    await restoreReplace(await parsed(), to);
+    expect(await to.gyms.toArray()).toEqual([off]);
+    expect(off.rackAside).toEqual(ODD);
+    await from.gyms.put({ ...off, rackAside: { ...ODD, step: 0 } });
+    expect(parseBackup(serializeBackup(await exportBackup(from))).ok).toBe(false);
   });
 
   it('a gym that never switched (an old backup) restores as it was', async () => {

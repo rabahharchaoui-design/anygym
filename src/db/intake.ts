@@ -5,6 +5,7 @@
 import { getActiveGym } from './bootstrap';
 import { equipmentPreset } from './gyms';
 import { setGymUnit } from './equipment';
+import { withDumbbells } from './gymUnitAnswers';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types';
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
@@ -64,7 +65,7 @@ const DEFAULT_GYM_NAME = 'My Gym';
 function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly EquipmentId[], answers: IntakeAnswers, samePlace: boolean, switched: boolean): DumbbellRange | null {
   if (!equipment.includes('dumbbells')) return null;
   if (answers.dumbbellRange) return answers.dumbbellRange;
-  if (samePlace && (gym.dumbbellRange || switched)) return gym.dumbbellRange;
+  if (samePlace && (gym.dumbbellRange || gym.rackAside || switched)) return gym.dumbbellRange ?? gym.rackAside ?? null;
   return equipmentPreset(type, gym.unit).dumbbellRange;
 }
 
@@ -132,7 +133,7 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
         const equipment = answers.equipment ?? equipmentPreset(type, gym.unit).equipment;
         const samePlace = baseline?.place === answers.place;
         const next: Gym = {
-          ...gym,
+          ...withDumbbells(gym, equipment.includes('dumbbells')),
           type,
           // TF1 decision 13: the place said here is kept, so a redo can tell outdoors from a bodyweight room.
           place: answers.place,
@@ -141,7 +142,10 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
           dumbbellRange: dumbbellRangeFor(gym, type, equipment, answers, samePlace, switched),
         };
         // Another place: the weights kept for the other unit were the old one's.
-        if (!samePlace) delete next.otherUnit;
+        if (!samePlace) {
+          delete next.otherUnit;
+          delete next.rackAside;
+        }
         // PLAN G1b: the equipment step answered is the gym's equipment confirmed; skipped (the
         // place's preset used), it is a guess, so it stays (or becomes) unconfirmed and Today asks.
         if (equipmentAnswered(answers) && !(switched && equipment.includes('dumbbells') && !next.dumbbellRange)) next.equipmentCheckedAt = now;

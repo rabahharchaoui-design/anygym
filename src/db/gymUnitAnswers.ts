@@ -1,15 +1,30 @@
 // A gym's weights per unit (SPEC 3: lb or kg is per gym). Every weight a gym stores is in its unit, so a
 // switch puts the ones it has aside (Gym.otherUnit) and brings back the ones kept for the new unit. Pure.
 import { defaultBars, defaultPlateInventory, defaultStackStep, equipmentPreset, hasPresetRack } from './gyms';
-import type { Gym, Unit } from './types';
+import type { DumbbellRange, Gym, Unit } from './types';
 
 /** Everything a gym stores in its unit, and when its equipment was confirmed in that unit. */
 type GymUnitAnswers = NonNullable<Gym['otherUnit']>;
 
+/** `rack`, unless it is only the app's own guess (the preset, never confirmed): that is not an answer to keep. */
+const answered = (gym: Pick<Gym, 'type'>, a: Pick<GymUnitAnswers, 'unit' | 'dumbbellRange' | 'equipmentCheckedAt'>): DumbbellRange | undefined =>
+  !a.dumbbellRange || (a.equipmentCheckedAt === undefined && hasPresetRack({ type: gym.type, unit: a.unit, dumbbellRange: a.dumbbellRange })) ? undefined : a.dumbbellRange;
+
+/**
+ * Dumbbells off or on. Off: the gym has none, in both units, so no rack is used; the rack given in this unit
+ * is put aside (Gym.rackAside) and the other unit's stays where it is. On: the rack put aside is back.
+ */
+export function withDumbbells(gym: Gym, on: boolean): Gym {
+  const { rackAside, ...rest } = gym;
+  if (on) return { ...rest, dumbbellRange: gym.dumbbellRange ?? rackAside ?? null };
+  const aside = answered(gym, gym) ?? rackAside;
+  return { ...rest, dumbbellRange: null, ...(aside ? { rackAside: aside } : {}) };
+}
+
 /** What the gym holds in its unit now, to keep for when that unit comes back. */
 function answersOf(gym: Gym): GymUnitAnswers {
-  const { unit, dumbbellRange, bars, stackStep, plateInventory, equipmentWeights, equipmentCheckedAt } = gym;
-  return { unit, dumbbellRange, bars, stackStep, plateInventory, equipmentWeights, ...(equipmentCheckedAt !== undefined ? { equipmentCheckedAt } : {}) };
+  const { unit, bars, stackStep, plateInventory, equipmentWeights, equipmentCheckedAt } = gym;
+  return { unit, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null, bars, stackStep, plateInventory, equipmentWeights, ...(equipmentCheckedAt !== undefined ? { equipmentCheckedAt } : {}) };
 }
 
 /**
@@ -41,12 +56,15 @@ function checkedAt(gym: Gym, kept: GymUnitAnswers): number | undefined {
 export function gymInUnit(gym: Gym, unit: Unit): Gym {
   if (gym.unit === unit) return gym;
   const kept = gym.otherUnit?.unit === unit ? gym.otherUnit : unansweredIn(gym, unit);
-  const { equipmentCheckedAt: _was, ...rest } = gym;
+  const { equipmentCheckedAt: _was, rackAside: _aside, ...rest } = gym;
   const checked = checkedAt(gym, kept);
+  const on = gym.equipment.includes('dumbbells');
+  const aside = on ? undefined : answered(gym, kept);
   return {
     ...rest,
     unit,
-    dumbbellRange: gym.equipment.includes('dumbbells') ? kept.dumbbellRange : null,
+    dumbbellRange: on ? kept.dumbbellRange : null,
+    ...(aside ? { rackAside: aside } : {}),
     bars: kept.bars,
     stackStep: kept.stackStep,
     plateInventory: kept.plateInventory,

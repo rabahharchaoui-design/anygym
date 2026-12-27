@@ -106,6 +106,27 @@ test('kg is asked with the gym check, and each unit then keeps its own rack and 
   expect(errors).toEqual([]);
 });
 
+test('Dumbbells off in one unit, then a switch: turned on again, each unit has its own rack back @matrix', async ({ page }) => {
+  const lb = await confirmedLbGym(page);
+  const KG = { min: 2, max: 24, step: 2 };
+  const otherUnit = { unit: 'kg', dumbbellRange: KG, bars: { olympic: 20, trap: null, smith: null, ez: null }, stackStep: 5, plateInventory: [], equipmentWeights: {}, equipmentCheckedAt: 1_700_000_000_000 };
+  await dbPut(page, { gyms: [{ ...lb, otherUnit }] });
+  const dumbbells = page.getByTestId('equip-dumbbells');
+  await page.goto(`./#/settings/gyms/${lb.id as string}/equipment`);
+  await dumbbells.tap();
+  await expect.poll(async () => (await activeGym(page)).dumbbellRange).toBeNull();
+
+  await switchTo(page, 'kg');
+  expect((await activeGym(page)).dumbbellRange).toBeNull();
+  await page.goto(`./#/settings/gyms/${lb.id as string}/equipment`);
+  await expect(dumbbells).toHaveAttribute('aria-pressed', 'false');
+  await dumbbells.tap();
+  await expect(page.getByTestId('range-max')).toHaveValue('24');
+  expect((await activeGym(page)).dumbbellRange).toEqual(KG);
+  await switchTo(page, 'lb');
+  expect((await activeGym(page)).dumbbellRange).toEqual(RACK);
+});
+
 test("a gym still on the app's own unconfirmed preset is a new gym in kg: dumbbells to pick, and the same question on Today", async ({ page }) => {
   await page.clock.install();
   await page.goto('./');

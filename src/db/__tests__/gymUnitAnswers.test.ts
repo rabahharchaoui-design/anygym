@@ -121,6 +121,51 @@ describe('switching units', () => {
   });
 });
 
+describe('Dumbbells turned off', () => {
+  const off = (g: Gym) => setGymEquipment(g.id, g.equipment.filter((e) => e !== 'dumbbells'), undefined, db);
+  const on = (g: Gym) => setGymEquipment(g.id, [...g.equipment, 'dumbbells'], undefined, db);
+  const bothRacks = async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await setGymEquipment(gym.id, gym.equipment, KG, db, 'kg');
+    await confirmGymEquipment(gym.id, 200, db);
+    return setGymUnit(gym.id, 'lb', db);
+  };
+
+  it('in one unit, then a switch: none in either while off, both racks back when on again', async () => {
+    await off(await bothRacks());
+    expect((await stored()).dumbbellRange).toBeNull();
+    const kg = await setGymUnit(gym.id, 'kg', db);
+    expect(kg.dumbbellRange).toBeNull();
+    expect((await on(kg)).dumbbellRange).toEqual(KG);
+    const lb = await setGymUnit(gym.id, 'lb', db);
+    expect(lb.dumbbellRange).toEqual(ODD);
+    expect(lb.rackAside).toBeUndefined();
+  });
+
+  it('however often the unit is switched while off', async () => {
+    await off(await bothRacks());
+    for (const u of ['kg', 'lb', 'kg', 'lb'] as const) expect((await setGymUnit(gym.id, u, db)).dumbbellRange).toBeNull();
+    expect((await on(await stored())).dumbbellRange).toEqual(ODD);
+    expect((await setGymUnit(gym.id, 'kg', db)).dumbbellRange).toEqual(KG);
+  });
+
+  it('in a unit never answered: on again there is asked, the first rack is still kept', async () => {
+    await setGymUnit(gym.id, 'kg', db);
+    await off(await stored());
+    expect((await on(await stored())).dumbbellRange).toBeNull();
+    expect((await setGymUnit(gym.id, 'lb', db)).dumbbellRange).toEqual(ODD);
+  });
+
+  it('a rack cleared by hand does not come back, nor one only the app guessed', async () => {
+    await setGymEquipment(gym.id, gym.equipment, null, db);
+    await off(await stored());
+    expect((await on(await stored())).dumbbellRange).toBeNull();
+    const fresh = makeGym({ name: 'New', type: 'full', unit: 'lb' }, 2);
+    await db.gyms.add(fresh);
+    expect((await off(fresh)).rackAside).toBeUndefined();
+  });
+});
+
 describe('the intake', () => {
   const units = (weight: 'lb' | 'kg') => ({ weight, distance: 'km' as const, measure: 'cm' as const, body: 'male' as const });
 
