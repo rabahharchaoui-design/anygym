@@ -22,7 +22,7 @@ test('plan photos retry a failed download and keep the photos already saved @mat
           state.failed = url;
           return new Response('', { status: 503 });
         }
-        return new Response('photo', { status: 200 });
+        return new Response('photo', { status: 200, headers: { 'Content-Type': 'image/webp' } });
       } finally { state.active--; }
     };
   });

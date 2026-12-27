@@ -50,6 +50,8 @@ export interface WarmDeps {
   /** Resolves when the phone is idle enough for the next batch. */
   idle: () => Promise<void>;
   online: () => boolean;
+  /** Only pictures are kept (the picture caches): a Wi-Fi sign-in page answers 200 too. */
+  pictures?: boolean;
 }
 
 /** `full`: stopped because the phone has no room (a save refused, or the pictures cleared to make room). */
@@ -85,7 +87,8 @@ export async function warmPhotos(urls: readonly string[], deps: WarmDeps, signal
       }
       const res = await deps.fetch(url, signal);
       // Only a whole, same origin picture is kept (never an error page or a partial answer).
-      if (!res.ok || res.status !== 200 || res.type === 'opaque') {
+      const wrongKind = deps.pictures && !res.headers.get('content-type')?.startsWith('image/');
+      if (!res.ok || res.status !== 200 || res.type === 'opaque' || wrongKind) {
         result.failed++;
         return;
       }
@@ -112,6 +115,7 @@ export function browserWarmDeps(cacheName: string = PHOTO_CACHE): WarmDeps | nul
   const ric = (globalThis as IdleWindow).requestIdleCallback;
   return {
     open: () => caches.open(cacheName),
+    pictures: PICTURE_CACHES.includes(cacheName),
     fetch: (url, signal) => fetch(url, { credentials: 'same-origin', signal }),
     idle: () => new Promise<void>((done) => (ric ? ric(() => done(), { timeout: 2000 }) : setTimeout(done, 300))),
     online: () => navigator.onLine !== false,
