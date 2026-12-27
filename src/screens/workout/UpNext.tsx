@@ -43,8 +43,7 @@ export function useUpNextState(w: Workout, sessionId: string): UpNextState {
     const intake = profile.data?.intake;
     const done = doneKey.split('|').filter(Boolean).map((id) => profileFor(id, w.nameOf(id)));
     const taken = new Set(inWorkout.split('|').map(SWAP_DATA.sameAs));
-    const never = neverRuleOf(profile.data);
-    const pool = upNextPool(gym).filter((p) => !taken.has(SWAP_DATA.sameAs(p.id)) && !never(p.id));
+    const pool = upNextPool(gym, neverRuleOf(profile.data)).filter((p) => !taken.has(SWAP_DATA.sameAs(p.id)));
     const goal = (intake ? goalsOf(intake)[0] : undefined) as Goal | undefined;
     return upNextIdeas(done, pool, {
       goal,

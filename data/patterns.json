@@ -218,7 +218,7 @@
   "deadlift": {"pattern":"hinge","requires":[["barbell_rack"]]},
   "decline-bench-sit-up": {"pattern":"core","requires":null},
   "dumbbell-arnold-shoulder-press": {"pattern":"vertical push","requires":[["dumbbells"],["adjustable_bench"]]},
-  "dumbbell-bench-press": {"pattern":"horizontal push","requires":[["dumbbells"],["flat_bench","adjustable_bench"]]},
+  "dumbbell-bench-press": {"pattern":"horizontal push","requires":[["dumbbells"],["flat_bench","adjustable_bench"]],"covers":["One_Arm_Dumbbell_Bench_Press"]},
   "dumbbell-front-raise": {"pattern":null,"requires":[["dumbbells"]],"covers":["Front_Dumbbell_Raise"]},
   "dumbbell-lateral-raise": {"pattern":"lateral delt","requires":[["dumbbells"]],"covers":["Seated_Side_Lateral_Raise"]},
   "dumbbell-shrug": {"pattern":null,"requires":[["dumbbells"]]},

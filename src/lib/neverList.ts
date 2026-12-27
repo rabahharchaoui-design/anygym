@@ -7,7 +7,8 @@ import { PATTERNS, workoutIdOf, type SwapData } from './swap';
 
 /** Every key (sameAs) a saved choice stands for, its own first. */
 export function keysOf(data: SwapData, id: string): string[] {
-  const row = data.planExercises[id];
+  // The catalog's own card of an exercise a row `is` ("Dumbbell Bicep Curl") covers what that row does.
+  const row = data.planExercises[id] ?? Object.values(data.planExercises).find((r) => r.is === id);
   return [...new Set([id, ...(row?.is ? [row.is] : []), ...(row?.covers ?? [])].map(data.sameAs))];
 }
 

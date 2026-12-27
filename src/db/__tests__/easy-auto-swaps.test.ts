@@ -74,4 +74,22 @@ describe('automatic swaps read Go easy on', () => {
     expect(lift).toBeDefined();
     expect(lift!.variation?.id).toBe(to);
   });
+
+  it.each([
+    [{ intake: { experience: '1_2y', never: ['front-squat'] } }, 'barbell-back-squat', 'barbell', 'Smith_Machine_Squat'],
+    [{ dislikes: { never: ['front-squat'] } }, 'barbell-back-squat', 'barbell', 'Smith_Machine_Squat'],
+    // What the name covers goes with it: nothing else is a leg extension.
+    [{ intake: { experience: '1_2y', never: ['leg-extension'] } }, 'machine-seated-leg-extension', 'stack', undefined],
+  ] as const)("the coach's variation keeps to the never list, %j", async (said, id, kind, to) => {
+    await db.profile.put({ id: 'me', createdAt: 1, defaultUnit: 'lb', intakeDoneAt: 1, ...said } as never);
+    const now = Date.now();
+    const at = PLAN.days.findIndex((d) => d.blocks.some((b) => b.items.some((i) => i.exerciseId === id)));
+    await db.planState.put({ id: 'active', planId: PLAN.id, startedAt: 1, weekIndex: 0, nextDayIndex: at, doneDays: [] });
+    await db.sessions.add({ id: 'w', gymId: full.id, startedAt: now - 86_400_000, endedAt: now - 82_800_000, imported: false, exerciseIds: [id] });
+    const load = loadAt(kind, kind === 'stack' ? 50 : 135, { unit: 'lb', base: kind === 'stack' ? 0 : 45, plates: [45, 25, 10, 5, 2.5], collars: 'none', dumbbellRange: null, stackStep: 5 })!;
+    await db.sets.add({ id: 'w0', sessionId: 'w', exerciseId: id, order: 0, kind: 'work', reps: 8, load, uncertain: false });
+    const lift = (await coachData(now, db)).lifts.find((l) => l.exerciseId === id);
+    expect(lift).toBeDefined();
+    expect(lift!.variation?.id).toBe(to);
+  });
 });
