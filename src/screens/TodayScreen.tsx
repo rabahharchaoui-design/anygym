@@ -45,7 +45,8 @@ import { AS_PLANNED, fitWords } from '../lib/timeBudget';
 import { canBuild, lastChip } from '../lib/quick';
 import { QUICK_DEPS } from '../data/quick';
 import { baseInput, kitOf } from './quick/quickInput';
-import { equipmentPath } from '../ui/takeTo';
+import { rackNotSet, rackNotSetWords } from '../lib/missingGear';
+import { equipmentPath, type CameFrom } from '../ui/takeTo';
 import { useCoach } from './today/useCoach';
 import { CoachCard, CoachLine } from './today/CoachCard';
 import { FreshMuscles } from './today/FreshMuscles';
@@ -332,9 +333,9 @@ export function TodayScreen() {
               <ChevronRight className={styles.buildChevron} width={20} height={20} strokeWidth={2.2} aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" className={`${styles.quick} pressable`} onClick={() => gym && go(equipmentPath(gym.id), { kind: 'push' })} data-testid="build-equipment">
+            <button type="button" className={`${styles.quick} pressable`} onClick={() => gym && go(equipmentPath(gym.id), { kind: 'push', ...(rackNotSet(gym) ? { state: { back: '/', backLabel: 'Back to Today', rack: true } satisfies CameFrom } : {}) })} data-testid="build-equipment">
               <span className={styles.quickLabel}>Add your equipment to get built workouts</span>
-              <span className={styles.quickSub}>Too little here that we can show you yet</span>
+              <span className={styles.quickSub}>{gym && rackNotSet(gym) ? rackNotSetWords(gym) : 'Too little here that we can show you yet'}</span>
             </button>
           ))}
         {/* Also when the saved workouts could not be read: a quick workout still works (no dead end).

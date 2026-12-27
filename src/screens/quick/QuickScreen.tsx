@@ -37,7 +37,8 @@ import { useKeptDeck } from './useKeptDeck';
 import { playCollapse, playGrow, snapTitle } from './quickMoments';
 import { useReview } from './useReview';
 import { baseInput, kitOf } from './quickInput';
-import { equipmentPath } from '../../ui/takeTo';
+import { rackNotSet, rackNotSetWords } from '../../lib/missingGear';
+import { equipmentPath, type CameFrom } from '../../ui/takeTo';
 import styles from './Quick.module.css';
 
 /** The builder's line when a workout was started meanwhile (the words Today's Undo uses for the same rule). */
@@ -265,7 +266,9 @@ export function QuickScreen() {
     }
   });
 
-  const addEquipment = () => gym && go(equipmentPath(gym.id), { kind: 'push' });
+  const noRack = !!kit && rackNotSet(kit);
+  const setRack: CameFrom = { back: '/quick', backLabel: 'Back to Quick workout', rack: true };
+  const addEquipment = () => gym && go(equipmentPath(gym.id), { kind: 'push', ...(noRack ? { state: setRack } : {}) });
 
   // ------------------------------------------------------------ screens
 
@@ -301,8 +304,8 @@ export function QuickScreen() {
           </span>
           <h2 className={styles.emptyTitle}>Not enough here to build one yet</h2>
           {/* FS1: true in every state that reaches it (quickEmpty-fs1.test.ts): thin gear, a newer lifter's rules, a never list. */}
-          <p className={styles.emptyText}>We only build with moves we can show you, and too few of them suit this gym and what you've told us.</p>
-          <Button onClick={addEquipment}>Add equipment</Button>
+          <p className={styles.emptyText}>{noRack && `${rackNotSetWords(kit)}. `}We only build with moves we can show you, and too few of them suit this gym and what you've told us.</p>
+          <Button onClick={addEquipment}>{noRack ? 'Set your dumbbells' : 'Add equipment'}</Button>
           <Button variant="secondary" onClick={() => void pickMyself()}>
             Pick exercises myself
           </Button>
@@ -319,7 +322,7 @@ export function QuickScreen() {
             <h2 id="quick-pick" className={styles.sectionTitle}>
               What do you want to train?
             </h2>
-            <TargetRows plan={plan} rows={targets.rows} onPick={pick} />
+            <TargetRows plan={plan} rows={targets.rows} onPick={pick} onSetRack={addEquipment} />
           </section>
           <button type="button" className={`${styles.myself} pressable`} onClick={() => setBuilding(true)} data-testid="pick-myself">
             Pick exercises myself

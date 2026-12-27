@@ -6,7 +6,7 @@ import type { IntakeAnswers } from '../../lib/intake/funnel';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import { withDislikes, type Dislikes } from '../../lib/quick';
 
-export const kitOf = (gym: Pick<Gym, 'equipment' | 'dumbbellRange'>): GeneratorInput['gym'] => ({ equipment: gym.equipment, dumbbellRange: gym.dumbbellRange });
+export const kitOf = (gym: Pick<Gym, 'equipment' | 'dumbbellRange' | 'unit'>): GeneratorInput['gym'] => ({ equipment: gym.equipment, dumbbellRange: gym.dumbbellRange, unit: gym.unit });
 
 export function baseInput(answers: IntakeAnswers | undefined, gym: GeneratorInput['gym'], dislikes: Dislikes | undefined): GeneratorInput {
   const raw = answers ? generatorInputOf(answers) : { goals: [], gym };

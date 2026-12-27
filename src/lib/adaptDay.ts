@@ -1,9 +1,10 @@
 // A plan day meets a gym (PLAN 3.4, SPEC 7.5; moved out of swap.ts, code organization). Pure: the swap
 // data is passed in. What the day list, Preview, Quick's plan card and the reveal all run.
 import type { SessionSwap } from '../db/types';
+import { missingHere } from './missingGear';
 import type { GymKit } from './picker';
 import type { WorkoutEntry } from './planWorkout';
-import { missingWord, requiresOf, supports, swapCandidates, workoutIdOf, type SwapData, type SwapOptions, type SwapState } from './swap';
+import { requiresOf, supports, swapCandidates, workoutIdOf, type SwapData, type SwapOptions, type SwapState } from './swap';
 
 export type AdaptEntry = Pick<WorkoutEntry, 'exerciseId' | 'seconds' | 'finisher'>;
 
@@ -35,7 +36,7 @@ export function adaptDay(data: SwapData, entries: readonly AdaptEntry[], gym: Gy
     // A plan exercise's own row, else (generated plans, PLAN 3.5) its ladder candidate's gear.
     const needs = requiresOf(data, id);
     if (!needs || supports(needs, gym)) continue;
-    const reason = `no ${missingWord(needs, gym)} here`;
+    const reason = missingHere(needs, gym)!;
     const best = swapCandidates(data, id, gym, { mode: e.seconds !== undefined ? 'seconds' : 'reps', exclude: others(), avoid })[0];
     if (best) {
       const to = workoutIdOf(best);

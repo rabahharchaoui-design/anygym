@@ -10,6 +10,7 @@ import type { ExerciseLoadType } from './loadTypeRule';
 import type { GymKit } from './picker';
 import { adjustEntries, countsToward, dayProgress, orderEntries, recount, type DayProgress, type WorkoutEntry } from './planWorkout';
 import { GEAR } from './gearWords';
+import { hasGear, missingHere, setSince } from './missingGear';
 import { amountText } from './plans';
 import { withNumbers } from './swapEntry';
 import type { SlotNumbers } from './swapPrescription';
@@ -111,16 +112,7 @@ export function validatePatterns(file: PatternFile, catalogIds: ReadonlySet<stri
 
 /** Can this gym do it? Dumbbells also need a range (a gym without one has none). */
 export function supports(requires: Requires, gym: GymKit): boolean {
-  return requires.every((group) => group.some((id) => has(id, gym)));
-}
-
-const has = (id: EquipmentId, gym: GymKit) => gym.equipment.includes(id) && (id !== 'dumbbells' || gym.dumbbellRange !== null);
-
-
-/** The first thing this gym lacks, in plain words ("cable"), or null when it has it all. */
-export function missingWord(requires: Requires, gym: GymKit): string | null {
-  const group = requires.find((g) => !g.some((id) => has(id, gym)));
-  return group ? GEAR[group[0]!].word : null;
+  return requires.every((group) => group.some((id) => hasGear(id, gym)));
 }
 
 // ---------------------------------------------------------------- candidates
@@ -181,11 +173,11 @@ export const SWAP_SHEET_MAX = 4;
 
 /** The one line reason on a candidate: "No barbell here · uses dumbbells", "Same movement · just your body". */
 export function swapReason(data: SwapData, slotId: string, c: Candidate, gym: GymKit): string {
-  const main = c.requires[0]?.find((id) => has(id, gym)); // TF1: the gear this gym has, not the first listed
+  const main = c.requires[0]?.find((id) => hasGear(id, gym)); // TF1: the gear this gym has, not the first listed
   const how = main ? `uses ${GEAR[main].uses}` : 'just your body';
   const slotNeeds = requiresOf(data, slotId);
-  const missing = slotNeeds ? missingWord(slotNeeds, gym) : null;
-  return `${missing ? `No ${missing} here` : 'Same movement'} · ${how}`;
+  const missing = slotNeeds ? missingHere(slotNeeds, gym) : null;
+  return `${missing ? missing[0]!.toUpperCase() + missing.slice(1) : 'Same movement'} · ${how}`;
 }
 
 // ---------------------------------------------------------------- a slot changes
@@ -249,8 +241,10 @@ export function revertSwap(state: SwapState, from: string, to: string, before: S
 // ---------------------------------------------------------------- the words on a changed row (a day meets a gym: adaptDay.ts)
 
 /** The quiet line on a changed row, or null: "Swapped: no cable here", "Nothing fits: no cable here. Skip it." */
-export function swapLine(s: SessionSwap | undefined): string | null {
+export function swapLine(s: SessionSwap | undefined, gym?: GymKit): string | null {
   if (!s) return null;
+  const was = setSince(s.reason, gym);
+  if (was) return s.noFit ? 'Dumbbells are set now. Open it to do it.' : s.current === s.slot ? null : `Swapped: ${was}`;
   if (s.noFit) return `Nothing fits: ${s.reason ?? 'not at this gym'}. Skip it.`;
   if (s.current === s.slot) return null;
   if (s.reason) return `Swapped: ${s.reason}`;

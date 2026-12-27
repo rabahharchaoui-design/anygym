@@ -254,7 +254,7 @@ export function WorkoutScreen() {
         canDown={!!menuId && moveInOrder(ids, menuId, 1, w.entryOf) !== null}
         moveNote={menuEntry?.kind === 'pair' ? 'A pair moves together' : undefined}
         replaceOff={!!menuId && !!menuEntry && (w.done[menuId] ?? 0) >= menuEntry.sets}
-        replaceNote={menuId ? (swapLine(w.swapOf(menuId)) ?? undefined) : undefined}
+        replaceNote={menuId ? (swapLine(w.swapOf(menuId), w.gym) ?? undefined) : undefined}
         removeNote={menuId && w.setsOfExercise(menuId).length > 0 ? `With its ${w.setsOfExercise(menuId).length} ${w.setsOfExercise(menuId).length === 1 ? 'set' : 'sets'}, Undo puts them back` : undefined}
         rest={menuId ? w.restTimeOf(menuId) : 90}
         restOff={menuId ? w.restOffOf(menuId) : false}
