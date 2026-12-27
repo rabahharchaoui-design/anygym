@@ -151,9 +151,16 @@ test('after the restore the first screen says what is left, and the first goal s
   expect(r.under).toEqual([]);
   if (test.info().project.name !== '320 floor') expect(r.content, `content ${r.content} in ${r.clientHeight}`).toBeLessThanOrEqual(r.clientHeight + 1);
   await expect(line).toBeInViewport({ ratio: 1 });
-  await expect(goal).toBeInViewport({ ratio: 1 });
-  /** The first goal, whole, above the pinned button. */
-  const clear = async () => (await goal.boundingBox())!.y + (await goal.boundingBox())!.height <= (await page.getByTestId('intake-cta').boundingBox())!.y;
+  // Its picture and its words, whole. Not the button's own ratio: the grid reaches 12 px past the margin and a clip-path
+  // cuts it back (IntakeRows), empty padding that Chromium counts as out of view and WebKit does not.
+  await expect(goal.locator('[data-icon3d]')).toBeInViewport({ ratio: 1 });
+  await expect(goal.getByText('Build muscle', { exact: true })).toBeInViewport({ ratio: 1 });
+  /** The first goal, whole from top to bottom: under the scroller's top edge and above the pinned button. */
+  const clear = async () => {
+    const box = (await goal.boundingBox())!;
+    const top = (await page.locator('main[data-scroller]').boundingBox())!.y;
+    return box.y >= top && box.y + box.height <= (await page.getByTestId('intake-cta').boundingBox())!.y;
+  };
   expect(await clear()).toBe(true);
   const undo = await largestTextFor(page);
   await expect(line).toBeInViewport({ ratio: 1 });
