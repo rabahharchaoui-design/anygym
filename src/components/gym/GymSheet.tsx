@@ -145,6 +145,7 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false, ch
       onClose={onClose}
       label={confirming ? 'Switch gym' : checking ? 'Gym check' : view === 'new' ? 'New gym' : 'Gyms'}
       scroll
+      startWaits
       footer={confirming || !!checking || view === 'new'}
       header={back ? <BackButton onPress={back} label={confirming ? 'Back to gyms' : 'Back to gyms'} /> : undefined}
     >

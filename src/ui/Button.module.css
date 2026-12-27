@@ -47,6 +47,7 @@
   transition-duration: 0ms;
 }
 
+.button[data-pressed]:not(:disabled),
 .button:active:not(:disabled) {
   transform: scale(var(--press-scale));
   /* PLAN M19b: every press is 0.97 plus a slight dim, on the first frame. */
@@ -89,6 +90,7 @@
   --line-color: var(--accent);
 }
 
+.button[data-variant='primary'][data-pressed]:not(:disabled),
 .button[data-variant='primary']:active:not(:disabled) {
   --line: var(--bar-pressed);
   color: var(--accent);
@@ -100,6 +102,7 @@
   --line-color: var(--line-secondary);
 }
 
+.button[data-variant='secondary'][data-pressed]:not(:disabled),
 .button[data-variant='secondary']:active:not(:disabled) {
   color: var(--text-2);
 }
@@ -149,6 +152,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .button[data-pressed]:not(:disabled),
   .button:active:not(:disabled) {
     transform: none;
   }

@@ -6,7 +6,9 @@
 //  2. A tap a little further off in the window (up to GUARD_PX, a double tap's drift) dies only on a
 //     control that commits or destroys data (data-commit); every other control gets it, so a quick
 //     deliberate tap on the next control (Continue under a sheet's Done) is delivered.
-//  3. Everything later or elsewhere lives. Decided from the events' own timestamps, never a timer.
+//  3. After picking a gym or a day on Today, a tap on Start is never dropped: Start shows it is pressed,
+//     waits until the window ends, then acts (waitLeft; the owner's decision of Dec 27).
+//  4. Everything later or elsewhere lives. Decided from the events' own timestamps, never a timer.
 
 /** A tap within this long of the closing one is the same double tap (the app's TAP_GUARD_MS). */
 export const GUARD_MS = 350;
@@ -30,3 +32,6 @@ export function shouldSwallow(guard: Guard | null, tap: Tap): boolean {
   const d = Math.hypot(tap.x - guard.x, tap.y - guard.y);
   return d <= SAME_SPOT_PX || (tap.commit && d <= GUARD_PX);
 }
+
+/** How long (ms, from `now`) a control that waits instead of being swallowed holds this tap: 0, act at once. */
+export const waitLeft = (guard: Guard | null, tap: Tap, now: number): number => (guard && shouldSwallow(guard, tap) ? Math.max(0, guard.until - now) : 0);

@@ -20,7 +20,7 @@ type Props = {
 export function ChangeDaySheet({ open, onClose, plan, state, onPick, picked, title = 'Which day today?' }: Props) {
   const weekIndex = plan.progressionMode === 'weekly_table' ? state.weekIndex : 0;
   return (
-    <Sheet open={open} onClose={onClose} label="Change day" scroll>
+    <Sheet open={open} onClose={onClose} label="Change day" scroll startWaits>
       <div className={styles.sheetBody}>
         <h2 className={styles.sheetTitle}>{title}</h2>
         <div className={styles.dayChoices}>

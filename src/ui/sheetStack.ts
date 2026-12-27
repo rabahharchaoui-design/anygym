@@ -108,5 +108,5 @@ function noteClose(root: HTMLElement): void {
   if (!lastDown.target || !root.contains(lastDown.target)) return;
   // Only what lay under the closed sheet is guarded: a tap on a sheet still open (the picker under a
   // nested sheet that just closed) goes through at once.
-  guardTap(lastDown.x, lastDown.y, lastDown.t, CLOSE_GUARD_MS, (target) => stack.some((root) => root.contains(target)));
+  guardTap(lastDown.x, lastDown.y, lastDown.t, CLOSE_GUARD_MS, (target) => stack.some((root) => root.contains(target)), 'startWaits' in root.dataset);
 }

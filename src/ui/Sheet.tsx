@@ -31,6 +31,8 @@ type Props = {
   clearTop?: boolean;
   /** Always as tall as a sheet may be (a search picker): fewer results never shrink it while typing. */
   fill?: boolean;
+  /** It picks what Start on Today starts (a gym, a day): a quick Start after it waits out the close guard, never dropped (ui/swallowTap). */
+  startWaits?: boolean;
 };
 
 const FooterSlot = createContext<HTMLElement | null>(null);
@@ -49,7 +51,7 @@ export function SheetFooter({ children }: { children: ReactNode }) {
  * close. A real modal dialog: focus moves in on open and back out on close, Tab stays inside, the
  * app behind is inert, and Escape or the Back button closes only the top sheet.
  */
-export function Sheet({ open, onClose, label, children, scroll = false, onDragClose, footer = false, header, clearTop = false, fill = false }: Props) {
+export function Sheet({ open, onClose, label, children, scroll = false, onDragClose, footer = false, header, clearTop = false, fill = false, startWaits = false }: Props) {
   // Every open is a new frame: reopened while the last one is still sliding away, it starts fresh
   // (its content never keeps the cancelled state of the closing one).
   const opens = useRef(0);
@@ -59,7 +61,7 @@ export function Sheet({ open, onClose, label, children, scroll = false, onDragCl
   return createPortal(
     <AnimatePresence>
       {open && (
-        <SheetFrame key={`sheet-${opens.current}`} onClose={onClose} onDragClose={onDragClose} label={label} scroll={scroll} footer={footer} header={header} clearTop={clearTop} fill={fill}>
+        <SheetFrame key={`sheet-${opens.current}`} onClose={onClose} onDragClose={onDragClose} label={label} scroll={scroll} footer={footer} header={header} clearTop={clearTop} fill={fill} startWaits={startWaits}>
           {children}
         </SheetFrame>
       )}
@@ -81,7 +83,7 @@ const SHADOW_CLEARANCE = 64;
 /** Longest the entrance can take before the content takes taps anyway (the spring settles in ~240 ms). */
 const SETTLE_FALLBACK_MS = 600;
 
-function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, header, clearTop, fill }: Omit<Props, 'open'> & { scroll: boolean }) {
+function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, header, clearTop, fill, startWaits }: Omit<Props, 'open'> & { scroll: boolean }) {
   const reduce = useReducedMotionLive();
   // PLAN POL2: the control that opened it (pressed just now): the sheet still rises from the bottom,
   // with a hint of growing out of that control's side (scale from its x), and closes back toward it.
@@ -164,7 +166,7 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
   const pull = { onPanStart: () => (dragged.current = true), onPanEnd: onDragEnd };
 
   return (
-    <div className={styles.root} ref={rootRef} data-closing={!present || undefined} {...(present ? {} : { inert: '' })}>
+    <div className={styles.root} ref={rootRef} data-closing={!present || undefined} data-start-waits={startWaits || undefined} {...(present ? {} : { inert: '' })}>
       <motion.div className={styles.scrim} data-testid={present ? 'sheet-scrim' : undefined} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} />
       <motion.div
         ref={dialogRef}

@@ -2,20 +2,27 @@
 // Apply) leaves a guard at its spot: the second half of a double tap there dies whatever is under it,
 // a tap a little off dies only on a control that commits or destroys data ([data-commit]). The
 // decision is lib/tapGuard's, from the events' timestamps: no timer adds or removes anything (M17f).
-import { GUARD_MS, guardAt, shouldSwallow, type Guard } from '../lib/tapGuard';
+import { GUARD_MS, guardAt, shouldSwallow, waitLeft, type Guard } from '../lib/tapGuard';
 
 let guard: Guard | null = null;
 /** A tap on these goes through all the same (a sheet still open under the one that closed). */
 let keep: ((target: Node) => boolean) | null = null;
+/** The closed sheet picked what Start starts (a gym, a day): a control marked [data-waits] waits instead of losing the tap. */
+let waits = false;
 
 /**
  * Guards the spot (x, y) of the tap that came down at `t` (an event timeStamp) for `ms` from that down
  * (lib/tapGuard guardAt): a close handled late does not stretch it.
  */
-export function guardTap(x: number, y: number, t: number, ms = GUARD_MS, keepIf?: (target: Node) => boolean): void {
+export function guardTap(x: number, y: number, t: number, ms = GUARD_MS, keepIf?: (target: Node) => boolean, startWaits = false): void {
   guard = guardAt(x, y, t, ms);
   keep = keepIf ?? null;
+  waits = startWaits;
 }
+
+/** How long a [data-waits] control holds this click before it acts (hooks/useWaitOutGuard); 0: at once. */
+export const guardLeft = (e: { clientX: number; clientY: number; timeStamp: number }): number =>
+  waits ? waitLeft(guard, { x: e.clientX, y: e.clientY, t: e.timeStamp, commit: true }, performance.now()) : 0;
 
 /**
  * The control the finger went down on. A hold that ends a screen (Hold to end) leaves the finger down on
@@ -44,6 +51,7 @@ function stop(e: Event): void {
   const target = e.target instanceof Element ? e.target : null;
   if (typeof x !== 'number' || typeof y !== 'number' || !target) return;
   if (keep?.(target)) return;
+  if (waits && target.closest('[data-waits]')) return;
   const commit = !!target.closest('[data-commit]');
   if (!shouldSwallow(guard, { x, y, t: e.timeStamp, commit })) return;
   // A finger already scrolling the page: its touchend cannot be cancelled, and brings no click to stop.

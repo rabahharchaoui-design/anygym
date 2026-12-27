@@ -25,6 +25,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
    * inline bar in the same box (ui/BusyLabel), and the button says aria-busy. Disabling stays the caller's.
    */
   busy?: boolean;
+  /** Taken but not acted on yet (Start waiting out the double tap guard): it keeps its pressed look. */
+  pressed?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -41,7 +43,7 @@ export function buttonLook(variant: ButtonVariant, size?: ButtonSize, block?: bo
  * Destructive: red text. Disabled: dim text over a dim bar, with the reason under it. All press to
  * 0.97 in one frame; every one is at least 44 pt to tap.
  */
-export function Button({ variant = 'primary', size, block, disabledReason, onReason, fit, busy, className, children, type = 'button', ...rest }: Props) {
+export function Button({ variant = 'primary', size, block, disabledReason, onReason, fit, busy, pressed, className, children, type = 'button', ...rest }: Props) {
   const look = buttonLook(variant, size, block);
   const labelRef = useRef<HTMLSpanElement>(null);
   // Without `fit` the ref is never attached, so the hook does nothing.
@@ -53,6 +55,7 @@ export function Button({ variant = 'primary', size, block, disabledReason, onRea
       data-variant={variant}
       data-size={look.size}
       data-block={look.block || undefined}
+      data-pressed={pressed || undefined}
       // PLAN M17e: a destructive action commits: the second tap of a double tap that just closed a
       // sheet never reaches it (ui/swallowTap).
       data-commit={variant === 'destructive' || undefined}
