@@ -56,7 +56,7 @@ describe('automatic swaps read Go easy on', () => {
     const s = await startPlanDay(full.id, PLAN.id, DAY, db, 1000);
     const preview = await previewGymSwitch(away.id, db);
     expect(preview.workout!.changes).toContainEqual({ kind: 'swap', from: 'barbell-back-squat', to: 'Bodyweight_Squat', reason: 'no barbell here' });
-    expect(preview.workout!.changes).toContainEqual({ kind: 'noFit', id: 'angled-machine-leg-press', reason: 'no leg press, and you asked never to see the one that fits here' });
+    expect(preview.workout!.changes).toContainEqual({ kind: 'noFit', id: 'angled-machine-leg-press', reason: "no leg press, and what fits is already in today's list or on your never list" });
     const receipt = await switchGym(away.id, preview.workout!.fp, db, 1100);
     const moved = (await db.sessions.get(s.id))!;
     expect(squatRow(moved)).toBe('Bodyweight_Squat');

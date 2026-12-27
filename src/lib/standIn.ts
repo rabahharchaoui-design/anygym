@@ -16,15 +16,19 @@ export type StandIn = {
   first: string | undefined;
   /** How many moves that fit are on the never list, when that is why nothing goes in; else 0. */
   asked: number;
+  /** Then: another one that fits is not free, it is in the day already. */
+  inDay: boolean;
 };
 
 export function standIn(data: SwapData, id: string, gym: GymKit, opts: SwapOptions, never?: (id: string) => boolean): StandIn {
   const found = swapCandidates(data, id, gym, opts).map(workoutIdOf);
   const all = never ? found.filter((x) => !never(x)) : found;
   const to = all[0];
-  return { to, all, first: found[0], asked: to ? 0 : new Set(found.map(data.sameAs)).size };
+  const asked = to ? 0 : new Set(found.map(data.sameAs)).size;
+  return { to, all, first: found[0], asked, inDay: asked > 0 && swapCandidates(data, id, gym, { ...opts, exclude: [] }).length > found.length };
 }
 
-/** Why nothing goes in, on a changed row: "no cable here", or "no cable, and you asked never to see the one that fits here". */
-export const nothingFits = (missing: string | null, { asked }: Pick<StandIn, 'asked'>): string =>
-  asked ? `no ${missing}, and ${becauseWords({ why: ['never'], count: { never: asked } })}` : `no ${missing} here`;
+/** Why nothing goes in, on a changed row: "no cable here", "no cable, and you asked never to see the one that fits here",
+ * or, with another one that fits in the day already, "no cable, and what fits is already in today's list or on your never list". */
+export const nothingFits = (missing: string | null, { asked, inDay }: Pick<StandIn, 'asked' | 'inDay'>): string =>
+  inDay ? `no ${missing}, and what fits is already in today's list or on your never list` : asked ? `no ${missing}, and ${becauseWords({ why: ['never'], count: { never: asked } })}` : `no ${missing} here`;

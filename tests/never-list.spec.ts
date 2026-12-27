@@ -107,7 +107,7 @@ async function legDay(page: Page, here: 'full' | 'dumbbells') {
   await page.reload();
   await expect(page.getByTestId('day-card-title')).toBeVisible();
 }
-const PRESS = 'Nothing fits: no leg press, and you asked never to see the one that fits here. Skip it.';
+const PRESS = "Nothing fits: no leg press, and what fits is already in today's list or on your never list. Skip it.";
 
 /** The leg day as started: another squat, and the leg press says why nothing takes its place. */
 async function checkDay(page: Page) {

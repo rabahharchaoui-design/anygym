@@ -18,7 +18,7 @@ import { planFit, swappedLine } from '../intake/planFit';
 import { neverRule } from '../neverList';
 import { dayIdOf, type Plan } from '../plans';
 import { previewConcept } from '../quick';
-import { swapLine } from '../swap';
+import { swapCandidates, swapLine, workoutIdOf } from '../swap';
 vi.setConfig({ testTimeout: 60_000 });
 
 const RANGE = { min: 5, max: 50, step: 5 };
@@ -47,10 +47,29 @@ describe('a day at a gym with dumbbells only', () => {
     expect(rowOf(day, 'barbell-back-squat')).toEqual({ slot: 'barbell-back-squat', current: 'Bodyweight_Squat', auto: true, reason: 'no barbell here' });
     const press = rowOf(day, 'angled-machine-leg-press')!;
     expect(press).toMatchObject({ current: 'angled-machine-leg-press', noFit: true });
-    expect(swapLine(press)).toBe('Nothing fits: no leg press, and you asked never to see the one that fits here. Skip it.');
+    expect(swapLine(press)).toBe("Nothing fits: no leg press, and what fits is already in today's list or on your never list. Skip it.");
     // Nothing here could ever do this one: today's words, nothing about the list.
     expect(swapLine(rowOf(day, 'machine-lying-leg-curl'))).toBe('Nothing fits: no leg curl here. Skip it.');
     expect(day.exerciseIds).not.toContain('Dumbbell_Squat');
+  });
+
+  it('one squat is in the day already: that is said too, and never that only one fits (a hotel)', () => {
+    const hotel = GYMS[0]!;
+    let said = 0;
+    for (const plan of PLANS)
+      plan.days.forEach((_, d) => {
+        const never = ['Dumbbell_Squat'];
+        const day = adaptedPlanDay(plan, d, 0, hotel, {}, undefined, never);
+        for (const s of day.swaps.filter((x) => x.noFit)) {
+          const fits = swapCandidates(SWAP_DATA, s.slot, hotel).map(workoutIdOf);
+          const words = swapLine(s)!;
+          if (words.includes('you asked never')) expect(fits.filter((x) => !never.includes(x)), `${plan.id} day ${d + 1} ${s.slot}`).toEqual([]);
+          if (!words.includes("today's list")) continue;
+          said++;
+          expect(fits.some((x) => !never.includes(x) && day.exerciseIds.includes(x)), `${plan.id} day ${d + 1} ${s.slot}`).toBe(true);
+        }
+      });
+    expect(said).toBeGreaterThan(0);
   });
 
   it('every one that fits on the list: nothing goes in', () => {
