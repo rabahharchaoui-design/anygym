@@ -142,3 +142,31 @@ test('a gym switch in the middle of a workout keeps to it too, and the preview s
   await checkDay(page);
   expect(errors).toEqual([]);
 });
+
+test('an older "Always use this" pick on the list: Quick keeps it as Start does, and says why it is there @matrix', async ({ page }) => {
+  const errors = watchErrors(page);
+  await usePlan(page);
+  const [state] = await dbAll<Record<string, unknown>>(page, 'planState');
+  await dbPut(page, {
+    planState: [{ ...state, nextDayIndex: 1 }],
+    profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle', goals: ['muscle'], experience: '1_2y', minutes: 60, never: ['chest-fly'] } }],
+    exerciseSettings: [{ exerciseId: 'machine-seated-chest-fly', gymId: '', alwaysUse: { 'five-day-split': 'Dumbbell_Flyes' } }],
+  });
+  await page.goto('./#/quick');
+  await page.reload();
+  const plan = page.locator('[data-concept="plan"]').first();
+  await expect(plan).toContainText('Your plan');
+  await plan.tap();
+  const top = page.locator('[data-stage="deck"] [data-top]');
+  await expect(top).toBeVisible();
+  // Keep, card by card, to the one in the machine fly's place.
+  for (let i = 0; i < 8 && !/Chest Fly/.test((await top.textContent())!); i++) {
+    const was = (await top.textContent())!;
+    await page.getByTestId('deck-keep').tap();
+    await expect(top).not.toHaveText(was);
+  }
+  await expect(top).toContainText('Dumbbell Flyes');
+  await expect(top).toContainText('Instead of Machine Seated Chest Fly: you always use this one');
+  await checkLayout(page);
+  expect(errors).toEqual([]);
+});

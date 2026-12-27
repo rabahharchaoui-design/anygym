@@ -12,7 +12,8 @@ import { liftKey, type ChangeRecord, type Effort, type Lift, type LiftSession, t
 import type { RepRange } from '../lib/progression';
 import { neverRuleOf } from '../data/neverList';
 import { easyRule } from '../data/order';
-import { patternOf, slotOf, swapCandidates, workoutIdOf } from '../lib/swap';
+import { patternOf, slotOf } from '../lib/swap';
+import { standIn } from '../lib/standIn';
 import { QUICK_DEFAULT, dayWorkout, repRangeOf } from '../lib/planWorkout';
 import { dayIndexOf } from '../lib/plans';
 import { countsForPlan, keptDayOf, movesOn } from '../lib/finishPlan';
@@ -208,8 +209,8 @@ export async function coachData(now = Date.now(), db: AnyGymDB = defaultDb): Pro
     if (scale !== undefined) lift.scale = scale;
     const planId = planSlot(planState, x.exerciseId);
     if (planId) {
-      const c = swapCandidates(SWAP_DATA, x.exerciseId, gym, { mode: 'reps', exclude: [x.exerciseId], avoid: (id) => never(id) || !!easy?.(id) })[0];
-      if (c) lift.variation = { id: workoutIdOf(c), name: nameOf(workoutIdOf(c)), slot: x.exerciseId, planId };
+      const { to } = standIn(SWAP_DATA, x.exerciseId, gym, { mode: 'reps', exclude: [x.exerciseId], avoid: easy }, never);
+      if (to) lift.variation = { id: to, name: nameOf(to), slot: x.exerciseId, planId };
     }
     lifts.push(lift);
   }
