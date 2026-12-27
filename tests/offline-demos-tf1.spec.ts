@@ -68,6 +68,20 @@ test('a move approved on this phone gets its photos too', async ({ page }) => {
   await expect.poll(kept, { timeout: 60_000 }).toEqual([`${move.id}/0.webp`, `${move.id}/1.webp`]);
 });
 
+test('the signal comes and goes while the demos are saved: no error, and the rest is saved after', async ({ page, context }) => {
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await offlineReady(page);
+  for (const n of [3, 12, 21, 30, 39]) {
+    await expect.poll(async () => (await keptPhotos(page)).length, { timeout: 60_000, intervals: [20] }).toBeGreaterThanOrEqual(n);
+    await context.setOffline(true);
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    await context.setOffline(false);
+  }
+  await demosKept(page, ['Barbell_Squat']);
+  expect(errors.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
+});
+
 test('offline with a demo that is not on the phone: the plain line, no picture', async ({ page, context }) => {
   const errors = watchErrors(page);
   await onMobileData(page); // nothing but the plan's photos is saved ahead

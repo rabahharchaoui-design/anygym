@@ -78,6 +78,13 @@ async function missingFrom(cacheName: string, urls: readonly string[]): Promise<
   return urls.filter((u) => !kept.has(new URL(u, window.location.href).href));
 }
 
+/**
+ * The address a photo is fetched from here: one the service worker's photo rules do not match, so it
+ * stays out of it. A fetch cut by a lost signal then fails quietly here, not as an error in the worker,
+ * and a full phone refuses this save only, without the worker emptying the plan's photos (purgeOnQuotaError).
+ */
+export const pastTheWorker = (url: string) => `${url}${url.includes('?') ? '&' : '?'}save`;
+
 /** One quiet pass over the photos one cache still misses, then a look at whether they really are there. */
 async function saveInto(cacheName: string, urls: readonly string[], busy: () => boolean, signal: AbortSignal): Promise<WarmResult> {
   const own = browserWarmDeps(cacheName)!;
@@ -85,7 +92,7 @@ async function saveInto(cacheName: string, urls: readonly string[], busy: () => 
     await own.idle();
     while (busy() && !signal.aborted) await wait(LOOK_AGAIN_MS);
   };
-  const r = await warmPhotos(await missingFrom(cacheName, urls), { ...own, idle, online: () => own.online() && !onMobileData() }, signal);
+  const r = await warmPhotos(await missingFrom(cacheName, urls), { ...own, fetch: (u, cut) => own.fetch(pastTheWorker(u), cut), idle, online: () => own.online() && !onMobileData() }, signal);
   if (r.stopped || r.failed || !r.saved || picturesFreed() > 0) return r;
   // The service worker empties its photo cache when the phone runs out (purgeOnQuotaError) and tells nobody.
   return (await missingFrom(cacheName, urls)).length ? { ...r, stopped: true, full: true } : r;

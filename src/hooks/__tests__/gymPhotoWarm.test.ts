@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLiveRunProbe } from '../../lib/liveRunProbe';
-import { busyNow, WORKOUT_FIRST_MS } from '../gymPhotoWarm';
+import { PHOTO_URL_PATTERN } from '../../lib/photoVersion';
+import { busyNow, pastTheWorker, WORKOUT_FIRST_MS } from '../gymPhotoWarm';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -29,4 +30,11 @@ describe('busyNow: when the gym photos wait', () => {
     setLiveRunProbe(() => true);
     expect(busy()).toBe(true);
   });
+});
+
+it('its fetches stay out of the service worker\'s photo rule', () => {
+  for (const url of ['/anygym/ex/Barbell_Squat/0.webp?v=abc1234', '/anygym/ex/Barbell_Squat/0.webp']) {
+    expect(PHOTO_URL_PATTERN.test(url)).toBe(true);
+    expect(PHOTO_URL_PATTERN.test(pastTheWorker(url))).toBe(false);
+  }
 });
