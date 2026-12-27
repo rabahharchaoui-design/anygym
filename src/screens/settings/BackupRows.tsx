@@ -5,14 +5,14 @@ import { useRef, useState } from 'react';
 import { useNav } from '../../ui/nav';
 import type { ToastMessage } from '../../ui/Toast';
 import { parseImportText } from '../../lib/import/anygymImportV1';
-import { parseBackup, type Backup } from '../../lib/backup';
-import { restoredWords } from '../../lib/restoreWords';
 import type { RestoreResult } from '../../db/backup';
 import { importDraft } from './importDraft';
 import { RestoreSheet, type RestoreMode } from './RestoreSheet';
 import { useBackup } from './useBackup';
+import { useRestorePick } from './useRestorePick';
 import styles from '../Settings.module.css';
 import { BusyLabel } from '../../ui/BusyLabel';
+import { FilePicker, JSON_FILES } from '../../ui/FilePicker';
 import { usePending } from '../../hooks/usePending';
 
 type Props = {
@@ -21,25 +21,21 @@ type Props = {
   /** Shows a toast on You (one toast spot per screen). */
   toast: (make: (id: number) => ToastMessage) => void;
   setToast: (t: ToastMessage | null) => void;
-  /** Why a restore must wait (a workout or a run going on), or null; read through You. Throws if it cannot tell. */
-  whyBusy: () => Promise<string | null>;
 };
 
-export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
+export function BackupRows({ canImport, toast, setToast }: Props) {
   const go = useNav();
   const fileRef = useRef<HTMLInputElement>(null);
   const restoreRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState('');
-  const [restoreError, setRestoreError] = useState('');
-  const [restoring, setRestoring] = useState<Backup | null>(null);
+  const restore = useRestorePick();
   const backUp = useBackup(setToast);
   // PLAN POL2: Back up shows its bar while the file is made and handed over (read only: the same promise).
   const backing = usePending();
 
-  const pickFile = async (file: File | undefined) => {
-    if (!file) return;
+  const pickFile = async (file: File) => {
     setImportError('');
-    setRestoreError('');
+    restore.clearError();
     let text: string;
     try {
       text = await file.text();
@@ -56,42 +52,14 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
     go('/settings/import', { kind: 'push' });
   };
 
-  const pickBackup = async (file: File | undefined) => {
-    if (!file) return;
-    setRestoreError('');
+  const pickBackup = (file: File) => {
     setImportError('');
-    let text: string;
-    try {
-      text = await file.text();
-    } catch {
-      setRestoreError('Could not open that file. Try again.');
-      return;
-    }
-    const parsed = parseBackup(text);
-    if (!parsed.ok) {
-      setRestoreError(parsed.error);
-      return;
-    }
-    try {
-      const busy = await whyBusy();
-      if (busy) {
-        setRestoreError(busy);
-        return;
-      }
-    } catch {
-      setRestoreError('Could not read your workouts. Try again.');
-      return;
-    }
-    setRestoring(parsed.backup);
+    void restore.pick(file);
   };
 
   const restored = (result: RestoreResult, mode: RestoreMode) => {
-    // Open bug Dec 11: Merge also says how many of the file's workouts were already here, left as they are.
-    const text = restoredWords(mode, result.workouts, restoring?.tables.sessions.length ?? result.workouts, !!result.run);
-    setRestoring(null);
+    const text = restore.finish(result, mode);
     toast((id) => ({ id, text }));
-    // TF1 decision 12: a run not finished came back; the Run tab asks for it again, as at app start.
-    if (result.run) void import('../../hooks/runEngine').then((m) => m.runEngine.forgetRestore());
   };
 
   return (
@@ -114,45 +82,19 @@ export function BackupRows({ canImport, toast, setToast, whyBusy }: Props) {
             <span className={styles.unitHint}>Bring back your workouts from a backup file.</span>
           </span>
         </button>
-        <input
-          ref={restoreRef}
-          type="file"
-          accept=".json,application/json"
-          className={styles.file}
-          tabIndex={-1}
-          aria-hidden="true"
-          data-testid="restore-file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            void pickBackup(file);
-          }}
-        />
+        <FilePicker ref={restoreRef} accept={JSON_FILES} onFile={pickBackup} testId="restore-file" />
         <button type="button" className={`${styles.linkRow} pressable`} disabled={!canImport} onClick={() => fileRef.current?.click()} data-testid="import-history">
           <span className={styles.unitText}>
             <span className={styles.unitLabel}>Import history</span>
             <span className={styles.unitHint}>Bring in your past workouts from an AnyGym history file. You check every set first.</span>
           </span>
         </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,application/json"
-          className={styles.file}
-          tabIndex={-1}
-          aria-hidden="true"
-          data-testid="import-file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            void pickFile(file);
-          }}
-        />
+        <FilePicker ref={fileRef} accept={JSON_FILES} onFile={(f) => void pickFile(f)} testId="import-file" />
       </div>
       <p className={styles.error} role="status" data-testid="import-error">
-        {restoreError || importError}
+        {restore.error || importError}
       </p>
-      <RestoreSheet backup={restoring} onClose={() => setRestoring(null)} onDone={restored} />
+      <RestoreSheet backup={restore.backup} onClose={restore.close} onDone={restored} />
     </section>
   );
 }

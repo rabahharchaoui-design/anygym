@@ -18,6 +18,10 @@ import { sessionsToAdd } from './mergeSessions';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { UNDO_PREFIX } from './undoIntents';
 import { readSnapshot, tablesOf } from './backupSnapshot';
+import { isUntouched } from './untouched';
+import { getProfile, intakeAcrossRestore } from './intake';
+import { applyBody, carryBody } from '../lib/intake/bodyAnswer';
+import { bodyPref } from '../lib/bodyPref';
 import { LOG_CANCEL_PREFIX, MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX } from './workouts';
 import { heldRows, restoreHeldMutations } from './mutations';
 import type { Profile, Run } from './types';
@@ -38,6 +42,14 @@ export class ActiveRunError extends ActiveWorkoutError {
     super();
     this.message = 'Finish your run first';
     this.name = 'ActiveRunError';
+  }
+}
+
+/** Issue 21: a restore for a new phone only, on a phone that has something on it by now. */
+export class PhoneInUseError extends Error {
+  constructor() {
+    super('This phone has data on it');
+    this.name = 'PhoneInUseError';
   }
 }
 
@@ -93,7 +105,9 @@ export async function exportBackup(db: AnyGymDB = defaultDb, now = Date.now(), d
   // The values stay, as an ordinary row under a fresh identity, like failedRows heals it.
   const liveDrafts = withoutCancelled(captured, cancelled);
   const active = tables.sessions.find(isActiveSession);
-  return buildBackup({ ...tables, tombstones }, liveDrafts, version, now, { ...(active && active.id === before?.id ? live : {}), pendingChanges: held, runSnapshot });
+  const { profiles, muscleBody } = carryBody(tables.profile);
+  const file = buildBackup({ ...tables, profile: profiles, tombstones }, liveDrafts, version, now, { ...(active && active.id === before?.id ? live : {}), pendingChanges: held, runSnapshot });
+  return muscleBody ? { ...file, muscleBody } : file;
 }
 
 /** The running rest and added rows of the workout in progress (PLAN 2.0c), as the app holds them. */
@@ -139,12 +153,16 @@ async function storeDraftsDurably(db: AnyGymDB, blob: DraftsBlob): Promise<void>
 /**
  * Replace everything: clear every table, then write the backup's records as they are, and the
  * backup's drafts durably, all in one transaction. localStorage is filled once it committed.
+ * `newPhoneOnly` (the welcome screen, issue 21): refused, inside the same transaction, unless the phone
+ * holds nothing but the untouched first gym.
  */
-export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
+export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined, opts: { newPhoneOnly?: boolean } = {}): Promise<RestoreResult> {
+  const intake = intakeAcrossRestore(backup.tables, db);
   // A full phone (PLAN R8 2): the picture cache goes once and the transaction, rolled back whole by
   // the failure, runs once more.
   const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
+    if (opts.newPhoneOnly && !(await isUntouched(db))) throw new PhoneInUseError();
     // Open bug (TF1, open-bugs-1201 #81): the runs leaving this phone, so their GPS diagnostics go too.
     const kept = new Set((restorable('runs', backup.tables.runs) as Run[]).map((r) => r.id));
     const gone = ((await db.runs.toCollection().primaryKeys()) as string[]).filter((id) => !kept.has(id));
@@ -173,8 +191,14 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
     await db.kv.put(durableRow(EXTRA_SETS_KEY, live.extra));
     const open = openRunOf(backup.tables.runs);
     if (open) await putRunLive(db, backup, open);
+    await intake.settle(true);
     return { workouts: backup.tables.sessions.length, sets: backup.tables.sets.length, ...(open ? { run: true as const } : {}), gone };
-  }));
+  })).catch((e: unknown) => {
+    intake.putBack();
+    throw e;
+  });
+  // The restored profile's muscle map body, at once: nothing to wait for between the commit and this.
+  applyBody([...backup.tables.profile].sort((a, b) => a.createdAt - b.createdAt)[0]?.intake, backup.muscleBody);
   // The diagnostics live in their own database (db/runDiag.ts): removed after the restore committed;
   // one that cannot be removed now is left to the diagnostics' own pruning (never undoes the restore).
   await Promise.all(result.gone.map((id) => deleteDiag(id).catch(() => undefined)));
@@ -199,6 +223,8 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
  * when the phone already has an active gym.
  */
 export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, drafts: DraftStorage = undefined): Promise<RestoreResult> {
+  const intake = intakeAcrossRestore(backup.tables, db);
+  const hadBody = bodyPref.picked();
   // A full phone (PLAN R8 2): as Replace, the picture cache goes once and the whole merge runs again.
   const result = await saveFreeingRoom(() => db.transaction('rw', [...tablesOf(db), db.kv], async () => {
     await refuseIfActive(db);
@@ -237,8 +263,14 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       await db.kv.put(durableRow(REST_KEY, v.rest));
       await db.kv.put(durableRow(EXTRA_SETS_KEY, v.extra));
     }
+    await intake.settle(false);
     return { workouts: added.size, sets, next, live, added, run: !!run };
-  }));
+  })).catch((e: unknown) => {
+    intake.putBack();
+    throw e;
+  });
+  // Merge keeps what this phone has: only a phone that never picked a body takes the profile's.
+  if (!hadBody) applyBody((await getProfile(db).catch(() => undefined))?.intake, backup.muscleBody);
   if (result.next) replaceDrafts(result.next, drafts);
   if (result.live) applyLive(backup, drafts);
   const held = (backup.pendingChanges ?? []).filter((e) => result.added.has(e.sessionId));

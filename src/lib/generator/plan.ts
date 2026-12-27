@@ -97,7 +97,7 @@ function buildPlan(input: GeneratorInput, deps: GeneratorDeps): GeneratorResult 
     if (d.finisher) out.finisher = d.finisher;
     return out;
   });
-  const gymType = input.meta?.gymType ?? (input.place ? GYM_TYPE[input.place] : 'full');
+  const gymType = input.meta?.gymType ?? input.gymType ?? (input.place ? GYM_TYPE[input.place] : 'full');
   const body = { generator: GENERATOR_VERSION, picks: normalizeFocusPicks(input.focusPicks ?? input.focus), scheduleStyle: input.scheduleStyle, focusReport, daysPerWeek, goal: ctx.family, level, gymType, days: rawDays };
   const plan: RawPlan = {
     id: input.meta?.id ?? `mine-${hashText(JSON.stringify(body))}`,
