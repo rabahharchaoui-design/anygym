@@ -5,6 +5,7 @@
 import { getActiveGym } from './bootstrap';
 import { equipmentPreset } from './gyms';
 import { setGymUnit } from './equipment';
+import { ownRack, withDumbbells } from './gymUnitAnswers';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types';
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
@@ -57,11 +58,14 @@ export async function needsIntake(db: AnyGymDB = defaultDb): Promise<boolean> {
 const GYM_NAMES: Record<PlaceAnswer, string> = { full: 'My Gym', hotel: 'Hotel gym', home: 'Home', outdoors: 'Outdoors', mix: 'My Gym' };
 const DEFAULT_GYM_NAME = 'My Gym';
 
-/** Typed, else the gym's own range at the same place (custom ones survive), else the SPEC 3 preset, else none. Never invented. */
-function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly EquipmentId[], answers: IntakeAnswers, samePlace: boolean): DumbbellRange | null {
+/**
+ * Typed, else the gym's own range at the same place (custom ones survive), else the SPEC 3 preset, else none. Never invented.
+ * `switched`: a redo changed the unit, so the same place has what the switch gave it (setGymUnit): maybe no rack, until it is asked.
+ */
+function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly EquipmentId[], answers: IntakeAnswers, samePlace: boolean, switched: boolean): DumbbellRange | null {
   if (!equipment.includes('dumbbells')) return null;
   if (answers.dumbbellRange) return answers.dumbbellRange;
-  if (samePlace && gym.dumbbellRange) return gym.dumbbellRange;
+  if (samePlace && (gym.dumbbellRange || gym.rackAside || switched)) return gym.dumbbellRange ?? gym.rackAside ?? null;
   return equipmentPreset(type, gym.unit).dumbbellRange;
 }
 
@@ -122,22 +126,33 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
       const used = (await db.sessions.where('gymId').equals(gym.id).count()) > 0;
       const unitAsked = answers.units && (baseline?.units ? answers.units.weight !== baseline.units.weight : !used);
       if (answers.units && unitAsked && gym.unit !== answers.units.weight) gym = await setGymUnit(gym.id, answers.units.weight, db);
+      const switched = gym.unit !== active.unit;
       const kitAsked = !baseline || baseline.place !== answers.place || !sameList(baseline.equipment, answers.equipment) || !sameJson(baseline.dumbbellRange, answers.dumbbellRange);
       if (!used && answers.place && kitAsked) {
         const type = GYM_TYPE_OF[answers.place];
         const equipment = answers.equipment ?? equipmentPreset(type, gym.unit).equipment;
+        // Only a place known before (answered, or the gym's own) can have changed. None known: a rack the
+        // person gave stays, the app's own guess makes way for this place's.
+        const before = baseline?.place ?? gym.place;
+        const moved = before !== undefined && before !== answers.place;
+        const samePlace = before === undefined ? ownRack(gym) : !moved;
         const next: Gym = {
-          ...gym,
+          ...withDumbbells(gym, equipment.includes('dumbbells')),
           type,
           // TF1 decision 13: the place said here is kept, so a redo can tell outdoors from a bodyweight room.
           place: answers.place,
           name: gym.name === DEFAULT_GYM_NAME ? GYM_NAMES[answers.place] : gym.name,
           equipment: [...equipment],
-          dumbbellRange: dumbbellRangeFor(gym, type, equipment, answers, baseline?.place === answers.place),
+          dumbbellRange: dumbbellRangeFor(gym, type, equipment, answers, samePlace, switched),
         };
+        // Another place: the weights kept for the other unit were the old one's.
+        if (moved) {
+          delete next.otherUnit;
+          delete next.rackAside;
+        }
         // PLAN G1b: the equipment step answered is the gym's equipment confirmed; skipped (the
         // place's preset used), it is a guess, so it stays (or becomes) unconfirmed and Today asks.
-        if (equipmentAnswered(answers)) next.equipmentCheckedAt = now;
+        if (equipmentAnswered(answers) && !(switched && equipment.includes('dumbbells') && !next.dumbbellRange)) next.equipmentCheckedAt = now;
         else delete next.equipmentCheckedAt;
         await db.gyms.put(next);
       }

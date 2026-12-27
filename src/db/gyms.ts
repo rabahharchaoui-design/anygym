@@ -129,6 +129,13 @@ export function equipmentPreset(type: GymType, unit: Unit): EquipmentPreset {
   }
 }
 
+/** The rack is the one the app starts this kind of gym with in its unit (a starting point, unless the person confirmed it). */
+export function hasPresetRack(gym: Pick<Gym, 'type' | 'unit' | 'dumbbellRange'>): boolean {
+  const preset = equipmentPreset(gym.type, gym.unit).dumbbellRange;
+  const own = gym.dumbbellRange;
+  return !!preset && !!own && !own.heaviestOnly && own.min === preset.min && own.max === preset.max && own.step === preset.step;
+}
+
 export type NewGymInput = { name: string; type: GymType; unit: Unit; isActive?: boolean; city?: string };
 
 /** Builds a complete gym record with defaults. Pure; does not write. */

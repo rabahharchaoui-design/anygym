@@ -14,7 +14,7 @@ type Props = {
 
 /**
  * The active gym's units and plate colors on You (rows in its first stack, PLAN M14). SPEC 3: lb or kg is per gym, and switching
- * starts its plates, bars and dumbbells from that unit's set. 3.6z A14 (SPEC 13.1): the switch says
+ * brings back that unit's own plates, bars and dumbbells (a rack never given is asked). 3.6z A14 (SPEC 13.1): the switch says
  * so with an Undo that puts the gym's weights back as they were, never a confirm.
  */
 export function GymUnitSettings({ gym, toast }: Props) {
@@ -60,7 +60,7 @@ export function GymUnitSettings({ gym, toast }: Props) {
           <span className={styles.unitLabel} id="units-label">
             Units
           </span>
-          <span className={styles.unitHint}>{gym ? `At ${gym.name}. ` : ''}Plates and bars switch to the standard set for that unit.</span>
+          <span className={styles.unitHint}>{gym ? `At ${gym.name}. ` : ''}Each unit keeps its own plates, bars and dumbbells.</span>
         </span>
         <Segmented
           labelledBy="units-label"

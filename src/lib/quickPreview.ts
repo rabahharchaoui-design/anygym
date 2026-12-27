@@ -6,10 +6,10 @@ import type { Concept, PlanPart, QuickDeps } from './quick';
 import type { GymKit } from './picker';
 import { stretchMinutes, type Plan } from './plans';
 import type { DayTrim } from './timeBudget';
-import { EQUIPMENT_LABEL } from './intake/options';
+import { gymLacks } from './missingGear';
 import { dayWorkout, isStretchName } from './planWorkout';
 import { planItems, planMinutes } from './quickPlan';
-import { gearOf, hasGear, mainMuscles } from './quickShow';
+import { gearOf, mainMuscles } from './quickShow';
 import { withNotes } from './quickNotes';
 import { adaptDay } from './adaptDay';
 import { easyOnAvoids } from './order';
@@ -43,8 +43,7 @@ export function previewConcept(input: PreviewInput, deps: QuickDeps): Concept | 
   // Why the workout starts with another move than the plan lists: the gym lacks its gear, or the person always uses this one.
   const whyReplaced = (slot: string): string => {
     if (input.always?.[slot] && input.always[slot] === currentOf.get(slot)) return 'you always use this one';
-    const missing = requiresOf(deps.data, slot)?.find((g) => !g.some((x) => hasGear(x, gym)));
-    return missing?.length ? `your gym has no ${EQUIPMENT_LABEL[missing[0]!].toLowerCase()}` : 'it fits this gym';
+    return gymLacks(requiresOf(deps.data, slot), gym) ?? 'it fits this gym';
   };
   const items = withNotes(
     planItems(part, deps, (slot) => currentOf.get(slot) ?? slot, () => undefined, whyReplaced).filter((it) => lifts.has(it.slot)),
