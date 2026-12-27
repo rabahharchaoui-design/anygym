@@ -12,6 +12,7 @@
 // tapped with every store failing) is never expired by time: it comes back as unresolved too, so
 // Finish refuses until the user picks Restore or Keep deleted. Each deletion's token is kept, so a
 // delayed Undo or expiry never touches a newer deletion of the same set.
+// Issue #4: a delete whose window ended in this app run is over: it is cleared, never asked about.
 import { db as defaultDb, type AnyGymDB } from '../../db/schema';
 import type { WorkoutSet } from '../../db/types';
 import { pendingMutations } from '../../db/mutations';
@@ -68,6 +69,7 @@ export function deletesFor(sessionId: string, db: AnyGymDB = defaultDb): DeleteU
       // The intent is stored first (PLAN 1.7k), then the Undo is stored as accepted before the set
       // is written back (db/tombstones.ts): a failed acceptance still survives a restart.
       restore: async (s) => {
+        leftOver.get(sessionId)?.delete(s.id); // asked for now: if it fails, the sheet says so
         const remembered = await rememberUndo(s.sessionId, s.id, db, undefined, own.get(s.id)).then(
           () => true,
           () => false,
@@ -75,7 +77,7 @@ export function deletesFor(sessionId: string, db: AnyGymDB = defaultDb): DeleteU
         try {
           const back = await undoDelete(s.id, db, own.get(s.id), true);
           if (!back) await dropIntent(s, db, own.get(s.id));
-          return back;
+          return back ?? null;
         } catch (err) {
           if (err instanceof WorkoutFinishedError) await dropIntent(s, db, own.get(s.id));
           else if (!remembered) await rememberUndo(s.sessionId, s.id, db, undefined, own.get(s.id)).catch(() => undefined);
@@ -88,7 +90,7 @@ export function deletesFor(sessionId: string, db: AnyGymDB = defaultDb): DeleteU
         await rememberUndo(s.sessionId, s.id, db, undefined, own.get(s.id)).catch(() => undefined);
         await acceptUndo(s.id, db, own.get(s.id), true);
       },
-      expire: (s) => expireDelete(s.id, db, Date.now(), own.get(s.id), true),
+      expire: (s) => expireDelete(s.id, db, Infinity, own.get(s.id), true),
       // A failed Undo the user gives up on: the set stays deleted (PLAN 1.7i), for sure (1.7k).
       cancel: async (s) => {
         await cancelUndo(s.id, db, s.sessionId, own.get(s.id), true);
@@ -116,6 +118,12 @@ async function recoverNow(sessionId: string, db: AnyGymDB, now: number): Promise
   const left = await db.tombstones.where('sessionId').equals(sessionId).toArray();
   const own = tokensOf(sessionId);
   for (const t of left) {
+    // Deleted in this app run, its window over and no Undo asked for: only its clear has not landed yet
+    // (deleteUndo tries it again). Over, so never a question (issue #4).
+    if (t.token !== undefined && own.get(t.id) === t.token && !m.canUndo(t.id) && !t.undo && !intentMatches(intentList, t.id, t.token)) {
+      await expireDelete(t.id, db, Infinity, t.token, true).catch(() => undefined);
+      continue;
+    }
     // Every held record keeps its deletion's token (PLAN 2.0f), so Restore and Keep deleted from it
     // can never reach a newer deletion.
     if (t.token !== undefined && (t.undo || intentMatches(intentList, t.id, t.token) || !m.canUndo(t.id))) own.set(t.id, t.token);
@@ -159,10 +167,28 @@ export function recoverSession(sessionId: string, db: AnyGymDB = defaultDb, now 
  * Finish waits for this (PLAN 1.7k): the workout's recovery has run and its unresolved Undos are
  * in the manager. A recovery that failed runs again; rejects when it fails again (Finish refuses).
  */
-export function recoveryReady(sessionId: string, db: AnyGymDB = defaultDb): Promise<Recovery> {
+export async function recoveryReady(sessionId: string, db: AnyGymDB = defaultDb): Promise<Recovery> {
   const last = recoveries.get(sessionId);
-  if (last && !last.failed) return last.run;
-  return recoverSession(sessionId, db);
+  const out = await (last && !last.failed ? last.run : recoverSession(sessionId, db));
+  // A read that fails here changes nothing: the question is asked, as before.
+  await dropSettled(sessionId, db).catch(() => undefined);
+  return out;
+}
+
+/** Left over deletes another open copy of the app has settled since (its window ended there, or Undo): nothing to ask (issue #4). */
+async function dropSettled(sessionId: string, db: AnyGymDB): Promise<void> {
+  const ids = [...(leftOver.get(sessionId) ?? [])];
+  const stored = await db.tombstones.bulkGet(ids);
+  ids.forEach((id, i) => {
+    if (stored[i] && stored[i].token === tokensOf(sessionId).get(id)) return;
+    deletesFor(sessionId, db).resolve(id);
+    leftOver.get(sessionId)?.delete(id);
+  });
+}
+
+/** True when a deleted set can no longer come back: neither the set nor its stored delete is there (issue #4). */
+export async function undoEnded(setId: string, db: AnyGymDB = defaultDb): Promise<boolean> {
+  return !(await db.sets.get(setId)) && !(await db.tombstones.get(setId));
 }
 
 /** The workout finished or was discarded: its manager goes. */

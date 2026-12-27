@@ -52,13 +52,14 @@ type StuckProps = { sessionId: string; undoStuck: string[] | null; onClose: () =
 
 /** Finish was refused: an Undo did not land. Bring the sets back, or keep them deleted. */
 export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep }: StuckProps) {
-  // Deleted sets an earlier app run left without an Undo asked for (PLAN 2.0e): asked plainly.
+  // Deleted sets an earlier app run left without an Undo asked for (PLAN 2.0e): asked plainly. The app
+  // cannot know whether it was closed, frozen or is open in another copy, so it says "may" (issue #4).
   const leftOver = !!undoStuck?.length && undoStuck.every((id) => isLeftOver(sessionId, id));
   return (
     <Sheet open={undoStuck !== null} onClose={onClose} label={leftOver ? 'Keep it deleted?' : 'Undo did not finish'}>
       <div className={styles.sheetBody} data-testid="undo-stuck-sheet">
         <h2 className={styles.sheetTitle}>{undoStuckTitle(undoStuck, leftOver)}</h2>
-        <p className={styles.sheetSub}>{leftOver ? 'The app closed right after it was deleted.' : 'You tapped Undo, but it did not save.'}</p>
+        <p className={styles.sheetSub}>{leftOver ? 'The app may have closed before you could tap Undo.' : 'You tapped Undo, but it did not save.'}</p>
         <button type="button" className={`${styles.logButton} pressable`} onClick={onRetry}>
           {leftOver ? ((undoStuck?.length ?? 1) === 1 ? 'Bring it back' : 'Bring them back') : 'Try again'}
         </button>
