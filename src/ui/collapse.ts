@@ -7,6 +7,7 @@
 // plain short fade). The data change itself (`change`) runs exactly when the caller asks: this only
 // draws it.
 import { COLLAPSE, DUR, EASE_CSS, prefersReducedMotion } from './motion';
+import { unname } from './unname';
 
 /** What sits below `row` on its page: its next siblings, and those of every parent up to the page's scroller. */
 export function moversAfter(row: HTMLElement): HTMLElement[] {
@@ -63,10 +64,7 @@ export const stepOut = (row: HTMLElement): (() => void) => hold(row, row);
 /** A copy of `row` in its place, out of the flow, never a part of the data (no ids, no taps, hidden from assistive tech). */
 function ghostOf(row: HTMLElement): HTMLElement {
   const g = row.cloneNode(true) as HTMLElement;
-  for (const n of [g, ...Array.from(g.querySelectorAll<HTMLElement>('[data-testid],[id]'))]) {
-    n.removeAttribute('data-testid');
-    n.removeAttribute('id');
-  }
+  unname(g);
   for (const a of ['data-set-id', 'data-scroll-anchor', 'data-row']) g.removeAttribute(a);
   g.setAttribute('aria-hidden', 'true');
   g.setAttribute('inert', '');

@@ -51,6 +51,7 @@ Bigger shared pieces that know about AnyGym. Loose files here are app wide: the 
 ### src/ui/
 - `ui/ScrollSpot.tsx` (PLAN POL1): a screen shown again where it was scrolled (Back, a tab switch; a push and the same tab tapped again start at the top), drawn first inside a scroller so the first frame is already there; kept by the row at the top (`data-scroll-anchor`), rules and memory in `lib/scrollMemory.ts` (forgotten on a restore or an import).
 - `ui/Reveal.tsx` (PLAN POL1): a skeleton handing over to its content: on a cold open the content fades in over a copy of the skeleton in the same box (opacity only); a warm screen shows at once. Used by History, a lift's History, Quick's targets and a lazy screen's wait page (`components/LazyScreen`).
+- `ui/unname.ts` (PLAN POL1): a copy drawn only to fade away keeps no test id and no id (`ui/collapse`, `ui/Reveal`).
 - `ui/collapse.ts` (PLAN POL1): a deleted row folds away and the rows below glide up by FLIP (transform and opacity only), Undo the reverse: set rows (`screens/workout/SwipeRow`), gym rows (`screens/settings/GymsScreen`); Quick's review list does the same with Motion.
 - `ui/idleQueue.ts` (PLAN PERF1): quiet jobs one at a time after the page's load event and in idle time, never on the workout, the Run tab or mid slide (the pushed screens' files fetched ahead, `screens/lazyScreens.ts` preloadDetails).
 - `ui/backStep.ts` (PLAN Q4): a screen with steps of its own (Quick's deck, the swipe builder) registers its Back, and the shell's edge swipe back runs that one step instead of leaving the screen.

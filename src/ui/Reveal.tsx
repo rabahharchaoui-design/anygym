@@ -6,6 +6,7 @@
 // (no movement), as the app's other reduced crossfades.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { DUR, EASE_CSS } from './motion';
+import { unname } from './unname';
 import skeletonStyles from './Skeleton.module.css';
 import styles from './Reveal.module.css';
 
@@ -113,6 +114,8 @@ export function Reveal({ waiting, skeleton, children }: Props) {
   useLayoutEffect(() => {
     const g = ghostRef.current;
     if (!ghost || !g) return;
+    // The copy is not the skeleton: nothing on the page says "loading" once the content is there.
+    unname(g);
     const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUR.reveal, easing: EASE_CSS.out, fill: 'forwards' });
     a.onfinish = () => setGhost(null);
     return () => a.cancel();
