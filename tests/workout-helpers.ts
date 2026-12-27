@@ -152,6 +152,20 @@ export async function checkNext(page: Page, view: Locator, n: number) {
   await checkCurrent(view).tap();
 }
 
+/**
+ * Logs the next `n` sets of an open exercise view the way a lifter does: each ✓ is tapped only after the
+ * set before it shows as saved and its double tap window is over by the page's own clock (pastDoubleTap).
+ */
+export async function logSets(page: Page, view: Locator, n: number) {
+  await watchTaps(page);
+  const before = await loggedRows(view).count();
+  for (let i = 1; i <= n; i++) {
+    if (i > 1) await pastDoubleTap(page);
+    await checkCurrent(view).tap();
+    await expect(loggedRows(view)).toHaveCount(before + i);
+  }
+}
+
 /** Resolves once the page's own clock is `ms` further, however slow the machine is. */
 export async function pagePast(page: Page, ms: number) {
   const from = await page.evaluate(() => performance.now());
