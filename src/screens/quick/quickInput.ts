@@ -14,6 +14,3 @@ export function baseInput(answers: IntakeAnswers | undefined, gym: GeneratorInpu
   delete input.place;
   return withDislikes(input, dislikes);
 }
-
-/** Where a gym's equipment is edited (Settings → Gyms → the gym → Equipment). */
-export const equipmentPath = (gymId: string) => `/settings/gyms/${encodeURIComponent(gymId)}/equipment`;

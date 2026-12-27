@@ -7,6 +7,7 @@ import { freshTrigger } from './triggerOrigin';
 import { observeSizeNextFrame } from './observeSize';
 import { focusables } from './sheetStack';
 import { useSheetLayer } from './useSheetLayer';
+import { CloseSheet } from './closeSheet';
 import styles from './Sheet.module.css';
 import { useReducedMotionLive } from './useReducedMotionLive';
 
@@ -204,7 +205,9 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
         )}
         {/* One wrapper either way, so switching to a scrolling body never remounts the content. */}
         <FooterSlot.Provider value={slot}>
-          <div className={scrolling ? styles.scrollBody : styles.body}>{children}</div>
+          <CloseSheet.Provider value={onClose}>
+            <div className={scrolling ? styles.scrollBody : styles.body}>{children}</div>
+          </CloseSheet.Provider>
         </FooterSlot.Provider>
         {footer && <div ref={setSlot} className={styles.footer} />}
         {/* The grabber doubles as the labelled Close button: no extra chrome, no layout change. Last in

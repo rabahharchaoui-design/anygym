@@ -18,6 +18,7 @@ import { TodayScreen } from '../screens/TodayScreen';
 import { PlansScreen } from '../screens/plans/PlansScreen';
 import { PlacePlans } from '../screens/plans/PlacePlans';
 import { HistoryScreen, SettingsScreen } from '../screens/lazyScreens';
+import type { CameFrom } from '../ui/takeTo';
 import styles from './AppShell.module.css';
 
 /** The screen a pushed screen goes back to (null on a tab root). */
@@ -55,11 +56,13 @@ function underFor(parent: string): ReactNode {
  * floating tab bar never rubber-bands with it). Pushed screens get the interactive edge swipe back.
  */
 export function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const outlet = useOutlet();
   const go = useNav();
   const layerRef = useRef<HTMLElement>(null);
-  const parent = parentOf(pathname);
+  // A gym's equipment opened from a picker with no rack goes back to that picker's screen, as its Back button does.
+  const sentFrom = pathname.startsWith('/settings/gyms/') ? (state as CameFrom | null)?.back : undefined;
+  const parent = sentFrom ?? parentOf(pathname);
   // PLAN POL1: Back and a tab switch show the screen where it was scrolled; a push starts at the top.
   const lastPath = useRef<string | null>(null);
   const back = useMemo(() => {

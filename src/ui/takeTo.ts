@@ -14,3 +14,9 @@ export function takeToRack(root: HTMLElement | null): void {
   const fields = Array.from(root?.querySelectorAll<HTMLInputElement>('[data-testid="dumbbell-range"] input') ?? []);
   takeTo(fields.find((f) => f.value.trim() === '') ?? fields[0]);
 }
+
+/** Where a gym's equipment is edited (Settings → Gyms → the gym → Equipment). */
+export const equipmentPath = (gymId: string) => `/settings/gyms/${encodeURIComponent(gymId)}/equipment`;
+
+/** Handed to the equipment screen by a screen that sent the person there: where Back goes, and that the rack is what is missing. */
+export type CameFrom = { back?: string; backLabel?: string; rack?: true };

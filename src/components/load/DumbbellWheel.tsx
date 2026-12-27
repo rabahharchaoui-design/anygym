@@ -6,12 +6,15 @@ import { dumbbellLoad, dumbbellsInRange, formatRackAmount, formatRackWeight, hel
 import { SPRING } from '../../ui/motion';
 import { tick } from '../../ui/haptics';
 import { DumbbellPicture, KettlebellPicture, PlatePicture, UprightDumbbellPicture } from './PickerArt';
+import { NoRack } from './NoRack';
 import { Hint } from '../hint/Hint';
 import base from './LoadInput.module.css';
 import styles from './DumbbellWheel.module.css';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 
 type Props = {
+  /** The gym picked at: with no rack, the link opens its equipment. */
+  gymId: string;
   unit: Unit;
   /** The gym's dumbbell range; null = the gym has no dumbbells. */
   range: DumbbellRange | null;
@@ -46,7 +49,7 @@ export const WHEEL_COPY = {
   plate: { title: 'One plate · both hands', helper: 'The plates turned on for this gym' },
 } as const;
 
-export function DumbbellWheel({ unit, range, mode, value, onChange, exerciseName, weights, plate, hints = true }: Props) {
+export function DumbbellWheel({ gymId, unit, range, mode, value, onChange, exerciseName, weights, plate, hints = true }: Props) {
   if (weights) {
     if (!weights.length) {
       return (
@@ -60,20 +63,11 @@ export function DumbbellWheel({ unit, range, mode, value, onChange, exerciseName
     }
     return <Wheel unit={unit} list={weights} mode={mode} value={value} onChange={onChange} exerciseName={exerciseName} plate={plate} hints={hints} />;
   }
-  if (!range) {
-    return (
-      <div className={base.empty}>
-        <p>No dumbbells set for this gym</p>
-        <Link to="/settings" className={`${base.emptyLink} pressable`}>
-          Set them in Settings
-        </Link>
-      </div>
-    );
-  }
+  if (!range) return <NoRack gymId={gymId} />;
   return <Wheel unit={unit} range={range} mode={mode} value={value} onChange={onChange} exerciseName={exerciseName} hints={hints} />;
 }
 
-function Wheel({ unit, range, list, mode, value, onChange, exerciseName = '', plate = false, hints = true }: Omit<Props, 'range' | 'weights'> & { range?: DumbbellRange; list?: readonly number[] }) {
+function Wheel({ unit, range, list, mode, value, onChange, exerciseName = '', plate = false, hints = true }: Omit<Props, 'gymId' | 'range' | 'weights'> & { range?: DumbbellRange; list?: readonly number[] }) {
   const reduce = useReducedMotionLive();
   const listKey = list?.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps

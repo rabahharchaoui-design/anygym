@@ -36,7 +36,8 @@ import { clearDeck } from './deckMemory';
 import { useKeptDeck } from './useKeptDeck';
 import { playCollapse, playGrow, snapTitle } from './quickMoments';
 import { useReview } from './useReview';
-import { baseInput, equipmentPath, kitOf } from './quickInput';
+import { baseInput, kitOf } from './quickInput';
+import { equipmentPath } from '../../ui/takeTo';
 import styles from './Quick.module.css';
 
 /** The builder's line when a workout was started meanwhile (the words Today's Undo uses for the same rule). */

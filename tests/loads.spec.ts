@@ -293,7 +293,8 @@ test('no dumbbells at this gym: honest empty state', async ({ page }) => {
   await expectJson(page, 'dumbbell', null);
   await shot(s, 'dumbbell-empty');
   await s.getByRole('link', { name: 'Set them in Settings' }).tap();
-  await expect(page).toHaveURL(/#\/settings$/);
+  // The gym's own equipment, not You.
+  await expect(page).toHaveURL(/#\/settings\/gyms\/[^/]+\/equipment$/);
   expect(errors).toEqual([]);
 });
 
