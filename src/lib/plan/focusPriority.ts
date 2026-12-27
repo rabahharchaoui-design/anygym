@@ -47,14 +47,14 @@ export function focusPrioritized(report: Priorities): string | null {
   return top.length && top.length < hard.length ? names(top) : null;
 }
 
-type Why = 'plenty' | 'no_move' | 'gear' | 'helped' | 'maxed' | 'share' | 'room';
+type Why = 'plenty' | 'no_move' | 'gear' | 'helped' | 'blocked' | 'maxed' | 'share' | 'room';
 /** The hotel line: reasons the fit line already says in a sentence of their own (focusWords.focusNoMoveWords), never said a second time. */
-const NO_MOVE: readonly Why[] = ['gear', 'helped'];
+const NO_MOVE: readonly Why[] = ['gear', 'helped', 'blocked'];
 /** Why a pick got less than one ranked below it. A pick past the weekly budget is said in its own sentence (focusFit), never here. */
 function whyOf(p: FocusResult): Why | null {
   const state = focusStateOf(p);
   if (state === 'no_share') return null;
-  if (state === 'no_move') return p.helped ? 'helped' : p.gear ? 'gear' : state;
+  if (state === 'no_move') return p.blocked ? 'blocked' : p.helped ? 'helped' : p.gear ? 'gear' : state;
   if (state === 'plenty' || p.atLimit) return 'plenty';
   if (p.held === 'maxed') return 'maxed';
   return p.requested > 0 && p.extra >= p.requested ? 'share' : 'room';
@@ -64,6 +64,7 @@ const WHY: Record<Why, (many: boolean) => string> = {
   no_move: (many) => (many ? 'have no exercises yet' : 'has no exercises yet'),
   gear: (many) => (many ? 'need equipment you do not have here' : 'needs equipment you do not have here'),
   helped: (many) => (many ? 'have no exercise of their own here' : 'has no exercise of its own here'),
+  blocked: (many) => (many ? 'get no exercise of their own' : 'gets no exercise of its own'),
   maxed: (many) => (many ? 'have their exercises at the most sets' : 'has its exercises at the most sets'),
   share: (many) => (many ? 'already have their share' : 'already has its share'),
   room: (many) => (many ? 'have no more room on their days' : 'has no more room on its days'),
@@ -90,7 +91,7 @@ export function focusPassed(report: Priorities, said = false): string | null {
   const ahead = most ? top : hard.filter((l) => !passed.includes(l) && passed.some((h) => below(l, h) && own(l) > h.extra));
   if (!ahead.length) return null;
   // PLAN 3.6g2, said once: a pick this gym has no equipment for has its own sentence in the fit line above, so it is not named again.
-  const groups = (['plenty', 'no_move', 'gear', 'helped', 'maxed', 'share', 'room'] as const).filter((why) => !said || !NO_MOVE.includes(why)).map((why) => ({ why, picks: passed.filter((p) => whyOf(p) === why) })).filter((g) => g.picks.length);
+  const groups = (['plenty', 'no_move', 'gear', 'helped', 'blocked', 'maxed', 'share', 'room'] as const).filter((why) => !said || !NO_MOVE.includes(why)).map((why) => ({ why, picks: passed.filter((p) => whyOf(p) === why) })).filter((g) => g.picks.length);
   if (!groups.length) return null;
   const reasons = list(groups.map((g) => `${names(g.picks)} ${WHY[g.why](g.picks.length > 1)}`));
   const what = most ? 'the most' : passed.every((p) => p.extra === 0) ? 'extra' : 'more';
@@ -107,7 +108,7 @@ export function focusSummary(report: Priorities, named = false): string | null {
   const hard = focusCompared(report);
   const top = focusTop(report);
   // One pick alone can take sets (the others have no equipment here, said above): nothing to compare.
-  if (!top.length || hard.filter((p) => !(focusStateOf(p) === 'no_move' && (p.gear || p.helped))).length < 2) return null;
+  if (!top.length || hard.filter((p) => !(focusStateOf(p) === 'no_move' && (p.gear || p.helped || p.blocked))).length < 2) return null;
   if (top.length === hard.length) return `Every pick gets the same extra work: +${top[0]!.extra}.`;
   // The fit line (lib/intake/focusFit.ts) is always there when a pick has no exercise, and says so.
   const passed = focusPassed(report, true);

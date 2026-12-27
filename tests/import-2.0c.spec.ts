@@ -65,7 +65,7 @@ test('acceptance B: a cleared or 501 weight keeps Save disabled; a valid replace
   const confirm = page.getByTestId('import-confirm');
   await expect(confirm).toHaveText('Import 2 sets');
   // Import sits under where the sheet's Save was: a tap there right after the sheet closed is the second
-  // half of a double tap and is swallowed by design (ui/sheetStack CLOSE_GUARD_MS); a person taps later.
+  // half of a double tap and is swallowed by design (lib/tapGuard GUARD_MS); a person taps later.
   await waitOutCloseGuard(page);
   await confirm.tap();
   await expect(page).toHaveURL(/#\/settings$/);

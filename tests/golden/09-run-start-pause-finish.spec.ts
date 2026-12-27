@@ -173,7 +173,7 @@ test('golden: a run with location refused is a timed run, and says so in the sum
   expect(shown).toBeLessThanOrEqual(Math.floor(ran + 0.1));
 
   await holdOnClock(page, page.getByTestId('live-end'), 1250);
-  await expect(page.getByTestId('summary-plain')).toHaveText('Location was off');
+  await expect(page.getByTestId('summary-plain')).toHaveText('Timed run');
   const most = (await now(page)) - from + 0.1;
   await page.clock.resume();
   const time = await value(page, 'run-time-only');

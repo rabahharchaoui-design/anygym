@@ -60,4 +60,18 @@ describe('automatic swaps read Go easy on', () => {
     const data = await coachData(now, db);
     expect(data.lifts.find((l) => l.exerciseId === 'barbell-back-squat')?.variation?.id).toBe(to);
   });
+
+  it.each([[undefined, 'Single-Leg_Leg_Extension'], [['knees'], undefined]] as [['knees'] | undefined, string | undefined][])("the coach's variation of a leg extension is never another one with sore knees, %j", async (easyOn, to) => {
+    await person(easyOn);
+    const now = Date.now();
+    const id = 'machine-seated-leg-extension';
+    const at = PLAN.days.findIndex((d) => d.blocks.some((b) => b.items.some((i) => i.exerciseId === id)));
+    await db.planState.put({ id: 'active', planId: PLAN.id, startedAt: 1, weekIndex: 0, nextDayIndex: at, doneDays: [] });
+    await db.sessions.add({ id: 'w', gymId: full.id, startedAt: now - 86_400_000, endedAt: now - 82_800_000, imported: false, exerciseIds: [id] });
+    const load = loadAt('stack', 50, { unit: 'lb', base: 0, plates: [], collars: 'none', dumbbellRange: null, stackStep: 5 })!;
+    await db.sets.add({ id: 'w0', sessionId: 'w', exerciseId: id, order: 0, kind: 'work', reps: 8, load, uncertain: false });
+    const lift = (await coachData(now, db)).lifts.find((l) => l.exerciseId === id);
+    expect(lift).toBeDefined();
+    expect(lift!.variation?.id).toBe(to);
+  });
 });

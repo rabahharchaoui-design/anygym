@@ -2,14 +2,13 @@
 import { curateFocus, focusMuscles, normalizeFocusPicks, type FocusMove, type FocusReport } from '../plan/focus';
 import { RIDERS } from '../plan/focusShare';
 import { heaviestOf, isCompound, orderUnits } from '../order';
-import { supports } from '../swap';
 import { ONE_MOVE } from '../generatorRules';
-import { allowed, beginnerRank, kindOf, makeItem } from './pick';
+import { allowed, beginnerRank, kindOf, makeItem, reasonOf } from './pick';
 import { prescribe, setCap } from './prescribe';
 import { pairUp, splitUnequalPairs, unitOf } from './pairs';
 import { minutesOf } from './trim';
 import type { FocusLeast } from './least';
-import type { Ctx, Day, Item } from './types';
+import type { Ctx, Day, Item, Reason } from './types';
 
 /** The most moves a day holds once focus has added to it: the base day's most (generatorRules movesFor) and up to two more where the time is long. */
 const focusMaxMoves = (minutes: number | undefined): number => (minutes === undefined || minutes >= 75 ? 10 : minutes >= 60 ? 9 : 8);
@@ -129,15 +128,20 @@ export function applyFocus(ctx: Ctx, days: Day[], least?: FocusLeast): FocusRepo
   };
   const out = curateFocus({ picks, days: days.map((d) => d.units.flat().map(facts)), candidates: candidates.map((d) => d.map(facts)), cap: setCap(ctx), budgetMinutes: ctx.input.minutes, maxMoves: focusMaxMoves(ctx.input.minutes), fill: true, ...(least ? { least } : {}), minutes });
   for (const [i, moves] of out.days.entries()) Object.assign(days[i]!, arranged(moves, i));
-  // A pick with no exercise here, while the app has one this gym lacks the equipment for: said as that.
-  const elsewhere = Object.entries(ctx.deps.data.patterns).flatMap(([pattern, ladder]) => ladder.candidates.filter((c) => !c.timed || pattern === 'core').map((c) => makeItem(ctx, c, pattern as Item['pattern']))).concat((ctx.deps.focusLifts?.() ?? []).map((c) => makeItem(ctx, c, 'biceps'))).filter((it) => !supports(it.candidate.requires, ctx.input.gym));
+  // A pick with no exercise here, while the app has some for it: said with the reason (gear, a joint, the never list, years of training).
+  const known = Object.entries(ctx.deps.data.patterns).flatMap(([pattern, ladder]) => ladder.candidates.filter((c) => !c.timed || pattern === 'core').map((c) => makeItem(ctx, c, pattern as Item['pattern']))).concat((ctx.deps.focusLifts?.() ?? []).map((c) => makeItem(ctx, c, 'biceps'))).filter((it) => it.profile.role === 'lift');
   // PLAN 3.6g2: unless moves of this very plan work it as a helper muscle (rows for the lats): then that is what is said, never that it needs equipment.
   const helpers = new Set(days.flatMap((d) => d.units.flat()).flatMap((it) => (it.profile.role === 'lift' ? facts(it).also ?? [] : [])));
   for (const p of out.report.priorities) {
     if (p.state !== 'no_move') continue;
-    if (!elsewhere.some((it) => it.profile.role === 'lift' && facts(it).picks.includes(p.id))) continue;
+    const moves = known.filter((it) => facts(it).picks.includes(p.id)).map((it) => it.candidate);
+    if (!moves.length) continue;
+    const own = reasonOf(ctx, moves);
+    // Something here would do, and only the machines first rule above kept it out.
+    const reason: Reason = !own.why.length && rank ? { why: ['new'] } : own;
+    if (reason.why.length && reason.why[0] !== 'gear') p.blocked = reason;
     if (helpers.has(p.id)) p.helped = true;
-    else p.gear = true;
+    else if (reason.why[0] === 'gear') p.gear = true;
   }
   // Focused moves go first while fresh: the pick each day's first lift trains (the highest ranked), for the day's why.
   const ranked = out.report.priorities.map((p) => p.id).filter((id) => id !== 'mobility' && !RIDERS.has(id));

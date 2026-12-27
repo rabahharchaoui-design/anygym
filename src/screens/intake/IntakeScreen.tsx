@@ -41,6 +41,7 @@ import { PlanSoFar, PlanSoFarLine, STRIP_SCREENS, useStripFit } from './PlanSoFa
 import { Reveal } from './Reveal';
 import { WelcomeFoot } from './WelcomeFoot';
 import { generate } from '../../data/generator';
+import { easedPick } from '../../data/easedPlan';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
 import { RESTORED_LINE, STAYS_HERE, STAYS_HERE_FIRST, WELCOME_LINE } from './copy';
 import { keepGymIn, releaseGym } from '../../lib/intake/keptGym';
@@ -233,7 +234,7 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
     const a = ref.current.answers;
     // Right after the equipment: when no plan can fit, say so now, not 9 questions later.
     // PLAN 3.5: and only when the generator cannot build a week with this gear either.
-    const noFit = ref.current.step === 'equipment' && pickPlan(PLANS, SWAP_DATA, a, easyRule(a.easyOn)).kind === 'none' && !generate(generatorInputOf(a)).ok;
+    const noFit = ref.current.step === 'equipment' && pickPlan(PLANS, SWAP_DATA, a, easyRule(a.easyOn)).kind === 'none' && !generate(generatorInputOf(a)).ok && !easedPick(a);
     apply({ type: 'next', noFit }, 'push');
   };
   const skip = () => {

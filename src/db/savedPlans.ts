@@ -5,18 +5,23 @@
 // answers a new plan, and a past workout keeps the plan it was started from.
 import { definitionPlan, registerSavedPlan } from '../data/plans';
 import type { Plan as PlanDefinition } from '../lib/plans';
+import { savedNameOf } from '../lib/intake/easePlan';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { loadPlanRegistry } from './planRegistry';
 
-/** Saves a generated plan (once: the same id is the same plan) and makes it known. Throws for a definition the app cannot run. */
+/** Saves a generated plan (once: the same id is the same plan, with the name it was saved under) and makes it known. Throws for a definition the app cannot run. */
 export async function saveGeneratedPlan(raw: Record<string, unknown>, db: AnyGymDB = defaultDb, now = Date.now()): Promise<PlanDefinition> {
   const plan = definitionPlan(raw);
   if (!plan) throw new Error('Not a plan this app can run');
-  await db.transaction('rw', db.plans, async () => {
-    if (await db.plans.get(plan.id)) return;
-    await db.plans.add({ id: plan.id, name: plan.name, source: 'generated', createdAt: now, definition: raw });
+  const definition = await db.transaction('rw', db.plans, async () => {
+    const saved = await db.plans.get(plan.id);
+    if (saved) return saved.definition ?? raw;
+    const name = savedNameOf(raw, plan, await db.plans.filter((p) => p.source === 'generated').toArray());
+    const own = name === plan.name ? raw : { ...raw, name };
+    await db.plans.add({ id: plan.id, name, source: 'generated', createdAt: now, definition: own });
+    return own;
   });
-  return registerSavedPlan(raw) ?? plan;
+  return registerSavedPlan(definition) ?? plan;
 }
 
 /** A saved generated plan as the Plan tab lists it: its id and when it was saved (as the row says). */

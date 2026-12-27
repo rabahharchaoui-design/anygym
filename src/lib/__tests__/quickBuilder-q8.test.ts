@@ -49,10 +49,13 @@ describe('Q8 pool: the same gates as every Quick card', () => {
     expect(hotel.length).toBeLessThan(full.size);
   });
 
-  it('go easy on knees drops squats, lunges and leg extensions, and says how many', () => {
+  it('go easy on knees drops loaded squats, lunges and leg extensions, keeps the leg press, and says how many', () => {
     const plain = builderPool(input(kitOf('full')), QUICK_DEPS);
     const knees = builderPool(input(kitOf('full'), { easyOn: ['knees'] }), QUICK_DEPS);
-    for (const c of knees.cards) expect(['squat', 'lunge', 'quads isolation'], c.item.id).not.toContain(c.profile.pattern);
+    for (const c of knees.cards) expect(['lunge', 'quads isolation'], c.item.id).not.toContain(c.profile.pattern);
+    const squats = knees.cards.filter((c) => c.profile.pattern === 'squat');
+    expect(squats.map((c) => c.item.id)).toContain('leg-press');
+    for (const c of squats) expect(c.profile.legPress || c.item.id === 'Bodyweight_Squat', c.item.id).toBe(true);
     expect(plain.cards.some((c) => c.profile.pattern === 'squat')).toBe(true);
     expect(knees.easedOut).toBeGreaterThan(0);
     expect(knees.easyLine).toBe(`Going easy on your knees: ${knees.easedOut} ${knees.easedOut === 1 ? 'move' : 'moves'} left out.`);

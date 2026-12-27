@@ -1,17 +1,26 @@
 // Issue 19: "go easy on knees" also leaves out loaded squats (SPEC 15: box squats or leg press over deep
-// lunges), wherever the app suggests a move: a new plan, Up next, Replace. Deadlifts bend the hips and stay.
+// lunges) and the leg extension, wherever the app suggests a move: a new plan, Up next, Replace, Quick (the
+// automatic swaps and the coach's variation: easy-auto-swaps). Leg presses and deadlifts stay.
 import { describe, expect, it, vi } from 'vitest';
 import { generate } from '../../data/generator';
-import { profileFor } from '../../data/order';
+import { easyRule, profileFor, upNextPool } from '../../data/order';
 import { CATALOG_NAMES } from '../../data/importMatch';
 import { SWAP_DATA } from '../../data/patterns';
+import { QUICK_DEPS } from '../../data/quick';
+import { PLANS, registerSavedPlan } from '../../data/plans';
 import { equipmentPreset } from '../../db/gyms';
 import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
 import type { GeneratorInput } from '../generator';
-import { DAYS, EXPERIENCE } from '../intake/options';
-import { easyOnAvoids } from '../order';
+import { DAYS, EXPERIENCE, PLACES } from '../intake/options';
+import { fittingPlans, pickPlan } from '../intake/planPick';
+import type { IntakeAnswers } from '../intake/funnel';
+import { easyOnAvoids, upNextIdeas } from '../order';
 import type { GymKit } from '../picker';
+import { planConcept, QUICK_MINUTES } from '../quick';
+import { builderPool } from '../quickBuilder';
+import { buildTarget } from '../quickTargets';
 import { patternOf, requiresOf, workoutIdOf, type Pattern } from '../swap';
+import { movesOf } from './revealKit';
 import { swapChoicesOf, type ChoiceReads } from '../../screens/workout/swapChoices';
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -32,8 +41,14 @@ const LEGS: ReadonlySet<Pattern> = new Set<Pattern>(['squat', 'hinge', 'lunge', 
 const avoids = (id: string) => easyOnAvoids(['knees'], profileFor(id));
 
 describe('go easy on knees', () => {
-  it.each(['barbell-back-squat', 'front-squat', 'Smith_Machine_Squat', 'Dumbbell_Squat', 'kettlebell-goblet-squat', 'Barbell_Lunge', 'Dumbbell_Step_Ups', 'Split_Squats'])('%s is out', (id) => expect(avoids(id)).toBe(true));
-  it.each(['leg-press', 'machine-leg-press', 'Bodyweight_Squat', 'deadlift', 'Sumo_Deadlift', 'romanian-deadlift', 'hip-thrust', 'machine-lying-leg-curl', 'leg-extension'])('%s stays', (id) => expect(avoids(id)).toBe(false));
+  it.each(['barbell-back-squat', 'front-squat', 'Smith_Machine_Squat', 'Dumbbell_Squat', 'kettlebell-goblet-squat', 'Barbell_Lunge', 'Dumbbell_Step_Ups', 'Split_Squats', 'leg-extension', 'machine-seated-leg-extension', 'Leg_Extensions', 'Single-Leg_Leg_Extension', 'Hack_Squat'])('%s is out', (id) => expect(avoids(id)).toBe(true));
+  it.each(['leg-press', 'machine-leg-press', 'Bodyweight_Squat', 'deadlift', 'Sumo_Deadlift', 'romanian-deadlift', 'hip-thrust', 'machine-lying-leg-curl'])('%s stays', (id) => expect(avoids(id)).toBe(false));
+
+  it('no squat, lunge, step up or leg extension by name slips past the rule, with a movement pattern or without one', () => {
+    const named = [...CATALOG_NAMES, ...Object.keys(SWAP_DATA.planExercises).map((id) => ({ id, name: id }))].filter((c) => /squat|lunge|step.?up|leg.extension/i.test(`${c.id} ${c.name}`));
+    expect(named.length).toBeGreaterThan(20);
+    expect([...new Set(named.map((c) => c.id))].filter((id) => !avoids(id))).toEqual(['Bodyweight_Squat']);
+  });
 
   // Every id the data groups as a leg press (a squat pattern move done on the leg press), however it is spelled.
   const ids = [...new Set([...Object.keys(SWAP_DATA.planExercises), ...CATALOG_NAMES.map((c) => c.id), ...Object.values(SWAP_DATA.patterns).flatMap((l) => l.candidates.flatMap((c) => [c.id, workoutIdOf(c)]))])];
@@ -65,6 +80,55 @@ describe('go easy on knees', () => {
   });
 });
 
+/** Told apart by the data's own pattern and gear, not by the rule under test. */
+const strains = (id: string) => {
+  const p = patternOf(SWAP_DATA, id);
+  return p === 'lunge' || p === 'quads isolation' || (p === 'squat' && !!requiresOf(SWAP_DATA, id)?.length && !requiresOf(SWAP_DATA, id)!.some((g) => g.includes('leg_press')));
+};
+
+describe('the same rule on every surface', () => {
+  it('Up next: a leg press where the gym has one, never a leg extension or a loaded squat, first or after leg work', () => {
+    for (const [g, gym] of Object.entries(GYMS))
+      for (const done of [[], ['Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row', 'leg-press'], ['Barbell_Bench_Press_-_Medium_Grip']]) {
+        const ids = upNextIdeas(done.map((id) => profileFor(id)), upNextPool(gym), { sameAs: SWAP_DATA.sameAs, easyOn: ['knees'] }, 60).map((i) => i.profile.id);
+        expect(ids.filter(strains), g).toEqual([]);
+        if (gym.equipment.includes('leg_press') && !done.includes('leg-press')) expect(ids, g).toContain('leg-press');
+      }
+  });
+
+  it('Quick: every row and the swipe builder, at every gym; the leg press is offered where there is one', () => {
+    for (const [g, gym] of Object.entries(GYMS)) {
+      const base: GeneratorInput = { goals: ['muscle'], experience: '1_2y', gym, easyOn: ['knees'] };
+      const pool = builderPool({ base, minutes: 45, recent: [] }, QUICK_DEPS).cards.map((c) => c.item.id);
+      const shown: string[] = [...pool];
+      for (const minutes of QUICK_MINUTES)
+        for (const t of ['legs', 'full'] as const) {
+          const b = buildTarget({ id: t, builds: t }, { base, minutes, recent: [] }, QUICK_DEPS);
+          if (b.ok) shown.push(...b.concept.items.map((it) => it.id));
+        }
+      expect(shown.filter(strains), g).toEqual([]);
+      if (gym.equipment.includes('leg_press')) {
+        expect(pool, g).toContain('leg-press');
+        expect(shown.slice(pool.length), g).toContain('leg-press');
+      }
+    }
+  });
+
+  it('"Your plan, short" keeps every leg press and bodyweight squat the plan gives sore knees', () => {
+    const made = generate({ goals: ['muscle'], experience: '1_2y', days: 3, minutes: 45, gym: GYMS.full!, easyOn: ['knees'] });
+    if (!made.ok) throw new Error(made.reason);
+    const plan = registerSavedPlan(made.plan)!;
+    let kept = 0;
+    plan.days.forEach((day, dayIndex) => {
+      const knee = day.blocks.flatMap((b) => b.items.map((i) => i.exerciseId)).filter((id) => patternOf(SWAP_DATA, id) === 'squat');
+      const card = planConcept({ plan, dayIndex, weekIndex: 0, minutes: 60, gym: GYMS.full!, experience: '1_2y', easyOn: ['knees'] }, QUICK_DEPS)!;
+      expect(card.items.map((it) => it.id), `day ${dayIndex}`).toEqual(expect.arrayContaining(knee));
+      kept += knee.filter((id) => id === 'leg-press').length;
+    });
+    expect(kept).toBeGreaterThan(0);
+  });
+});
+
 describe('Replace follows Go easy on', () => {
   const choices = (id: string, kit: GymKit, easyOn?: string[]) => {
     const reads: ChoiceReads = { swaps: undefined, exerciseIds: [id], kit, workout: 'w', easyOn, alwaysOf: () => undefined, entryOf: () => undefined, slotEntryOf: () => undefined, nameOf: (x) => x, loadTypeOf: () => undefined, rxOf: undefined };
@@ -78,6 +142,12 @@ describe('Replace follows Go easy on', () => {
     expect(eased).toContain('leg-press');
     expect(eased.filter(avoids)).toEqual([]);
   });
+  it('a leg extension row offers the leg press, never another leg extension; with no leg press, never a loaded squat', () => {
+    expect(idsOf('leg-extension', GYMS.full!)).toContain('Single-Leg_Leg_Extension');
+    expect(idsOf('leg-extension', GYMS.full!, ['knees'])).toContain('leg-press');
+    for (const g of Object.keys(GYMS))
+      for (const id of ['leg-extension', 'machine-seated-leg-extension', 'barbell-back-squat', 'leg-press', 'Dumbbell_Lunges']) expect(idsOf(id, GYMS[g]!, ['knees']).filter(strains), `${g} ${id}`).toEqual([]);
+  });
   it('a lunge row, whose own movement is all ruled out, offers the closest movement and says so', () => {
     const eased = choices('Dumbbell_Lunges', GYMS.full!, ['knees']).choices;
     expect(eased.map((c) => c.id)).toContain('leg-press');
@@ -90,5 +160,18 @@ describe('Replace follows Go easy on', () => {
   });
   it('nothing on the list, or None: the choices are exactly as before', () => {
     for (const id of Object.values(SWAP_DATA.patterns).flatMap((l) => l.candidates.map((c) => c.planId ?? c.id))) expect(choices(id, GYMS.full!, ['none'])).toEqual(choices(id, GYMS.full!));
+  });
+});
+
+const rule = easyRule(['knees'])!;
+describe('the plan reveal offers no shipped plan that breaks the rule', () => {
+  const people = PLACES.flatMap(({ id: place }) => EXPERIENCE.map(({ id: experience }): IntakeAnswers => ({ place, experience, days: 3, minutes: 45, goals: ['muscle'], easyOn: ['knees'] })));
+  it('every offered plan, at every place and level, holds no loaded squat, lunge or leg extension', () => {
+    for (const a of people) for (const { plan } of fittingPlans(PLANS, SWAP_DATA, a, rule)) expect(movesOf(plan, a, rule).filter(avoids), `${a.place} ${a.experience} ${plan.id}`).toEqual([]);
+  });
+  it('at a full gym with sore knees no shipped plan is left', () => expect(pickPlan(PLANS, SWAP_DATA, { place: 'full', experience: '1_2y', easyOn: ['knees'] }, rule).kind).toBe('none'));
+  it('nothing on the list: the same plans as ever', () => {
+    const a: IntakeAnswers = { place: 'full', experience: '1_2y', days: 5, goals: ['muscle'] };
+    expect(fittingPlans(PLANS, SWAP_DATA, a, easyRule(['none'])).map((x) => x.plan.id)).toContain('five-day-split');
   });
 });

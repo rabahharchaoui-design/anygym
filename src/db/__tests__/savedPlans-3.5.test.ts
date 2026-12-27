@@ -4,6 +4,7 @@ import { AnyGymDB } from '../schema';
 import { loadSavedPlans, saveGeneratedPlan } from '../savedPlans';
 import { exportBackup, restoreReplace } from '../backup';
 import { parseBackup, serializeBackup } from '../../lib/backup';
+import { easedPick } from '../../data/easedPlan';
 import { generate } from '../../data/generator';
 import { planById } from '../../data/plans';
 import { choosePlan } from '../planState';
@@ -32,6 +33,19 @@ const built = (days: number) => {
 };
 
 describe('saved generated plans', () => {
+  it('a second plan made around sore joints takes a number; the same answers stay one plan under the name it has', async () => {
+    const eased = (never: string[]) => easedPick({ place: 'home', equipment: [], experience: '1_2y', days: 5, minutes: 45, goals: ['muscle'], easyOn: ['knees'], never })!.raw;
+    const first = await saveGeneratedPlan(eased([]), db, 1);
+    const second = await saveGeneratedPlan(eased(['Pushups']), db, 2);
+    const third = await saveGeneratedPlan(eased(['elbow-plank']), db, 3);
+    expect([first, second, third].map((p) => p.name)).toEqual(['No Equipment 3 Day, easy on knees', 'No Equipment 3 Day, easy on knees 2', 'No Equipment 3 Day, easy on knees 3']);
+    expect((await saveGeneratedPlan(eased(['Pushups']), db, 4)).name).toBe('No Equipment 3 Day, easy on knees 2');
+    expect(planById(second.id)?.name).toBe('No Equipment 3 Day, easy on knees 2');
+    const rows = await db.plans.toArray();
+    expect(rows).toHaveLength(3);
+    for (const r of rows) expect((r.definition as { name: string }).name).toBe(r.name);
+  });
+
   it('saves once, registers, and Day 1 starts a workout with its exercises', async () => {
     const raw = built(4);
     const plan = await saveGeneratedPlan(raw, db, 1000);

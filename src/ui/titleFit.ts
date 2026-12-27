@@ -21,9 +21,37 @@ function advance(ch: string): number {
   return OTHER;
 }
 
+const widthOf = (text: string): number => [...text].reduce((sum, ch) => sum + advance(ch) + TRACKING, 0);
+
 /** The printed width in em of the longest word of `title`. Never less than one letter. */
 export function titleEm(title: string): number {
   const words = title.split(/\s+/).filter(Boolean);
-  const widest = Math.max(OTHER, ...words.map((w) => [...w].reduce((sum, ch) => sum + advance(ch) + TRACKING, 0)));
-  return widest * SAFETY;
+  return Math.max(OTHER, ...words.map(widthOf)) * SAFETY;
 }
+
+/**
+ * Up to this many characters a title is sized by its longest word alone. A longer one (a plan made around their
+ * joints says so in its name, 32 characters or more) is sized to take two lines, never four or five; the few
+ * lengths between step down to that, so one letter more is never half the size.
+ */
+const SHORT_TITLE = 28;
+const TWO_LINES_FROM = 32;
+/** The biggest a giant title gets (--text-mono-title) as a line of this many em: where the steps start from. */
+const BIGGEST_EM = 4;
+
+const wordsOf = (title: string): string[] => title.split(/\s+/).filter(Boolean);
+export const isLongTitle = (title: string): boolean => title.length > SHORT_TITLE && wordsOf(title).length > 1;
+
+/** The line width in em a title is sized to: its longest word, or for a long title the line at which it takes two. */
+export function titleLineEm(title: string): number {
+  const word = titleEm(title);
+  if (!isLongTitle(title)) return word;
+  const words = wordsOf(title);
+  const two = Math.min(...words.slice(1).map((_, i) => Math.max(widthOf(words.slice(0, i + 1).join(' ')), widthOf(words.slice(i + 1).join(' '))))) * SAFETY;
+  const step = Math.min(1, (title.length - SHORT_TITLE) / (TWO_LINES_FROM - SHORT_TITLE));
+  // Even steps in size, so in 1 / em.
+  return Math.max(word, 1 / ((1 - step) / Math.max(word, BIGGEST_EM) + step / two));
+}
+
+/** The CSS variables a fitted title takes (TopBar.module.css, IntakeReveal.module.css): a long one never goes under body text. */
+export const titleVars = (title: string): Record<string, string> => ({ '--title-em': titleLineEm(title).toFixed(3), ...(isLongTitle(title) ? { '--title-min': 'var(--text-mono-body)' } : {}) });
