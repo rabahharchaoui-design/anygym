@@ -140,3 +140,16 @@ it('nothing on the list, or None: no rule at all, so every swap is as it was', (
   expect(easyRule(['knees'])!('leg-press')).toBe(false);
   expect(profileFor('leg-press').legPress).toBe(true);
 });
+
+it('an older plan that holds a leg extension keeps it where the gym has it; elsewhere nothing that strains the knees goes in', () => {
+  const plan = PLANS.find((p) => p.days.some((d) => d.blocks.some((b) => b.items.some((i) => patternOf(SWAP_DATA, i.exerciseId) === 'quads isolation'))))!;
+  const strains = (id: string) => ['lunge', 'quads isolation'].includes(patternOf(SWAP_DATA, id)!) || (patternOf(SWAP_DATA, id) === 'squat' && !/leg-press|Bodyweight_Squat/.test(id));
+  let held = 0;
+  plan.days.forEach((x, d) => {
+    const own = x.blocks.flatMap((b) => b.items.map((i) => i.exerciseId)).filter((id) => patternOf(SWAP_DATA, id) === 'quads isolation');
+    held += own.length;
+    expect(adaptedPlanDay(plan, d, 0, gymOf('full'), {}, ['knees']).exerciseIds, `day ${d}`).toEqual(expect.arrayContaining(own));
+    for (const g of Object.keys(GYMS)) expect(autos(adaptedPlanDay(plan, d, 0, gymOf(g), {}, ['knees'])).filter(strains), `day ${d} ${g}`).toEqual([]);
+  });
+  expect(held).toBeGreaterThan(0);
+});

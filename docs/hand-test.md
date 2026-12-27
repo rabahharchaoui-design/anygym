@@ -14,7 +14,7 @@ Tab bar at the bottom, left to right: Today, Plan, Run, History, You.
 Built, but not live yet. Each waits for the owner's yes:
 - How to, More: a "History and records" row (issue 33).
 - A focus area's "Done" waits until you pick a part (issue 20).
-- Knees under "Anything to go easy on?" also leaves out loaded squats (issue 19).
+- Knees under "Anything to go easy on?" also leaves out loaded squats and leg extensions, in Quick too, and keeps the leg press (issue 19).
 - Undo of a deleted gym leaves your other gyms as they are now (issue 26).
 - Merge knows a workout you imported before, also from an older version (issue 29).
 - The app starts with less to download.
@@ -48,7 +48,7 @@ If your phone already has data, it skips the questions. To see them: You, scroll
 - [ ] Keep going: focus, "How long have you been training?", "How many days a week?", "Which days work best?", "How long per workout?", "Where do you usually train?", "What does your gym have?", "How do you like to train?", "How do you feel about cardio?". One question per screen, nothing crowded. If you see no Continue button (when you redo the questions), tap the choice that is already picked to move on.
 - [ ] On "What do you want to work on?" tap Legs and pick nothing. "Done" is grey and says "Pick at least one part". Pick a part: Done works. (after the next update)
 - [ ] On the optional screens ("Anything to go easy on?", favorites, "About you") a Skip button works and moves on.
-- [ ] Under "Anything to go easy on?" pick Knees. If the plan at the end was built for you, its line ends "easy on knees." and no day has a loaded squat or a lunge. Leg press and leg extension may stay. (after the next update)
+- [ ] Under "Anything to go easy on?" pick Knees. If the plan at the end was built for you, its line ends "easy on knees." and no day has a loaded squat, a lunge or a leg extension. The leg press, a bodyweight squat and deadlifts may stay. (after the next update)
 - [ ] Pick "Brand new" and 3 days, at a full gym. The plan offered has 3 days. "Classic 5 Day Split" is nowhere on that screen.
 - [ ] You reach the last screen with a plan name. A plan that fits your answers is titled "Your plan", with one line under the name that says why, like "Picked for your equipment, your muscle goal and your 3 days." The days and times look right.
 - [ ] If the title is "Closest plan we have" or starts with "No", there is also a "Why this plan" line. Tap it: it opens and says what does not match. (No such title: skip this step.)

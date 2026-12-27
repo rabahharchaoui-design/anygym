@@ -574,7 +574,7 @@ describe('3.5b round 4 (ux-critic)', () => {
       }
   });
 
-  it('B2: every Go easy on joint is respected on every card (knees: no leg extension or deep squat, never a legs only Easy start)', () => {
+  it('B2: every Go easy on joint is respected on every card (knees: no leg extension or loaded squat, never a legs only Easy start)', () => {
     for (const joint of JOINTS)
       for (const gym of [FULL, HOTEL])
         for (const m of QUICK_MINUTES) {
@@ -585,8 +585,8 @@ describe('3.5b round 4 (ux-critic)', () => {
           if (joint === 'knees') {
             for (const c of [...ideas.cards, ...ideas.more]) {
               const names = c.items.map((it) => it.name);
-              expect(names.some((n) => /leg extension|squat/i.test(n) && !/leg press/i.test(n)), `${m} ${c.id} ${names.join(', ')}`).toBe(false);
-              // One knee dominant move at most (a leg press).
+              expect(names.some((n) => /leg extension|squat/i.test(n) && !/leg press|bodyweight squat/i.test(n)), `${m} ${c.id} ${names.join(', ')}`).toBe(false);
+              // One knee dominant move at most (a leg press or a bodyweight squat).
               expect(c.items.filter((it) => profileFor(it.id).pattern === 'squat').length, `${m} ${c.id}`).toBeLessThanOrEqual(1);
             }
             const easy = ideas.cards.find((c) => c.id === 'easy');
@@ -597,8 +597,9 @@ describe('3.5b round 4 (ux-critic)', () => {
     const p = (id: string) => profileFor(id);
     expect(quickAvoids(['knees'], p('leg-extension'))).toBe(true);
     expect(quickAvoids(['knees'], p('barbell-back-squat'))).toBe(true);
-    // 3.5b round 4 (B2, G's brief): knees: no leg press either.
-    expect(quickAvoids(['knees'], p('leg-press'))).toBe(true);
+    // Issue 19: the plans' rule: the leg press and a squat with no weight stay.
+    expect(quickAvoids(['knees'], p('leg-press'))).toBe(false);
+    expect(quickAvoids(['knees'], p('Bodyweight_Squat'))).toBe(false);
     expect(quickAvoids(['knees'], p('hip-thrust'))).toBe(false);
     expect(quickAvoids(['lower_back'], p('deadlift'))).toBe(true);
     expect(quickAvoids(['lower_back'], p('barbell-bent-over-row'))).toBe(true);
@@ -717,7 +718,7 @@ describe('3.5b round 4, the rest of the critic list', () => {
 
   it('B2: one test per joint, on every card and every More idea, full gym and hotel', () => {
     const banned: Record<string, (id: string, name: string) => boolean> = {
-      knees: (_id, name) => /leg press|leg extension|squat|lunge/i.test(name) && !/calf/i.test(name),
+      knees: (_id, name) => /leg extension|squat|lunge/i.test(name) && !/bodyweight squat/i.test(name),
       lower_back: (_id, name) => /good morning|deadlift|bent over|back extension|barbell squat|back squat/i.test(name),
       shoulders: (_id, name) => /overhead press|shoulder press|military|arnold|\bdips?\b|upright/i.test(name),
       wrists: (id) => /barbell-bicep-curl|skullcrusher/i.test(id),

@@ -291,7 +291,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
     expect(errors).toEqual([]);
   });
 
-  test('3.5b round 4 (B2, B3): a brand new lifter with knees on Go easy on: no leg press, squat, lunge or leg extension in any row, and Legs says why @matrix', async ({ page }) => {
+  test('3.5b round 4 (B2, B3): a brand new lifter with knees on Go easy on: no loaded squat, lunge or leg extension in any row, and Legs opens or says why @matrix', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await pastIntake(page);
@@ -313,7 +313,7 @@ test.describe('Quick workout ideas: diverse and full', () => {
       await page.goto(`./#/workout/${open.id}`);
       await expect(page.getByTestId('workout-title')).toBeVisible();
       const names = await page.locator('[data-testid^="row-"]').allTextContents();
-      for (const n of names) expect(n, id).not.toMatch(/leg press|leg extension|squat|lunge/i);
+      for (const n of names) expect(n.replace(/bodyweight squat/gi, ''), id).not.toMatch(/leg extension|squat|lunge/i);
       type S = { id: string; endedAt?: number };
       const s = (await dbAll<S>(page, 'sessions')).find((x) => x.endedAt === undefined)!;
       await dbPut(page, { sessions: [{ ...s, endedAt: Date.now() }] });

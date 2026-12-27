@@ -204,7 +204,8 @@ test.describe('verify 3.5b', () => {
     test.setTimeout(300_000);
     const errors = watchErrors(page);
     const HEAVY = ['barbell-back-squat', 'Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row', 'barbell-straight-leg-romanian-deadlift', 'barbell-incline-bench-press', 'overhead-press'];
-    const KNEES = /squat|lunge|leg-press|leg-extension|Leg_Press|Leg_Extension|Squat|Lunge/;
+    // Issue 19: the leg press and a squat with no weight stay.
+    const KNEES = /lunge|leg.extension|(?<!^Bodyweight_)squat/i;
     for (const [label, eq, intake] of [
       ['beginner-full', undefined, { experience: 'new' }],
       ['easyon-full', undefined, { experience: '3y', easyOn: ['knees'] }],
@@ -564,7 +565,7 @@ test.describe('verify 3.5b round 4', () => {
   });
 
   for (const [joint, bad] of [
-    ['knees', /leg press|leg extension|squat|lunge|step-up|jump|split/i],
+    ['knees', /leg extension|(?<!bodyweight )squat|lunge|step-up|jump|split/i],
     ['lower_back', /good morning|deadlift|hyperextension|back extension|bent.over|stiff|romanian|swing/i],
     ['shoulders', /overhead press|military|shoulder press|arnold|push press|upright|behind/i],
   ] as const) {
