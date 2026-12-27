@@ -16,6 +16,20 @@
   gap: var(--space-4);
 }
 
+/* Under Share, one line that always keeps its room, so nothing moves when words come. While the picture
+   is being made they are for screen readers only: the button's own bar shows it. */
+.status {
+  min-height: 1.45em;
+  color: var(--text-2);
+  font-size: var(--text-mono-caption);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.status[data-state='making'] {
+  opacity: 0;
+}
+
 /* The card keeps its 4:5 shape before the picture is drawn, so nothing moves when it appears. */
 .preview {
   width: min(100%, 44vh * 0.8);
