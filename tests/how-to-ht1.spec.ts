@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { test, expect, allowConsoleErrors, type Locator, type Page } from './fixtures';
 import { dbAll, dbPut, exerciseView, loggedRows, watchErrors } from './workout-helpers';
 import { largestText } from './helpers/largeText';
+import { onMobileData } from './helpers/offline';
 
 const SESSION = 'ht1-session';
 // A sure demo with cues, cues with the demo G hid, a plan row with nothing sure, a demo with no cues yet.
@@ -201,6 +202,7 @@ test('a hidden demo shows its cues; nothing sure is one honest line @matrix', as
 test('photos that cannot load: the cues still show, never a broken picture', async ({ page }) => {
   // Photos blocked as on Wi-Fi with no internet: the blocked loads are the point of this test.
   allowConsoleErrors(/\/ex\/[^ ]*\.(webp|jpg)/);
+  await onMobileData(page); // nor may the background save fetch and keep them past the block
   await page.route(/\/ex\/.*\.(webp|jpg)/, (r) => r.abort());
   const view = await openExercise(page, 'barbell-back-squat');
   await view.getByTestId('howto-chip').tap();
