@@ -1,6 +1,6 @@
 // Builds the whole plan, or says plainly which day cannot be built here.
 import { tooFewWords } from '../gapWords';
-import { keysOf, loveKeysOf } from '../neverList';
+import { keysOf, loveKeysOf, neverRule } from '../neverList';
 import { heaviestOf, orderUnits, type Muscle } from '../order';
 import { normalizeFocusPicks } from '../plan/focus';
 import { focusDayLine } from '../plan/focusWords';
@@ -89,7 +89,9 @@ function buildPlan(input: GeneratorInput, deps: GeneratorDeps): GeneratorResult 
   const focusMissed = (input.focus ?? []).filter((id) => id !== 'balance' && !focus.some((f) => f.id === id));
   const keptKeys = new Set(kept.map((it) => it.key));
   const loved = (input.love ?? []).filter((id) => loveKeysOf(deps.data, id).some((k) => keptKeys.has(k) && ctx.loveKeys.has(k)));
-  const lovedMissed = (input.love ?? []).filter((id) => !loved.includes(id));
+  const never = neverRule(deps.data, input.never);
+  const lovedNever = (input.love ?? []).filter((id) => !loved.includes(id) && loveKeysOf(deps.data, id).every(never));
+  const lovedMissed = (input.love ?? []).filter((id) => !loved.includes(id) && !lovedNever.includes(id));
   const ladderKeys = new Set(Object.values(deps.data.patterns).flatMap((l) => l.candidates.map((c) => key(workoutIdOf(c)))));
   const minutes = days.map(minutesOf);
   const level = input.experience === 'new' || input.experience === 'months' ? 'beginner' : 'intermediate';
@@ -130,6 +132,7 @@ function buildPlan(input: GeneratorInput, deps: GeneratorDeps): GeneratorResult 
       focusMissed,
       loved,
       lovedMissed,
+      ...(lovedNever.length ? { lovedNever } : {}),
       never: (input.never ?? []).filter((id) => keysOf(deps.data, id).some((k) => ladderKeys.has(k))).length,
       easyOn: (input.easyOn ?? []).filter((j) => j !== 'none'),
       gaps: [...gaps],

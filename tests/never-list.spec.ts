@@ -39,6 +39,13 @@ test.describe('a new person', () => {
     expect(errors).toEqual([]);
   });
 
+  test('loved and never at once: never wins and the reveal says that is why, not the room @matrix', async ({ page }) => {
+    await drafted(page, 'reveal', { ...HOME, place: 'full', equipmentFor: 'full', equipment: ['dumbbells', 'adjustable_bench', 'barbell_rack', 'leg_press', 'cable_station', 'lat_pulldown'], love: ['machine-leg-press'], never: ['leg-press'] });
+    await expect(page.locator('body')).toContainText('An exercise you love is on your never list too, so it is left out.');
+    await expect(page.locator('body')).not.toContainText('No room for the exercise you love');
+    await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+  });
+
   test('a never move the days cannot do without says it is on the list, at the largest text too @matrix', async ({ page }) => {
     await drafted(page, 'reveal', { ...HOME, equipment: [], dumbbellRange: undefined, days: 5, minutes: 45, easyOn: ['knees'], never: ['Bodyweight_Squat', 'elbow-plank'] });
     await expect(page.getByTestId('reveal-summary')).toContainText('You asked never to see Bodyweight Squat; it stays on Day 1 because nothing else fits there.');

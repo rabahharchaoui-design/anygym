@@ -116,6 +116,8 @@ export type Applied = {
   /** Loved exercises in the plan, and those that did not fit. */
   loved: string[];
   lovedMissed: string[];
+  /** Loved exercises on the never list too: left out for that, never for want of room (so not in lovedMissed). */
+  lovedNever?: string[];
   /** Never list entries the ladders know (all left out). */
   never: number;
   /** "Go easy on" joints applied. */
