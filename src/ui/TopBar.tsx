@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { titleLineEm } from './titleFit';
+import { titleVars } from './titleFit';
 import styles from './TopBar.module.css';
 
 type Props = {
@@ -82,7 +82,7 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
   }, [pinned]);
 
   const large = (
-    <h1 ref={titleRef} className={styles.large} onClick={onTitleTap} data-giant={giant || undefined} data-one-line={oneLine || undefined} style={giant ? ({ '--title-em': titleLineEm(title).toFixed(3) } as CSSProperties) : undefined}>
+    <h1 ref={titleRef} className={styles.large} onClick={onTitleTap} data-giant={giant || undefined} data-one-line={oneLine || undefined} style={giant ? (titleVars(title) as CSSProperties) : undefined}>
       {title}
     </h1>
   );

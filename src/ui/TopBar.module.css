@@ -90,10 +90,10 @@
 
 /* PLAN M14: a tab root drawn as its board: the title is the giant thing on the screen. */
 /* PLAN R7 (5): at any text size it shrinks until its longest word fits the line, and never breaks a
-   word; a long title takes two lines at most (the DataField clamp: --title-em is that width in em, src/ui/titleFit.ts; important:
+   word; a long title takes two lines and never goes under --title-min (the DataField clamp: --title-em is that width in em, src/ui/titleFit.ts; important:
    a text size override must not push it past the edge). */
 .large[data-giant] {
-  font-size: min(var(--text-mono-title), calc(100cqi / var(--title-em, 1))) !important;
+  font-size: max(var(--title-min, 0px), min(var(--text-mono-title), calc(100cqi / var(--title-em, 1)))) !important;
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.045em;

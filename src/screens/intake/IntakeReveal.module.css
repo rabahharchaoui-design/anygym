@@ -44,7 +44,7 @@
 .planName {
   margin: 0;
   font-family: var(--font-display);
-  font-size: min(var(--text-mono-value), calc(100cqi / var(--title-em, 1)));
+  font-size: max(var(--title-min, 0px), min(var(--text-mono-value), calc(100cqi / var(--title-em, 1))));
   font-weight: var(--weight-heavy);
   letter-spacing: var(--track-value);
   line-height: 1.1;
