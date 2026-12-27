@@ -61,7 +61,7 @@ test('a deck was opened: the extra moves it offers get their photos too', async 
   await pastIntake(page, []);
   await page.goto('./#/quick?min=45');
   await waitForTargets(page);
-  await pickTarget(page, 'chest');
+  await pickTarget(page);
   // Both photos of at least five of them; the deck itself draws only the card on top and the next.
   const whole = () =>
     page.evaluate(async () => {
