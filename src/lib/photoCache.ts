@@ -55,9 +55,12 @@ export async function cachedFrames(frames: readonly Frame[], match: Match = defa
 export function lookUpFrames(frames: readonly Frame[], key: string | null, done: (urls: (string | null)[]) => void, match: Match = defaultMatch): () => void {
   let live = true;
   let off = () => {};
-  const ask = () =>
+  const ask = () => {
+    const asked = forgets;
     void cachedFrames(frames, match).then((urls) => {
       if (!live) return;
+      // The answers were forgotten meanwhile (the free-room step deleted the files): this one is old too.
+      if (asked !== forgets) return ask();
       if (urls === null) {
         off = onPageReturn(() => {
           off();
@@ -68,6 +71,7 @@ export function lookUpFrames(frames: readonly Frame[], key: string | null, done:
       if (key !== null) rememberFrames(key, urls);
       done(urls);
     });
+  };
   ask();
   return () => {
     live = false;
@@ -77,8 +81,13 @@ export function lookUpFrames(frames: readonly Frame[], key: string | null, done:
 
 /** Lookups already answered this run, so a view opened again offline draws at once (no flash). */
 const answered = new Map<string, (string | null)[]>();
+/** How often the answers were forgotten: a lookup under way across it is asked again. */
+let forgets = 0;
 export const framesKey = (frames: readonly Frame[]) => frames.map((f) => f.join('|')).join('||');
 export const knownFrames = (key: string) => answered.get(key);
 export const rememberFrames = (key: string, urls: (string | null)[]) => void answered.set(key, urls);
 /** Back online: photos shown from now on get kept, so earlier offline answers may be stale. */
-export const forgetFrames = () => answered.clear();
+export const forgetFrames = () => {
+  forgets++;
+  answered.clear();
+};

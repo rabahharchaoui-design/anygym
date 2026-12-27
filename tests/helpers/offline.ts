@@ -50,3 +50,24 @@ async function screensLoaded(page: Page, names: readonly string[]): Promise<void
     await Promise.all(urls.map((u) => import(/* @vite-ignore */ u)));
   }, files.map((f) => `/anygym/assets/${f}`));
 }
+
+/** The exercise photos this phone holds, as `<folder>/<file>` (Barbell_Squat/0.webp). Read only. */
+export const keptPhotos = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    if (!(await caches.has('exercise-photos'))) return [];
+    return (await (await caches.open('exercise-photos')).keys()).map((r) => new URL(r.url).pathname.split('/ex/')[1]!);
+  });
+
+/** Both frames of these demos have been saved for offline by the app itself, in the background. */
+export async function demosKept(page: Page, folders: readonly string[]): Promise<void> {
+  const want = folders.flatMap((f) => [`${f}/0.webp`, `${f}/1.webp`]);
+  const missing = async () => {
+    const kept = await keptPhotos(page);
+    return want.filter((w) => !kept.includes(w));
+  };
+  await expect.poll(missing, { timeout: 60_000, message: 'the demos were saved for offline' }).toEqual([]);
+}
+
+/** The browser says the phone is on mobile data: the app then saves only the plan's photos ahead. */
+export const onMobileData = (page: Page) =>
+  page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: Object.assign(new EventTarget(), { type: 'cellular', saveData: false }) }));

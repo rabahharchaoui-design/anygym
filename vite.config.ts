@@ -200,9 +200,10 @@ export default defineConfig({
             // does not exist (gate s2: `${BASE}` threw there, so no photo was ever kept or served).
             // PLAN 4.4b (12), 4.6c (2): each photo URL carries its own file's hash (lib/photoVersion.ts), so a
             // changed photo is a new entry and the others keep theirs.
+            // Only a picture is kept (cacheWillUpdate, copied as text too): a Wi-Fi sign-in page answers 200.
             urlPattern: PHOTO_URL_PATTERN,
             handler: 'CacheFirst',
-            options: { cacheName: 'exercise-photos', expiration: { maxEntries: 600, purgeOnQuotaError: true } },
+            options: { cacheName: 'exercise-photos', expiration: { maxEntries: 600, purgeOnQuotaError: true }, plugins: [{ cacheWillUpdate: async ({ response }) => (response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('image/') ? response : null) }] },
           },
           {
             urlPattern: /\/assets\/catalog-candidates-[^/]+\.js$/,
