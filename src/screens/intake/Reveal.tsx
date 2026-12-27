@@ -24,6 +24,7 @@ import { PLANS, definitionPlan, planById } from '../../data/plans';
 import { SWAP_DATA } from '../../data/patterns';
 import { easyRule } from '../../data/order';
 import { generate } from '../../data/generator';
+import { easedPick } from '../../data/easedPlan';
 import { planFit } from '../../lib/intake/planFit';
 import { clearIntakeDraft } from '../../db/intake';
 import { startDb } from '../../db/bootstrap';
@@ -48,7 +49,11 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   }, [pick, answers]);
   // PLAN 3.5: otherwise "Your plan" from the answers, when the generator can build one here.
   const built = useMemo(() => (exact ? null : generate(generatorInputOf(answers))), [exact, answers]);
-  const mine = useMemo(() => (built?.ok ? definitionPlan(built.plan) : undefined), [built]);
+  // No shipped plan fits as it is and none can be built: the one that fits best, made around their joints (SPEC 15).
+  const eased = useMemo(() => (pick.kind === 'none' && built && !built.ok ? easedPick(answers) : null), [pick, built, answers]);
+  const mine = useMemo(() => (built?.ok ? definitionPlan(built.plan) : eased?.plan), [built, eased]);
+  /** What is saved when `mine` is chosen: a definition of its own, never a shipped plan. */
+  const definition = (built?.ok ? built.plan : eased?.raw) as Record<string, unknown> | undefined;
   // PLAN 3.6f: what did not fit, and a day or minutes only when a rebuild with it really fits more.
   const focusNote = useMemo(() => (built?.ok ? focusFit(answers, built.applied.focusReport, (a) => { const r = generate(generatorInputOf(a)); return r.ok ? r.applied.focusReport : undefined; }) : null), [built, answers]);
   const [chosenId, setChosenId] = useState(mine ? mine.id : pick.kind === 'plan' ? pick.plan.id : null);
@@ -62,8 +67,8 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   const place = usePlanPlace(plan);
   const week = plan ? weekOf(plan, answers, { order: place.order, now: Date.now() }) : [];
   // B1: the moves the day list will swap at this gym are said, never hidden.
-  const fit = useMemo(() => (plan && !isMine ? planFit(SWAP_DATA, plan, answers, easyRule(answers.easyOn)) : null), [plan, isMine, answers]);
-  const words = plan ? explainPick(plan, answers, fit?.swapped ?? 0, fit?.noFit.length ?? 0, isMine && built?.ok ? built.applied : undefined) : null;
+  const fit = useMemo(() => (plan && (!isMine || eased) ? planFit(SWAP_DATA, plan, answers, easyRule(answers.easyOn)) : null), [plan, isMine, eased, answers]);
+  const words = plan ? explainPick(plan, answers, fit?.swapped ?? 0, fit?.noFit.length ?? 0, isMine && built?.ok ? built.applied : undefined, isMine ? eased?.eased : undefined) : null;
   const none = noPlanWords(answers.place);
   // Why the generator could not build a week here, in its own words (never a padded plan).
   const failure = built && !built.ok ? built.reason : null;
@@ -96,7 +101,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
           answers,
           ...(baseline.current ? { start: baseline.current } : {}),
           ...(plan ? { planId: plan.id } : {}),
-          ...(isMine && built?.ok ? { generated: built.plan as unknown as Record<string, unknown> } : {}),
+          ...(isMine && definition ? { generated: definition } : {}),
         });
         await clearIntakeDraft(undefined, true);
         if (!r) {
@@ -111,7 +116,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
       // PLAN 3.5u: a first run ends on Today, plan chosen, nothing started. With no plan Today
       // offers the quick workout and Plans.
       if (plan) {
-        if (isMine && built?.ok) await saveGeneratedPlan(built.plan as unknown as Record<string, unknown>);
+        if (isMine && definition) await saveGeneratedPlan(definition);
         await choosePlan(plan.id);
       }
       // The welcome is a nicety: a failed write never keeps anyone in the funnel.

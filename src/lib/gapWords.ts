@@ -2,6 +2,7 @@
 // to go easy on, an exercise they never want, or moves that take years of training. The generator records the
 // reason with each gap (generator/pick.ts gapOf); nothing here guesses one. Pure.
 import type { Gap } from './generator/types';
+import type { Eased } from './intake/easePlan';
 import { wordList } from './quickWhy';
 import type { Pattern } from './swap';
 import { list } from './words';
@@ -62,6 +63,18 @@ export function gapLines(gaps: readonly Gap[]): string[] {
   for (const [why, gs] of byWhy) out.push(`No ${names(gs, 'others', 'or')}: ${why}.`);
   return out;
 }
+
+const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
+
+/** A shipped plan made around their joints (intake/easePlan.ts): "1 move changed and 2 left out: you asked to go easy on your knees." */
+export function easedLine({ changed, left, joints }: Eased): string | null {
+  if (!changed.length && !left.length) return null;
+  const what = changed.length && left.length ? `${moves(changed.length)} changed and ${left.length} left out` : changed.length ? `${moves(changed.length)} changed` : `${moves(left.length)} left out`;
+  return `${what}: you asked to go easy on ${yourJoints(joints)}.`;
+}
+
+/** Which moves those were: "Bodyweight Walking Lunge is now Bodyweight Squat. Nothing here stands in for Pushups." */
+export const easedMoves = ({ changed, left }: Eased): string => [...changed.map((c) => `${c.from} is now ${c.to}.`), ...(left.length ? [`Nothing here stands in for ${list(left)}.`] : [])].join(' ');
 
 /** Why a day cannot be built: the gear when that is what is missing, and always what their own answers left out. */
 export function tooFewWords(day: string, moves: number, min: number, gaps: readonly Gap[]): string {

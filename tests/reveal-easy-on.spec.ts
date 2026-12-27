@@ -1,0 +1,45 @@
+// The plan reveal for sore knees (SPEC 14, 15): with no gear and 4 days or more no plan can be built, and the
+// one shipped plan that fits holds a walking lunge. It was then empty ("No home plan yet"); now that plan is
+// made around the knees, says so, and is saved as a plan of its own. A gap never blames gear the gym has.
+import { expect, test } from './fixtures';
+import { EQUIPMENT_IDS } from '../src/db/types';
+import { drafted } from './helpers/intakeFunnel';
+import { largestTextExact } from './helpers/largeText';
+import { checkLayout, simulateSafeAreas } from './helpers/layout';
+import { dbAll } from './workout-helpers';
+
+test.use({ intake: 'fresh' });
+test.beforeEach(async ({ page }) => simulateSafeAreas(page));
+
+const ANSWERS = { goal: 'muscle', goals: ['muscle'], units: { weight: 'lb', distance: 'mi', measure: 'in', body: 'male' }, experience: '1_2y', minutes: 45, easyOn: ['knees'] };
+const HOME = { ...ANSWERS, place: 'home', equipmentFor: 'home', equipment: [], days: 5 };
+
+test('home with nothing, 5 days, sore knees: a plan with no lunge, said plainly, and saved @matrix', async ({ page }) => {
+  await drafted(page, 'reveal', HOME);
+  await expect(page.getByTestId('reveal-plan-name')).toHaveText('No Equipment 3 Day, easy on knees');
+  await expect(page.getByTestId('reveal-summary')).toContainText(/Closest: 3 days, about \d+ min\. 1 move changed: you asked to go easy on your knees\./);
+  await page.getByTestId('reveal-why').locator('summary').tap();
+  await expect(page.getByTestId('reveal-reason')).toContainText('Bodyweight Walking Lunge is now Bodyweight Squat.');
+  await expect(page.getByTestId('reveal-warning')).toContainText('3 days a week. You asked for 5 days.');
+  await expect(page.getByTestId('reveal-failure')).toHaveCount(0);
+  await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+  await largestTextExact(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the largest text never scrolls sideways').toBe(true);
+
+  await page.getByTestId('reveal-cta').locator('button').tap();
+  await expect(page.getByTestId('day-card-title')).toBeVisible();
+  const saved = await dbAll<{ id: string; source: string; definition: unknown }>(page, 'plans');
+  const mine = saved.filter((p) => p.source === 'generated');
+  expect(mine).toHaveLength(1);
+  expect(JSON.stringify(mine[0]!.definition)).not.toContain('Bodyweight_Walking_Lunge');
+  expect((await dbAll<{ planId: string }>(page, 'planState'))[0]!.planId).toBe(mine[0]!.id);
+  // It is there after a reload like any plan.
+  await page.reload();
+  await expect(page.getByTestId('day-card-title')).toBeVisible();
+});
+
+test('a full gym with sore knees is told about the knees, not about gear', async ({ page }) => {
+  await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: [...EQUIPMENT_IDS], days: 4, minutes: 45 });
+  await expect(page.getByTestId('reveal-warning')).toContainText('No lunges or leg extensions: you asked to go easy on your knees.');
+  await expect(page.getByTestId('reveal-card')).not.toContainText("gear you don't have");
+});

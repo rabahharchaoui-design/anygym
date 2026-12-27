@@ -49,6 +49,7 @@ If your phone already has data, it skips the questions. To see them: You, scroll
 - [ ] On "What do you want to work on?" tap Legs and pick nothing. "Done" is grey and says "Pick at least one part". Pick a part: Done works. (after the next update)
 - [ ] On the optional screens ("Anything to go easy on?", favorites, "About you") a Skip button works and moves on.
 - [ ] Under "Anything to go easy on?" pick Knees. If the plan at the end was built for you, its line ends "easy on knees." and no day has a loaded squat, a lunge or a leg extension. The leg press, a bodyweight squat and deadlifts may stay. (after the next update)
+- [ ] Settings, redo the questions: Home with no equipment, 5 days, Knees. The end shows "No Equipment 3 Day, easy on knees", says 1 move changed for your knees and that you asked for 5 days, and no day has a lunge. (after the next update)
 - [ ] Pick "Brand new" and 3 days, at a full gym. The plan offered has 3 days. "Classic 5 Day Split" is nowhere on that screen.
 - [ ] You reach the last screen with a plan name. A plan that fits your answers is titled "Your plan", with one line under the name that says why, like "Picked for your equipment, your muscle goal and your 3 days." The days and times look right.
 - [ ] If the title is "Closest plan we have" or starts with "No", there is also a "Why this plan" line. Tap it: it opens and says what does not match. (No such title: skip this step.)

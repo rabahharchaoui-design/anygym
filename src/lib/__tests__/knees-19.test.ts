@@ -7,15 +7,17 @@ import { easyRule, profileFor, upNextPool } from '../../data/order';
 import { CATALOG_NAMES } from '../../data/importMatch';
 import { SWAP_DATA } from '../../data/patterns';
 import { QUICK_DEPS } from '../../data/quick';
-import { PLANS, registerSavedPlan } from '../../data/plans';
+import { easedPick } from '../../data/easedPlan';
+import { definitionPlan, PLANS, registerSavedPlan } from '../../data/plans';
 import { equipmentPreset } from '../../db/gyms';
 import { EQUIPMENT_IDS, type EquipmentId } from '../../db/types';
 import type { GeneratorInput } from '../generator';
-import { DAYS, EXPERIENCE, PLACES } from '../intake/options';
+import { DAYS, EASY_ON, EXPERIENCE, PLACES } from '../intake/options';
 import { adaptDay } from '../adaptDay';
 import { gymKitOf } from '../intake/planFit';
-import { fittingPlans, pickPlan } from '../intake/planPick';
-import type { IntakeAnswers } from '../intake/funnel';
+import { easePlan } from '../intake/easePlan';
+import { explainPick, fittingPlans, pickPlan } from '../intake/planPick';
+import { presetEquipment, type IntakeAnswers } from '../intake/funnel';
 import { generatorInputOf } from '../intake/yourPlan';
 import { dayWorkout } from '../planWorkout';
 import { easyOnAvoids, upNextIdeas } from '../order';
@@ -166,29 +168,99 @@ describe('Replace follows Go easy on', () => {
   });
 });
 
+const rule = easyRule(['knees'])!;
+/** What each day of a shipped plan really is at this person's gym. */
+const movesOf = (plan: (typeof PLANS)[number], a: IntakeAnswers, r = rule) =>
+  plan.days.flatMap((_, i) => {
+    const s = adaptDay(SWAP_DATA, dayWorkout(plan, i), gymKitOf(a), {}, r);
+    return s.exerciseIds.filter((id) => !s.swaps.some((x) => x.noFit && x.current === id));
+  });
+
 describe('the plan reveal offers no shipped plan that breaks the rule', () => {
   const people = PLACES.flatMap(({ id: place }) => EXPERIENCE.map(({ id: experience }): IntakeAnswers => ({ place, experience, days: 3, minutes: 45, goals: ['muscle'], easyOn: ['knees'] })));
-  const rule = easyRule(['knees'])!;
-  /** What each day of a shipped plan really is at this person's gym. */
-  const movesOf = (plan: (typeof PLANS)[number], a: IntakeAnswers) =>
-    plan.days.flatMap((_, i) => {
-      const s = adaptDay(SWAP_DATA, dayWorkout(plan, i), gymKitOf(a), {}, rule);
-      return s.exerciseIds.filter((id) => !s.swaps.some((x) => x.noFit && x.current === id));
-    });
-
   it('every offered plan, at every place and level, holds no loaded squat, lunge or leg extension', () => {
     for (const a of people) for (const { plan } of fittingPlans(PLANS, SWAP_DATA, a, rule)) expect(movesOf(plan, a).filter(avoids), `${a.place} ${a.experience} ${plan.id}`).toEqual([]);
-  });
-  it.each(['knees', 'lower_back', 'shoulders', 'wrists', 'hips', 'neck'] as const)('%s: wherever that leaves none, the generator still builds a plan', (joint) => {
-    for (const who of people) {
-      const a: IntakeAnswers = { ...who, easyOn: [joint] };
-      if (pickPlan(PLANS, SWAP_DATA, a, easyRule([joint])).kind === 'plan' || pickPlan(PLANS, SWAP_DATA, { ...a, easyOn: [] }).kind === 'none') continue;
-      expect(generate(generatorInputOf(a)).ok, `${a.place} ${a.experience}`).toBe(true);
-    }
   });
   it('at a full gym with sore knees no shipped plan is left', () => expect(pickPlan(PLANS, SWAP_DATA, { place: 'full', experience: '1_2y', easyOn: ['knees'] }, rule).kind).toBe('none'));
   it('nothing on the list: the same plans as ever', () => {
     const a: IntakeAnswers = { place: 'full', experience: '1_2y', days: 5, goals: ['muscle'] };
     expect(fittingPlans(PLANS, SWAP_DATA, a, easyRule(['none'])).map((x) => x.plan.id)).toContain('five-day-split');
+  });
+});
+
+/** What the reveal gives: a shipped plan that fits as it is or one built, else a shipped one made around the joints. */
+const revealOf = (a: IntakeAnswers) => {
+  const built = generate(generatorInputOf(a));
+  const pick = pickPlan(PLANS, SWAP_DATA, a, easyRule(a.easyOn));
+  if (pick.kind === 'plan' && explainPick(pick.plan, a, pick.fit.swapped, pick.fit.noFit.length).check) return { how: 'shipped', plan: pick.plan };
+  if (built.ok) return { how: 'built', plan: definitionPlan(built.plan)! };
+  if (pick.kind === 'plan') return { how: 'shipped', plan: pick.plan };
+  const eased = easedPick(a);
+  return eased && { how: 'eased', ...eased };
+};
+const JOINTS = EASY_ON.map((e) => e.id).filter((j) => j !== 'none');
+/** Every place as its own kit and as an empty room, and home rooms with one kind of gear. */
+const ROOMS: Array<Pick<IntakeAnswers, 'place' | 'equipment'>> = [
+  ...PLACES.flatMap(({ id: place }) => [{ place, equipment: presetEquipment(place) }, { place, equipment: [] }]),
+  ...EQUIPMENT_IDS.map((id) => ({ place: 'home' as const, equipment: [id] })),
+];
+
+describe('the plan reveal is never empty because of Go easy on', () => {
+  it.each(DAYS)('%s days: every room, level and joint has a plan where there was one, with no ruled out move, and says its own days', (days) => {
+    const hows = new Set<string>();
+    for (const room of ROOMS)
+      for (const { id: experience } of EXPERIENCE)
+        for (const easyOn of [...JOINTS.map((j) => [j]), [...JOINTS]]) {
+          const a: IntakeAnswers = { ...room, experience, days, minutes: 45, goals: ['muscle'], easyOn };
+          const at = `${room.place} [${room.equipment!.length > 3 ? 'its kit' : room.equipment}] ${experience} ${days} days ${easyOn}`;
+          const plain = { ...a, easyOn: [] };
+          if (pickPlan(PLANS, SWAP_DATA, plain).kind === 'none' && !generate(generatorInputOf(plain)).ok) continue;
+          const got = revealOf(a);
+          expect(got, `${at}: no plan`).toBeTruthy();
+          hows.add(got!.how);
+          const rule = easyRule(easyOn)!;
+          expect(movesOf(got!.plan, a, rule).filter(rule), at).toEqual([]);
+          expect(got!.plan.days.every((d) => d.blocks.length > 0), at).toBe(true);
+          if (got!.how === 'built') expect(got!.plan.days.length, at).toBe(days);
+          else if (got!.plan.daysPerWeek !== days) expect(explainPick(got!.plan, a).warning, at).toContain(`${got!.plan.daysPerWeek} days`);
+          if ('eased' in got!) {
+            // A new plan of its own, that holds no ruled out move even before the gym is looked at.
+            expect(got.plan.id).toMatch(/^mine-/);
+            expect(got.plan.days.flatMap((d) => d.blocks.flatMap((b) => b.items.map((i) => i.exerciseId))).filter(rule), at).toEqual([]);
+          }
+        }
+    if (days >= 4) expect([...hows]).toContain('eased');
+  });
+
+  const sore: IntakeAnswers = { place: 'home', equipment: [], experience: '1_2y', days: 5, minutes: 45, goals: ['muscle'], easyOn: ['knees'] };
+  it('no gear, 5 days, sore knees: No Equipment 3 Day with the lunge changed, and the words say so', () => {
+    const before = JSON.stringify(PLANS);
+    const got = easedPick(sore)!;
+    const base = PLANS.find((p) => p.id === 'no-equipment-3-day')!;
+    expect(got.plan.name).toBe('No Equipment 3 Day, easy on knees');
+    expect(got.plan.days.map((d) => d.blocks.flatMap((b) => b.items.map((i) => i.exerciseId)))).toEqual(base.days.map((d) => d.blocks.flatMap((b) => b.items.map((i) => (i.exerciseId === 'Bodyweight_Walking_Lunge' ? 'Bodyweight_Squat' : i.exerciseId)))));
+    const words = explainPick(got.plan, sore, 0, 0, undefined, got.eased);
+    expect(words.summary).toMatch(/^Closest: 3 days, about \d+ min\. 1 move changed: you asked to go easy on your knees\.$/);
+    expect(words.reason).toContain('Bodyweight Walking Lunge is now Bodyweight Squat.');
+    expect(words.warning).toContain('3 days a week. You asked for 5 days.');
+    expect(words.warning).not.toContain('Knees');
+    expect(JSON.stringify(PLANS), 'the shipped plans are untouched').toBe(before);
+    expect(easedPick(sore)!.plan.id, 'the same answers, the same plan').toBe(got.plan.id);
+    expect(easedPick({ ...sore, easyOn: ['none'] })).toBeNull();
+  });
+  it('a move with no stand in is left out, and said', () => {
+    // The squat that would stand in for the lunge is on the never list; so is every other choice.
+    const never = [...LEGS].flatMap((p) => SWAP_DATA.patterns[p].candidates.map(workoutIdOf));
+    const got = easedPick({ ...sore, never })!;
+    expect(got.eased).toMatchObject({ changed: [], left: ['Bodyweight Walking Lunge'] });
+    const words = explainPick(got.plan, sore, 0, 0, undefined, got.eased);
+    expect(words.summary).toContain('1 move left out: you asked to go easy on your knees.');
+    expect(words.reason).toContain('Nothing here stands in for Bodyweight Walking Lunge.');
+  });
+  it('every shipped plan with nothing ruled out reads back the same', () => {
+    for (const base of PLANS) {
+      const { raw } = easePlan(base, { data: SWAP_DATA, gym: GYMS.full!, easyOn: [], skilled: true, profile: profileFor, name: (id) => id, eachSide: () => false })!;
+      expect(definitionPlan(raw)!.days, base.id).toEqual(base.days);
+    }
   });
 });

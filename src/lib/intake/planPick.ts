@@ -15,6 +15,8 @@ import { beginnerMatch, forThisPlace, offeredTo } from './beginnerPick';
 import { planFit, swappedLine, type PlanFit } from './planFit';
 import { yourPlanWords } from './yourPlan';
 import type { Applied } from '../generator';
+import { easedLine, easedMoves } from '../gapWords';
+import type { Eased } from './easePlan';
 import { cap } from '../words';
 
 export { equipmentOf } from './planFit';
@@ -117,6 +119,7 @@ export type PlanExplain = {
  * not built in yet, never implied. The numbers repeated are the days per week answer and the time
  * picked (never the weekday count). `swapped` and `skipped`: plan moves that take a swap or that
  * nothing at this gym stands in for (planFit).
+ * With `eased`: a shipped plan made around the joints to go easy on (easePlan.ts), so those are built in.
  * With `generated` (PLAN 3.5): the words for a plan built from these answers, from what it did.
  */
 /** Never exercises, go easy on and focus: a curated plan is not built around them, so it never counts as a true match (3.6a, SPEC 15). */
@@ -124,7 +127,7 @@ export function unmetCustomization(a: IntakeAnswers): boolean {
   return !!a.never?.length || (a.easyOn ?? []).some((e) => e !== 'none') || normalizeFocusPicks(a.focusPicks ?? a.focus).some((f) => f !== 'balance');
 }
 
-export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped = 0, generated?: Applied): PlanExplain {
+export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped = 0, generated?: Applied, eased?: Eased): PlanExplain {
   // PLAN 3.5: a plan built from these answers says what the generator did, and only that.
   if (generated) {
     const w = yourPlanWords(generated, a, plan.daysPerWeek);
@@ -166,6 +169,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
     builds && !daysMatch ? `It builds muscle, ${plan.daysPerWeek} days a week.` : builds ? 'It builds muscle.' : !daysMatch ? `It runs ${plan.daysPerWeek} days a week.` : null,
     newLifter && plan.level === 'intermediate' ? 'It expects some experience, so start light.' : null,
     swappedLine(swapped, skipped),
+    eased ? easedMoves(eased) : null,
   ].filter((x): x is string => !!x);
   const reason = [elsewhere ? 'It needs no equipment, so it runs here too.' : `Picked for ${list(used)}.`, ...facts].join(' ');
 
@@ -187,7 +191,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   const left: string[] = [];
   if (!goals && main && !goalMatch) left.push(`${GOAL_WORD[main]} goal`);
   if (!goals && also && !alsoMatch) left.push(`${GOAL_WORD[also]} goal`);
-  const easy = (a.easyOn ?? []).filter((e) => e !== 'none');
+  const easy = eased ? [] : (a.easyOn ?? []).filter((e) => e !== 'none');
   if (easy.length === 1) left.push((labelOf(EASY_ON, easy[0]) ?? easy[0]!).toLowerCase());
   else if (easy.length > 1) left.push('easy-on areas');
   if (a.style === 'bodyweight' && plan.gymType !== 'bodyweight') left.push('bodyweight only');
@@ -203,7 +207,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   const quick = mismatch || (timed && longer && a.minutes! <= 30) ? 'primary' : (timed && avg >= a.minutes! * WELL_OVER) || a.experience === 'new' ? 'secondary' : null;
   const match = goalMatch && daysMatch && !mismatch && !unmetCustomization(a) && !unwantedCardio && beginnerMatch(plan, a, avg);
   // Round 3 (B2): one line up front; the why stays one tap away (reason and warning, every fact kept).
-  const summary = match ? null : [`Closest: ${plan.daysPerWeek} days, about ${avg} min.`, swappedLine(swapped, skipped)].filter(Boolean).join(' ');
+  const summary = match ? null : [`Closest: ${plan.daysPerWeek} days, about ${avg} min.`, swappedLine(swapped, skipped), eased ? easedLine(eased) : null].filter(Boolean).join(' ');
 
   return {
     title: mismatch ? mismatchTitle : match ? 'Your plan' : 'Closest plan we have',
