@@ -1,5 +1,6 @@
 // Whether something typed in a workout has no stored copy anywhere (neither localStorage nor
-// IndexedDB holds it, so closing the app would lose it), and the calm retry while that is so.
+// IndexedDB holds it, so closing the app would lose it), and when to try again while that is so (what
+// such a try may write: draftAutoRetry.ts).
 // drafts.ts says how each write went; the workout shows the answer (screens/workout/UnsavedNotice.tsx).
 // One store holding the values is enough: a refusal by the other alone is never told.
 import { memoryOf, type Memory } from './draftState';
@@ -45,16 +46,17 @@ export function draftsSettled(m: Memory): void {
   tell(m, false);
 }
 
-/** After every write of the drafts. `retry` writes the same rows again. */
-export function noteDraftWrite(m: Memory, how: DraftWrite, retry: () => void): void {
+/** After every write of the drafts. `retry` (draftAutoRetry.ts) tries again on its own; null for a storage that is not the phone's. */
+export function noteDraftWrite(m: Memory, how: DraftWrite, retry: (() => void) | null): void {
   if (!onlyInMemory(m)) return draftsSettled(m);
   if (how === 'refused') tellNow(m);
   // IndexedDB answers: what is left is a newer change, with its own time to land.
   if (how === 'stored') {
     watches.get(m)?.();
     watches.delete(m);
+    if (m.unsaved) tellNow(m);
   }
-  if (!watches.has(m)) watches.set(m, watch(m, retry));
+  if (retry && !watches.has(m)) watches.set(m, watch(m, retry));
 }
 
 /** Tries again after each wait, and when the app comes back or the signal does. Returns the stop. */

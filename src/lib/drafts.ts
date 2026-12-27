@@ -10,6 +10,7 @@ import { DRAFTS_KEY as KEY, parseStore, storage, validDraft, type DraftsBlob, ty
 import { hydrated, isPhone, memoryOf, memoryValue, NO_STORAGE, read, sessionCopy, type Memory } from './draftState';
 import { withLineage } from './draftLineage';
 import { draftsSettled, noteDraftWrite, onlyInMemory } from './draftUnsaved';
+import { confirmReplaced, noteRefused, retryUnsaved, seeIdb, seeLocal, type IdbSeen } from './draftAutoRetry';
 
 export type { Draft, Sent } from './draftTypes';
 import type { Draft } from './draftTypes';
@@ -81,10 +82,13 @@ function persistRows(m: Memory, s: StorageLike | null): void {
   // An older run committing after a newer write must not hand localStorage its older rows (a reload
   // in between would show them): only the latest run publishes; IndexedDB takes every run's rows.
   const gen = (m.persist = (m.persist ?? 0) + 1);
-  const again = () => void mirror(m, s);
+  const again = () => void retryUnsaved(m, s);
+  const local = seeLocal(s);
+  let seen: IdbSeen | undefined;
   const run = async () => {
     const out = await defaultDb.transaction('rw', defaultDb.kv, async () => {
-      const store = parseStore((await defaultDb.kv.get(KEY))?.value);
+      seen = await seeIdb();
+      const store = parseStore(seen.value);
       const rows = { ...(store[session] ?? {}) };
       for (const [k, d] of sent) {
         if (d) rows[k] = d;
@@ -125,6 +129,7 @@ function persistRows(m: Memory, s: StorageLike | null): void {
   void run().catch(() => {
     // Memory keeps the row (still dirty) for the next write. A newer run carries this one's rows too:
     // only its own answer counts.
+    if (m.session === session) noteRefused(m, local, seen);
     if (gen === m.persist) noteDraftWrite(m, 'refused', again);
   });
 }
@@ -133,7 +138,8 @@ function persistRows(m: Memory, s: StorageLike | null): void {
 function mirror(m: Memory, s: StorageLike | null): boolean {
   const ok = writeOut(m, s);
   // The phone's drafts may still land in IndexedDB; a storage that is not mirrored has no second copy.
-  noteDraftWrite(m, isPhone(s) ? 'pending' : 'refused', () => void mirror(m, s));
+  if (isPhone(s)) noteDraftWrite(m, 'pending', () => void retryUnsaved(m, s));
+  else noteDraftWrite(m, 'refused', null);
   return ok;
 }
 
@@ -348,6 +354,7 @@ export function replaceDrafts(blob: DraftsBlob, s = storage()): boolean {
   m.session = null;
   m.drafts = new Map();
   m.dirty = new Set();
+  m.local = false;
   draftsSettled(m);
   const sessions = Object.entries(blob).filter(([, per]) => Object.keys(per).length > 0);
   if (sessions.length === 1) {
@@ -362,16 +369,17 @@ export function replaceDrafts(blob: DraftsBlob, s = storage()): boolean {
   if (!s) {
     // No localStorage at all (PLAN 2.0c): the IndexedDB copy holds them for the next start.
     if (value !== null) hydrated.set(NO_STORAGE, JSON.parse(value) as Store);
-    void mirrorValue(null, KEY, value);
+    void confirmReplaced(null, mirrorValue(null, KEY, value));
     return sessions.length === 0;
   }
   try {
     if (value !== null) s.setItem(KEY, value);
     else s.removeItem(KEY);
   } catch {
-    void mirrorValue(s, KEY, value);
+    void confirmReplaced(s, mirrorValue(s, KEY, value));
     return false;
   }
+  m.local = true;
   void mirrorDurable(s, KEY, undefined, undefined, value);
   return true;
 }

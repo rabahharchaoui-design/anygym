@@ -32,6 +32,7 @@ const stored = async () => ({ local: phone.getItem(DRAFTS), idb: (await t.db.kv.
 beforeEach(async () => {
   t = await tab();
   phone = await freshPhone(t);
+  await t.db.sessions.put({ id: 's', gymId: 'g', startedAt: 1, imported: false, exerciseIds: [] });
   idb = refusePuts();
   heard = new Map();
   vi.stubGlobal('addEventListener', (type: string, fn: () => void) => void heard.set(type, (heard.get(type) ?? new Set()).add(fn)));
@@ -124,7 +125,11 @@ describe('drafts no store holds', () => {
     expect(told).toEqual([true]);
     t.db.transaction = real;
     phone.refuse = false;
-    await wait(5_000);
+    // What the stores held then is not known, so no retry writes; the lifter's next change does.
+    await wait(60_000);
+    expect(await stored()).toEqual({ local: null, idb: null });
+    expect(told).toEqual([true]);
+    await save(6);
     expect(told).toEqual([true, false]);
   });
 
