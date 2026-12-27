@@ -10,9 +10,9 @@ import { assetUrl, demoFor } from '../data/exerciseInfo';
 import { planById } from '../data/plans';
 import { alwaysPicksFor, planExerciseIds, planPhotoPaths } from '../lib/planPhotos';
 import { browserWarmDeps, warmPhotos, type WarmDeps } from '../lib/photoWarm';
+import { gymWarmStart } from './gymWarmStart';
 import { warmAcrossPageHide } from './warmAcrossPageHide';
 import { wantsLessData } from '../ui/icon3d/icons';
-import { pageLeaving } from '../ui/pageLeaving';
 import { useLive } from './useLive';
 import { usePlanRegistry } from './usePlanRegistry';
 
@@ -50,27 +50,11 @@ export function useWarmPlanPhotos(): void {
   useEffect(() => {
     const deps = browserWarmDeps();
     if (urls === undefined || !deps || lessData()) return;
-    let live = true;
-    let stopGym: (() => void) | null = null;
-    let asked = false;
-    // The next go (back online, the page back) asks again when the file could not be fetched.
-    const gymNext = async () => {
-      if (asked) return;
-      asked = true;
-      try {
-        await deps.idle();
-        if (!live || !deps.online() || pageLeaving()) return void (asked = false);
-        const { startGymPhotoWarm } = await import('./gymPhotoWarm');
-        if (live) stopGym = startGymPhotoWarm(urls ? urls.split('\n') : []);
-      } catch {
-        asked = false;
-      }
-    };
-    const stop = startPlanPhotoWarm(urls, deps, window, () => void gymNext());
+    const gym = gymWarmStart(urls ? urls.split('\n') : [], deps);
+    const stop = startPlanPhotoWarm(urls, deps, window, gym.go);
     return () => {
-      live = false;
       stop();
-      stopGym?.();
+      gym.stop();
     };
   }, [urls]);
 }
