@@ -7,11 +7,20 @@ import { join, resolve } from 'node:path';
 import { expect, type Page } from '../fixtures';
 
 export async function offlineReady(page: Page): Promise<void> {
+  await swInCharge(page);
+  await page.reload();
+  await swInCharge(page);
+}
+
+/**
+ * The same wait without the reload, for a test in the middle of a workout: the worker is ready (its copy
+ * of the app is whole) and has taken this page (clientsClaim), so an offline reload is answered from it.
+ */
+export async function swInCharge(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 30_000 }).toBe(true);
 }
 
 /**

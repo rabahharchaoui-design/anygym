@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { dbAll, dbPut, watchErrors } from './workout-helpers';
 import { openTargets, pastIntake, PROFILE, swipe } from './helpers/quick';
 import { CURRENT_IDB_VERSION, idbVersion } from './helpers/schema';
@@ -380,7 +381,7 @@ test('offline: app shell loads, precache holds no candidate photos, deck works o
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   await page.goto('./');
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await swInCharge(page);
   await page.reload();
   await page.waitForTimeout(1500);
   const before = await page.evaluate(async () => {

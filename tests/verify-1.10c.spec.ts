@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { setTableInFirstScreen, pickPin } from './workout-helpers';
 import type { Session, WorkoutSet } from '../src/db/types';
 
@@ -297,11 +298,12 @@ test.describe('1.10c verify', () => {
     await add(page, 'back squat', 'Barbell Back Squat');
     const sq = page.getByTestId('exercise-barbell-back-squat');
     await plates(page, sq, []); // the empty bar: a first weight is always picked, never invented
+    await swInCharge(page);
     await context.setOffline(true);
     await logBtn(page).dblclick();
     await page.waitForTimeout(600);
     expect((await sets(page)).length).toBe(1);
-    await page.reload().catch(() => {});
+    await page.reload();
     await context.setOffline(false);
     expect((await sets(page)).length).toBe(1);
     const open = (await dbAll<Session>(page, 'sessions')).filter((s) => s.endedAt === undefined);

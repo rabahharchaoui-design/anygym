@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { dbAll, dbPut, exerciseView, fitsOneScreen, quickWith, watchErrors } from './workout-helpers';
 import { makeGym } from '../src/db/gyms';
 
@@ -83,6 +84,7 @@ test('sheet 130% text, double tap Done, reload, offline @matrix', async ({ page,
   await page.getByRole('dialog', { name: 'Pick the weight' }).getByRole('button', { name: 'Done', exact: true }).dblclick();
   await expect(page.getByRole('dialog', { name: 'Pick the weight' })).toHaveCount(0);
   await expect(exerciseView(page, 'barbell-back-squat').getByTestId('weight-cell').first()).toContainText('380');
+  await swInCharge(page);
   await context.setOffline(true);
   await page.reload();
   await expect(exerciseView(page, 'barbell-back-squat')).toBeVisible();

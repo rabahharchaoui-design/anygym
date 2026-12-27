@@ -1,5 +1,6 @@
 import { asDoubleTap, DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 import { expect, test, type Locator, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { collarsSettingOf, sumLoad } from '../src/lib/load';
 import { checkNext, bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
 
@@ -611,6 +612,7 @@ test('F1. reload on list, mid rest in the exercise view, and the finish screen; 
   await expect(page.getByTestId('rest-timer')).toBeVisible();
   console.log('after reload mid rest: rest clock', await page.getByTestId('rest-clock').innerText(), 'url', page.url());
   // offline logging
+  await swInCharge(page);
   await context.setOffline(true);
   await page.getByTestId('exercise-barbell-back-squat').getByTestId('check-current').tap();
   await expect(page.getByTestId('exercise-barbell-back-squat').getByTestId('set-row')).toHaveCount(3);

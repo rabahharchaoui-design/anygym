@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { checkCurrent, dbAll, dbPut, exerciseView, loggedRows, usePlan, watchErrors } from './workout-helpers';
 import { backToRows, openTargets, pastIntake, pickTarget, readRows, targetRow, waitForTargets, type Target, hideTop } from './helpers/quick';
 
@@ -283,7 +284,7 @@ test('(9b) double tap Discard, reload, offline: one session ended, nothing dupli
   const sessions = async () => (await dbAll<{ id: string; endedAt?: number }>(page, 'sessions'));
   expect((await sessions()).length).toBe(1);
   // The offline reload below needs the first load to have finished saving itself (bigger since 3.6i).
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await swInCharge(page);
   await context.setOffline(true);
   const d = page.getByTestId('discard-empty');
   const b = (await d.boundingBox())!;

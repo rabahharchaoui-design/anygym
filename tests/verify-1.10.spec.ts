@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { setTableInFirstScreen } from './workout-helpers';
 import { seedWorkingSets, workingSetsOfActive } from './helpers/planSeed';
 import { readFileSync } from 'node:fs';
@@ -429,6 +430,7 @@ test('break: double tap Use this plan and Start; switch plan mid workout; reload
   await page.goto('./#/plans/six-week-volume');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Six Week Volume Builder' })).toBeVisible();
+  await swInCharge(page);
   await context.setOffline(true);
   await page.reload().catch(() => {});
   await page.waitForTimeout(500);
