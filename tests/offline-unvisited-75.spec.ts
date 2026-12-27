@@ -1,11 +1,13 @@
 // PLAN 7.5 (SPEC 0.4 "Everything works offline after first load"): one online visit to Today only,
 // then no signal, then screens this phone has never opened. ship-7.3.spec.ts walks a longer way but
 // imports the screens' files first; here nothing does, and every file must come from the service
-// worker's own copy. Exercise photos are the known exception (saved when first seen): an unseen one
-// shows its honest note.
+// worker's own copy. Exercise photos are the known exception (saved in the background or when first
+// seen): one that is not on the phone shows its honest note. The other half, a never opened move whose
+// photos were saved in time, is codex-tfa-first-offline-demo.spec.ts.
 import { expect, test, type Page } from './fixtures';
 import { closeFormSheet, openInfo } from './helpers/demo';
 import { allFromSavedCopy, opened, openedOnceThenOffline } from './helpers/firstVisitOffline';
+import { keptPhotos, onMobileData } from './helpers/offline';
 import { waitForTargets } from './helpers/quick';
 import { checkCurrent, exerciseView, loggedRows, pickExercises } from './workout-helpers';
 
@@ -17,6 +19,8 @@ const back = (app: Page, to: string) => app.locator(`[aria-label="Back to ${to}"
 test.afterEach(async ({ context }) => context.setOffline(false));
 
 test('@matrix offline after one visit to Today: a workout, exercise info, History and records, Finish and History all open', async ({ page, context }) => {
+  // On mobile data the gym's demos are not saved ahead, so the squat's photos are truly not on the phone.
+  await onMobileData(page);
   const { app, files } = await openedOnceThenOffline(page, context);
 
   await app.getByTestId('quick-card').tap();
@@ -31,7 +35,8 @@ test('@matrix offline after one visit to Today: a workout, exercise info, Histor
   await checkCurrent(view).tap();
   await expect(loggedRows(view)).toHaveCount(1);
 
-  // Exercise info: its photos were never seen, so the honest note stands in and no picture is broken.
+  // Exercise info: its photos are not on the phone, so the honest note stands in and no picture is broken.
+  expect((await keptPhotos(app)).filter((photo) => photo.startsWith('Barbell_Squat/'))).toEqual([]);
   const info = await openInfo(app, 'Barbell Back Squat');
   await expect(info.getByText('Photos show when you are back online')).toBeVisible();
   const broken = () => info.locator('img').evaluateAll((all) => (all as HTMLImageElement[]).filter((i) => getComputedStyle(i).visibility !== 'hidden' && i.complete && i.naturalWidth === 0).length);
