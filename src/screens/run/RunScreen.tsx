@@ -38,6 +38,6 @@ export function RunScreen() {
  */
 function HiddenRun({ live, onOpen, reduceMotion }: { live: LiveRunState; onOpen: () => void; reduceMotion: boolean }) {
   const reading = useLiveReading(live);
-  const going = { readout: `${distanceWithUnit(reading.distanceM, live.unit)} · ${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused' };
+  const going = { readout: `${reading.timeOnly ? '' : `${distanceWithUnit(reading.distanceM, live.unit)} · `}${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused' };
   return <RunStart going={going} onOpen={onOpen} reduceMotion={reduceMotion} />;
 }

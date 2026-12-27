@@ -4,6 +4,24 @@
 import { amountText, setsText, type ItemTarget } from './plans';
 import type { WorkoutEntry } from './planWorkout';
 import type { SlotNumbers } from './swapPrescription';
+import type { SessionSwap } from '../db/types';
+
+/**
+ * A lift swapped away after it had logged sets is closed: its row is exactly those sets, and what is
+ * left of the slot (any set added by hand too) belongs to the lift in the slot now, whose id this is.
+ * undefined: `id` is open. "Back to the plan" (or a swap back to it) opens it again.
+ */
+export const closedBy = (swaps: readonly SessionSwap[] | undefined, id: string): string | undefined => swaps?.find((s) => s.current !== id && s.kept?.includes(id))?.current;
+
+/**
+ * How many rows still to do an exercise shows: the sets left, and every drafted row (a newer edit kept
+ * after a delayed write adds one). A closed lift shows none: the weight picked for its next sets stays
+ * stored for Back to the plan, never offered. Only a Log that did not save stays, for its Try again.
+ */
+export function rowsToDo(closed: boolean, left: number, drafts: ReadonlyArray<{ submitted?: number | undefined } | null>): number {
+  if (!closed) return Math.max(left, drafts.length);
+  return drafts.reduce((n, d, i) => (d?.submitted !== undefined ? i + 1 : n), 0);
+}
 
 /** A Replace card's "8 to 10 reps · 90 s rest": the move's own amount and rest (the row keeps the slot's sets). */
 export function rxLine(n: SlotNumbers, eachSide = false): string {

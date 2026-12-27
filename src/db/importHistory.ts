@@ -29,8 +29,10 @@ export async function importedHashes(db: AnyGymDB = defaultDb): Promise<Set<stri
   const sets = sessions.length ? await db.sets.where('sessionId').anyOf(sessions.map((s) => s.id)).toArray() : [];
   const stored = sessions.map((s): StoredImport => {
     const own = sets.filter((x) => x.sessionId === s.id).sort((a, b) => a.order - b.order);
+    const fileName = own.find((x) => x.importMap)?.importMap?.fileName;
     return {
       hash: s.importHash!,
+      ...(fileName !== undefined ? { fileName } : {}),
       exerciseId: own[0]?.exerciseId ?? s.exerciseIds?.[0] ?? '',
       sets: own.map((x): KnownSet => ({ kind: x.kind, ...(x.reps !== undefined ? { reps: x.reps } : {}), ...(x.load ? { load: x.load } : {}) })),
     };

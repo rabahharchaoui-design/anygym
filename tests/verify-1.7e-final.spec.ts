@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { bar185, dbAll, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
+import { bar185, dbAll, logSets, quickWith, seedFinished, usePlan, watchErrors } from './workout-helpers';
 
 // Final tester pass for PLAN 1.7e + 1.7g: data exactness. Shots go to reports/shots/1.7e/final/.
 
@@ -19,10 +19,7 @@ async function startSquat(page: Page) {
 const logSquat = async (page: Page, n: number) => {
   await page.getByTestId('row-barbell-back-squat').tap();
   const view = page.getByTestId('exercise-barbell-back-squat');
-  for (let i = 0; i < n; i++) {
-    await view.getByTestId('check-current').tap();
-    await expect(view.getByTestId('set-row')).toHaveCount(i + 1);
-  }
+  await logSets(page, view, n);
   return view;
 };
 const clear = (page: Page, name: string, scope = page.getByRole('dialog', { name: 'Pick the weight' })) =>

@@ -14,7 +14,7 @@ import { largestTextExact as largestText } from './helpers/largeText';
 import { sureDemo } from './helpers/demoOracle';
 import { meterMinutes, openBuilder, pickMinutes } from './helpers/builder';
 import { backToRows, card, dbAll, deckItems, pastIntake, pickTarget, usePlan, waitForTargets, type Target } from './helpers/quick';
-import { doubleTap, mouseFlick, stillBox, touchDragBy, touchStroke, touchStrokeFrom } from './helpers/touch';
+import { doubleTapInPage, mouseFlick, stillBox, touchDragBy, touchStroke, touchStrokeFrom } from './helpers/touch';
 import { watchErrors } from './workout-helpers';
 
 const SHOTS = 'reports/monolith/q4';
@@ -209,12 +209,12 @@ test.describe('Q4: the three swipes and their buttons', () => {
     await pastIntake(page);
     await openChest(page);
     const start = await read(page);
-    await doubleTap(page, page.getByTestId('deck-remove'));
+    await doubleTapInPage(page, page.getByTestId('deck-remove'));
     const once = await after(page, start);
     await page.waitForTimeout(700);
     expect((await read(page)).items).toHaveLength(start.items.length - 1);
     expect(once.items).toHaveLength(start.items.length - 1);
-    await doubleTap(page, page.getByTestId('deck-keep'));
+    await doubleTapInPage(page, page.getByTestId('deck-keep'));
     await after(page, once);
     await page.waitForTimeout(700);
     await expect(page.getByTestId('deck-count')).toHaveText(`2 of ${start.items.length - 1}`);

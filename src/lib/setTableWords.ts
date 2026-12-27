@@ -2,7 +2,7 @@
 // WEIGHT, amount and LAST TIME cells, the column header, the Last time line and the set numbers.
 // No weight math here: weights come from load.ts.
 import type { Load, Unit } from '../db/types';
-import { cellWeight, formatAmount, platesOnly } from './load';
+import { cellWeight, formatAmount, formatLoadAmount, platesOnly } from './load';
 import { cellWords, formatSet } from './setWords';
 import { formatSetsShort, formatWhen, type PastSet, type SetLine } from './progression';
 import type { SetType } from './setTypes';
@@ -29,7 +29,7 @@ export function weightCell(kind: Load['kind'], load: Load | null, plates: readon
   if (load) {
     if (load.kind === 'bodyweight') return load.added ? `+${formatAmount(load.added)}` : 'Just you';
     const w = cellWeight(load);
-    return w === null ? '' : formatAmount(w);
+    return w === null ? '' : formatLoadAmount(w, load.kind);
   }
   if ((kind === 'barbell' || kind === 'plate_machine') && plates.length) {
     return `${formatAmount(platesOnly(plates, unit))} + ${kind === 'barbell' ? 'bar' : 'start'}`;
@@ -46,7 +46,7 @@ export function keptCell(kept: KeptPick, kind: Load['kind'], unit: Unit): string
   if (kept.load) {
     if (kept.load.kind === 'bodyweight') return kept.load.added ? `+${formatAmount(kept.load.added)}${tag}` : 'Just you';
     const w = cellWeight(kept.load);
-    return w === null ? '' : `${formatAmount(w)}${tag}`;
+    return w === null ? '' : `${formatLoadAmount(w, kept.load.kind)}${tag}`;
   }
   if (kept.plates.length) return `${formatAmount(platesOnly(kept.plates, kept.unit))}${tag} + ${kind === 'plate_machine' ? 'start' : 'bar'}`;
   return '';
@@ -74,7 +74,7 @@ export function savedCells(set: { reps?: number; seconds?: number; load?: Load }
   // The heading says "each" (dumbbells) or "+ lb" (added to bodyweight): a set loaded another way says how.
   const each = load.kind === 'dumbbell_each' && kind !== 'dumbbell_each' ? ' each' : '';
   const total = load.kind !== 'dumbbell_each' && (kind === 'dumbbell_each' || kind === 'bodyweight') ? ' total' : '';
-  return { weight: `${formatAmount(w)}${tag}${each}${total}`, amount };
+  return { weight: `${formatLoadAmount(w, load.kind)}${tag}${each}${total}`, amount };
 }
 
 /**

@@ -103,7 +103,7 @@ test('6 day list: hint once, Start pill opens the current exercise @matrix', asy
   await expect(page.locator('[data-hint="dayList"]')).toHaveCount(0);
   await shot(page, 'daylist');
   const pill = page.getByTestId('start-next');
-  const name = (await pill.textContent())!.replace(/^Start · /, '');
+  const name = (await pill.textContent())!.replace(/^Start /, '');
   expect(name.length).toBeGreaterThan(2);
   const pb = (await pill.boundingBox())!;
   expect(pb.height).toBeGreaterThanOrEqual(47.5);

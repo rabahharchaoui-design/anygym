@@ -68,7 +68,7 @@ export async function startPlanDayInTransaction(gymId: string, planId: string, d
     }
     const weekIndex = weekFor(state, planId);
     const gym = await db.gyms.get(gymId);
-    const adapted = adaptedPlanDay(plan, dayIndex, weekIndex, gym, await alwaysPicks(planId, db));
+    const adapted = adaptedPlanDay(plan, dayIndex, weekIndex, gym, await alwaysPicks(planId, db), profile?.intake?.easyOn);
     const session: Session = { id: newId(), gymId, planId, dayId: dayIdOf(day), weekIndex, startedAt: now, imported: false, exerciseIds: adapted.exerciseIds };
     if (adapted.swaps.length) session.swaps = adapted.swaps;
     await db.sessions.add(session);

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
 
 // PLAN 3.5 independent verification (tester): Your plan on fresh phones, backup and restore keep it,
@@ -127,7 +128,7 @@ test.describe('fresh phones', () => {
     await toReveal(page, { goal: 'muscle', goals: ['muscle'], units: US, experience: '3y', days: 6, minutes: 75, place: 'full', equipmentFor: 'full', equipment: ['barbell_rack', 'flat_bench', 'dumbbells', 'cable_station', 'pull_up_bar'] });
     // The app works offline once its first load has finished saving itself (the service worker is
     // ready). 3.6i made that first save bigger, so wait for it instead of racing it.
-    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await swInCharge(page);
     await context.setOffline(true);
     await primary(page).tap();
     await expect(page).toHaveURL(/#\/$/);

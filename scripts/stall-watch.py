@@ -42,14 +42,18 @@ def codex_idle(job, env, now):
     held = os.path.exists(os.path.join(jobkit.REPO, '.loop-pause')) or os.path.exists(os.path.join(jobkit.CONF, 'codex-build-off'))
     if idle is None:
         return 'idle time unknown (no Codex session files)'
+    logged_out = os.path.exists(os.path.join(jobkit.CONF, 'claude-logged-out'))   # set by ~/bin/anygym-watchdog.sh
+    if idle >= limit and room and not held and logged_out:
+        return 'IDLE %d min, but Claude is logged out: no Codex idle push (the watchdog sent "Claude logged out on gmini")' % idle
     if idle >= limit and room and not held:
         last = ''
         try:
             last = open(os.path.join(jobkit.REPO, '.codex-helper.log'), errors='ignore').read().strip().splitlines()[-1][:120]
         except (OSError, IndexError):
             pass
-        job.alert('codex-idle', 'stop', 'Codex idle %d min' % idle,
-                  'Codex has done nothing for %d min with %s%% of its 5 hours and %s%% of its week used (use or lose). Its last log line: %s. Nothing was restarted; Claude refills its queue.' % (idle, five, week, last))
+        # Dec 26: fixed title and 6 h limit (the minutes in the title beat the push helper's 12 h repeat check, so it went out hourly)
+        job.alert('codex-idle', 'stop', 'Codex has been idle with usage left',
+                  'Codex has done nothing for %d min with %s%% of its 5 hours and %s%% of its week used (use or lose). Its last log line: %s. Nothing was restarted; Claude refills its queue.' % (idle, five, week, last), every_s=21600)
         return 'IDLE %d min with room (5h %s%%, week %s%%): alerted' % (idle, five, week)
     return 'last active %d min ago (5h %s%%, week %s%%)%s' % (idle, five or '?', week or '?', ', held' if held else '')
 
@@ -80,6 +84,8 @@ def main():
         verdict = 'not active: handoff says Claude paused'
     elif waiting:
         verdict = 'not active: the loop is waiting on purpose'
+    elif os.path.exists(os.path.join(jobkit.CONF, 'claude-logged-out')):
+        verdict = 'not active: Claude is logged out (the watchdog alerted)'
     elif commit_min is not None and log_min is not None and commit_min >= limit and log_min >= limit:
         verdict = 'STALL'
         job.alert('stall', 'stop', 'The build loop looks stuck',

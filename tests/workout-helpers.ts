@@ -93,6 +93,22 @@ export async function usePlan(page: Page, planTestId = 'plan-five-day-split') {
   await expect(page.getByTestId('day-card-title')).toBeVisible();
 }
 
+/**
+ * Today with the Change day sheet open: that day, then Start. The day's row closes the sheet, and Start lies under or near it: a tap
+ * there within a double tap of the row's is swallowed by design (SPEC 13.3, lib/tapGuard), so Start is
+ * tapped once the card names the day and that window is over by the page's own clock, once.
+ */
+export async function pickDayThenStart(page: Page, day: number) {
+  const sheet = page.getByRole('dialog', { name: 'Change day' });
+  await watchTaps(page);
+  await sheet.getByRole('button', { name: new RegExp(`Day ${day} ·`) }).tap();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('day-card-title')).toContainText(`Day ${day} ·`);
+  await pastDoubleTap(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await expect(page).toHaveURL(/#\/workout\//);
+}
+
 /** Adds exercises from the picker (opens it when it is not open yet), then "Add N". */
 export async function pickExercises(page: Page, picks: Array<[query: string, name: string]>) {
   const sheet = page.getByRole('dialog', { name: 'Add exercise' });
@@ -150,6 +166,26 @@ export async function pastDoubleTap(page: Page) {
 export async function checkNext(page: Page, view: Locator, n: number) {
   if (n > 1) await page.waitForTimeout(SAME_SPOT_MS + 30);
   await checkCurrent(view).tap();
+}
+
+/**
+ * Logs the next `n` sets of an open exercise view the way a lifter does: each ✓ is tapped only after the
+ * set before it shows as saved and its double tap window is over by the page's own clock (pastDoubleTap).
+ */
+export async function logSets(page: Page, view: Locator, n: number) {
+  await watchTaps(page);
+  const before = await loggedRows(view).count();
+  for (let i = 1; i <= n; i++) {
+    if (i > 1) await pastDoubleTap(page);
+    await checkCurrent(view).tap();
+    await expect(loggedRows(view)).toHaveCount(before + i);
+  }
+}
+
+/** Resolves once the page's own clock is `ms` further, however slow the machine is. */
+export async function pagePast(page: Page, ms: number) {
+  const from = await page.evaluate(() => performance.now());
+  await expect.poll(() => page.evaluate(() => performance.now())).toBeGreaterThan(from + ms);
 }
 
 /** Screenshots for the item report, only on the given profiles. */
@@ -288,3 +324,6 @@ export async function squat(page: Page) {
   await navIdle(page);
   return view;
 }
+
+/** A second page of a test has no fixture handler for "Finish anyway?": it is answered here. */
+export const finishAnyway = async (p: Page) => p.getByRole('dialog', { name: 'Finish anyway?' }).getByRole('button', { name: 'Finish anyway' }).tap();

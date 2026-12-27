@@ -12,7 +12,7 @@ export function shortClock(seconds: number): string {
   return n < 60 ? `${n} s` : formatElapsed(n);
 }
 
-/** What stands where a pace is not known (yet). */
+/** What stands where a pace (or a distance, with location off) is not known (yet). */
 export const NO_PACE = '--';
 
 /** Slower than this per mile or km is standing about, not a pace anyone reads. */
@@ -37,6 +37,9 @@ export function formatDistanceLeft(meters: number, unit: DistanceUnit): string {
   const m = Number.isFinite(meters) && meters > 0 ? meters : 0;
   return (Math.ceil((m / unitMeters(unit)) * 100 - 1e-7) / 100).toFixed(2);
 }
+
+/** The live distance: with location off it is not known, so the honest blank. */
+export const liveDistance = (r: { distanceM: number; timeOnly: boolean }, unit: DistanceUnit): string => (r.timeOnly ? NO_PACE : formatDistance(r.distanceM, unit));
 
 /** "5.00 km". */
 export const distanceWithUnit = (meters: number, unit: DistanceUnit): string => `${formatDistance(meters, unit)} ${unit}`;

@@ -4,7 +4,6 @@ import { mouseFlick } from './helpers/touch';
 // SPEC 13.4 requires long content to scroll; SPEC 23.1 reserves an edge swipe for Back.
 // audit-audit-theme-touch-targets-and-gestures-20261129.md finding 1.
 test('a vertical edge gesture does not activate the button at its release point @matrix', async ({ page }) => {
-  test.fail();
   await page.goto('./#/settings/gyms');
   const strip = page.getByTestId('edge-swipe');
   await expect(strip).toBeVisible();
@@ -28,7 +27,6 @@ test('a vertical edge gesture does not activate the button at its release point 
 // SPEC 13.4: long content scrolls inside the screen, including at the left edge.
 // audit-audit-theme-touch-targets-and-gestures-20261129.md finding 1.
 test('the edge permits native vertical touch panning @matrix', async ({ page }) => {
-  test.fail();
   await page.goto('./#/settings/gyms');
   const strip = page.getByTestId('edge-swipe');
   await expect(strip).toBeVisible();

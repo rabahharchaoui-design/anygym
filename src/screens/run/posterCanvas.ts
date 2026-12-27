@@ -37,12 +37,12 @@ const L = {
   markTrack: 0.14,
 } as const;
 
-/** Paints `poster` on `canvas` (it is resized to POSTER_W by POSTER_H). */
-export function drawPoster(canvas: HTMLCanvasElement, poster: Poster): void {
+/** Paints `poster` on `canvas` (it is resized to POSTER_W by POSTER_H). False: the phone gave no canvas to draw on. */
+export function drawPoster(canvas: HTMLCanvasElement, poster: Poster): boolean {
   canvas.width = POSTER_W;
   canvas.height = POSTER_H;
   const ctx = canvas.getContext('2d') as Ctx | null;
-  if (!ctx) return;
+  if (!ctx) return false;
   const c = colors();
   const family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
   const width = POSTER_W - L.pad * 2;
@@ -110,11 +110,12 @@ export function drawPoster(canvas: HTMLCanvasElement, poster: Poster): void {
   ctx.textAlign = 'right';
   ctx.fillText(poster.mark, POSTER_W - L.pad, L.footY);
   track(ctx, 0, L.footSize);
+  return true;
 }
 
 /** The card as a PNG file, or null when the phone cannot make one. */
 export function posterFile(poster: Poster, name: string): Promise<File | null> {
   const canvas = document.createElement('canvas');
-  drawPoster(canvas, poster);
+  if (!drawPoster(canvas, poster)) return Promise.resolve(null);
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b ? new File([b], name, { type: 'image/png' }) : null), 'image/png'));
 }

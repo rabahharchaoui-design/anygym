@@ -64,6 +64,14 @@
   height: calc(52px + var(--space-3) + var(--space-2));
 }
 
+/* As tall as Button's own reason line (ui/Button.module.css .reason), and never seen. */
+.reasonRoom {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  visibility: hidden;
+}
+
 .note {
   margin: 0;
   color: var(--text-2);

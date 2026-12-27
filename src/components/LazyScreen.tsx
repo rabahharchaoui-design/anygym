@@ -61,7 +61,7 @@ export function lazyScreen(load: Load, bar?: Bar, options: Options = {}): { Scre
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const C = useMemo(() => loaded ?? current(), [attempt]);
     return (
-      <LoadBoundary key={attempt} bar={bar} onRetry={() => retry(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
+      <LoadBoundary key={attempt} bar={bar} onRetry={() => retryFile(() => { reset(); setAttempt((n) => n + 1); }, options.reloadsUnderWorkout ?? false)}>
         <Suspense fallback={<Wait bar={bar} />}>
           <C />
         </Suspense>
@@ -174,7 +174,7 @@ class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
  * active the page is never reloaded (PLAN R1): the file is asked for again in place, as with no
  * signal, which at worst shows this error again rather than losing the run.
  */
-function retry(inPlace: () => void, reloadsUnderWorkout: boolean): void {
+export function retryFile(inPlace: () => void, reloadsUnderWorkout = false): void {
   const activity = reloadsUnderWorkout ? async () => ({ ...(await appActivity()), workout: false }) : appActivity;
   // TF1: after a new version took over, the missing file exists only in the new version: reload, once
   // every set and edit being written has landed and none that failed is left only in memory.

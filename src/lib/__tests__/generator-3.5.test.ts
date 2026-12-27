@@ -226,9 +226,11 @@ describe('plan curation from the intake (SPEC 15)', () => {
       for (const it of itemsOf(plan)) expect(easyOnAvoids([joint], profileFor(it.id)), it.id).toBe(false);
     }
   });
-  it('knees: no lunges (leg press or squats instead); lower back: no barbell squats, deadlifts or bent over rows', () => {
+  it('knees: no lunges or loaded squats (leg press instead, SPEC 15); lower back: no barbell squats, deadlifts or bent over rows', () => {
     const knees = itemsOf(ok({ ...base, easyOn: ['knees'] }));
     expect(knees.some((i) => patternOf(SWAP_DATA, i.id) === 'lunge')).toBe(false);
+    expect(knees.filter((i) => patternOf(SWAP_DATA, i.id) === 'squat').every((i) => /leg-press/.test(i.id))).toBe(true);
+    expect(knees.map((i) => i.id)).toContain('leg-press');
     const back = itemsOf(ok({ ...base, easyOn: ['lower_back'] })).map((i) => i.id);
     for (const id of ['barbell-back-squat', 'deadlift', 'romanian-deadlift', 'barbell-bent-over-row']) expect(back).not.toContain(id);
   });

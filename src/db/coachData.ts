@@ -10,6 +10,7 @@ import { REGION_NAMES } from '../lib/bodyArt/names';
 import { ownRegionLabel, ownRegionLabels, type MuscleMapData } from '../lib/muscles';
 import { liftKey, type ChangeRecord, type Effort, type Lift, type LiftSession, type TrainedSet } from '../lib/coach';
 import type { RepRange } from '../lib/progression';
+import { easyRule } from '../data/order';
 import { patternOf, slotOf, swapCandidates, workoutIdOf } from '../lib/swap';
 import { QUICK_DEFAULT, dayWorkout, repRangeOf } from '../lib/planWorkout';
 import { dayIndexOf } from '../lib/plans';
@@ -205,7 +206,7 @@ export async function coachData(now = Date.now(), db: AnyGymDB = defaultDb): Pro
     if (scale !== undefined) lift.scale = scale;
     const planId = planSlot(planState, x.exerciseId);
     if (planId) {
-      const c = swapCandidates(SWAP_DATA, x.exerciseId, gym, { mode: 'reps', exclude: [x.exerciseId] })[0];
+      const c = swapCandidates(SWAP_DATA, x.exerciseId, gym, { mode: 'reps', exclude: [x.exerciseId], avoid: easyRule(profile?.intake?.easyOn) })[0];
       if (c) lift.variation = { id: workoutIdOf(c), name: nameOf(workoutIdOf(c)), slot: x.exerciseId, planId };
     }
     lifts.push(lift);

@@ -34,7 +34,8 @@ import { ChangeDaySheet } from './today/ChangeDaySheet';
 import { BackupReminder } from './today/BackupReminder';
 import { useBackup } from './settings/useBackup';
 import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backupReminder';
-import { TimeBudgetSheet } from './workout/TimeBudgetSheet';
+import 'virtual:eager-css/screens/workout/TimeBudgetSheet';
+import { lazySheet } from '../components/LazySheet';
 import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { useActiveGymRead } from '../db/useActiveGym';
@@ -59,6 +60,9 @@ import { ArtScene } from '../ui/art/lazy';
 import { shouldShowTour } from '../lib/welcomeTour';
 import styles from './TodayScreen.module.css';
 import { useToastTimeout } from '../ui/useToastTimeout';
+
+/** Its own file (the workout's too), fetched once Today has loaded; its styles stay here, in their old place. */
+const TimeBudgetSheet = lazySheet(() => import('./workout/TimeBudgetSheet').then((m) => m.TimeBudgetSheet), 'How much time today?');
 
 const NO_LOGGED: Readonly<Record<string, number>> = {};
 
@@ -104,7 +108,7 @@ export function TodayScreen() {
   useToastTimeout(toast, setToast);
 
   // A message from the workout screen ("Workout saved · 6 sets"), shown once, with its Undo.
-  useArrivalToast(setToast, go);
+  useArrivalToast(toast, setToast, go);
 
   const backUp = useBackup(setToast);
   const active = data.value?.active ?? null;
@@ -155,7 +159,7 @@ export function TodayScreen() {
   const pick = plan && nextDay ? pickFor(gym?.id, plan.id, nextIndex) : null;
   const picked = pick && nextDay && pick.minutes < AS_PLANNED ? trimFor(nextDay, pick.minutes, nextWeek) : null;
   // PLAN G1c: what this gym swaps in the day up next, through the switch preview's own function.
-  const swaps = useNextUpSwaps({ plan, dayIndex: nextIndex, weekIndex: nextWeek, gym, always: schedule.data?.always, trim: picked?.trim });
+  const swaps = useNextUpSwaps({ plan, dayIndex: nextIndex, weekIndex: nextWeek, gym, always: schedule.data?.always, trim: picked?.trim, easyOn: schedule.data?.easyOn });
   const applyTime = (minutes: number, r: { trim: unknown; minutes: number; fits: boolean }) => {
     setTimeOpen(false);
     if (!gym || !plan) return;

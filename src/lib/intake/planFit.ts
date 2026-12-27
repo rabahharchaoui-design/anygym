@@ -1,5 +1,5 @@
 // PLAN 3.3a round 2 (B1): whether a plan can run at the gym the intake describes, the way the day
-// list will really run it (src/lib/swap.ts adaptDay, PLAN 3.4): an exercise whose gear is on stays,
+// list will really run it (src/lib/adaptDay.ts, PLAN 3.4): an exercise whose gear is on stays,
 // one whose gear is off takes its best swap, and one with no swap in the data at all is marked
 // "Nothing fits: skip it" on the day list. A plan still fits while every day keeps at least three
 // quarters of its moves (a leg extension with no stand in never sinks a whole full gym plan); the
@@ -11,7 +11,8 @@ import { equipmentPreset } from '../../db/gyms';
 import { dayWorkout } from '../planWorkout';
 import type { Plan } from '../plans';
 import type { GymKit } from '../picker';
-import { adaptDay, requiresOf, supports, type SwapData } from '../swap';
+import { adaptDay } from '../adaptDay';
+import { requiresOf, supports, type SwapData, type SwapOptions } from '../swap';
 import { GYM_TYPE_OF, presetEquipment, type IntakeAnswers } from './funnel';
 
 export type PlanFit = {
@@ -40,7 +41,7 @@ export function gymKitOf(a: IntakeAnswers): GymKit {
 /** A full gym as the user said it (or everything on): gear the data does not know for sure is there. */
 const fullGym = (a: IntakeAnswers, kit: GymKit) => a.place === 'full' || a.place === 'mix' || CORE_EQUIPMENT_IDS.every((id) => kit.equipment.includes(id));
 
-export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers): PlanFit {
+export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers, avoid?: SwapOptions['avoid']): PlanFit {
   const kit = gymKitOf(a);
   const full = fullGym(a, kit);
   const swapped = new Set<string>();
@@ -48,7 +49,7 @@ export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers): PlanFit {
   let fits = true;
   plan.days.forEach((day, i) => {
     const entries = dayWorkout(plan, i).filter((e, j, all) => all.findIndex((x) => x.exerciseId === e.exerciseId) === j);
-    const adapted = adaptDay(data, entries, kit);
+    const adapted = adaptDay(data, entries, kit, {}, avoid);
     let skipped = 0;
     for (const s of adapted.swaps) {
       if (s.noFit) {

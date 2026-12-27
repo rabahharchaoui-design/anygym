@@ -34,35 +34,32 @@ import { DRAFTS_KEY, draftsDurableMerge, isDraft, saveDraft, sessionDrafts, writ
 import { parseStore } from '../../lib/draftStore';
 import type { JournalEntry } from '../../db/types';
 import { retrySubmission, sentOf } from '../../lib/sent';
-import { legacyRowKey, reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
-import { db as defaultDb, type AnyGymDB } from '../../db/schema';
-import { logKey, logQueue as defaultQueue, type LogQueue } from '../../lib/logQueue';
+import { reconcileRows, rowKey, slotChanges, slotsOf, storedType, type Committed } from '../../lib/setTable';
+import { logKey } from '../../lib/logQueue';
+import { parts, rowsOf, storageArg, type Deps } from '../../hooks/rowDeps';
+import { noteLate } from './endedUnsaved';
+import { conflicts, entryFp, keepFailedInput, keepInput, releaseEntry } from './rowConflicts';
 import { cancelKey, cancelledOf, committedMap, committedOf, journalOf, receiptOf, type Receipt } from '../../db/rowReceipts';
 
 export { committedMap, committedOf, journalOf } from '../../db/rowReceipts';
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-
-/** Seams for tests: another database, storage (null = none), queue or id maker. */
-export type Deps = { db?: AnyGymDB; storage?: StorageLike | null; queue?: LogQueue; makeId?: () => string };
-
-const parts = (d: Deps) => ({ db: d.db ?? defaultDb, queue: d.queue ?? defaultQueue, makeId: d.makeId ?? newId, s: d.storage });
+export { rowsOf, type Deps } from '../../hooks/rowDeps';
+export { migrateLegacyRows } from './legacyRows';
 
 /**
  * Ids whose write landed or that the user discarded while the app runs: a journal read from before
  * that (a live query a moment behind) is never adopted again.
  */
 const landedIds = new Set<string>();
-
-/** drafts.ts takes storage as its last argument; undefined means the phone's own. */
-const storageArg = (deps: Deps): [] | [StorageLike | null] => (deps.storage === undefined ? [] : [deps.storage]);
+/** Conflicting inputs kept as a row while the app runs (id and fingerprint): never put back a second time. */
+const keptInputs = new Set<string>();
 
 /**
  * Puts journal entries back into the drafts (PLAN 1.7i): an entry that did not commit is a failed
  * submission. Missing from the drafts (localStorage lost it), it comes back at its key (the rows
  * from that slot down move one place, nothing is overwritten); present without its submitted mark
  * (an older copy), it gets the mark back, with the newer of the two versions. Committed ids and
- * writes that landed meanwhile are skipped. `exerciseId` limits it to one exercise. True when
+ * writes that landed meanwhile are skipped, except an entry whose id was saved with other values and
+ * whose own Log is not running here: that input comes back as a row (rowConflicts.ts). `exerciseId` limits it to one exercise. True when
  * something changed.
  */
 export function adoptJournal(
@@ -82,6 +79,15 @@ export function adoptJournal(
   const before = new Map<string, Array<Draft | null>>();
   for (const e of entries) {
     if (e.sessionId !== sessionId || (exerciseId !== undefined && e.exerciseId !== exerciseId)) continue;
+    if (conflicts(e, committed)) {
+      const kept = `${sessionId}:${e.id}:${entryFp(e)}`;
+      if (keptInputs.has(kept) || parts(deps).queue.pending(logKey(sessionId, e.exerciseId))) continue;
+      const rows = slotsFor(e.exerciseId);
+      if (!before.has(e.exerciseId)) before.set(e.exerciseId, [...rows]);
+      byExercise.set(e.exerciseId, keepFailedInput(rows, e.key, { ...(e.draft as Draft), id: e.id, submitted: e.rev }, committed) ?? rows);
+      keptInputs.add(kept);
+      continue;
+    }
     if (committed.has(e.id) || landedIds.has(`${sessionId}:${e.id}`) || !isDraft(e.draft)) continue;
     const slots = slotsFor(e.exerciseId);
     if (!before.has(e.exerciseId)) before.set(e.exerciseId, [...slots]);
@@ -105,11 +111,6 @@ export function adoptJournal(
   if (!changes.size) return false;
   writeDrafts(sessionId, changes, ...storageArg(deps));
   return true;
-}
-
-/** The exercise's pending row drafts by slot. */
-export function rowsOf(sessionId: string, exerciseId: string, deps: Deps = {}): Array<Draft | null> {
-  return slotsOf(sessionDrafts(sessionId, ...storageArg(deps)), exerciseId);
 }
 
 /** Uses up the drafts of rows whose write committed (see the top of this file). True when something changed. */
@@ -144,35 +145,11 @@ export async function reconcileSession(sessionId: string, deps: Deps = {}): Prom
   }));
   adoptJournal(sessionId, journal, committed, deps);
   for (const ex of draftedExercises(sessionId, deps)) reconcileExercise(sessionId, ex, committed, deps);
-}
-
-/**
- * Drafts from before 1.7h move to their slot: a draft under the exercise id (before 1.7c) goes
- * to the first row still to do; one keyed by set number (`#i`) goes to slot i - logged. A draft of
- * a row that is logged already is dropped. Runs once per exercise view.
- */
-export function migrateLegacyRows(sessionId: string, exerciseId: string, logged: ReadonlyArray<{ id: string }>, deps: Deps = {}): void {
-  const all = sessionDrafts(sessionId, ...storageArg(deps));
-  const slots = slotsOf(all, exerciseId);
-  const changes = new Map<string, Draft | null>();
-  const take = (slot: number, d: Draft) => {
-    if (slot >= 0 && !slots[slot] && !logged.some((s) => s.id === d.id)) {
-      while (slots.length <= slot) slots.push(null);
-      slots[slot] = d;
-      changes.set(rowKey(exerciseId, slot), d);
-    }
-  };
-  for (const [k, d] of all) {
-    if (k === exerciseId) {
-      take(0, d);
-      changes.set(k, null);
-    } else if (k.startsWith(`${exerciseId}#`)) {
-      const i = Number(k.slice(exerciseId.length + 1));
-      if (Number.isInteger(i) && k === legacyRowKey(exerciseId, i)) take(i - logged.length, d);
-      changes.set(k, null);
-    }
+  // Each conflicting input is a row now: its entry goes with that row's durable copy. A failure rejects
+  // (Finish then says it could not finish), so nothing is ever only in the journal behind a Finish.
+  for (const e of journal) {
+    if (conflicts(e, committed) && keptInputs.has(`${sessionId}:${e.id}:${entryFp(e)}`)) await releaseEntry(e.id, entryFp(e)!, db, draftsDurableMerge(...storageArg(deps)));
   }
-  if (changes.size) writeDrafts(sessionId, changes, ...storageArg(deps));
 }
 
 /** The set a submitted draft writes, or null when it cannot be logged (no load or no count). */
@@ -190,7 +167,7 @@ function setOf(sessionId: string, exerciseId: string, d: Draft, id: string) {
  * the exercise's drafts are reconciled with it, mounted or not. `onLanded` runs right after the
  * set committed (rest timer, what comes next). Resolves false when it failed (the mark stays).
  */
-export function submitRow(sessionId: string, exerciseId: string, draft: Draft, deps: Deps & { onLanded?: () => void } = {}): Promise<boolean> {
+export function submitRow(sessionId: string, exerciseId: string, draft: Draft, deps: Deps & { onLanded?: () => void; /** Another tab saved this row first; the input is a row of its own now. */ onConflict?: () => void } = {}): Promise<boolean> {
   const { db, queue } = parts(deps);
   const set = setOf(sessionId, exerciseId, draft, draft.id);
   if (!set) return Promise.resolve(false);
@@ -210,7 +187,7 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
   return queue.submit(
     logKey(sessionId, exerciseId),
     draft.id,
-    async () => {
+    () => noteLate(sessionId, draft.id, fp, deps, async () => {
       // Journaled in IndexedDB first (PLAN 1.7i); a full phone frees pictures and tries once more (R7 4). If it fails, nothing is written and the row reports it (its mark stays, Finish refuses).
       const key = [...sessionDrafts(sessionId, ...storageArg(deps))].find(([, d]) => d.id === draft.id)?.[0] ?? rowKey(exerciseId, 0);
       const { submitted: _mark, ...values } = draft;
@@ -232,8 +209,12 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
         if (err instanceof LogConflictError) {
           // Other values were logged under this id (PLAN 2.0l): that set stays, this input is kept as
           // the next row (reconciled below), and nothing is acknowledged.
+          // The workout ended meanwhile: this input is in no workout and has no next row; Today says so.
+          if ((await db.sessions.get(sessionId))?.endedAt !== undefined) throw err;
           // The input tapped just now is never judged superseded by that write's lineage (PLAN SV2).
           landed = { rev: err.rev, fp: err.fp };
+          await keepConflicting(sessionId, exerciseId, key, draft, fp, landed, deps);
+          deps.onConflict?.();
           return true;
         }
         // Logged before and deleted since: committed, so the row is used up, never logged again.
@@ -248,12 +229,28 @@ export function submitRow(sessionId: string, exerciseId: string, draft: Draft, d
       // Only the very input this tap submitted is acknowledged (rest timer, what comes next).
       if (mine()) deps.onLanded?.();
       return true;
-    },
+    }),
     (id) => {
       const got = landed as Receipt | null;
       if (got) reconcileExercise(sessionId, exerciseId, committedMap(new Map([[id, got.rev]]), new Map(got.fp !== undefined ? [[id, got.fp]] : []), new Map(got.ancestors ? [[id, got.ancestors]] : [])), deps);
     },
   );
+}
+
+/**
+ * Another tab saved other values under this Log's id: this tab's rows are reconciled with that, and when
+ * none of them holds this input (the other tab's ✓ replaced it), it comes back as the next row to do.
+ */
+async function keepConflicting(sessionId: string, exerciseId: string, key: string, draft: Draft, fp: string, saved: Receipt, deps: Deps): Promise<void> {
+  const { db } = parts(deps);
+  const committed = await committedOf(sessionId, db);
+  reconcileExercise(sessionId, exerciseId, committedMap(new Map([[draft.id, saved.rev]]), new Map([[draft.id, saved.fp!]])), deps);
+  const rows = rowsOf(sessionId, exerciseId, deps);
+  const kept = keepInput(rows, key, draft, committed);
+  if (kept) writeDrafts(sessionId, slotChanges(exerciseId, rows, kept), ...storageArg(deps));
+  keptInputs.add(`${sessionId}:${draft.id}:${fp}`);
+  // Not cleared: the row is there all the same, and Finish clears the entry (reconcileSession).
+  await releaseEntry(draft.id, fp, db, draftsDurableMerge(...storageArg(deps))).catch(() => undefined);
 }
 
 export type FailedRow = { exerciseId: string; key: string; draft: Draft };

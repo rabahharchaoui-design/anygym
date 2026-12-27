@@ -87,6 +87,9 @@ export function turnOnSteps(platform: Platform): string[] {
   return ['Allow location for this site in your browser settings.', 'Come back here and tap Try again.'];
 }
 
+/** The same without "Come back here and tap Try again": for a finished run, where there is nothing to try. */
+export const locationSteps = (platform: Platform): string[] => turnOnSteps(platform).slice(0, -1);
+
 export function gpsWords(status: GpsStatus, fix: GeoFix | null, unit: DistanceUnit, platform: Platform): GpsWords {
   switch (status) {
     case 'good':
@@ -102,7 +105,7 @@ export function gpsWords(status: GpsStatus, fix: GeoFix | null, unit: DistanceUn
     case 'denied':
       return { chip: 'Location is off', tone: 'off', title: 'Location is off for AnyGym', lines: turnOnSteps(platform) };
     case 'none':
-      return { chip: 'No GPS here', tone: 'off', title: 'This phone has no GPS here', lines: ['This browser does not share a location, so the map cannot show where you are.'] };
+      return { chip: 'No GPS here', tone: 'off', title: 'This phone has no GPS here', lines: ['This browser does not share a location, so only your time will be kept.'] };
     case 'ask':
       return { chip: 'Turn on GPS', tone: 'off', title: 'See where you are', lines: [LOCATION_REASON] };
   }

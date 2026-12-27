@@ -1,4 +1,4 @@
-import { expect, type Page } from '../fixtures';
+import { expect, type Locator, type Page } from '../fixtures';
 
 // Split from tests/helpers/layout.ts (PLAN 3.5h); layout.ts re-exports it.
 
@@ -110,6 +110,15 @@ function auditControls([scopeSel]: [string | null]): string[] {
  */
 export async function rootAtRest(page: Page): Promise<void> {
   await page.waitForFunction(() => (document.getElementById('root')?.getAnimations().length ?? 0) === 0, null, { timeout: 5000 });
+}
+
+/**
+ * An open sheet at rest: its entrance is over and nothing in it still moves, so a row tapped after this is
+ * where it was seen. Not for a sheet with a looping demo (a swipe deck): that never rests.
+ */
+export async function sheetAtRest(sheet: Locator): Promise<void> {
+  await expect(sheet).toHaveAttribute('data-state', 'open');
+  await expect.poll(() => sheet.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length)).toBe(0);
 }
 
 /** The control problems of the screen as it is now (see auditControls). */

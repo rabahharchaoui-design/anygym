@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type
 import type { WorkoutSet } from '../../db/types';
 import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../../db/workouts';
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
+import { discardBlocker } from '../../hooks/discardWorkout';
 import { usePending } from '../../hooks/usePending';
 import { useTapGuard } from '../../hooks/useTapGuard';
 import { UndoUnresolvedError, type DeleteUndo } from '../../lib/deleteUndo';
@@ -66,7 +67,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
 
   const finishNow = () => pending.track(runFinish());
   const runFinish = async () => {
-    if (finishing.current) return;
+    // Over already (finished in another tab): this screen waits for its last Log and leaves (useEndedWorkout).
+    if (finishing.current || w.sessionMissing) return;
     // Nothing is counted while a required read failed or is still loading (PLAN 1.7h).
     if (!w.ready) {
       notice(w.error ? 'Could not load this workout. Try again.' : 'Still loading. Try again in a moment.');
@@ -136,7 +138,11 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
         // transaction, nothing changed. The same choice as above.
         const rows = await failedRows(sessionId).catch(() => []);
         const changes = await pendingMutations(sessionId).catch(() => []);
-        setUnsaved({ rows: rows.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(rows) });
+        // Settled meanwhile (the other tab's write ended): nothing to choose, so no sheet. Anything still
+        // unresolved, also what cannot be listed, keeps the sheet.
+        const settled = !rows.length && !changes.length && (await discardBlocker(sessionId).catch(() => 'failed')) === null;
+        if (settled) notice('Could not finish. Try again.');
+        else setUnsaved({ rows: rows.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(rows) });
       } else notice('Could not finish. Try again.');
     }
   };

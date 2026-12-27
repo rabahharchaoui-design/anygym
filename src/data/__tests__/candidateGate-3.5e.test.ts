@@ -16,7 +16,8 @@ import { QUICK_DEPS } from '../quick';
 import { upNextPool } from '../order';
 import { generatePlan, type GeneratorInput } from '../../lib/generator';
 import { buildConcepts } from '../../lib/quick';
-import { PATTERNS, adaptDay, supports, swapCandidates, workoutIdOf, type SwapData } from '../../lib/swap';
+import { adaptDay } from '../../lib/adaptDay';
+import { PATTERNS, supports, swapCandidates, workoutIdOf, type SwapData } from '../../lib/swap';
 import type { GymKit } from '../../lib/picker';
 import { PRESET_KITS } from '../../lib/candidates/presets';
 

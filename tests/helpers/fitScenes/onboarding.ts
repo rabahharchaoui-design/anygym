@@ -26,6 +26,8 @@ export async function onboarding(page: Page, step: Step) {
   const parts = page.getByRole('dialog', { name: / focus$/ });
   if (await parts.isVisible({ timeout: 3000 }).catch(() => false)) {
     await step(page, 'Focus parts sheet', 'MUST FIT', 'one decision: which parts of the area', { primary: parts.getByRole('button', { name: 'Done', exact: true }) });
+    // Issue 20: Done waits for a part.
+    await parts.getByTestId('focus-part-back').tap();
     await parts.getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(parts).not.toBeVisible();
   }

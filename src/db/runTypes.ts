@@ -23,6 +23,8 @@ export type Run = {
   splitGaps?: number[];
   /** PLAN 4.3, additive: the unit the splits were cut in. Rows without it (none shipped) read as the profile's unit. */
   splitUnit?: 'km' | 'mi';
+  /** Additive (Dec 26): location was off, so the clock ran by itself: only the time is known. Absent on older rows. */
+  timeOnly?: true;
   /** PLAN 4.3, additive: the part of distanceM covered while time counted; the only distance an average pace may use. */
   timedM?: number;
   /**

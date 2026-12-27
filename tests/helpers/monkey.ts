@@ -16,16 +16,20 @@
 //   - every few actions checks the page still takes taps in place: when the screen has controls
 //     but a layer on top takes every tap meant for them (a transparent overlay), it fails at once,
 //     in the same document, before any way back is tried.
-// Swipes use mouse drags (pointer events): Playwright has no touch move API in WebKit
-// (touchscreen only taps), so native touch panning is not exercised here.
+// Swipes are a finger's (tests/helpers/touchSwipe.ts, PLAN 7.5): real touch input on Chromium, the same
+// touch and pointer events an iPhone sends on WebKit. A context without touch swipes with the mouse.
 import { collectedErrors, expect, type Page } from '../fixtures';
 import { rng } from './history-fixture';
+import { RUN_LAYERS, runWalker } from './monkeyRun';
+import { touchSwipe } from './touchSwipe';
 
 export type MonkeyOptions = {
   /** Where the monkey starts and returns to (a URL relative to baseURL). */
   home: string;
   durationMs?: number;
   seed?: number;
+  /** The Run tab: deliberate run moves now and then, and the way out of a run (monkeyRun.ts). */
+  run?: ReturnType<typeof runWalker>;
 };
 
 /** Words of controls the monkey never presses. */
@@ -53,7 +57,7 @@ function judge([x, y, avoid]: [number, number, string]): string {
   return new RegExp(avoid, 'i').test(words) ? `avoid "${words.slice(0, 40)}"` : 'ok';
 }
 
-const openSheets = (page: Page) => page.getByRole('dialog');
+const openSheets = (page: Page) => page.getByRole('dialog').and(page.locator(RUN_LAYERS.map((id) => `:not([data-testid="${id}"])`).join('')));
 
 /** Every open sheet closes within 2 s of Escape, else of the back gesture: never a stuck sheet. */
 async function closeSheets(page: Page) {
@@ -148,9 +152,10 @@ const failOnErrors = () => {
 };
 
 /** Runs the monkey on `home`. Returns what it did, for the log. */
-export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1 }: MonkeyOptions) {
+export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1, run }: MonkeyOptions) {
   const r = rng(seed);
   const vp = page.viewportSize()!;
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
   // The route path only: a query is screen state, not another screen (PLAN 3.4a: the plan viewer
   // keeps a coach tuned copy in ?coach=, so a random Apply must not count as wandering off).
   const norm = (h: string) => routeOf(h === '' ? '#/' : h);
@@ -158,6 +163,7 @@ export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1 }
   const stats = { taps: 0, swipes: 0, skipped: 0, sheetsClosed: 0, returns: 0, escapes: 0, effective: 0 };
   const end = Date.now() + durationMs;
   await installCounter(page);
+  await run?.noteTouches();
   let away = 0;
   let step = 0;
   while (Date.now() < end) {
@@ -180,10 +186,15 @@ export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1 }
       const sx = sideways && dx > 0 && r.next() < 0.5 ? 6 : x; // sometimes from the left edge
       const verdict = await page.evaluate(judge, [sx, y, AVOID.source] as [number, number, string]).catch(() => 'navigating');
       if (verdict === 'ok') {
-        await page.mouse.move(sx, y);
-        await page.mouse.down();
-        await page.mouse.move(Math.max(1, Math.min(vp.width - 1, sx + dx)), Math.max(1, Math.min(vp.height - 1, y + dy)), { steps: 6 });
-        await page.mouse.up();
+        const tx = Math.max(1, Math.min(vp.width - 1, sx + dx));
+        const ty = Math.max(1, Math.min(vp.height - 1, y + dy));
+        if (touch) await touchSwipe(page, { x: sx, y, dx: tx - sx, dy: ty - y }).catch(() => {});
+        else {
+          await page.mouse.move(sx, y);
+          await page.mouse.down();
+          await page.mouse.move(tx, ty, { steps: 6 });
+          await page.mouse.up();
+        }
         stats.swipes++;
       } else stats.skipped++;
     } else {
@@ -198,9 +209,15 @@ export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1 }
     if (roll < 0.92 && seenBefore !== null && seenAfter !== null && seenBefore >= 0 && seenAfter > seenBefore) stats.effective++;
     if (seenAfter === -1) throw new Error('the page was reloaded or replaced during the monkey test (a recovery reload is a failure)');
     if (step % 6 === 0) await assertTakesTaps(page);
+    if (run && step % 5 === 0) await run.step();
     if (step % 12 === 0 && (await openSheets(page).count()) > 0) {
       await closeSheets(page);
       stats.sheetsClosed++;
+    }
+    if (run && step % 12 === 0) {
+      await closeSheets(page);
+      await run.move(r.next());
+      failOnErrors();
     }
     // Wandered off its screen for a while (or into a screen the monkey must not use): back home.
     const hash = norm(await page.evaluate(() => location.hash).catch(() => homeUrl));
@@ -209,6 +226,7 @@ export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1 }
       await settle(page);
       await assertTakesTaps(page);
       await closeSheets(page);
+      await (run ?? runWalker(page)).leave(); // any walk can wander to the Run tab and tap Start
       await goHome(page, homeUrl);
       homeUrl = norm(await page.evaluate(() => location.hash)); // a new workout's id, if it changed
       stats.returns++;
@@ -219,6 +237,7 @@ export async function monkey(page: Page, { home, durationMs = 90_000, seed = 1 }
   await settle(page);
   await assertTakesTaps(page);
   await closeSheets(page);
+  await (run ?? runWalker(page)).leave(); // any walk can wander to the Run tab and tap Start
   failOnErrors();
   await toTabs(page);
   for (const name of ['History', 'Today']) {
@@ -302,6 +321,11 @@ async function goHome(page: Page, homeUrl: string) {
   if (homeUrl === '#/') return tab('Today', 'Today');
   if (homeUrl === '#/plans') return tab('Plan', 'Plan');
   if (homeUrl === '#/history') return tab('History', 'History');
+  if (homeUrl === '#/run') {
+    // A run that was hidden and left going comes back over the tab: that is home too.
+    await tapTab(page, 'Run');
+    return expect(page.getByRole('heading', { level: 1, name: 'Run With Me' }).or(page.getByTestId('live-run')).first()).toBeVisible();
+  }
   if (homeUrl.startsWith('#/plans/')) {
     await tab('Plan', 'Plan');
     await page.getByTestId(`plan-${homeUrl.slice('#/plans/'.length)}`).tap();

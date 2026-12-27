@@ -1,5 +1,6 @@
 import { asDoubleTap, DOUBLE_TAP_MS, touchGap, watchTouches } from './helpers/touch';
 import { expect, test, type Locator, type Page } from './fixtures';
+import { swInCharge } from './helpers/offline';
 import { collarsSettingOf, sumLoad } from '../src/lib/load';
 import { checkNext, bar185, dbAll, seedFinished, usePlan, watchErrors, pickSetType, setTableInFirstScreen, fillReps } from './workout-helpers';
 
@@ -369,7 +370,8 @@ test('D5. unknown load types: does a plan exercise or a quick exercise ask how i
 const scrollers = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *:not([data-tap-through])'))) {
+      // The back swipe strip scrolls on purpose (a finger can scroll the page from the edge); it is not a view.
       const cs = getComputedStyle(el);
       if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) out.push(`${el.tagName}.${String(el.className).slice(0, 40)} sh=${el.scrollHeight} ch=${el.clientHeight}`);
     }
@@ -610,6 +612,7 @@ test('F1. reload on list, mid rest in the exercise view, and the finish screen; 
   await expect(page.getByTestId('rest-timer')).toBeVisible();
   console.log('after reload mid rest: rest clock', await page.getByTestId('rest-clock').innerText(), 'url', page.url());
   // offline logging
+  await swInCharge(page);
   await context.setOffline(true);
   await page.getByTestId('exercise-barbell-back-squat').getByTestId('check-current').tap();
   await expect(page.getByTestId('exercise-barbell-back-squat').getByTestId('set-row')).toHaveCount(3);

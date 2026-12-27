@@ -10,6 +10,7 @@
 import type { EquipmentId } from '../../db/types';
 import type { ExerciseLoadType } from '../loadTypeRule';
 import type { ShoulderPart } from '../muscles';
+import { absEvidence } from './absRule';
 import type { CandidateGroup, SourceExercise } from './types';
 
 /** The gear the source's equipment field means, and how it is loaded. null: the curation must say. */
@@ -166,12 +167,19 @@ export function shoulderRule(s: SourceExercise, group: CandidateGroup): { part: 
 }
 
 /**
- * Arm muscles a core move only steadies (SPEC 4.5, as the shoulders above): in a core move against a
- * cable (a Pallof press) the arms hold the handle straight while the trunk resists the side pull, so
- * the source's secondary chest and triceps are left out with the shoulders. Never a primary muscle.
+ * Secondary muscles a move only steadies with, or its steps never show (SPEC 4.5, as the shoulders
+ * above), left out by rule. Never a primary muscle:
+ *   a core move against a cable (a Pallof press): the arms hold the handle straight while the trunk
+ *   resists the side pull, so the chest and triceps go;
+ *   any move outside the core group (a press, a squat): the abs brace at most, so they go unless
+ *   the move's own name or steps describe an abs movement (absRule.ts).
  */
 export function steadyOnly(s: SourceExercise, group: CandidateGroup): { muscles: string[]; rule: string } | null {
-  if (group !== 'core' || s.equipment !== 'cable') return null;
+  if (group !== 'core') {
+    if (!s.secondaryMuscles.includes('abdominals') || absEvidence(s)) return null;
+    return { muscles: ['abdominals'], rule: 'nothing in its name or steps works the abs, so they are not a sure secondary' };
+  }
+  if (s.equipment !== 'cable') return null;
   const muscles = s.secondaryMuscles.filter((m) => m === 'chest' || m === 'triceps');
   return muscles.length ? { muscles, rule: 'in a cable core move the arms only hold the handle against the pull' } : null;
 }

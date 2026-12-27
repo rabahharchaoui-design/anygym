@@ -3,8 +3,9 @@
 // the mid workout preview with Undo, and fit at SE, 320 and 130% text.
 import { expect, test, type Page } from './fixtures';
 import { checkLayout, fullyShown, simulateSafeAreas } from './helpers/layout';
-import { dbAll, shotOn, usePlan, watchErrors } from './workout-helpers';
+import { dbAll, pastDoubleTap, shotOn, usePlan, watchErrors, watchTaps } from './workout-helpers';
 import { typeRack } from './helpers/newGym';
+import { DOUBLE_TAP_MS, GUARD_PX } from './helpers/touch';
 
 type G = { id: string; name: string; city?: string; isActive: boolean; type: string };
 type Sess = { id: string; gymId: string; exerciseIds: string[]; swaps?: unknown[]; endedAt?: number };
@@ -223,12 +224,61 @@ test('switch with the pill on Today, then Start without a reload: the workout is
   await page.getByTestId('gym-pill').first().tap();
   const sheet = page.getByRole('dialog', { name: 'Gyms' });
   const hotel = (await gyms(page)).find((g) => g.name === 'Hotel in Tokyo')!;
+  await watchTaps(page);
   await sheet.getByTestId(`gym-${hotel.id}`).tap();
   await expect(sheet).toHaveCount(0);
   await expect(page.getByTestId('gym-pill').first()).toContainText('Hotel in Tokyo');
+  // Start lies under the gym's row (9 px on an iPhone 15, 25 px on an SE), so the close guard drops a tap
+  // there within 350 ms of the row's (ui/swallowTap): this tap comes after it. The next test is the quick one.
+  await pastDoubleTap(page);
   await page.getByRole('button', { name: 'Start', exact: true }).tap();
   await expect(page.getByTestId('workout-title')).toBeVisible();
   await expect.poll(async () => (await session(page))?.gymId).toBe(hotel.id);
   await expect(page.getByTestId('workout-meta')).toContainText('Hotel in Tokyo');
   expect(errors).toEqual([]);
+});
+
+/** One tap on the middle of Start, on the first frame `ms` after the next finger down. Resolves (from the page) to its real gap and spot. */
+const tapStartSoonAfter = (page: Page, ms: number) =>
+  page.evaluate((wait) => {
+    const w = window as unknown as { __soon?: Promise<{ gap: number; px: number }> };
+    w.__soon = new Promise((resolve) => {
+      window.addEventListener('pointerdown', (first) => {
+        const tick = () => {
+          const start = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Start');
+          if (!start || performance.now() - first.timeStamp < wait) return void requestAnimationFrame(tick);
+          const r = start.getBoundingClientRect();
+          const at = { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, pointerType: 'touch', pointerId: 9, isPrimary: true, detail: 1 };
+          const el = document.elementFromPoint(at.clientX, at.clientY);
+          if (!el || !start.contains(el)) return void requestAnimationFrame(tick); // still under the sheet
+          const down = new PointerEvent('pointerdown', at);
+          el.dispatchEvent(down);
+          el.dispatchEvent(new PointerEvent('pointerup', at));
+          el.dispatchEvent(new MouseEvent('click', at));
+          resolve({ gap: down.timeStamp - first.timeStamp, px: Math.hypot(at.clientX - first.clientX, at.clientY - first.clientY) });
+        };
+        requestAnimationFrame(tick);
+      }, { capture: true, once: true });
+    });
+  }, ms);
+
+// KNOWN DEFECT (Dec 26), pinned: Start is uncovered about 110 ms after the finger lands on the gym's row, but
+// the close guard keeps it dead until 350 ms, with no sign of it: a quick person's Start is lost. When the app
+// delivers that tap, this test says "expected to fail": take the test.fail() away.
+test('switch with the pill on Today, then a quick Start (250 ms): the workout starts', async ({ page }) => {
+  await openGyms(page);
+  await addHotel(page, 'Hotel in Tokyo', 'Tokyo');
+  await usePlan(page);
+  await page.getByTestId('gym-pill').first().tap();
+  const sheet = page.getByRole('dialog', { name: 'Gyms' });
+  await expect(sheet).toHaveAttribute('data-state', 'open');
+  const hotel = (await gyms(page)).find((g) => g.name === 'Hotel in Tokyo')!;
+  await tapStartSoonAfter(page, 250);
+  await sheet.getByTestId(`gym-${hotel.id}`).tap();
+  const { gap, px } = await page.evaluate(() => (window as unknown as { __soon: Promise<{ gap: number; px: number }> }).__soon);
+  test.skip(gap >= DOUBLE_TAP_MS, `the machine was too busy for a quick tap (${Math.round(gap)} ms)`);
+  test.skip(px > GUARD_PX, `Start is ${Math.round(px)} px from the row here: outside the guard`);
+  await expect(page.getByTestId('gym-pill').first()).toContainText('Hotel in Tokyo');
+  test.fail();
+  await expect(page.getByTestId('workout-title')).toBeVisible({ timeout: 3000 });
 });

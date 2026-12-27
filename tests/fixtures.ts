@@ -1,8 +1,9 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { cancelExternalNavigation, isNavigationNoise, pageNavigating, trackNavigation } from './helpers/browserNoise';
+import { isShotStyleNoise, trackShots } from './helpers/shotStyleNoise';
 export { isNavigationNoise, STOPPED_CONTEXT } from './helpers/browserNoise';
 import './helpers/evidence'; // G, Nov 30: ordinary runs write shots to test-results/shots; SHOTS_EVIDENCE=1 keeps reports/
 
@@ -178,20 +179,16 @@ function reportRejections() {
   window.addEventListener('unhandledrejection', (e) => send(`unhandledrejection: ${describe(e.reason)}`));
 }
 
-// PLAN 2.2f: Playwright's own page.screenshot() and toHaveScreenshot() inject an inline <style>
-// (caret and animation handling) that the app's CSP refuses in WebKit, which logs one console error
-// per screenshot. That line comes from the harness, not the app, so console listeners (this file's
-// and every spec's own page.on('console')) never see it. Real inline <style> violations by the app
-// are caught by tests/csp-2.2f.spec.ts, which takes no screenshots and listens for the CSP event.
-// WebKit and Chromium word it differently; both are matched by meaning (an inline style refused by
-// the style-src directive, not style-src-attr / style-src-elem lists of other kinds) and nothing else.
-const HARNESS_STYLE_NOISE = /^(?:Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src|Applying inline style violates the following Content Security Policy directive 'style-src )/;
-function quietHarnessStyleNoise(page: Page) {
+// The one console line a running Playwright screenshot causes itself (tests/helpers/shotStyleNoise.ts) and
+// WebKit's stopped document noise come from the harness, not the app: no console or pageerror listener,
+// this file's or a spec's own, ever sees them.
+function quietHarnessNoise(page: Page) {
   const on = page.on.bind(page) as (event: string, fn: (...a: unknown[]) => void) => Page;
   trackNavigation(page);
+  trackShots(page);
   const wrap = (event: string, fn: (...a: unknown[]) => void) =>
     event === 'console'
-      ? (...a: unknown[]) => (HARNESS_STYLE_NOISE.test(String((a[0] as { text(): string }).text())) ? undefined : fn(...a))
+      ? (...a: unknown[]) => (isShotStyleNoise(page, a[0] as ConsoleMessage) ? undefined : fn(...a))
       : event === 'pageerror'
         ? (...a: unknown[]) => (isNavigationNoise((a[0] as Error).message, pageNavigating(page)) ? undefined : fn(...a))
         : fn;
@@ -218,7 +215,7 @@ export async function trapErrors(context: BrowserContext): Promise<void> {
   await context.exposeBinding('__pwReportError', (_src, text: string) => route()?.errors.push(String(text)));
   await context.addInitScript(reportRejections);
   const watchPage = (page: Page) => {
-    quietHarnessStyleNoise(page);
+    quietHarnessNoise(page);
     page.on('console', (m) => {
       if (m.type() !== 'error') return;
       // Chromium's service worker update check while the test has the context offline.

@@ -13,21 +13,21 @@ import { dayWorkout } from '../lib/planWorkout';
 import { dayIdOf, type Plan } from '../lib/plans';
 import { trimmedPlan, type DayTrim } from '../lib/timeBudget';
 
-type DayAt = { plan: Plan; dayIndex: number; weekIndex: number; gym: Gym; always: Readonly<Record<string, string>>; trim?: DayTrim | null };
+type DayAt = { plan: Plan; dayIndex: number; weekIndex: number; gym: Gym; always: Readonly<Record<string, string>>; trim?: DayTrim | null; /** Go easy on, as Start reads it. */ easyOn?: readonly string[] | undefined };
 
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The changes the switch preview would show for this day at this gym; [] when none; null when not sure. */
-export function nextUpSwaps({ plan, dayIndex, weekIndex, gym, always, trim }: DayAt): SwitchChange[] | null {
+export function nextUpSwaps({ plan, dayIndex, weekIndex, gym, always, trim, easyOn }: DayAt): SwitchChange[] | null {
   const day = plan.days[dayIndex];
   if (!day) return null;
-  const started = adaptedPlanDay(plan, dayIndex, weekIndex, gym, { ...always });
+  const started = adaptedPlanDay(plan, dayIndex, weekIndex, gym, { ...always }, easyOn);
   // Before the gym's gear: the plan's own exercise in each slot the gear changed, the picks kept.
   const picks = started.swaps.filter((s) => s.always);
   const geared = new Map(started.swaps.filter((s) => !s.always).map((s) => [s.current, s.slot]));
   const exerciseIds = started.exerciseIds.map((id) => geared.get(id) ?? id);
   const session: Session = { id: 'next-up', gymId: gym.id, planId: plan.id, dayId: dayIdOf(day), weekIndex, startedAt: 0, imported: false, exerciseIds, swaps: picks };
-  const moved = workoutAtGym(session, [], gym);
+  const moved = workoutAtGym(session, [], gym, easyOn);
   if (!same(moved.state.exerciseIds, started.exerciseIds)) return null;
   if (!trim) return moved.changes;
   // A shortened day: only what is still in it once trimmed (Start trims after it adapts).
@@ -38,11 +38,11 @@ export function nextUpSwaps({ plan, dayIndex, weekIndex, gym, always, trim }: Da
 
 /** Today's lines for nextUpSwaps, in the switch preview's words; null until everything is read or when not sure. */
 export function useNextUpSwaps(at: Partial<DayAt>): { title: string; line: string }[] | null {
-  const { plan, dayIndex, weekIndex, gym, always, trim } = at;
+  const { plan, dayIndex, weekIndex, gym, always, trim, easyOn } = at;
   return useMemo(() => {
     if (!plan || dayIndex === undefined || weekIndex === undefined || !gym || !always) return null;
-    return nextUpSwaps({ plan, dayIndex, weekIndex, gym, always, trim })?.map((c) => changeWords(c, (id) => exerciseNameOf(id) ?? id)) ?? null;
-  }, [plan, dayIndex, weekIndex, gym, always, trim]);
+    return nextUpSwaps({ plan, dayIndex, weekIndex, gym, always, trim, easyOn })?.map((c) => changeWords(c, (id) => exerciseNameOf(id) ?? id)) ?? null;
+  }, [plan, dayIndex, weekIndex, gym, always, trim, easyOn]);
 }
 
 export type SwapLine = { title: string; line: string };

@@ -7,6 +7,8 @@
 //   load     the load the source's equipment gives (never set by hand, never unknown);
 //   muscles  the source's own primary muscles, never corrected by hand, the shoulder part by the SPEC 4.5
 //            rules (never set by hand), with a sure primary region on the map;
+//            "Abs" only when its own name or steps describe an abs movement, straight or naming the
+//            abs when it goes to one side (absRule.ts);
 //   photos   both of its own photos in public/exc/<id>/, seen on the contact sheet with no note, and not
 //            on the pre check's "check carefully" list;
 //   and it is not the same movement with the same implement as a catalog move.
@@ -14,6 +16,7 @@
 // (approved stays in, Wrong or Fix stays out): see deckCandidateIds. Pure.
 import type { EquipmentId } from '../../db/types';
 import type { Pattern } from '../swap';
+import { absEvidence, sidedWithoutAbs } from './absRule';
 import { SHOULDER_NOT_SURE, nameWordGear, sourceGear } from './rules';
 import type { CandidateRecord } from './types';
 import type { CandidateReviewRow } from './review';
@@ -97,6 +100,11 @@ function muscleReasons(c: CandidateRecord): string[] {
   // Honesty Dec 25: the source's own name or steps say the obliques ("the main emphasis is on your obliques")
   // but its muscles do not list them: its "abdominals" is not a sure abs label until a person sets it.
   if (!c.primaryMuscles.includes('obliques') && /\bobliques?\b/i.test(`${c.name} ${c.instructions.join(' ')}`)) out.push('obliques named in its own name or steps but not among its muscles');
+  // Honesty Dec 26: the source files hinges, side bends, overhead holds and twists under "abdominals" too.
+  if (c.primaryMuscles.includes('abdominals')) {
+    if (!absEvidence(c)) out.push('abs not shown by its own name or steps: no curl, leg raise, rollout or plank, a person sets the muscle');
+    else if (!c.primaryMuscles.includes('obliques') && sidedWithoutAbs(c)) out.push('abs or obliques not sure: it crunches to one side or twists and its steps never name the abs, a person sets the muscle');
+  }
   return out;
 }
 

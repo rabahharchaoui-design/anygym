@@ -10,6 +10,7 @@ import { BottomCTA } from '../../ui/BottomCTA';
 import { EdgeSwipe } from '../../ui/EdgeSwipe';
 import { PLANS } from '../../data/plans';
 import { SWAP_DATA } from '../../data/patterns';
+import { easyRule } from '../../data/order';
 import { pickPlan } from '../../lib/intake/planPick';
 import { useMoreBelow } from './useMoreBelow';
 import { useNav, withTransition, type NavKind } from '../../ui/nav';
@@ -168,7 +169,7 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
   const layer = useRef<HTMLDivElement>(null);
   useStripFit(scroller);
   useMoreBelow(scroller);
-  // What a gym is compared with when saving: a redo's starting answers, then what was last saved.
+  // What a gym is compared with when saving: a redo's starting answers; in a first intake, what was last saved.
   // TF1 decision 13: a redo's start is the active gym, so answers that only repeat it never rewrite it.
   const baseline = useRef<IntakeAnswers | undefined>(start?.answers);
 
@@ -211,7 +212,7 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
     const a = ref.current.answers;
     // Right after the equipment: when no plan can fit, say so now, not 9 questions later.
     // PLAN 3.5: and only when the generator cannot build a week with this gear either.
-    const noFit = ref.current.step === 'equipment' && pickPlan(PLANS, SWAP_DATA, a).kind === 'none' && !generate(generatorInputOf(a)).ok;
+    const noFit = ref.current.step === 'equipment' && pickPlan(PLANS, SWAP_DATA, a, easyRule(a.easyOn)).kind === 'none' && !generate(generatorInputOf(a)).ok;
     apply({ type: 'next', noFit }, 'push');
   };
   const skip = () => {

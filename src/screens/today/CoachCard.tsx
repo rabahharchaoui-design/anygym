@@ -211,8 +211,9 @@ export function CoachCard({ card, data, onToast, onSeeChanges, onStartDay }: Pro
     }
   })();
 
+  // No mode="popLayout": Motion would inject a <style> the CSP refuses (the card was never lifted out), and log an error.
   return (
-    <AnimatePresence initial={false} mode="popLayout">
+    <AnimatePresence initial={false}>
       {card && (
         <motion.section
           key={card.id}

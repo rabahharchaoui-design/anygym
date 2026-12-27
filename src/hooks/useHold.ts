@@ -1,8 +1,11 @@
 // Press and hold (SPEC 12.2): the ring fills while the finger stays down; the action happens when
 // it is full, never before. Lifting early, sliding off or a cancelled touch empties it and nothing
 // happens. The rules are in lib/run/hold.ts; this hook only follows the finger and the clock.
+// A hold never outlives its finger: the lift can land beside the button (WebKit, near its edge), so losing
+// the pointer, its lift anywhere on the page, and leaving the app each empty it too.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { assistClick, HOLD_MS, holdDone, holdFraction, holdLeft, startHold, type Hold } from '../lib/run';
+import { watchLetGo } from './letGo';
 
 export type HoldBind = {
   onClick: (e: MouseEvent<HTMLElement>) => void;
@@ -10,6 +13,8 @@ export type HoldBind = {
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerUp: () => void;
   onPointerCancel: () => void;
+  onLostPointerCapture: () => void;
+  onPointerLeave: (e: PointerEvent<HTMLElement>) => void;
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
   onKeyUp: (e: KeyboardEvent<HTMLElement>) => void;
   onBlur: () => void;
@@ -25,19 +30,26 @@ export function useHold(onDone: () => void, ms = HOLD_MS, onAssist?: () => void)
   const [fraction, setFraction] = useState(0);
   const hold = useRef<Hold | null>(null);
   const frame = useRef(0);
+  const unwatch = useRef<(() => void) | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
 
-  const stop = useCallback(() => {
+  const release = useCallback(() => {
     hold.current = null;
     cancelAnimationFrame(frame.current);
-    setFraction(0);
+    unwatch.current?.();
+    unwatch.current = null;
   }, []);
+  const stop = useCallback(() => {
+    release();
+    setFraction(0);
+  }, [release]);
 
   const begin = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, pointerId: number | null) => {
       if (hold.current) return;
       hold.current = startHold(performance.now(), x, y);
+      unwatch.current = watchLetGo(pointerId, stop);
       const step = () => {
         const h = hold.current;
         if (!h) return;
@@ -55,7 +67,7 @@ export function useHold(onDone: () => void, ms = HOLD_MS, onAssist?: () => void)
     [ms, stop],
   );
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => release, [release]);
 
   const bind: HoldBind = {
     onClick: (e) => {
@@ -67,19 +79,24 @@ export function useHold(onDone: () => void, ms = HOLD_MS, onAssist?: () => void)
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
-        // No capture on this browser: leaving the button then simply cancels.
+        // No capture on this browser: leaving the button then simply cancels (onPointerLeave).
       }
-      begin(e.clientX, e.clientY);
+      begin(e.clientX, e.clientY, e.pointerId);
     },
     onPointerMove: (e) => {
       if (hold.current && holdLeft(hold.current, e.clientX, e.clientY)) stop();
     },
     onPointerUp: stop,
     onPointerCancel: stop,
+    onLostPointerCapture: stop,
+    onPointerLeave: (e) => {
+      // A captured finger may drift (HOLD_SLOP_PX); without capture its moves are no longer heard out there.
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) stop();
+    },
     onKeyDown: (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
-      if (!e.repeat) begin(0, 0);
+      if (!e.repeat) begin(0, 0, null);
     },
     onKeyUp: (e) => {
       if (e.key === 'Enter' || e.key === ' ') stop();

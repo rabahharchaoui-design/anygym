@@ -1,5 +1,6 @@
 // Everything the workout screens read (PLAN 1.7c): the session, its sets, the gym, the day's
 // entries in the workout's own order, load types, "Last time" and targets. No writes here.
+import { profileFor } from '../../data/order';
 import { useEffect, useMemo, useState } from 'react';
 import { afterPaint } from '../../ui/afterPaint';
 import { db } from '../../db/schema';
@@ -254,6 +255,8 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
       repRange: range,
       history: past,
       ...(prescription ? { prescription } : {}),
+      // A plan day's finisher is cardio by type; any other cardio move is marked in the catalog.
+      cardio: !!entry?.finisher || profileFor(id).role === 'cardio',
     });
     // PLAN 3.8 (SPEC 15): a coach decision for this lift wins over SPEC 6's Next, with its reason.
     const smith = kind === 'barbell' && barIdFor(nameOf(id), barOf(id)) === 'smith';
@@ -315,7 +318,7 @@ export function useWorkout(sessionId: string, hidden: ReadonlySet<string>): Work
   // PLAN SWAP1: a swapped-in move's own reps or hold and rest (swapNumbers.ts); what Replace offers (swapChoices.ts).
   const swapChoices = (id: string): SwapChoices =>
     swapChoicesOf(id, {
-      swaps, exerciseIds, kit: gym.data, workout: session.data?.id, rxOf, entryOf: (x) => entryMap.get(x), nameOf, loadTypeOf,
+      swaps, exerciseIds, kit: gym.data, workout: session.data?.id, easyOn: intake?.easyOn, rxOf, entryOf: (x) => entryMap.get(x), nameOf, loadTypeOf,
       alwaysOf: (slot) => (session.data?.planId ? list.find((x) => x.exerciseId === slot && x.alwaysUse?.[session.data!.planId!])?.alwaysUse?.[session.data.planId] : undefined),
       slotEntryOf: (slot) => planEntryOf.get(slot) ?? (session.data?.targets?.[slot] ? quickEntry(slot, nameOf(slot), loadTypeOf(slot), 0, undefined, session.data.targets[slot]) : undefined),
     });

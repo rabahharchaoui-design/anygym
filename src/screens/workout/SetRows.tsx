@@ -248,7 +248,7 @@ export const TodoRow = memo(
               data-cue={p.cue && amount ? '' : undefined}
               aria-expanded={p.editingHere}
               onClick={() => api.amount(r)}
-              aria-label={timed ? `Hold for set ${n}: ${shownSeconds ?? 0} seconds. Change` : `Reps for set ${n}: ${r.reps ?? 0}. Change`}
+              aria-label={timed ? `Time for set ${n}: ${shownSeconds ?? 0} seconds. Change` : `Reps for set ${n}: ${r.reps ?? 0}. Change`}
               data-testid={timed ? 'hold-cell' : 'reps-cell'}
             >
               {amount ? <Odometer value={amount} /> : '–'}

@@ -45,7 +45,7 @@ export function lastPicked(session: LiftSession | undefined): { value: number; u
   return load && value !== null ? { value, unit: load.unit, load } : null;
 }
 
-/** "+10 lb", "+5 lb each" (dumbbells), "−15 kg": a change in plain words. */
+/** "+10 lb", "+5 lb each" (dumbbells), "−15 kg": a change in plain words. Computed, so the general rounding. */
 export function changeWords(kind: Load['kind'], delta: number, unit: Unit): string {
   const sign = delta < 0 ? '−' : '+';
   return `${sign}${formatWeight(Math.abs(delta), unit)}${kind === 'dumbbell_each' ? ' each' : ''}`;
@@ -54,7 +54,7 @@ export function changeWords(kind: Load['kind'], delta: number, unit: Unit): stri
 /** The weight a change goes to, as shown (PLAN 3.6w): the pin plus a kept add-on, else `to`. */
 export const toWeight = (c: Pick<PlannedChange, 'to' | 'toAdded'>): number => (c.toAdded ? stackTotal(c.to, c.toAdded) : c.to);
 
-/** "185 lb", "30 lb each": a picked weight in plain words. */
+/** "185 lb", "30 lb each": a picked weight in plain words, in the precision of its kind (3.125 lb each). */
 export function weightWords(kind: Load['kind'], value: number, unit: Unit): string {
-  return `${formatWeight(value, unit)}${kind === 'dumbbell_each' ? ' each' : ''}`;
+  return `${formatWeight(value, unit, kind)}${kind === 'dumbbell_each' ? ' each' : ''}`;
 }

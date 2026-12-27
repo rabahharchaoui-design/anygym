@@ -5,8 +5,23 @@
   bottom: 0;
   width: 20px;
   z-index: 8;
-  touch-action: none;
+  /* Up and down belongs to the browser (EdgeSwipe.tsx onScroll), right to the swipe back. */
+  touch-action: pan-y;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  outline: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* The runway: empty, only something for the strip to scroll, far more than a finger covers either way. */
+.strip::before {
+  content: '';
+  display: block;
+  height: 100000px;
 }
 
 /* The previous screen, under the one being swiped away. */

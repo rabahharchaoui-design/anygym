@@ -40,6 +40,7 @@ test.describe('fresh phone', () => {
     const sheet = page.getByRole('dialog', { name: / focus$/ });
     if (await sheet.isVisible().catch(() => false)) {
       await shot(page, G, '05-focus-parts-sheet', 'focus step, tap Back tile: body parts sheet');
+      await sheet.getByTestId('focus-part-back').tap(); // issue 20: Done waits for a part
       await sheet.getByRole('button', { name: 'Done', exact: true }).tap();
       await expect(sheet).not.toBeVisible();
     } else note('onboarding/05-focus-parts-sheet not shown for back');

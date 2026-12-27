@@ -282,6 +282,10 @@ describe('Up next properties', () => {
     expect(easy.some((i) => i.profile.pattern === 'hinge' || /bent|squat/i.test(i.profile.id))).toBe(false);
     const knees = upNextIdeas([profileFor('leg-press'), profileFor('Barbell_Bench_Press_-_Medium_Grip')], pool, { sameAs: SWAP_DATA.sameAs, easyOn: ['knees'] }, 20);
     expect(knees.some((i) => i.profile.pattern === 'lunge')).toBe(false);
+    // Issue 19: no loaded squat either; a deadlift bends the hips, not the knees, so it stays.
+    const first = upNextIdeas([profileFor('Barbell_Bench_Press_-_Medium_Grip')], pool, { sameAs: SWAP_DATA.sameAs, easyOn: ['knees'] }, 20).map((i) => i.profile.id);
+    expect(first.filter((id) => /squat/i.test(id) && id !== 'Bodyweight_Squat')).toEqual([]);
+    expect(first.some((id) => profileFor(id).pattern === 'hinge')).toBe(true);
   });
 
   it('a focus muscle is favored and says so', () => {

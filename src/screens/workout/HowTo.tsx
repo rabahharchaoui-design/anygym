@@ -19,7 +19,7 @@ import styles from './HowTo.module.css';
 
 const scroller = (el: Element) => el.closest('main');
 
-export default function HowTo({ name, info }: { name: string; info: Info }) {
+export default function HowTo({ name, info, exerciseId }: { name: string; info: Info; exerciseId: string }) {
   const { sure, tips, note, nothing } = sureParts(info);
   const tag = muscleTag(info);
   const pair = useMemo(() => (info.demo ? startEnd(info.demo) : null), [info.demo]);
@@ -75,7 +75,7 @@ export default function HowTo({ name, info }: { name: string; info: Info }) {
         </Button>
       </div>
       {info.demo && <DemoViewer open={full} onClose={() => setFull(false)} name={name} demo={info.demo} />}
-      <ExerciseInfo open={more} onClose={() => setMore(false)} name={name} info={info} />
+      <ExerciseInfo open={more} onClose={() => setMore(false)} name={name} info={info} exerciseId={exerciseId} />
     </div>
   );
 }

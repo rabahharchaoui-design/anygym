@@ -71,6 +71,8 @@ export type ProgressionInput = {
   /** Newest first. */
   history: PastSession[];
   prescription?: { sets: number; reps: RepTarget };
+  /** A cardio machine (the catalog says so): timed, but moving, never a hold. */
+  cardio?: boolean;
 };
 
 export type SetLine = { reps?: number; seconds?: number; load: Load };
@@ -104,6 +106,8 @@ export type Progression = {
 export const FIRST_TIME = 'First time: pick a weight you could do 2 more reps with';
 export const FIRST_TIME_BODYWEIGHT = 'First time: stop when you could do 2 more reps';
 export const FIRST_TIME_TIMED = 'First time: hold while your form stays good';
+/** A treadmill or a bike is timed too, but nobody holds still on it (first-time user review, Dec 26). */
+export const FIRST_TIME_CARDIO = 'First time: go at a pace you can keep to the end';
 export const RESET = 'Reset and build back up';
 /** PLAN 3.6h2: last time was counted on another number of machine sides than the machine's answer now. */
 export const HORNS_CHANGED = 'Counted another way last time: pick a weight you could do 2 more reps with';
@@ -142,7 +146,7 @@ export function progress(input: ProgressionInput): Progression {
   const rows = prescription?.sets;
 
   const last = sessions[0];
-  if (!last) return firstTime(loadKind, range, prescription);
+  if (!last) return firstTime(input);
   const lastTime = { date: last.date, sets: last.sets };
   const lastAt = (i: number): SetLine | undefined => last.sets[i];
   const count = rows ?? last.sets.length;
@@ -162,7 +166,7 @@ export function progress(input: ProgressionInput): Progression {
   // PLAN 3.6h2: logged on both sides of a machine now known to load one (or the other way round).
   // Last time shows what was logged, as logged; the next weight starts over like a first time.
   if (!sameHorns(ref, setup)) {
-    const fresh = firstTime(loadKind, range, prescription);
+    const fresh = firstTime(input);
     return { ...fresh, lastTime, next: { ...fresh.next, reason: HORNS_CHANGED } };
   }
   const converted = ref.unit !== unit;
@@ -180,7 +184,7 @@ export function progress(input: ProgressionInput): Progression {
   // PLAN 3.5j: last time was heavier than anything on this rack (another gym, or the gym's dumbbell
   // max): the target is the heaviest here, and the line says so ("Heaviest here is 22 kg: add reps").
   const top = loadKind === 'dumbbell_each' || loadKind === 'single' ? heaviestHeld(loadKind, setup) : null;
-  const heaviestLine = top === null ? '' : `Heaviest here is ${formatWeight(top, unit)}: add reps`;
+  const heaviestLine = top === null ? '' : `Heaviest here is ${formatWeight(top, unit, loadKind)}: add reps`;
   const capped = top !== null && here > top + 1e-9;
 
   // Equivalent loads count as the same: 20 kg and 44.09 lb, a 100 + 25 stack and a 125 pin (PLAN 1.7k).
@@ -245,8 +249,8 @@ export function progress(input: ProgressionInput): Progression {
 
   const load = value === null ? null : loadAt(loadKind, value, setup, added);
   const rule = kind;
-  const shown = (l: Load) => formatWeight(l.kind === 'stack' ? l.total : pickedWeight(l)!, unit);
-  const was = formatWeight(quoted, ref.unit);
+  const shown = (l: Load) => formatWeight(l.kind === 'stack' ? l.total : pickedWeight(l)!, unit, l.kind);
+  const was = formatWeight(quoted, ref.unit, ref.kind);
   if (load && converted && loadKind !== 'bodyweight') {
     kind = 'converted';
     // "≈" quotes last time's weight converted and rounded (base), never the weight a rule moved it to.
@@ -266,7 +270,7 @@ export function progress(input: ProgressionInput): Progression {
     if (kind === 'reset') reason = `${RESET}: type a lighter weight you have`;
     else if (converted) {
       kind = 'converted';
-      reason = `Last time ${formatWeight(quoted, ref.unit)}. Type the weight in ${unit}`;
+      reason = `Last time ${was}. Type the weight in ${unit}`;
     }
   }
   if (!load && loadKind === 'bodyweight' && converted && quoted > 0) {
@@ -283,9 +287,9 @@ export function progress(input: ProgressionInput): Progression {
   };
 }
 
-function firstTime(loadKind: Load['kind'], range: RepRange | null, prescription: ProgressionInput['prescription']): Progression {
+function firstTime({ loadKind, repRange: range, prescription, cardio }: ProgressionInput): Progression {
   const reps = prescription?.reps ?? range;
-  const reason = loadKind === 'bodyweight' ? FIRST_TIME_BODYWEIGHT : loadKind === 'timed' ? FIRST_TIME_TIMED : FIRST_TIME;
+  const reason = loadKind === 'bodyweight' ? FIRST_TIME_BODYWEIGHT : loadKind === 'timed' ? (cardio ? FIRST_TIME_CARDIO : FIRST_TIME_TIMED) : FIRST_TIME;
   const rowReps = reps === null ? undefined : typeof reps === 'number' ? reps : reps[0];
   const perSet = Array.from({ length: prescription?.sets ?? 0 }, () => ({ target: { load: null, reps: rowReps } as SetTarget }));
   return { lastTime: null, next: { load: null, reps: loadKind === 'timed' ? null : reps, reason, kind: 'first_time' }, perSet };
@@ -325,8 +329,8 @@ export function beatLine(p: Pick<Progression, 'next' | 'perSet'>): string | null
   // another weight than last time's, picked because this gym does not have it.
   const lead = p.next.held || p.next.closest ? '' : 'Beat last time: ';
   if (load.kind === 'bodyweight') return `${lead}${load.added ? `${r} + ${formatWeight(load.added, load.unit)}` : r}`;
-  if (load.kind === 'dumbbell_each') return `${lead}${r} at ${formatWeight(heldWeightOf(load)!, load.unit)} each`;
-  return `${lead}${r} at ${formatWeight(load.total, load.unit)}`;
+  if (load.kind === 'dumbbell_each') return `${lead}${r} at ${formatWeight(heldWeightOf(load)!, load.unit, load.kind)} each`;
+  return `${lead}${r} at ${formatWeight(load.total, load.unit, load.kind)}`;
 }
 
 /** Last time's sets in the one wording (setWords.formatSession): "4 sets × 10 at 185 lb", "185 lb × 12, 12, 10". */

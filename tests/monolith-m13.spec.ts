@@ -89,6 +89,7 @@ async function walk(page: Page, big: boolean) {
   const sheet = page.getByRole('dialog', { name: / focus$/ });
   if (await sheet.isVisible().catch(() => false)) {
     await check('05-focus-parts-sheet');
+    await sheet.getByTestId('focus-part-back').tap(); // issue 20: Done waits for a part
     await sheet.getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(sheet).not.toBeVisible();
   }

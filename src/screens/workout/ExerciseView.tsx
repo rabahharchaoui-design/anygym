@@ -1,7 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { SetKind, WorkoutSet } from '../../db/types';
 import { addExtraSet } from '../../lib/extraSets';
-import { lastTimeCell, lastTimeNote, loggedLastTime, typeOfSet, type PendingRow } from '../../lib/setTable';
+import { lastTimeCell, lastTimeNote, loggedLastTime, type PendingRow } from '../../lib/setTable';
 import { logQueue } from '../../lib/logQueue';
 import { warmAudio } from '../../lib/tone';
 import { Button } from '../../ui/Button';
@@ -55,7 +55,7 @@ type Props = {
  */
 export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false }: Props) {
   const rx = useExerciseRows(w, sessionId, exerciseId);
-  const { gym, name, entry, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
+  const { gym, name, entry, swappedFor, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
   useEffect(() => warmAudio(), []);
 
@@ -141,8 +141,8 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
             // with a stopped one of that length (PLAN 1.7h).
             onAmountChange={((id) => (_r: PendingRow, v: number) => id && latest.current(id, v))(editing)}
             onAmountDone={() => setEditing(null)}
-            onType={(r) => !logQueue.closed(sessionId) && setTyping({ n: r.index + 1, type: r.type, rowId: idOf(r) })}
-            onLoggedType={(s) => !logQueue.closed(sessionId) && setTyping({ n: logged.indexOf(s) + 1, type: typeOfSet(s), set: s })}
+            onType={(r) => !logQueue.closed(sessionId) && setTyping({ rowId: idOf(r) })}
+            onLoggedType={(s) => !logQueue.closed(sessionId) && setTyping({ setId: s.id })}
             onLastTime={copyLast}
             onEdit={onEditSet}
             hold={timed && current ? { running, onToggle: toggleWatch } : undefined}
@@ -182,7 +182,12 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
               </>
             }
             footer={
-              <>
+              swappedFor !== undefined ? (
+                // Closed at what was logged: the slot's other sets, and any added one, are the new lift's.
+                <p className={styles.hint} data-testid="swapped-for">
+                  Swapped for {w.nameOf(swappedFor)}
+                </p>
+              ) : (
                 <button
                   type="button"
                   className={`${styles.addSet} pressable`}
@@ -194,7 +199,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
                 >
                   + Add set
                 </button>
-              </>
+              )
             }
           />
           <p className={statusShown ? styles.status : frame.srOnly} data-testid="set-status" role="status">
@@ -236,7 +241,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
       {/* PLAN HT1: the How to section, after the whole logger (Log set included) and past the first
           screen: the logger is laid out exactly as without it. */}
-      <HowToSlot name={name} info={info} />
+      <HowToSlot name={name} info={info} exerciseId={exerciseId} />
 
     </main>
   );

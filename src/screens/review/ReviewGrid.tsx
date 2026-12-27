@@ -42,7 +42,8 @@ export function ReviewGrid({ tiles, marks, screen, reduced, onToggle, onFix, onA
   return (
     <>
       <div className={styles.stage}>
-        <AnimatePresence initial={false} custom={dir.current} mode="popLayout">
+        {/* No mode="popLayout": Motion would inject a <style> the CSP refuses, and log an error. */}
+        <AnimatePresence initial={false} custom={dir.current}>
           <motion.div key={key} className={styles.grid} data-testid="review-grid" custom={dir.current} variants={reduced ? fade : slide} initial="enter" animate="center" exit="exit" transition={reduced ? FADE : SPRING}>
             {tiles.map((c) => (
               <ReviewTile key={c.id} c={c} mark={marks[c.id]} still={reduced} onToggle={() => onToggle(c.id)} onFix={() => onFix(c)} />

@@ -66,7 +66,7 @@ function buildOne(e: CurationEntry, src: SourceExercise, input: BuildInput): Can
   const fix = input.muscles?.[e.id];
   const primary = unique(fix ? fix.primary : src.primaryMuscles);
   const listed: SourceExercise = { ...src, primaryMuscles: primary, secondaryMuscles: unique(fix ? fix.secondary : src.secondaryMuscles, primary) };
-  // Arm muscles a cable core move only steadies are left out by rule (rules.ts steadyOnly), like its shoulders.
+  // Secondary muscles that only steady the body, or no step shows, are left out by rule (rules.ts steadyOnly).
   const steady = fix ? null : steadyOnly(listed, e.group);
   const s: SourceExercise = steady ? { ...listed, secondaryMuscles: listed.secondaryMuscles.filter((m) => !steady.muscles.includes(m)) } : listed;
   const ladder = !(EXTRA_GROUPS as readonly string[]).includes(e.group);

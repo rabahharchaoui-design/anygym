@@ -16,6 +16,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
   block?: boolean;
   /** Shown under a disabled button, so it never just goes grey (SPEC 23.2). */
   disabledReason?: string;
+  /** The reason points at a field that may be out of view: a tap on it, or on the grey button, takes the person there (ui/takeTo). */
+  onReason?: () => void;
   /** PLAN Q3b: the words stay on one line, shrinking to fit the width at a big text size (ui/useShrinkToFit). */
   fit?: boolean;
   /**
@@ -39,7 +41,7 @@ export function buttonLook(variant: ButtonVariant, size?: ButtonSize, block?: bo
  * Destructive: red text. Disabled: dim text over a dim bar, with the reason under it. All press to
  * 0.97 in one frame; every one is at least 44 pt to tap.
  */
-export function Button({ variant = 'primary', size, block, disabledReason, fit, busy, className, children, type = 'button', ...rest }: Props) {
+export function Button({ variant = 'primary', size, block, disabledReason, onReason, fit, busy, className, children, type = 'button', ...rest }: Props) {
   const look = buttonLook(variant, size, block);
   const labelRef = useRef<HTMLSpanElement>(null);
   // Without `fit` the ref is never attached, so the hook does nothing.
@@ -63,12 +65,27 @@ export function Button({ variant = 'primary', size, block, disabledReason, fit, 
     </button>
   );
   if (!rest.disabled || !disabledReason) return button;
-  return (
+  const reason = (
+    <span className={styles.reason} role="note">
+      {onReason ? (
+        <button type="button" className={styles.link} data-reason="">
+          {disabledReason}
+        </button>
+      ) : (
+        disabledReason
+      )}
+    </span>
+  );
+  // A grey button takes no taps itself: with onReason they fall through it to this wrapper.
+  return onReason ? (
+    <div className={styles.taken} onClick={onReason}>
+      {button}
+      {reason}
+    </div>
+  ) : (
     <>
       {button}
-      <span className={styles.reason} role="note">
-        {disabledReason}
-      </span>
+      {reason}
     </>
   );
 }

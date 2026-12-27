@@ -1,5 +1,5 @@
 // Display (the only rounding): amounts, weights, totals and the math line.
-import type { Collars, Unit } from '../../db/types';
+import type { Collars, Load, Unit } from '../../db/types';
 import { sumLoad, type Horns } from './sum';
 import { convertForGym, otherUnit } from './units';
 
@@ -38,9 +38,17 @@ export function formatRackWeight(value: number, unit: Unit): string {
   return `${formatRackAmount(value)} ${unit}`;
 }
 
-/** "185 lb", "102.5 kg". */
-export function formatWeight(value: number, unit: Unit): string {
-  return `${formatAmount(value)} ${unit}`;
+/**
+ * The weight of a stored load in the precision of what it was done with: a dumbbell or one held
+ * weight comes off a rack, so it reads as the rack shows it (3.125); every other kind by the general rule.
+ */
+export function formatLoadAmount(value: number, kind: Load['kind']): string {
+  return kind === 'dumbbell_each' || kind === 'single' ? formatRackAmount(value) : formatAmount(value);
+}
+
+/** "185 lb", "102.5 kg". With the stored load's `kind`: formatLoadAmount's precision. */
+export function formatWeight(value: number, unit: Unit, kind?: Load['kind']): string {
+  return `${kind ? formatLoadAmount(value, kind) : formatAmount(value)} ${unit}`;
 }
 
 /**
@@ -84,9 +92,9 @@ export function formatInOther(value: number, unit: Unit): string {
   return `about ${formatWeight(convertForGym(value, unit, to), to)}`;
 }
 
-/** "4,350 lb", "1,234.5 kg": formatAmount with thousands separators. */
-export function formatTotal(value: number, unit: Unit): string {
-  const [whole, frac] = formatAmount(value).split('.');
+/** "4,350 lb", "1,234.5 kg": formatWeight with thousands separators. */
+export function formatTotal(value: number, unit: Unit, kind?: Load['kind']): string {
+  const [whole, frac] = (kind ? formatLoadAmount(value, kind) : formatAmount(value)).split('.');
   const grouped = whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${frac ? `${grouped}.${frac}` : grouped} ${unit}`;
 }

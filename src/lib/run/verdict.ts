@@ -9,7 +9,7 @@ import { AVG_PACE_MIN_M } from '../gps/types';
  */
 export const MIN_RUN_M = AVG_PACE_MIN_M;
 
-export type RunVerdict = 'ok' | 'no-gps' | 'too-short';
+export type RunVerdict = 'ok' | 'no-gps' | 'time-only' | 'too-short';
 
-/** Is there a run to show? No good position at all, or next to no distance: say so, show no numbers. */
-export const runVerdict = (run: Pick<Run, 'points' | 'distanceM'>): RunVerdict => (run.points.length === 0 ? 'no-gps' : run.distanceM < MIN_RUN_M ? 'too-short' : 'ok');
+/** Is there a run to show? Location off (time only), no good position at all, or next to no distance: say so, show no numbers. */
+export const runVerdict = (run: Pick<Run, 'points' | 'distanceM' | 'timeOnly'>): RunVerdict => (run.points.length === 0 ? (run.timeOnly ? 'time-only' : 'no-gps') : run.distanceM < MIN_RUN_M ? 'too-short' : 'ok');

@@ -29,7 +29,7 @@ describe('nextUpSwaps', () => {
         for (const gym of GYMS) {
           const changes = nextUpSwaps({ plan, dayIndex: d, weekIndex: 0, gym, always: {} });
           expect(changes, `${plan.id} day ${d + 1} at ${gym.name}: sure`).not.toBeNull();
-          const started = adaptedPlanDay(plan, d, 0, gym, {});
+          const started = adaptedPlanDay(plan, d, 0, gym, {}, undefined);
           // Start's swaps, as the preview words them.
           const fromStart = started.swaps.map((s) => (s.noFit ? { kind: 'noFit', id: s.slot } : { kind: 'swap', from: s.slot, to: s.current }));
           expect(changes!.map((c) => (c.kind === 'swap' ? { kind: c.kind, from: c.from, to: c.to } : c.kind === 'noFit' ? { kind: c.kind, id: c.id } : c))).toEqual(fromStart);

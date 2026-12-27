@@ -10,6 +10,7 @@ import { bodyweightLoad, timedLoad } from '../../lib/load';
 import { useNow } from '../../hooks/useNow';
 import { START_LIGHT } from '../../lib/coach';
 import { currentLoad, machineQuestions, pickProblem, prefillLoad } from './exerciseLoad';
+import { closedBy, rowsToDo } from '../../lib/swapEntry';
 import type { Workout } from './useWorkout';
 import { adoptJournal, migrateLegacyRows, reconcileExercise, rowsOf } from './rowLog';
 import { groupNextOf } from './groupNext';
@@ -29,6 +30,8 @@ export function useExerciseRows(w: Workout, sessionId: string, exerciseId: strin
   const gym = w.gym!;
   const name = w.nameOf(exerciseId);
   const entry = w.entryOf(exerciseId);
+  /** Swapped away after logged sets: the lift in its place. This one is closed at what was logged. */
+  const swappedFor = closedBy(w.session?.swaps, exerciseId);
   // 3.5b round 4 (M7, M8): in a Quick pair or circuit, once this round's set is done here the next
   // member is the one thing to do: one button under the table (never a pill over a row), no row lit.
   const groupNext = groupNextOf(w.entries, w.done, exerciseId);
@@ -77,7 +80,7 @@ export function useExerciseRows(w: Workout, sessionId: string, exerciseId: strin
   const rows: PendingRow[] = kind
     ? pendingRows({
         // Every drafted row stays visible (a newer edit kept after a delayed write adds a row).
-        count: logged.length + Math.max((entry?.sets ?? 3) - workDone + autoPending, slots.length),
+        count: logged.length + rowsToDo(swappedFor !== undefined, (entry?.sets ?? 3) - workDone + autoPending, slots),
         logged,
         workLogged: workDone,
         progression,
@@ -159,7 +162,7 @@ export function useExerciseRows(w: Workout, sessionId: string, exerciseId: strin
     return at < 0 ? undefined : rows.find((r) => slotOf(r) === at);
   };
 
-  return { w, sessionId, exerciseId, gym, name, entry, groupNext, kind, bar, progression, logged, timed, key, refresh, fresh, setFresh, slots, draftAt, slotOf, workDone, rows, current, sending, watch, running, liveSeconds, writeRow, blockedOf, testSet, idOf, rowById };
+  return { w, sessionId, exerciseId, gym, name, entry, swappedFor, groupNext, kind, bar, progression, logged, timed, key, refresh, fresh, setFresh, slots, draftAt, slotOf, workDone, rows, current, sending, watch, running, liveSeconds, writeRow, blockedOf, testSet, idOf, rowById };
 }
 
 export type ExerciseRows = ReturnType<typeof useExerciseRows>;

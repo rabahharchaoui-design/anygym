@@ -26,13 +26,28 @@ export function afterSheet(fn: () => void): void {
  * Resolves once the current frame has painted and the main thread is idle (requestIdleCallback
  * where the browser has it, capped at 120 ms; otherwise the next task): the save work after a ✓
  * starts behind the check's first frames (PLAN 2.2e round 3, critic B1).
+ * A page that is hidden, or becomes hidden while it waits, has no frame to paint and gets none until it
+ * is back: it resolves at once, so a ✓ just before leaving the app is written now, not on return. Waits
+ * end in the order they began (listeners run in order), so sets checked in a row keep their order.
  */
 export function idleAfterPaint(): Promise<void> {
+  const doc = typeof document === 'undefined' ? undefined : document;
+  if (doc?.visibilityState === 'hidden') return Promise.resolve();
   return new Promise((resolve) => {
+    const done = () => {
+      doc?.removeEventListener('visibilitychange', onHide);
+      globalThis.removeEventListener?.('pagehide', done);
+      resolve();
+    };
+    const onHide = () => {
+      if (doc?.visibilityState === 'hidden') done();
+    };
+    doc?.addEventListener('visibilitychange', onHide);
+    globalThis.addEventListener?.('pagehide', done);
     afterPaint(() => {
       const ric = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (typeof ric === 'function') ric(() => resolve(), { timeout: 120 });
-      else setTimeout(resolve, 0);
+      if (typeof ric === 'function') ric(done, { timeout: 120 });
+      else setTimeout(done, 0);
     });
   });
 }
@@ -54,4 +69,20 @@ export function afterLoad(fn: () => void): () => void {
     window.removeEventListener('load', go);
     cancel();
   };
+}
+
+/** Runs `fn` now, or when the page is next visible (a message shown to a hidden page would time out unseen). Returns a cancel. */
+export function whenVisible(fn: () => void): () => void {
+  if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+    fn();
+    return () => undefined;
+  }
+  const check = () => {
+    if (document.visibilityState === 'hidden') return;
+    stop();
+    fn();
+  };
+  const stop = () => document.removeEventListener('visibilitychange', check);
+  document.addEventListener('visibilitychange', check);
+  return stop;
 }

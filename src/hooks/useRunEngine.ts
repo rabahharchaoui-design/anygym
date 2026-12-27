@@ -5,7 +5,11 @@ import { runEngine, type EngineState } from './runEngine';
 
 // PLAN 4.6c (1): an app update waits for a run that lives only in memory (its first save failed),
 // for the countdown before it (PLAN R6 3), and until its summary closes (TF1).
-setLiveRunProbe(() => runEngine.get().live !== null || runEngine.get().finished !== null || runEngine.countingDown());
+setLiveRunProbe(
+  () => runEngine.get().live !== null || runEngine.get().finished !== null || runEngine.countingDown(),
+  // The crash screen: a run whose latest save failed is not called saved.
+  () => runEngine.get().live !== null && runEngine.get().autosaveFailed,
+);
 
 export function useRunEngine(): EngineState {
   const state = useSyncExternalStore(runEngine.subscribe, runEngine.get);

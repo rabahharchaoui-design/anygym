@@ -28,6 +28,14 @@ describe('finishAsk (PLAN M19a)', () => {
     expect(finishAsk([e('warm', 2, { warmup: true }), e('squat', 3)], { warm: 1 }, 1)).toEqual({ kind: 'left', exercises: 1 });
   });
 
+  it('a row put back beyond the planned sets counts as left, once per exercise, never on a warm up', () => {
+    const day = [e('warm', 1, { warmup: true }), e('squat', 3), e('press', 3)];
+    const done = { squat: 3, press: 3 };
+    expect(finishAsk(day, done, 6, new Set(['squat']))).toEqual({ kind: 'left', exercises: 1 });
+    expect(finishAsk(day, { ...done, squat: 2 }, 5, new Set(['squat']))).toEqual({ kind: 'left', exercises: 1 });
+    expect(finishAsk(day, done, 6, new Set(['warm']))).toBeNull();
+  });
+
   it('plain words', () => {
     expect(leftTitle(1)).toBe('1 exercise left');
     expect(leftTitle(3)).toBe('3 exercises left');

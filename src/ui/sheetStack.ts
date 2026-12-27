@@ -40,10 +40,22 @@ function sync(): void {
   }
 }
 
+/** Told each time a sheet opens. */
+const openers = new Set<() => void>();
+
+/** Calls `fn` whenever a sheet or dialog opens. Returns the function that stops it. */
+export function onSheetOpen(fn: () => void): () => void {
+  openers.add(fn);
+  return () => void openers.delete(fn);
+}
+
+export const anySheetOpen = (): boolean => stack.length > 0;
+
 /** Registers an open sheet's root (a direct child of body). Returns the function that unregisters it. */
 export function pushSheet(root: HTMLElement): () => void {
   stack.push(root);
   sync();
+  openers.forEach((fn) => fn());
   return () => {
     const i = stack.lastIndexOf(root);
     if (i >= 0) stack.splice(i, 1);
