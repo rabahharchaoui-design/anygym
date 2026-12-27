@@ -44,7 +44,6 @@
   font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.2;
-  text-align: center;
   overflow-wrap: anywhere;
 }
 
@@ -52,7 +51,8 @@
   margin: calc(var(--space-1) * -1) 0 var(--space-1);
   color: var(--text-2);
   line-height: 1.4;
-  text-align: center;
+  /* PLAN 7.4: left, under the left aligned sheet title (ui/Sheet h2). */
+  text-align: left;
 }
 
 .factWhy {
