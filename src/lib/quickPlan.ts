@@ -11,7 +11,7 @@ import { type Profile, canPair, easyOnAvoids, isCompound, isHeavy } from './orde
 import { SLACK, quickMinutes } from './quickStyles';
 import { adaptDay } from './adaptDay';
 import { requiresOf, swapCandidates, workoutIdOf } from './swap';
-import { wordList } from './quickWhy';
+import { yourJoints } from './gapWords';
 import { dayWorkout, finisherId, isStretchName } from './planWorkout';
 import { rankSoft, sureGear } from './quickDeck';
 
@@ -202,7 +202,7 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
     if (missing?.length) return `your gym has no ${EQUIPMENT_LABEL[missing[0]!].toLowerCase()}`;
     if (neverKeys.has(data.sameAs(slot))) return 'you asked never to see it';
     const joints = (input.easyOn ?? []).filter((j) => JOINT_WORD[j] && quickAvoids([j], deps.profile(slot)));
-    if (joints.length) return `easy on your ${wordList(joints.map((j) => JOINT_WORD[j]!), 2)}`;
+    if (joints.length) return `easy on ${yourJoints(joints, 2)}`;
     return 'this one has a demo we can show you';
   };
   const items = planItems(part, deps, (slot) => currentOf.get(slot) ?? slot, (slot) => swapTo.get(slot), whyReplaced);

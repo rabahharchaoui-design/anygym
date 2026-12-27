@@ -139,7 +139,7 @@ export function roundsOf(items: readonly Pick<QuickItem, 'group' | 'sets'>[]): n
   return Math.max(0, ...items.filter((it) => it.group !== undefined && (size.get(it.group) ?? 0) >= 3).map((it) => it.sets));
 }
 
-export const JOINT_WORD: Record<string, string> = { lower_back: 'lower back', knees: 'knees', shoulders: 'shoulders', wrists: 'wrists', neck: 'neck', hips: 'hips' };
+export { JOINT_WORD } from './gapWords';
 
 /**
  * 3.5b round 4 (B2, SPEC 15): what Quick leaves out for a joint on the Go easy on list, on every card:

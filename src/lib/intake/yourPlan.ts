@@ -3,7 +3,7 @@
 // what the answers merely asked for. Pure.
 import { focusHeadline, focusWorkWord } from '../plan/focusPriority';
 import type { Applied, GeneratorInput } from '../generator';
-import type { Pattern } from '../swap';
+import { gapLines } from '../gapWords';
 import { gymKitOf } from './planFit';
 import { goalsOf, type IntakeAnswers } from './funnel';
 import { EASY_ON, labelOf, type GoalId, type PlaceAnswer } from './options';
@@ -60,27 +60,6 @@ const PLACE_WORD: Record<PlaceAnswer, string> = {
   outdoors: 'no equipment needed',
 };
 
-/** What a missing pattern is, in plain words. */
-const GAP_WORD: Record<Pattern, string> = {
-  squat: 'squats',
-  hinge: 'hip hinges',
-  lunge: 'lunges',
-  'horizontal push': 'presses',
-  'vertical push': 'overhead presses',
-  'horizontal pull': 'rows',
-  'vertical pull': 'pull ups',
-  'chest isolation': 'chest flies',
-  'lateral delt': 'side raises',
-  'rear delt': 'rear shoulder raises',
-  biceps: 'curls',
-  triceps: 'triceps moves',
-  'quads isolation': 'leg extensions',
-  'hamstrings isolation': 'leg curls',
-  glutes: 'glute moves',
-  calves: 'calf raises',
-  core: 'core moves',
-};
-
 import { list } from '../words';
 export { list };
 const average = (ns: readonly number[]): number => (ns.length ? Math.round(ns.reduce((x, y) => x + y, 0) / ns.length) : 0);
@@ -118,7 +97,7 @@ export function yourPlanWords(applied: Applied, a: IntakeAnswers, days: number):
   const goals = applied.also ? `Main ${GOAL_WORD[applied.main]} · Also ${GOAL_WORD[applied.also]}${applied.alsoUsed ? '' : ' (soon)'}` : null;
 
   const notes: string[] = [];
-  if (applied.gaps.length) notes.push(`Nothing here for ${list(short(applied.gaps.map((g) => GAP_WORD[g])))}: that takes gear you don't have.`);
+  notes.push(...gapLines(applied.gapWhy ?? []));
   const misses: string[] = [];
   // Ranked picks (focusPicks) get their own line beside the reveal's taps: lib/intake/focusFit.ts.
   if (applied.focusMissed.length) misses.push(`extra ${list(applied.focusMissed.map(focusWorkWord))} work`);

@@ -90,6 +90,13 @@ export type RawPlan = {
   days: RawDay[];
 };
 
+/**
+ * A movement a day wanted and did not get, and why (lib/gapWords.ts says it): `gear`, nothing here can do it;
+ * else what leaves out everything that could: `easy` (the `joints` to go easy on), `never`, `level` (moves
+ * that take years to learn). Empty: the plan has that movement already, so there is nothing to explain.
+ */
+export type Gap = { pattern: Pattern; why: ReadonlyArray<'gear' | 'easy' | 'never' | 'level'>; joints?: string[] };
+
 /** What the generator did with the answers, so the reveal says only what is true. */
 export type Applied = {
   focusReport?: import('../plan/focus').FocusReport;
@@ -108,8 +115,10 @@ export type Applied = {
   never: number;
   /** "Go easy on" joints applied. */
   easyOn: string[];
-  /** Patterns a day wanted that nothing at this gym does (after fallbacks). */
+  /** Patterns a day wanted and did not get (after fallbacks). */
   gaps: Pattern[];
+  /** The same, each with its reason. Never stored: worked out with the plan. */
+  gapWhy?: Gap[];
   finisher: string | null;
   /** PLAN 3.5j: the sure cardio move each day opens with (missing: none). */
   warmUp?: string;
@@ -123,7 +132,7 @@ export type Applied = {
 
 export type GeneratorResult =
   | { ok: true; plan: RawPlan; applied: Applied }
-  | { ok: false; reason: string; dayName: string; moves: number; gaps: Pattern[] };
+  | { ok: false; reason: string; dayName: string; moves: number; gaps: Pattern[]; gapWhy: Gap[] };
 
 // ---------------------------------------------------------------- working model
 

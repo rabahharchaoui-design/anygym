@@ -4,7 +4,7 @@ import type { StyleId } from '../intake/options';
 import { easyOnAvoids } from '../order';
 import { supports, workoutIdOf, type Candidate, type Pattern, type Requires } from '../swap';
 import { FALLBACK, type Slot } from '../generatorRules';
-import type { Ctx, GeneratorInput, Item } from './types';
+import type { Ctx, Gap, GeneratorInput, Item } from './types';
 
 const BENCHES: ReadonlySet<EquipmentId> = new Set<EquipmentId>(['flat_bench', 'adjustable_bench']);
 const FREE: ReadonlySet<EquipmentId> = new Set<EquipmentId>(['barbell_rack', 'ez_curl_bar', 'dumbbells', 'kettlebells']);
@@ -44,19 +44,31 @@ export function beginnerRank(input: GeneratorInput): Record<Kind, number> | unde
 /** What ranks the candidates that fit: the beginner rule, else the training style picked (none: the ladder's own order). */
 export const rankOf = (input: GeneratorInput): Record<Kind, number> | undefined => beginnerRank(input) ?? (input.style ? STYLE_RANK[input.style] : undefined);
 
-/** Can this gym do it, and may this person get it? */
-export function allowed(ctx: Ctx, c: Candidate, timedOk: boolean): boolean {
-  if (!supports(c.requires, ctx.input.gym)) return false;
-  if (c.timed && !timedOk) return false;
+/** What keeps a move from this person whatever the gear, or null. `other`: a Quick workout's own filters. */
+function blockedBy(ctx: Ctx, c: Candidate): 'easy' | 'never' | 'level' | 'other' | null {
   const id = workoutIdOf(c);
-  if (ctx.neverKeys.has(ctx.deps.data.sameAs(id))) return false;
-  if (ctx.deps.usable && !ctx.deps.usable(id)) return false;
   const p = ctx.deps.profile(id);
-  if (easyOnAvoids(ctx.input.easyOn, p)) return false;
+  if (easyOnAvoids(ctx.input.easyOn, p)) return 'easy';
+  if (ctx.neverKeys.has(ctx.deps.data.sameAs(id))) return 'never';
+  if (ctx.deps.usable && !ctx.deps.usable(id)) return 'other';
   const avoid = ctx.input.avoidMuscles;
-  if (avoid?.length && p.targets.some((m) => avoid.includes(m))) return false;
-  if (p.advanced && ctx.input.experience !== '3y') return false;
-  return true;
+  if (avoid?.length && p.targets.some((m) => avoid.includes(m))) return 'other';
+  return p.advanced && ctx.input.experience !== '3y' ? 'level' : null;
+}
+
+/** Can this gym do it, and may this person get it? */
+export const allowed = (ctx: Ctx, c: Candidate, timedOk: boolean): boolean => supports(c.requires, ctx.input.gym) && (!c.timed || timedOk) && blockedBy(ctx, c) === null;
+
+/** Why a slot of this pattern stayed empty (types.ts Gap): the gear only when their own answers would leave a move in. */
+export function gapOf(ctx: Ctx, pattern: Pattern): Gap {
+  const all = (ctx.deps.data.patterns[pattern]?.candidates ?? []).filter((c) => !c.timed || pattern === 'core');
+  const here = all.filter((c) => supports(c.requires, ctx.input.gym));
+  const pool = here.length ? here : all;
+  const blocks = pool.map((c) => blockedBy(ctx, c));
+  if (blocks.includes(null) || !pool.length) return { pattern, why: here.length ? [] : ['gear'] };
+  const why = (['easy', 'never', 'level'] as const).filter((w) => blocks.includes(w));
+  const joints = (ctx.input.easyOn ?? []).filter((j) => pool.some((c) => easyOnAvoids([j], ctx.deps.profile(workoutIdOf(c)))));
+  return { pattern, why, ...(why.includes('easy') ? { joints } : {}) };
 }
 
 /** The best candidate of a pattern for a slot, or undefined. Loved first, then week variety (variant slots), then style, then the ladder. */

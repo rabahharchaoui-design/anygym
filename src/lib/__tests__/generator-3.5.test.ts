@@ -360,7 +360,7 @@ describe('properties over random intakes and gyms (seeded)', () => {
       const input = randomInput(seed);
       const r = generate(input);
       if (!r.ok) {
-        expect(r.reason).toMatch(/^Not enough moves fit your equipment for .+: \d of 3\.$/);
+        expect(r.reason).toMatch(/^Not enough moves (fit your equipment|left) for .+: \d of 3\./);
         expect(r.moves).toBeLessThan(3);
         continue;
       }

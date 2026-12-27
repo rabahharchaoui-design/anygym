@@ -4,8 +4,7 @@
 import { FALLBACK } from './generatorRules';
 import { easyOnAvoids, type Profile } from './order';
 import type { GymKit } from './picker';
-import { JOINT_WORD } from './quickShow';
-import { wordList } from './quickWhy';
+import { yourJoints } from './gapWords';
 import { patternOf, supports, swapCandidates, workoutIdOf, type Candidate, type SwapData, type SwapOptions } from './swap';
 
 export type EasySwaps = {
@@ -24,5 +23,5 @@ export function easySwaps(data: SwapData, id: string, gym: GymKit, opts: SwapOpt
   const taken = new Set([id, ...(opts.exclude ?? [])].map(data.sameAs));
   const timed = opts.mode === 'seconds';
   const fits = (c: Candidate) => !taken.has(data.sameAs(workoutIdOf(c))) && !!c.timed === timed && supports(c.requires, gym) && easy(c);
-  return { found: FALLBACK[pattern].flatMap((p) => data.patterns[p].candidates.filter(fits)), easing: `Going easy on your ${wordList(joints.map((j) => JOINT_WORD[j] ?? j))}` };
+  return { found: FALLBACK[pattern].flatMap((p) => data.patterns[p].candidates.filter(fits)), easing: `Going easy on ${yourJoints(joints)}` };
 }
