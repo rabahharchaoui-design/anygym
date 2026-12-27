@@ -60,7 +60,7 @@ describe('backup of a gym that switched units', () => {
   });
 
   it('a doubt noted about a kept rack comes back too, and a broken one is refused', async () => {
-    const now = (await from.gyms.get(gym.id))!;
+    const now = await setGymUnit(gym.id, 'kg', from);
     const noted = { ...now, otherUnit: { ...now.otherUnit!, rackDoubt: 100 } };
     await from.gyms.put(noted);
     await restoreReplace(await parsed(), to);
