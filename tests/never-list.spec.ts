@@ -1,0 +1,89 @@
+// The never list keeps to what a choice stands for: "Dumbbell Bicep Curl" picked in the intake is on no day of the
+// new plan, the reveal counts it, and Up next, Replace and Quick keep to it too. The saved choice itself is unchanged.
+import { expect, test, type Page } from './fixtures';
+import { atStep, cta, drafted } from './helpers/intakeFunnel';
+import { largestTextExact } from './helpers/largeText';
+import { checkLayout, simulateSafeAreas } from './helpers/layout';
+import { dbAll, dbPut, exerciseView, watchErrors } from './workout-helpers';
+
+const CURL = /Dumbbell Bicep Curl/;
+const DUMBBELLS = { equipment: ['dumbbells', 'adjustable_bench'], dumbbellRange: { min: 5, max: 50, step: 5 } };
+const HOME = { goal: 'muscle', goals: ['muscle'], units: { weight: 'lb', distance: 'mi', measure: 'in', body: 'male' }, experience: '1_2y', days: 3, minutes: 60, place: 'home', equipmentFor: 'home', ...DUMBBELLS };
+
+test.beforeEach(async ({ page }) => simulateSafeAreas(page));
+
+test.describe('a new person', () => {
+  test.use({ intake: 'fresh' });
+
+  test('never a Dumbbell Bicep Curl, picked by name: on no day of the plan, and the reveal says so @matrix', async ({ page }) => {
+    const errors = watchErrors(page);
+    await drafted(page, 'exercises', HOME);
+    await page.getByTestId('ex-mode').getByRole('radio', { name: /Never/ }).tap();
+    await page.getByTestId('q-never-search').fill('bicep curl');
+    await page.getByTestId('q-never').getByRole('button', { name: 'Dumbbell Bicep Curl', exact: true }).tap();
+    await expect(page.getByTestId('ex-mode')).toContainText('Never (1)');
+    await cta(page).tap();
+    await atStep(page, 'about');
+    await page.getByTestId('skip').tap();
+    await atStep(page, 'reveal');
+    await expect(page.getByTestId('reveal-reason')).toContainText('without the one you never want');
+    await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+    await page.getByTestId('reveal-cta').locator('button').tap();
+    await expect(page.getByTestId('day-card-title')).toBeVisible();
+
+    const [mine] = (await dbAll<{ id: string; source: string; definition: { days: unknown[] } }>(page, 'plans')).filter((p) => p.source === 'generated');
+    expect(mine!.definition.days).toHaveLength(3);
+    mine!.definition.days.forEach((d, i) => expect(JSON.stringify(d), `Day ${i + 1}`).not.toMatch(CURL));
+    // What was saved is the choice as it always was.
+    expect((await dbAll<{ intake: { never: string[] } }>(page, 'profile'))[0]!.intake.never).toEqual(['bicep-curl']);
+    expect(errors).toEqual([]);
+  });
+
+  test('a never move the days cannot do without says it is on the list, at the largest text too @matrix', async ({ page }) => {
+    await drafted(page, 'reveal', { ...HOME, equipment: [], dumbbellRange: undefined, days: 5, minutes: 45, easyOn: ['knees'], never: ['Bodyweight_Squat', 'elbow-plank'] });
+    await expect(page.getByTestId('reveal-summary')).toContainText('You asked never to see Bodyweight Squat; it stays on Day 1 because nothing else fits there.');
+    await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+    await largestTextExact(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the largest text never scrolls sideways').toBe(true);
+  });
+});
+
+/** Someone who chose it before this was right: their saved profile, in a workout with these moves at a gym with dumbbells only. */
+async function workout(page: Page, ids: string[], done: boolean, never = ['bicep-curl']) {
+  await page.goto('./');
+  await expect.poll(async () => (await dbAll(page, 'gyms')).length).toBeGreaterThan(0);
+  const gym = (await dbAll<{ id: string; isActive: boolean }>(page, 'gyms')).find((g) => g.isActive)!;
+  const now = Date.now();
+  const load = { kind: 'dumbbell_each', each: 40, unit: 'lb', total: 80 };
+  await dbPut(page, {
+    gyms: [{ ...gym, type: 'home', equipment: ['dumbbells'], dumbbellRange: DUMBBELLS.dumbbellRange }],
+    profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle', goals: ['muscle'], experience: '1_2y', minutes: 45, never } }],
+    sessions: [{ id: 'never', gymId: gym.id, startedAt: now, imported: false, exerciseIds: ids }],
+    ...(done ? { sets: ids.flatMap((exerciseId, i) => [0, 1, 2].map((n) => ({ id: `s${i}${n}`, sessionId: 'never', exerciseId, order: i * 3 + n, load, reps: 8, kind: 'work', uncertain: false, completedAt: now }))) } : {}),
+  });
+  await page.reload();
+}
+
+/** The big lifts are done and the last one pulls: the curl is what comes next. */
+const DONE = ['Dumbbell_Squat', 'dumbbell-bench-press', 'Bent_Over_Two-Dumbbell_Row'];
+
+test('Up next after a row: another idea, never that curl @matrix', async ({ page }) => {
+  await workout(page, DONE, true, []);
+  await page.goto('./#/workout/never');
+  await expect(page.getByTestId('up-next'), 'it is an idea for someone who did not rule it out').toContainText(CURL);
+  await workout(page, DONE, true);
+  await page.goto('./#/workout/never');
+  await expect(page.getByTestId('up-next')).toContainText(/Hammer Curls/);
+  await expect(page.getByTestId('up-next')).not.toContainText(CURL);
+});
+
+test('Replace never offers it, and says why nothing is left @matrix', async ({ page }) => {
+  await workout(page, ['Hammer_Curls'], false);
+  await page.goto('./#/workout/never/Hammer_Curls');
+  await expect(exerciseView(page, 'Hammer_Curls')).toBeVisible();
+  await page.getByRole('button', { name: 'More for Hammer Curls' }).tap();
+  await page.getByTestId('replace-row').tap();
+  await expect(page.getByTestId('swap-empty')).toContainText('You asked never to see the others');
+  await expect(page.getByTestId('swap-sheet')).not.toContainText(CURL);
+  await checkLayout(page);
+});

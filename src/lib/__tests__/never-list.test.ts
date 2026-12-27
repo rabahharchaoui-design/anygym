@@ -76,7 +76,7 @@ describe('a move on the never list is on no surface', () => {
     let made = 0;
     for (const g of Object.keys(GYMS))
       for (const joint of ['lower_back', 'wrists', 'neck'] as const)
-        for (const days of [3, 5]) {
+        for (const days of [3, 5] as const) {
           const eased = easedPick({ ...answers(g, [id]), days, easyOn: [joint] });
           if (!eased) continue;
           made++;
