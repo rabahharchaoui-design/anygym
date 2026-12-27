@@ -23,9 +23,11 @@ type Props = {
   onPairNext: () => void;
   rest: Rest | null;
   onRest: (rest: Rest | null) => void;
+  /** Only a picture of it under an edge swipe (WorkoutUnder): no tone, no vibration, and it never closes itself. */
+  still?: boolean;
 };
 
-export function WorkoutDock({ chip, reduce, onChipHold, onChipRelease, onChipOpen, pairNext, onPairNext, rest, onRest }: Props) {
+export function WorkoutDock({ chip, reduce, onChipHold, onChipRelease, onChipOpen, pairNext, onPairNext, rest, onRest, still = false }: Props) {
   return (
     <div className={styles.dockWrap} data-dock>
       <AnimatePresence>
@@ -78,6 +80,7 @@ export function WorkoutDock({ chip, reduce, onChipHold, onChipRelease, onChipOpe
       <AnimatePresence>
         {rest && (
           <RestDock
+            still={still}
             key="rest"
             rest={rest}
             onExtend={() => onRest(extendRest(rest, Date.now()))}

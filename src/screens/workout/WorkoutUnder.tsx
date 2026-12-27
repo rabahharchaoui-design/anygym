@@ -39,7 +39,7 @@ export function WorkoutUnder({ path }: { path: string }) {
           )}
         </div>
       </div>
-      <WorkoutDock chip={null} reduce onChipHold={nothing} onChipRelease={nothing} onChipOpen={nothing} pairNext={pairNext ? { exerciseId: pairNext.exerciseId, name: pairNext.name, circuit: (w.entryOf(exerciseId!)?.pairSize ?? 2) > 2 } : null} onPairNext={nothing} rest={rest} onRest={nothing} />
+      <WorkoutDock still chip={null} reduce onChipHold={nothing} onChipRelease={nothing} onChipOpen={nothing} pairNext={pairNext ? { exerciseId: pairNext.exerciseId, name: pairNext.name, circuit: (w.entryOf(exerciseId!)?.pairSize ?? 2) > 2 } : null} onPairNext={nothing} rest={rest} onRest={nothing} />
     </div>
   );
 }

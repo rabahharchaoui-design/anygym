@@ -42,6 +42,13 @@ describe('a rack not set yet', () => {
     expect(swapLine({ slot: 'a', current: 'b', reason: 'no cable here' }, set)).toBe('Swapped: no cable here');
   });
 
+  it('a running workout follows the gym as it is: off says none, another unit names that unit', () => {
+    const reason = 'dumbbells not set in lb yet';
+    expect(swapLine({ slot: 'a', current: 'b', reason }, NONE)).toBe('Swapped: no dumbbells here');
+    expect(swapLine({ slot: 'a', current: 'a', noFit: true, reason }, NONE)).toBe('Nothing fits: no dumbbells here. Skip it.');
+    expect(swapLine({ slot: 'a', current: 'b', reason }, NOT_SET)).toBe('Swapped: dumbbells not set in kg yet');
+  });
+
   it('Quick says it on a target only the rack holds back, and on no other', () => {
     const only = quick(kit(['dumbbells']), 'full');
     expect(only).toMatchObject({ ok: false, setRack: true });
