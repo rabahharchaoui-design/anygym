@@ -107,6 +107,7 @@ export function sanitizeAnswers(v: unknown): IntakeAnswers {
     // Older answers: the two youngest ranges are now one.
     age: oneOf(ids(AGE_RANGES), o.age === 'under_18' || o.age === '18_24' ? 'under_25' : o.age),
     entered: entered(o.entered),
+    gymKept: o.gymKept === true ? true : undefined,
     skipRestFrom: oneOf([...PERSONAL_GROUP].filter((s) => !HIDDEN_SCREENS.has(s)), o.skipRestFrom),
     skipped: manyOf(ANSWER_IDS, o.skipped),
   };

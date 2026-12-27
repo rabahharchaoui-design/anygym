@@ -5,6 +5,10 @@ export const REDO_UNSAVED = 'Your answers are saved when you tap Done.';
 /** The same promise, whole, on the first screen. */
 export const STAYS_HERE_FIRST = 'Your answers stay on this phone.';
 
+/** The first screen's line, and what stands there once a backup is restored with questions left (issue 21): what is left, on the same one line. */
+export const WELCOME_LINE = 'Train in any gym. About 2 minutes.';
+export const RESTORED_LINE = { gym: 'Backup restored. Next: goal, level, days.', noGym: 'Backup restored. Next: goal, gym, days.' } as const;
+
 /** PLAN 3.6f: said on a focus choice the app has no sure exercise for yet, before it is picked. Short on purpose: it stays whole in a half width tile at large text. */
 export const NOT_YET = 'None yet';
 

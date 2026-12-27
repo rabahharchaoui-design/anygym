@@ -20,7 +20,7 @@ import { UNDO_PREFIX } from './undoIntents';
 import { readSnapshot, tablesOf } from './backupSnapshot';
 import { isUntouched } from './untouched';
 import { getProfile, intakeAcrossRestore } from './intake';
-import { applyBody, withPhoneBody } from '../lib/intake/bodyAnswer';
+import { applyBody, carryBody } from '../lib/intake/bodyAnswer';
 import { bodyPref } from '../lib/bodyPref';
 import { LOG_CANCEL_PREFIX, MUTATION_DONE_PREFIX, MUTATION_HELD_PREFIX, MUTATION_REV_PREFIX, MUTATION_SUP_PREFIX } from './workouts';
 import { heldRows, restoreHeldMutations } from './mutations';
@@ -105,7 +105,9 @@ export async function exportBackup(db: AnyGymDB = defaultDb, now = Date.now(), d
   // The values stay, as an ordinary row under a fresh identity, like failedRows heals it.
   const liveDrafts = withoutCancelled(captured, cancelled);
   const active = tables.sessions.find(isActiveSession);
-  return buildBackup({ ...tables, profile: tables.profile.map(withPhoneBody), tombstones }, liveDrafts, version, now, { ...(active && active.id === before?.id ? live : {}), pendingChanges: held, runSnapshot });
+  const { profiles, muscleBody } = carryBody(tables.profile);
+  const file = buildBackup({ ...tables, profile: profiles, tombstones }, liveDrafts, version, now, { ...(active && active.id === before?.id ? live : {}), pendingChanges: held, runSnapshot });
+  return muscleBody ? { ...file, muscleBody } : file;
 }
 
 /** The running rest and added rows of the workout in progress (PLAN 2.0c), as the app holds them. */
@@ -196,7 +198,7 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
     throw e;
   });
   // The restored profile's muscle map body, at once: nothing to wait for between the commit and this.
-  applyBody([...backup.tables.profile].sort((a, b) => a.createdAt - b.createdAt)[0]?.intake);
+  applyBody([...backup.tables.profile].sort((a, b) => a.createdAt - b.createdAt)[0]?.intake, backup.muscleBody);
   // The diagnostics live in their own database (db/runDiag.ts): removed after the restore committed;
   // one that cannot be removed now is left to the diagnostics' own pruning (never undoes the restore).
   await Promise.all(result.gone.map((id) => deleteDiag(id).catch(() => undefined)));
@@ -268,7 +270,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
     throw e;
   });
   // Merge keeps what this phone has: only a phone that never picked a body takes the profile's.
-  if (!hadBody) applyBody((await getProfile(db).catch(() => undefined))?.intake);
+  if (!hadBody) applyBody((await getProfile(db).catch(() => undefined))?.intake, backup.muscleBody);
   if (result.next) replaceDrafts(result.next, drafts);
   if (result.live) applyLive(backup, drafts);
   const held = (backup.pendingChanges ?? []).filter((e) => result.added.has(e.sessionId));

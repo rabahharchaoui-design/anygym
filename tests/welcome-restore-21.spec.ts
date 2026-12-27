@@ -1,69 +1,11 @@
 // Issue 21 (the owner chose this on Dec 27): the welcome screen offers Restore a backup, so someone coming
 // back restores before the questions set up a gym: exactly the backup's gyms, never a second "My Gym".
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { largestTextFor, measureFit } from './helpers/fit';
-import { newPhone } from './helpers/newPhone';
-import { bar185, dbAll, dbPut, seedFinished, watchErrors } from './workout-helpers';
+import { backupOfOldPhone, button, everything, jsonFile, openPicker, sheet, welcome, type G } from './helpers/welcomeRestore';
+import { dbAll, dbPut, watchErrors } from './workout-helpers';
 
 test.use({ intake: 'fresh' });
-
-const FEMALE = { weight: 'lb', distance: 'mi', measure: 'in', body: 'female' };
-type G = { id: string; name: string; isActive: boolean; createdAt: number };
-const STORES = ['gyms', 'profile', 'sessions', 'sets', 'planState', 'runs', 'kv'];
-const everything = async (page: Page) => Object.fromEntries(await Promise.all(STORES.map(async (s) => [s, await dbAll(page, s)] as const)));
-
-const button = (page: Page) => page.getByRole('button', { name: 'Restore a backup', exact: true });
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Restore backup' });
-
-/** A first launch, on the welcome screen with its draft saved (so nothing else is still to be written). */
-async function welcome(page: Page) {
-  await page.goto('./');
-  await expect(page).toHaveURL(/#\/welcome$/);
-  await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
-  await expect.poll(async () => (await dbAll<{ key: string }>(page, 'kv')).some((r) => r.key === 'anygym.intakeDraft')).toBe(true);
-}
-
-/** Opens the phone's file picker from the welcome screen, the way a person does. */
-async function openPicker(page: Page) {
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page).tap()]);
-  return chooser;
-}
-
-const jsonFile = (text: string) => ({ name: 'anygym-backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
-
-/** The old phone: one gym "My Gym" (its own weights) and, unless `bare`, a profile (its questions answered with Female) and a workout; backed up from You. */
-async function backupOfOldPhone(page: Page, bare = false): Promise<string> {
-  await page.addInitScript(() => {
-    for (const k of ['share', 'canShare']) Object.defineProperty(Navigator.prototype, k, { value: undefined, configurable: true });
-  });
-  await welcome(page);
-  const gym = (await dbAll<G>(page, 'gyms'))[0]!;
-  await dbPut(page, { gyms: [{ ...gym, id: 'old-gym', stackStep: 10, createdAt: 1000 }] });
-  await page.evaluate(
-    (id) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('anygym');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const tx = open.result.transaction('gyms', 'readwrite');
-          tx.objectStore('gyms').delete(id);
-          tx.oncomplete = () => (open.result.close(), resolve());
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    gym.id,
-  );
-  if (!bare) {
-    await dbPut(page, { profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle', units: FEMALE } }] });
-    await seedFinished(page, { 'barbell-incline-bench-press': [{ reps: 10, load: bar185 }] });
-  }
-  await page.goto('./#/settings');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup').tap()]);
-  const text = readFileSync(await download.path(), 'utf8');
-  await newPhone(page);
-  return text;
-}
 
 test('a new phone restores from the welcome screen: one My Gym, the history, no questions', async ({ page }) => {
   const errors = watchErrors(page);
@@ -141,27 +83,6 @@ test('a file that cannot be used says why and creates nothing', async ({ page })
   await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'units');
   await expect(button(page)).toHaveCount(0);
   await expect(page.getByTestId('welcome-restore-error')).toHaveCount(0);
-});
-
-test('a backup without answers or workouts keeps its one gym and goes on with the questions', async ({ page }) => {
-  const text = await backupOfOldPhone(page, true);
-  await welcome(page);
-  await (await openPicker(page)).setFiles(jsonFile(text));
-  await page.getByTestId('restore-new-phone').tap();
-  await expect(page.getByText('Backup restored. Your gym stays as it was. A few questions are left.')).toBeVisible();
-  await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
-  const restored = await dbAll<G>(page, 'gyms');
-  expect(restored.map((g) => g.id)).toEqual(['old-gym']);
-
-  // The questions finished with another place, unit and kit: the restored gym is saved data, not a word of it changes.
-  await page.evaluate((units) => localStorage.setItem('anygym.intakeDraft', JSON.stringify({ step: 'about', answers: { goal: 'muscle', units, experience: '3y', days: 3, minutes: 45, place: 'home', equipment: ['dumbbells'], dumbbellRange: { min: 2, max: 20, step: 2 } } })), { ...FEMALE, weight: 'kg' });
-  await page.reload();
-  await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'about');
-  await page.getByTestId('skip').tap();
-  await page.getByTestId('reveal-cta').locator('button[data-variant="primary"]').tap();
-  await expect(page).toHaveURL(/#\/$/);
-  expect((await dbAll<{ intakeDoneAt?: number }>(page, 'profile'))[0]!.intakeDoneAt).toEqual(expect.any(Number));
-  expect(await dbAll<G>(page, 'gyms')).toEqual(restored);
 });
 
 test('the muscle map draws the body from the restored profile', async ({ page }) => {

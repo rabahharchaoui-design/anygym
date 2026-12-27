@@ -43,10 +43,11 @@
 }
 
 /* The lines with a quiet second way beside them: each has its own column, so its tap area never lies
-   over their words (a line too long for its column wraps). */
+   over their words (a line too long for its column wraps). The second way takes at most 38% and wraps too
+   (320 px at the largest text), so the bar never grows over what is above it. */
 .lines {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(38%);
   column-gap: var(--space-1);
   align-items: start;
 }

@@ -127,12 +127,15 @@ export const ANSWER_KEY: Record<AnswerId, keyof IntakeAnswers> = {
  */
 export const HIDDEN_SCREENS: ReadonlySet<ScreenId> = new Set<ScreenId>(['win', 'when', 'bodyweight']);
 
+/** What a gym from a backup already answers (issue 21). */
+const GYM_SCREENS: ReadonlySet<ScreenId> = new Set<ScreenId>(['place', 'equipment']);
+
 /**
  * The screens that show for these answers: no exercise lists for someone brand new, none that is
- * hidden (3.5u). The no plan notice is not in the list: only Continue from the equipment opens it.
+ * hidden (3.5u), no place or equipment when the gym came from a backup. The no plan notice is not in the list: only Continue from the equipment opens it.
  */
 export function visibleScreens(a: IntakeAnswers): ScreenId[] {
-  return SCREENS.filter((s) => s !== 'noPlan' && !HIDDEN_SCREENS.has(s) && !(s === 'exercises' && a.experience === 'new'));
+  return SCREENS.filter((s) => s !== 'noPlan' && !HIDDEN_SCREENS.has(s) && !(a.gymKept && GYM_SCREENS.has(s)) && !(s === 'exercises' && a.experience === 'new'));
 }
 
 /**

@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { parseBackup, serializeBackup, type Backup } from '../../lib/backup';
 import { exportBackup, PhoneInUseError, restoreMerge, restoreReplace } from '../backup';
 import { ensureFirstGym } from '../bootstrap';
 import { setGymUnit } from '../equipment';
 import { bodyPref } from '../../lib/bodyPref';
-import { clearIntakeDraft, gymWasRestored, INTAKE_DRAFT_KEY, intakeToResume, needsIntake, saveIntake, writeIntakeDraft } from '../intake';
+import { clearIntakeDraft, gymWasRestored, keptGym, INTAKE_DRAFT_KEY, intakeToResume, needsIntake, saveIntake, writeIntakeDraft } from '../intake';
 import { makeGym } from '../gyms';
 import { AnyGymDB } from '../schema';
 import { isUntouched } from '../untouched';
@@ -116,17 +117,22 @@ it('a restore that fails keeps the open draft', async () => {
   expect(await phone.sessions.count()).toBe(0);
 });
 
-it('a gym restored without answers is never written by the questions; the mark goes when they are over', async () => {
+it('a gym restored without answers is never written by the questions, and the profile follows it; the mark goes when they are over', async () => {
   const gym = { ...makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 5), stackStep: 10 };
   await old.gyms.add(gym);
   await restoreReplace(await exportBackup(old, 100, null as never), phone, null as never, { newPhoneOnly: true });
   expect(await needsIntake(phone)).toBe(true);
   expect(await gymWasRestored(phone)).toBe(true);
+  expect(await keptGym(phone)).toEqual(gym);
   const p = await saveIntake({ units: { ...units('male'), weight: 'kg' }, place: 'home', equipment: [] }, phone, 9, { keepGym: await gymWasRestored(phone) });
-  expect(p).toMatchObject({ defaultUnit: 'kg', intakeDoneAt: 9, intake: { place: 'home' } });
+  // The gym is in lb with everything on, and does not say its place: so do the profile and its answers.
+  expect(p).toMatchObject({ defaultUnit: 'lb', intakeDoneAt: 9, intake: { units: { weight: 'lb', body: 'male' }, equipment: gym.equipment } });
+  expect(p.intake).not.toHaveProperty('place');
+  expect(p.intake).not.toHaveProperty('gymKept');
   expect(await phone.gyms.toArray()).toEqual([gym]);
   await clearIntakeDraft(phone);
   expect(await gymWasRestored(phone)).toBe(false);
+  expect(await keptGym(phone)).toBeUndefined();
 });
 
 it('the body: Replace takes the backup\'s, Merge keeps the one picked here, a backup carries the one picked here', async () => {
@@ -145,4 +151,53 @@ it('the body: Replace takes the backup\'s, Merge keeps the one picked here, a ba
   // Changed with the toggle in You: only the phone knew it. The file says what the phone shows.
   expect((await exportBackup(phone, 100, null as never)).tables.profile[0]!.intake!.units!.body).toBe('male');
   expect((await phone.profile.toArray())[0]!.intake!.units!.body).toBe('female');
+});
+
+/** The file as it is written and read back. */
+const throughFile = (b: Backup): Backup => {
+  const r = parseBackup(serializeBackup(b));
+  if (!r.ok) throw new Error(r.error);
+  return r.backup;
+};
+const withGym = () => old.gyms.add(makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 5));
+
+it.each([
+  ['a profile from before the questions', { id: 'me', defaultUnit: 'lb', createdAt: 1 }],
+  ['a profile whose answers have no units', { id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle' } }],
+])('the body picked on a phone with %s comes back, and the row is carried as it is', async (_, row) => {
+  fakeLocalStorage();
+  await withGym();
+  await old.profile.add(row as never);
+  bodyPref.set('female');
+  const file = await exportBackup(old, 100, null as never);
+  expect(file.muscleBody).toBe('female');
+  expect(file.tables.profile).toEqual([row]);
+  expect(await old.profile.toArray()).toEqual([row]);
+  bodyPref.set('male');
+  await restoreReplace(throughFile(file), phone, null as never);
+  expect(bodyPref.get()).toBe('female');
+  expect(await phone.profile.toArray()).toEqual([row]);
+});
+
+it('nothing is added to the file when the profile can say the body', async () => {
+  fakeLocalStorage();
+  await withGym();
+  await old.profile.add(profile('female') as never);
+  bodyPref.set('female');
+  expect(await exportBackup(old, 100, null as never)).not.toHaveProperty('muscleBody');
+});
+
+it.each(['alien', 7, null, { x: 1 }])('a body the app does not know (%j) is ignored: the restore works and the phone keeps its own', async (body) => {
+  fakeLocalStorage();
+  await withGym();
+  await old.profile.add(profile('male') as never);
+  const file = JSON.parse(serializeBackup(await exportBackup(old, 100, null as never)));
+  file.tables.profile[0].intake.units.body = body;
+  file.muscleBody = body;
+  bodyPref.set('female');
+  const read = throughFile(file);
+  expect(read).not.toHaveProperty('muscleBody');
+  await restoreReplace(read, phone, null as never);
+  expect(await phone.profile.count()).toBe(1);
+  expect(bodyPref.get()).toBe('female');
 });

@@ -8,7 +8,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types';
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
 import type { PlaceAnswer } from '../lib/intake/options';
-import { kitPlaceOf, placeOfGym } from '../lib/intake/gymPlace';
+import { gymAnswers, withKeptGym } from '../lib/intake/keptGym';
 
 export const INTAKE_DONE_KEY = 'anygym.intakeDone';
 export const INTAKE_DRAFT_KEY = 'anygym.intakeDraft';
@@ -76,7 +76,7 @@ export type SaveIntakeOptions = {
    * Default: the answers saved on the profile. A gym only changes where the answers differ from it.
    */
   start?: IntakeAnswers;
-  /** Issue 21: the gym came from a backup, so a first intake never writes to it. */
+  /** Issue 21: the gym came from a backup: a first intake never writes to it, and its place, kit and unit are the answers. */
   keepGym?: boolean;
 };
 
@@ -88,14 +88,15 @@ export type SaveIntakeOptions = {
  * gym. On a first intake there is nothing to compare with, so the unused first gym is set up.
  */
 export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb, now = Date.now(), opts: SaveIntakeOptions = {}): Promise<Profile> {
-  const answers = sanitizeAnswers(input);
-  delete answers.skipRestFrom;
-  delete answers.entered; // TF1 review c: draft only
+  let answers = sanitizeAnswers(input);
   const profile = await db.transaction('rw', [db.profile, db.gyms, db.sessions, db.sets, db.tombstones], async () => {
     const existing = await getProfile(db);
     const baseline = opts.start ?? (existing?.intake ? sanitizeAnswers(existing.intake) : undefined);
     const gyms = await db.gyms.orderBy('createdAt').toArray();
     const active: Gym | undefined = gyms.find((g) => g.isActive) ?? gyms[0];
+    if (active && opts.keepGym) answers = withKeptGym(answers, active);
+    // Draft only.
+    for (const key of ['skipRestFrom', 'entered', 'gymKept'] as const) delete answers[key];
     const unit = answers.units?.weight ?? existing?.defaultUnit ?? active?.unit ?? 'lb';
     const next: Profile = {
       ...(existing ?? { id: 'me', createdAt: now }),
@@ -194,6 +195,14 @@ export async function clearIntakeDraft(db: AnyGymDB = defaultDb, redo = false): 
 
 export const gymWasRestored = async (db: AnyGymDB = defaultDb): Promise<boolean> => !!(await db.kv.get(GYM_RESTORED_KEY).catch(() => undefined));
 
+const activeGym = async (db: AnyGymDB): Promise<Gym | undefined> => {
+  const gyms = await db.gyms.orderBy('createdAt').toArray();
+  return gyms.find((g) => g.isActive) ?? gyms[0];
+};
+
+/** The gym in use, when it came from a backup that left the questions open: they never ask about it (lib/intake/keptGym.ts). */
+export const keptGym = async (db: AnyGymDB = defaultDb): Promise<Gym | undefined> => ((await gymWasRestored(db)) ? activeGym(db) : undefined);
+
 /**
  * Issue 21: what a restore does to a first intake left open, as part of the restore itself, so an app
  * killed at any moment never reopens the questions the backup answered.
@@ -251,8 +260,7 @@ export type RedoStart = { answers: IntakeAnswers; gymId?: string };
  */
 export async function redoStart(current: Pick<UnitsAnswer, 'distance' | 'measure' | 'body'>, db: AnyGymDB = defaultDb): Promise<RedoStart> {
   const p = await getProfile(db);
-  const gyms = await db.gyms.orderBy('createdAt').toArray();
-  const gym = gyms.find((g) => g.isActive) ?? gyms[0];
+  const gym = await activeGym(db);
   const saved = p?.intake ? sanitizeAnswers(p.intake) : {};
   const answers: IntakeAnswers = {
     ...saved,
@@ -266,12 +274,7 @@ export async function redoStart(current: Pick<UnitsAnswer, 'distance' | 'measure
   delete answers.dumbbellRange;
   if (!gym) return { answers };
   delete answers.place;
-  const place = placeOfGym(gym);
-  if (place) answers.place = place;
-  answers.equipmentFor = kitPlaceOf(gym);
-  answers.equipment = [...gym.equipment];
-  if (gym.dumbbellRange) answers.dumbbellRange = { ...gym.dumbbellRange };
-  return { answers, gymId: gym.id };
+  return { answers: { ...answers, ...gymAnswers(gym) }, gymId: gym.id };
 }
 
 export const redoAnswers = async (current: Pick<UnitsAnswer, 'distance' | 'measure' | 'body'>, db: AnyGymDB = defaultDb): Promise<IntakeAnswers> => (await redoStart(current, db)).answers;

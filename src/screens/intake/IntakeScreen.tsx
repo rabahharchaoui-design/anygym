@@ -32,8 +32,9 @@ import {
   type IntakeAnswers,
   type ScreenId,
 } from '../../lib/intake/funnel';
+import type { Gym } from '../../db/types';
 import { phoneLocale, unitsForLocale } from '../../lib/intake/region';
-import { getProfile, INTAKE_DRAFT_KEY, intakeDoneHere, readIntakeDraft, redoStart, writeIntakeDraft, type RedoStart } from '../../db/intake';
+import { getProfile, INTAKE_DRAFT_KEY, intakeDoneHere, keptGym, readIntakeDraft, redoStart, writeIntakeDraft, type RedoStart } from '../../db/intake';
 import { NO_HANDLERS, stepBody, type StepHandlers } from './stepBody';
 import { NoPlanNotice } from './NoPlan';
 import { PlanSoFar, PlanSoFarLine, STRIP_SCREENS, useStripFit } from './PlanSoFar';
@@ -41,7 +42,8 @@ import { Reveal } from './Reveal';
 import { WelcomeFoot } from './WelcomeFoot';
 import { generate } from '../../data/generator';
 import { generatorInputOf } from '../../lib/intake/yourPlan';
-import { STAYS_HERE, STAYS_HERE_FIRST } from './copy';
+import { RESTORED_LINE, STAYS_HERE, STAYS_HERE_FIRST, WELCOME_LINE } from './copy';
+import { keepGymIn, releaseGym } from '../../lib/intake/keptGym';
 import { draftFor, draftText } from '../../lib/intake/redoDraft';
 import styles from './Intake.module.css';
 import noPlanStyles from './IntakeNoPlan.module.css';
@@ -116,6 +118,11 @@ function readDraftText(): string | null {
 /** PLAN 3.6f: the questions Settings can open on their own ("Schedule", "Focus areas"): that one step, then the reveal rebuilds the plan. */
 const ONLY: readonly ScreenId[] = ['focus', 'weekdays'];
 const readDraft = (): FunnelState | null => parseDraft(readDraftText());
+/** The draft to show at once. One about a gym from a backup waits for that gym, so it shows what the gym has now. */
+const draftAtOnce = (): FunnelState | null => {
+  const draft = readDraft();
+  return draft?.answers.gymKept ? null : draft;
+};
 
 export function IntakeScreen() {
   const [params] = useSearchParams();
@@ -124,7 +131,7 @@ export function IntakeScreen() {
   // A fresh start resumes its draft at once when localStorage has it; else it looks in IndexedDB
   // first (a blocked localStorage). A redo loads the saved answers and the active gym first (TF1
   // decision 13), so a kept draft never shows another gym's answers even for a frame.
-  const [state, setState] = useState<FunnelState | null>(() => (redo ? null : readDraft()));
+  const [state, setState] = useState<FunnelState | null>(() => (redo ? null : draftAtOnce()));
   const [start, setStart] = useState<RedoStart>();
   const [leave, setLeave] = useState(false);
   useEffect(() => {
@@ -138,10 +145,15 @@ export function IntakeScreen() {
           setState(draft ?? (only ? { step: only, answers: s.answers } : startState(s.answers)));
         })
         .catch(() => alive && setState(startState(withUnits({}))));
-    } else if (!readDraft()) {
-      readIntakeDraft()
-        .catch(() => null)
-        .then((text) => alive && setState((now) => now ?? parseDraft(text) ?? startState(withUnits({}))));
+    } else {
+      // Issue 21: a gym restored before the questions were answered is the place, in every draft.
+      const load = async () => {
+        const gym = await keptGym().catch(() => undefined);
+        if (!gym && draftAtOnce()) return;
+        const draft = parseDraft(await readIntakeDraft().catch(() => null)) ?? startState(withUnits({}));
+        if (alive) setState(gym ? keepGymIn(draft, gym) : draft);
+      };
+      void load();
     }
     if (!redo && intakeDoneHere() && !readDraft()) {
       // Done already (an old link): Today, never the funnel again by itself.
@@ -155,7 +167,7 @@ export function IntakeScreen() {
   }, [redo, only]);
   if (leave) return <Navigate to="/" replace />;
   if (!state) return <div className={styles.frame} />;
-  return <Funnel initial={state} redo={redo} only={only} start={start} />;
+  return <Funnel key={state.answers.gymKept ? 'kept' : 'own'} initial={state} redo={redo} only={only} start={start} />;
 }
 
 function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: boolean; only?: ScreenId; start?: RedoStart }) {
@@ -166,6 +178,8 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
   const [pulse, setPulse] = useState<string | null>(null);
   // PLAN 3.5w: the height the options keep while the tapped card pulses (nothing moves under the finger).
   const [hold, setHold] = useState<number | null>(null);
+  // Issue 21: a restore on the first screen left these questions; said until the screen is left.
+  const [restored, setRestored] = useState<string | null>(null);
   const scroller = useRef<HTMLElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   useStripFit(scroller);
@@ -190,6 +204,7 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
     if (next.step !== before.step) {
       setPulse(null);
       setHold(null);
+      setRestored(null);
       withTransition(kind, () => setState(next));
     } else setState(next);
   }, []);
@@ -206,6 +221,11 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
     setPulse(null);
     setHold(null);
     withTransition(kind, () => setState(to));
+  };
+  const afterRestore = (gym: Gym | undefined) => {
+    setState((ref.current = gym ? keepGymIn(ref.current, gym) : releaseGym(ref.current)));
+    setRestored(gym ? RESTORED_LINE.gym : RESTORED_LINE.noGym);
+    scroller.current?.scrollTo({ top: 0 });
   };
   const set = (screen: AnswerId, value: unknown) => apply({ type: 'set', screen, value }, 'none');
   const next = () => {
@@ -298,7 +318,9 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
           {first && !redo && (
             <div className={noPlanStyles.intro} data-testid="intake-intro">
               <span className={noPlanStyles.wordmark}>AnyGym</span>
-              <p className={noPlanStyles.introLine}>Train in any gym. About 2 minutes.</p>
+              <p className={noPlanStyles.introLine} role="status" data-testid="intake-line">
+                {restored ?? WELCOME_LINE}
+              </p>
             </div>
           )}
           <h1 className={styles.title}>{copy.title}</h1>
@@ -316,7 +338,7 @@ function Funnel({ initial, redo, only, start }: { initial: FunnelState; redo: bo
             <p className={noPlanStyles.footNote}>{first ? STAYS_HERE_FIRST : STAYS_HERE}</p>
           </div>
         ) : (
-          <Foot onPress={next} disabled={!ready} {...(deckStep ? {} : { disabledReason: step === 'weekdays' && answers.days ? `Pick ${answers.days}, or Skip to stay flexible` : WHY[step] })} reasonAndNote={!deckStep} above={skipRestButton} {...(deckStep ? {} : { note: first ? STAYS_HERE_FIRST : STAYS_HERE })} testId="intake-cta" className={styles.cta}>
+          <Foot onPress={next} onLeft={afterRestore} disabled={!ready} {...(deckStep ? {} : { disabledReason: step === 'weekdays' && answers.days ? `Pick ${answers.days}, or Skip to stay flexible` : WHY[step] })} reasonAndNote={!deckStep} above={skipRestButton} {...(deckStep ? {} : { note: first ? STAYS_HERE_FIRST : STAYS_HERE })} testId="intake-cta" className={styles.cta}>
             Continue
           </Foot>
         )}
