@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Run, Session } from '../../../db/types';
 import { thisWeekLine, type DatedItem } from '../historyFeed';
 import { VERDICT_WORDS } from '../../../lib/run';
+import { timedGoal } from '../../../lib/run/runTypes';
 import { runRowFacts, runTitle, workoutFacts } from '../historyWords';
 
 const MON = new Date(2026, 10, 23, 9).getTime(); // Monday Nov 23 2026
@@ -32,6 +33,10 @@ describe('row facts', () => {
     expect(runRowFacts(timed, 'km')).toEqual({ main: '10:00', detail: 'Time only' });
     // The row and the detail carry the summary's title, whatever kind of run it was.
     for (const run of [timed, { ...timed, type: 'time', goal: '20 min' } as Run]) expect(runTitle(run)).toBe(VERDICT_WORDS['time-only'].title);
+    // The goal keeps a line of its own under the time: only what the record holds.
+    expect(timedGoal({ ...timed, type: 'time', goal: '20 min' })).toBe('Goal: 20 min');
+    expect(timedGoal({ ...timed, type: 'intervals' })).toBe('Intervals');
+    expect(timedGoal(timed)).toBeNull();
     const { timeOnly: _, ...measured } = timed;
     expect(runTitle(measured)).toBe('Free run');
   });
