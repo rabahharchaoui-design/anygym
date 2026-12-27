@@ -37,9 +37,9 @@ test('home with nothing, 5 days, sore knees: a plan with no lunge, said plainly,
   await expect(page.getByTestId('day-card-title')).toBeVisible();
 });
 
-test('an exercise never wanted goes too, with its own reason, and other answers never save a second plan of the same name @matrix', async ({ page }) => {
+test('an exercise never wanted goes too, with its own reason @matrix', async ({ page }) => {
   await drafted(page, 'reveal', { ...HOME, never: ['Pushups'] });
-  await expect(page.getByTestId('reveal-plan-name')).toHaveText('No Equipment 3 Day, easy on knees, Incline Push-Up for Pushups');
+  await expect(page.getByTestId('reveal-plan-name')).toHaveText('No Equipment 3 Day, easy on knees');
   await expect(page.getByTestId('reveal-summary')).toContainText('1 move changed: you asked to go easy on your knees. 1 move changed: you asked never to see it.');
   await expect(page.getByTestId('reveal-warning')).not.toContainText('xercises to avoid');
   await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
@@ -50,6 +50,16 @@ test('an exercise never wanted goes too, with its own reason, and other answers 
   const mine = (await dbAll<{ source: string; definition: unknown }>(page, 'plans')).filter((p) => p.source === 'generated');
   expect(mine).toHaveLength(1);
   expect(JSON.stringify(mine[0]!.definition)).not.toContain('"Pushups"');
+});
+
+test('never moves a day cannot do without stay, each named with its day', async ({ page }) => {
+  await drafted(page, 'reveal', { ...HOME, never: ['Bodyweight_Squat', 'elbow-plank'] });
+  await expect(page.getByTestId('reveal-summary')).toContainText('Bodyweight Squat stays on Day 1: nothing else fits there.');
+  await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+  await page.getByTestId('reveal-cta').locator('button').tap();
+  await expect(page.getByTestId('day-card-title')).toBeVisible();
+  const mine = (await dbAll<{ source: string; definition: { days: Array<{ blocks: unknown[] }> } }>(page, 'plans')).filter((p) => p.source === 'generated');
+  for (const d of mine[0]!.definition.days) expect(d.blocks.length).toBeGreaterThanOrEqual(3);
 });
 
 test('a full gym with sore knees is told about the knees, not about gear', async ({ page }) => {

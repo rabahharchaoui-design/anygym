@@ -1,6 +1,6 @@
 // Issue 19: what Replace may offer someone who goes easy on a joint (SPEC 15). The same movement first,
 // minus what the generator would leave out too (order.ts easyOnAvoids). When that rules out the whole
-// movement (a lunge with sore knees), the generator's own next closest one (FALLBACK: a leg press). Pure.
+// movement (a lunge with sore knees), the generator's own next closest one (FALLBACK: a leg press). `allow`: more a plan made for them leaves out (easePlan.ts). Pure.
 import { FALLBACK } from './generatorRules';
 import { easyOnAvoids, type Profile } from './order';
 import type { GymKit } from './picker';
@@ -13,9 +13,9 @@ export type EasySwaps = {
   easing?: string;
 };
 
-export function easySwaps(data: SwapData, id: string, gym: GymKit, opts: SwapOptions, easyOn: readonly string[] | undefined, profile: (id: string) => Profile): EasySwaps {
+export function easySwaps(data: SwapData, id: string, gym: GymKit, opts: SwapOptions, easyOn: readonly string[] | undefined, profile: (id: string) => Profile, allow: (id: string) => boolean = () => true): EasySwaps {
   const same = swapCandidates(data, id, gym, opts);
-  const easy = (c: Candidate) => !easyOnAvoids(easyOn, profile(workoutIdOf(c)));
+  const easy = (c: Candidate) => !easyOnAvoids(easyOn, profile(workoutIdOf(c))) && allow(workoutIdOf(c));
   const found = same.filter(easy);
   const pattern = patternOf(data, id);
   if (found.length || !same.length || !pattern) return { found };

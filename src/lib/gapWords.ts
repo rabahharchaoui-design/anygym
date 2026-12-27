@@ -93,15 +93,20 @@ const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 
 /**
  * A shipped plan made around their answers (intake/easePlan.ts), one sentence per reason: "1 move changed and 2
- * left out: you asked to go easy on your knees. 1 move left out: you asked never to see it."
+ * left out: you asked to go easy on your knees. 1 move left out: you asked never to see it. Bodyweight Squat stays
+ * on Day 2: nothing else fits there."
  */
-export function easedLine({ changed, left, joints }: Eased): string | null {
+export function easedLine({ changed, left, kept, joints }: Eased): string | null {
   const lines = (['easy', 'never'] as const).flatMap((why) => {
-    const c = changed.filter((x) => x.why === why).length, l = left.filter((x) => x.why === why).length;
+    const c = new Set(changed.filter((x) => x.why === why).map((x) => x.from)).size, l = left.filter((x) => x.why === why).length;
     if (!c && !l) return [];
     const what = c && l ? `${moves(c)} changed and ${l} left out` : c ? `${moves(c)} changed` : `${moves(l)} left out`;
     return [`${what}: ${why === 'easy' ? becauseWords({ why: ['easy'], joints }) : `you asked never to see ${c + l === 1 ? 'it' : 'them'}`}.`];
   });
+  // A move they never want that a day could not do without: named, with its days.
+  const on = new Map<string, string[]>();
+  for (const k of kept) { const days = `Day${k.days.length > 1 ? 's' : ''} ${list(k.days.map(String))}`; on.set(days, [...(on.get(days) ?? []), k.name]); }
+  for (const [days, names] of on) lines.push(`${list(names)} ${names.length > 1 || /[^s]s$/.test(names[0]!) ? 'stay' : 'stays'} on ${days}: nothing else fits there.`);
   return lines.length ? lines.join(' ') : null;
 }
 

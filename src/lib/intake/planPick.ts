@@ -196,7 +196,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   else if (easy.length > 1) left.push('easy-on areas');
   if (a.style === 'bodyweight' && plan.gymType !== 'bodyweight') left.push('bodyweight only');
   if (normalizeFocusPicks(a.focusPicks ?? a.focus).some((f) => f !== 'balance')) left.push('focus');
-  if (a.never?.length && !eased?.never) left.push('exercises to avoid');
+  if (a.never?.length && !eased) left.push('exercises to avoid');
   // TF1-pickschedule: cardio None and a plan with cardio finishers is no match; the reveal builds one instead.
   const unwantedCardio = a.cardio === 'none' && plan.days.some((day) => !!day.finisher);
   if (unwantedCardio) left.push('no cardio');

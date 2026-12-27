@@ -1,9 +1,11 @@
 // A shipped plan made around the joints to go easy on (SPEC 15), for the reveal's last resort: nothing else
 // fits and the generator cannot build a week here (four days or more with no gear). The shipped plan itself
 // is never edited: this writes a new definition, saved like a generated one. Each move the one rule
-// (order.ts easyOnAvoids) rules out, and each on the never list (as the generator leaves out), becomes Replace's
-// own first choice at this gym (easySwaps); with none, it is left out, and the reveal says both (gapWords
-// easedLine). Pure.
+// (order.ts easyOnAvoids) rules out, and each on the never list, becomes one of Replace's choices at this gym
+// (easySwaps); with none, it is left out. A day needs MIN_MOVES, as in a built plan: below that its moves on
+// the never list come back, only as many as it takes, and the reveal names them. A joint is never given way:
+// a day that stays short makes no plan. The words are gapWords' (easedLine, easedMoves). Pure.
+import { MIN_MOVES } from '../generatorRules';
 import { hashText } from '../generator/raw';
 import { easedLine, JOINT_WORD, jointList } from '../gapWords';
 import { easySwaps } from '../easySwaps';
@@ -11,12 +13,14 @@ import { easyOnAvoids, type Profile } from '../order';
 import type { GymKit } from '../picker';
 import type { Plan, PlanBlock, PlanItem } from '../plans';
 import { requiresOf, supports, swapCandidates, workoutIdOf, type SwapData, type SwapOptions } from '../swap';
-import { list } from '../words';
 
 /** Whose word took the move out: a joint to go easy on, or the list of exercises never wanted. */
 type Why = 'easy' | 'never';
-/** What changed, by name, each once: moves that became another, and moves left out. `never`: the never list is kept to as well. */
-export type Eased = { changed: Array<{ from: string; to: string; why: Why }>; left: Array<{ name: string; why: Why }>; joints: string[]; never?: true };
+/**
+ * What changed, by name, each once: moves that became another, moves left out, and moves on the never list that
+ * a day could not do without (`days`: 1 is the first).
+ */
+export type Eased = { changed: Array<{ from: string; to: string; why: Why }>; left: Array<{ name: string; why: Why }>; kept: Array<{ name: string; days: number[] }>; joints: string[] };
 export type EasedPlan = { raw: Record<string, unknown>; eased: Eased };
 
 export type EaseDeps = {
@@ -44,71 +48,93 @@ const rawBlock = (b: PlanBlock): Record<string, unknown> => {
 /** The joints in the app's own order, whatever order they were tapped in: the same answers, the same plan. */
 const inOrder = (easyOn: readonly string[]) => Object.keys(JOINT_WORD).filter((j) => easyOn.includes(j));
 
-/** The plan with every ruled out move changed or left out, or null when a day would hold nothing. */
+/** A plan's name is one or two lines on the smallest phone. */
+export const EASED_NAME_MAX = 48;
+/** "No Equipment 3 Day, easy on knees": the joints by name while they are few and short, else how many. */
+function nameOf(base: string, joints: readonly string[]): string {
+  const named = `${base}, easy on ${jointList(joints)}`;
+  // Room is left for the " 2" of a second plan (db/savedPlans.ts).
+  return joints.length <= 2 && named.length <= EASED_NAME_MAX - 3 ? named : `${base}, easy on ${joints.length} joints`;
+}
+
+/** The plan with every ruled out move changed or left out, or null when their joints leave a day under MIN_MOVES. */
 export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
   const joints = inOrder(d.easyOn);
   const avoid = (id: string) => easyOnAvoids(joints, d.profile(id));
   const neverKeys = new Set((d.never ?? []).map(d.data.sameAs));
   const never = (id: string) => neverKeys.has(d.data.sameAs(id));
-  const changed = new Map<string, { to: string; why: Why }>();
+  const changed = new Map<string, Eased['changed'][number]>();
   const left = new Map<string, Why>();
-  const onGear = new Set<string>();
+  const kept = new Map<string, number[]>();
 
-  /** Who rules this slot out at this gym: its own move, or (its gear is not here) what the day list would put in its place. */
+  const here = (id: string) => {
+    const needs = requiresOf(d.data, id);
+    return !needs || supports(needs, d.gym);
+  };
+  const optsOf = (it: PlanItem, others: readonly string[]): SwapOptions => ({ mode: it.seconds !== undefined ? 'seconds' : 'reps', exclude: others });
+  /** What the day list would do in this slot here: the move, its swap when the gear is missing, or undefined (nothing fits). */
+  const onTheDay = (id: string, opts: SwapOptions): string | undefined => {
+    if (here(id)) return id;
+    const next = swapCandidates(d.data, id, d.gym, { ...opts, avoid })[0];
+    return next && workoutIdOf(next);
+  };
+  /** Who rules this slot out: its own move, or what the day list would put in its place. */
   const ruledOut = (id: string, opts: SwapOptions): Why | null => {
     if (avoid(id)) return 'easy';
     if (never(id)) return 'never';
-    const needs = requiresOf(d.data, id);
-    if (!needs || supports(needs, d.gym)) return null;
-    const next = swapCandidates(d.data, id, d.gym, { ...opts, avoid })[0];
-    if (next) return never(workoutIdOf(next)) ? 'never' : null;
+    const next = onTheDay(id, opts);
+    if (next) return never(next) ? 'never' : null;
     return swapCandidates(d.data, id, d.gym, opts).length ? 'easy' : null;
   };
-
-  /** The move for this slot: itself, its stand in, or undefined (left out). */
-  const ease = (it: PlanItem, others: readonly string[]): PlanItem | undefined => {
-    const id = it.exerciseId;
-    const opts = { mode: it.seconds !== undefined ? ('seconds' as const) : ('reps' as const), exclude: [...others] };
-    const why = ruledOut(id, opts);
-    if (!why) return it;
-    const to = easySwaps(d.data, id, d.gym, opts, joints, d.profile).found.map(workoutIdOf).find((x) => !never(x) && (d.skilled || !d.profile(x).advanced));
-    if (!to) {
-      left.set(it.name, why);
-      return undefined;
-    }
-    changed.set(it.name, { to: d.name(to), why });
-    if (requiresOf(d.data, to)?.length) onGear.add(d.name(to));
-    // The slot's own sets, reps and rest; its note was about the other move.
+  /** The slot with another move: its own sets, reps and rest; its note was about the first one. */
+  const become = (it: PlanItem, to: string): PlanItem => {
+    if (to === it.exerciseId) return it;
     const { note: _, eachSide: __, ...slot } = it;
     return { ...slot, exerciseId: to, name: d.name(to), ...(d.eachSide(to) ? { eachSide: true } : {}) };
   };
 
-  const days = plan.days.map((day) => {
-    const ids = day.blocks.flatMap((b) => b.items.map((it) => it.exerciseId));
-    let at = -1;
+  const days: Plan['days'] = [];
+  for (const [n, day] of plan.days.entries()) {
+    const slots = day.blocks.flatMap((b) => b.items);
+    const now: Array<PlanItem | undefined> = [...slots];
+    const others = (i: number) => now.flatMap((x, j) => (x && j !== i ? [x.exerciseId] : []));
+    const out: number[] = [];
+    slots.forEach((it, i) => {
+      const opts = optsOf(it, others(i));
+      const why = ruledOut(it.exerciseId, opts);
+      if (!why) return;
+      const allow = (x: string) => !never(x) && (d.skilled || !d.profile(x).advanced);
+      const [to] = easySwaps(d.data, it.exerciseId, d.gym, opts, joints, d.profile, allow).found.map(workoutIdOf);
+      now[i] = to ? become(it, to) : undefined;
+      if (to) changed.set(`${it.name}/${to}`, { from: it.name, to: d.name(to), why });
+      else if (why === 'easy') left.set(it.name, why);
+      else out.push(i);
+    });
+    const moves = () => now.filter((it, i) => it && onTheDay(it.exerciseId, optsOf(it, others(i)))).length;
+    for (const i of out) {
+      const it = slots[i]!;
+      const id = moves() < MIN_MOVES ? onTheDay(it.exerciseId, optsOf(it, others(i))) : undefined;
+      if (!id || others(i).some((x) => d.data.sameAs(x) === d.data.sameAs(id))) {
+        left.set(it.name, 'never');
+        continue;
+      }
+      now[i] = become(it, id);
+      kept.set(now[i]!.name, [...(kept.get(now[i]!.name) ?? []), n + 1]);
+    }
+    if (moves() < MIN_MOVES) return null;
+    let at = 0;
     const blocks = day.blocks.flatMap((b): PlanBlock[] => {
-      const items = b.items.flatMap((it) => {
-        const i = ++at;
-        const next = ease(it, ids.filter((x, j) => j !== i && x !== ''));
-        ids[i] = next?.exerciseId ?? '';
-        return next ? [next] : [];
-      });
+      const items = b.items.flatMap(() => now[at++] ?? []);
       return items.length ? [{ ...b, kind: items.length > 1 ? 'pair' : 'single', items }] : [];
     });
-    return { ...day, blocks };
-  });
-  if (days.some((day) => !day.blocks.length)) return null;
+    days.push({ ...day, blocks });
+  }
 
-  const eased: Eased = { changed: [...changed].map(([from, x]) => ({ from, ...x })), left: [...left].map(([name, why]) => ({ name, why })), joints, ...(d.never ? { never: true as const } : {}) };
-  // Every joint, what became of each move on the never list, and a stand in that takes this gym's gear, so two
-  // plans from different answers never share a name.
-  const said = (x: Eased['changed'][number]) => x.why === 'never' || onGear.has(x.to);
-  const gone = eased.left.filter((x) => x.why === 'never').map((x) => x.name);
-  const about = [`easy on ${jointList(joints)}`, ...eased.changed.filter(said).map((x) => `${x.to} for ${x.from}`), ...(gone.length ? [`without ${list(gone)}`] : [])];
+  const eased: Eased = { changed: [...changed.values()], left: [...left].map(([name, why]) => ({ name, why })), kept: [...kept].map(([name, on]) => ({ name, days: on })), joints };
   const { id: _, days: __, name, summary, ...head } = plan;
   const body = {
     ...head,
-    name: [name, ...about].join(', '),
+    name: joints.length ? nameOf(name, joints) : name,
     summary: [summary, easedLine(eased)].filter(Boolean).join(' '),
     source: `Made from ${plan.id}`,
     days: days.map(({ blocks, finisher, ...day }) => ({
