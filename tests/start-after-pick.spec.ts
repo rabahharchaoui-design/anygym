@@ -10,17 +10,19 @@ import { dbAll, dbClear, dbPut, usePlan, watchErrors } from './workout-helpers';
 type Sess = { id: string; gymId: string; dayId?: string; endedAt?: number };
 type Soon = { gap: number; px: number; pressed: boolean; hash: string };
 type Kind = 'gym' | 'day';
+type Away = 'hidden' | 'pagehide' | 'blur';
 /** Just off the row's own spot: the nearest a deliberate tap on Start can be to it. */
 const OFF_SPOT_PX = SAME_SPOT_PX + 2;
 const sessions = (page: Page) => dbAll<Sess>(page, 'sessions');
 
 /**
  * Taps on Start: the first on the first frame `wait` ms after the next finger down that finds
- * it uncovered, then `more` again at once; `leave` opens the Plan tab right after. Read back with `soon`.
+ * it uncovered, then `more` again at once; `leave` opens the Plan tab right after,
+ * `away` leaves the app the way iOS says it. Read back with `soon`.
  * The finger lands on the part of Start nearest the row that is not the row's own spot, or at its `centre`.
  */
-const tapStartSoonAfter = (page: Page, wait: number, opts: { more?: number; leave?: boolean; centre?: boolean } = {}) =>
-  page.evaluate(({ wait, more, leave, centre, off }) => {
+const tapStartSoonAfter = (page: Page, wait: number, opts: { more?: number; leave?: boolean; away?: Away; centre?: boolean } = {}) =>
+  page.evaluate(({ wait, more, leave, away, centre, off }) => {
     const w = window as unknown as { __soon?: Promise<Soon> };
     w.__soon = new Promise((resolve) => {
       window.addEventListener('pointerdown', (first) => {
@@ -47,13 +49,20 @@ const tapStartSoonAfter = (page: Page, wait: number, opts: { more?: number; leav
           requestAnimationFrame(() => {
             const pressed = start.hasAttribute('data-pressed');
             if (leave) document.querySelector<HTMLElement>('[data-testid="tab-plan"]')!.click();
+            if (away === 'hidden') {
+              // The app switched away from, and back at once.
+              Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+              document.dispatchEvent(new Event('visibilitychange'));
+              delete (document as unknown as { visibilityState?: string }).visibilityState;
+              document.dispatchEvent(new Event('visibilitychange'));
+            } else if (away) window.dispatchEvent(new Event(away));
             resolve({ gap: t - first.timeStamp, px: Math.hypot(at.clientX - first.clientX, at.clientY - first.clientY), pressed, hash: location.hash });
           });
         };
         requestAnimationFrame(tick);
       }, { capture: true, once: true });
     });
-  }, { wait, more: opts.more ?? 0, leave: opts.leave ?? false, centre: opts.centre ?? false, off: OFF_SPOT_PX });
+  }, { wait, more: opts.more ?? 0, leave: opts.leave ?? false, away: opts.away ?? null, centre: opts.centre ?? false, off: OFF_SPOT_PX });
 
 /** What that tap was; a run where it was no quick tap near the row (a busy machine, another layout) proves nothing. */
 async function soon(page: Page): Promise<Soon> {
@@ -141,6 +150,23 @@ test('Today left before the wait is over: nothing starts', async ({ page }) => {
   await expect(page).toHaveURL(/#\/plans/);
   expect(await sessions(page)).toEqual([]);
 });
+
+for (const away of ['hidden', 'pagehide', 'blur'] as const)
+  test(`the app left while Start waits (${away}): nothing starts, and Start is no longer pressed`, async ({ page }) => {
+    const { row } = await gymNearStart(page);
+    await tapStartSoonAfter(page, 200, { away });
+    await row.tap();
+    expect((await soon(page)).pressed).toBe(true);
+    await pastGuard(page);
+    expect(await sessions(page)).toEqual([]);
+    expect(page.url()).not.toContain('/workout/');
+    const start = page.getByRole('button', { name: 'Start', exact: true });
+    await expect(start).not.toHaveAttribute('data-pressed');
+    // Back, a tap starts it as ever.
+    await start.tap();
+    await expect(page.getByTestId('workout-title')).toBeVisible();
+    expect(await sessions(page)).toHaveLength(1);
+  });
 
 test('a day picked, then Start at once: that day starts, once', async ({ page }) => {
   await usePlan(page);
