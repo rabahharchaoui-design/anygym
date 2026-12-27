@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 28: nothing new. (1) the draft warning is fixed and merged into s4-run today (2b629efc, ships Dec 28). (2), (3), (4), (5) and the test blind spots are on the open list (reports/codex/open-bugs-1201.md); (7) the full device matrix runs once at the final gate (G, Dec 27).
+
 I found **five product issues and four test blind spots** in completed functionality. All nine were reported previously and remain **STILL OPEN** in the source reviewed.
 
 This was a targeted, read-only review. I did not run the app or test suites, reproduce the scenarios on a phone, or read every file in the large report archive. No files were edited.
