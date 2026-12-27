@@ -88,8 +88,8 @@ describe('the plan reveal is never empty because of Go easy on', () => {
     const all = idsOf(PLANS.find((p) => p.id === 'no-equipment-3-day')!);
     const got = easedPick({ ...sore, never: all })!;
     const words = explainPick(got.plan, { ...sore, never: all }, 0, 0, undefined, got.eased);
-    expect(words.summary).toMatch(/Bodyweight Squat stays on Day 1: nothing else fits there\./);
-    expect(words.summary).toMatch(/Pushups stay on Days 1 and 2: nothing else fits there\./);
+    expect(words.summary).toMatch(/You asked never to see Bodyweight Squat; it stays on Day 1 because nothing else fits there\./);
+    expect(words.summary).toMatch(/You asked never to see Pushups; they stay on Days 1 and 2 because nothing else fits there\./);
     expect(words.warning).not.toContain('avoid');
   });
   it('the joints in any order are the same plan, and a never exercise it does not hold changes nothing', () => {
@@ -139,7 +139,7 @@ describe('what happened to each move, said once and by day', () => {
     ['replaced everywhere', [plank({ day: 1, to: 'Dead Bug' }, { day: 2, to: 'Dead Bug' })], '1 move changed: you asked never to see it.', 'Elbow Plank is now Dead Bug.'],
     ['replaced by two moves', [plank({ day: 1, to: 'Dead Bug' }, { day: 2, to: 'Crunch' })], '1 move changed: you asked never to see it.', 'Elbow Plank is now Dead Bug on Day 1 and Crunch on Day 2.'],
     ['left out everywhere', [plank({ day: 1 }, { day: 2 })], '1 move left out: you asked never to see it.', 'Nothing here stands in for Elbow Plank.'],
-    ['stays everywhere', [plank({ day: 1, stays: true }, { day: 2, stays: true })], 'Elbow Plank stays on Days 1 and 2: nothing else fits there.', ''],
+    ['stays everywhere', [plank({ day: 1, stays: true }, { day: 2, stays: true })], 'You asked never to see Elbow Plank; it stays on Days 1 and 2 because nothing else fits there.', ''],
     ['stays on one day, left out on another', [plank({ day: 1 }, { day: 2, stays: true })], 'You asked never to see Elbow Plank: left out on Day 1, stays on Day 2 because nothing else fits there.', ''],
     ['stays on one, replaced on another', [plank({ day: 1, to: 'Dead Bug' }, { day: 2, stays: true })], 'You asked never to see Elbow Plank: replaced by Dead Bug on Day 1, stays on Day 2 because nothing else fits there.', ''],
     ['all three', [plank({ day: 1, to: 'Dead Bug' }, { day: 2, stays: true }, { day: 3 })], 'You asked never to see Elbow Plank: replaced by Dead Bug on Day 1, stays on Day 2 because nothing else fits there, left out on Day 3.', ''],

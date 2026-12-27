@@ -71,6 +71,18 @@ describe('Your plan words', () => {
     expect(words.reason).toContain('no equipment needed');
     expect(words.reason).not.toContain('extra back');
   });
+  it('loved and on the never list too: never wins, and that is the reason said, never the room', () => {
+    const a: IntakeAnswers = { goals: ['muscle'], experience: '1_2y', days: 4, minutes: 60, place: 'full', equipment: [...EQUIPMENT_IDS], love: ['machine-leg-press'], never: ['leg-press'] };
+    const one = reveal(a);
+    expect(one.words.warning).toContain('An exercise you love is on your never list too, so it is left out.');
+    expect(one.words.warning).not.toContain('No room');
+    expect(reveal({ ...a, love: ['machine-leg-press', 'bicep-curl'], never: ['leg-press', 'Dumbbell_Bicep_Curl'] }).words.warning).toContain('2 exercises you love are on your never list too, so they are left out.');
+    // One is on the list, the other has no gear here: each keeps its own reason.
+    const two = reveal({ ...a, days: 3, minutes: 30, place: 'outdoors', equipment: [], love: ['machine-leg-press', 'barbell-back-squat'] }).words.warning!;
+    expect(two).toContain('No room for the exercise you love here.');
+    expect(two).toContain('An exercise you love is on your never list too, so it is left out.');
+    expect(reveal({ ...a, never: [] }).words.warning ?? '').not.toContain('never list');
+  });
   it('a home, outdoors, hotel or full gym brand new path gets a plan', () => {
     for (const place of ['home', 'outdoors', 'hotel', 'full'] as const) {
       const a: IntakeAnswers = { goals: ['muscle'], experience: 'new', days: 3, minutes: 45, place, equipment: presetEquipment(place) };

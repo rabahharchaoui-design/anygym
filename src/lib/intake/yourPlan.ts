@@ -110,6 +110,8 @@ export function yourPlanWords(applied: Applied, a: IntakeAnswers, days: number):
   if (noRoom.length) misses.push(`extra ${list(noRoom.map(focusWorkWord))} work`);
   if (applied.lovedMissed.length) misses.push(applied.lovedMissed.length === 1 ? 'the exercise you love' : `${applied.lovedMissed.length} exercises you love`);
   if (misses.length) notes.push(`No room for ${list(misses)} here.`);
+  const both = applied.lovedNever?.length ?? 0;
+  if (both) notes.push(both === 1 ? 'An exercise you love is on your never list too, so it is left out.' : `${both} exercises you love are on your never list too, so they are left out.`);
   const timed = a.minutes !== undefined && a.minutes < 75;
   // PLAN 3.5g: the real minutes, and what to do about it (the workout offers Make it fit at the start).
   const over = applied.over && timed ? overWords(applied.minutes, a.minutes!) : null;

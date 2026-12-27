@@ -12,6 +12,7 @@ import { dayWorkout } from '../planWorkout';
 import type { Plan } from '../plans';
 import type { GymKit } from '../picker';
 import { adaptDay } from '../adaptDay';
+import { neverRule } from '../neverList';
 import { requiresOf, supports, type SwapData, type SwapOptions } from '../swap';
 import { GYM_TYPE_OF, presetEquipment, type IntakeAnswers } from './funnel';
 
@@ -19,7 +20,7 @@ export type PlanFit = {
   fits: boolean;
   /** Plan exercises (counted once across the week) that take a swap at this gym. */
   swapped: number;
-  /** Plan exercises nothing at this gym can stand in for: the day list says skip them. */
+  /** Plan exercises nothing at this gym (that they want to see) can stand in for: the day list says skip them. */
   noFit: string[];
 };
 
@@ -48,17 +49,19 @@ export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers, avoid?: Sw
   const full = fullGym(a, kit);
   const swapped = new Set<string>();
   const noFit = new Set<string>();
+  const never = neverRule(data, a.never);
+  let gymLacks = false;
   let fits = true;
   plan.days.forEach((day, i) => {
     const entries = dayWorkout(plan, i).filter((e, j, all) => all.findIndex((x) => x.exerciseId === e.exerciseId) === j);
     const adapted = adaptDay(data, entries, kit, {}, avoid);
-    let skipped = 0;
-    for (const s of adapted.swaps) {
-      if (s.noFit) {
-        noFit.add(s.slot);
-        skipped++;
-      } else if (s.current !== s.slot) swapped.add(s.slot);
+    // The gym decides whether the plan fits; what is said of it is the day as Start begins it, their never list kept to.
+    for (const s of a.never?.length ? adaptDay(data, entries, kit, {}, avoid, never).swaps : adapted.swaps) {
+      if (s.noFit) noFit.add(s.slot);
+      else if (s.current !== s.slot) swapped.add(s.slot);
     }
+    const skipped = adapted.swaps.filter((s) => s.noFit).length;
+    if (skipped) gymLacks = true;
     if (skipped > entries.length * MAX_SKIPPED_SHARE) fits = false;
     // Issue 19: the day list never changes a move whose gear is here, so a plan that would still give a sore
     // joint a move Go easy on rules out is not offered: the generator builds one around it.
@@ -70,15 +73,15 @@ export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers, avoid?: Sw
     if (!full && (!finisherOk || entries.some((e) => !e.finisher && !requiresOf(data, e.exerciseId)))) fits = false;
   });
   // Issue 21: a gym from a backup never gets a plan with a move it cannot do.
-  if (a.gymKept && noFit.size) fits = false;
+  if (a.gymKept && gymLacks) fits = false;
   return { fits, swapped: swapped.size, noFit: [...noFit] };
 }
 
-/** "3 moves swapped for your gym." / "2 moves swapped and 1 skipped for your gym." or null. */
-export function swappedLine(swapped: number, skipped = 0): string | null {
+/** "3 moves swapped for your gym." / "2 moves swapped and 1 skipped for your gym." or null. `never`: they have a never list, which may be why. */
+export function swappedLine(swapped: number, skipped = 0, never = false): string | null {
   const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
   if (swapped > 0 && skipped > 0) return `${moves(swapped)} swapped and ${skipped} skipped for your gym.`;
   if (swapped > 0) return `${moves(swapped)} swapped for your gym.`;
-  if (skipped > 0) return `${moves(skipped)} skipped: nothing at your gym stands in.`;
+  if (skipped > 0) return `${moves(skipped)} skipped: nothing at your gym${never ? ' that you want to see' : ''} stands in.`;
   return null;
 }

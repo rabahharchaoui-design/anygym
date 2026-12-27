@@ -9,9 +9,11 @@ import { MIN_MOVES } from '../generatorRules';
 import { hashText } from '../generator/raw';
 import { easedLine, JOINT_WORD, jointList } from '../gapWords';
 import { easySwaps } from '../easySwaps';
+import { neverRule } from '../neverList';
 import { easyOnAvoids, type Profile } from '../order';
 import type { GymKit } from '../picker';
 import type { Plan, PlanBlock, PlanItem } from '../plans';
+import { standIn } from '../standIn';
 import { requiresOf, supports, swapCandidates, workoutIdOf, type SwapData, type SwapOptions } from '../swap';
 
 /** Whose word took the move out: a joint to go easy on, or the list of exercises never wanted. */
@@ -80,8 +82,7 @@ function nameOf(base: string, joints: readonly string[]): string {
 export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
   const joints = inOrder(d.easyOn);
   const avoid = (id: string) => easyOnAvoids(joints, d.profile(id));
-  const neverKeys = new Set((d.never ?? []).map(d.data.sameAs));
-  const never = (id: string) => neverKeys.has(d.data.sameAs(id));
+  const never = neverRule(d.data, d.never);
   const moves = new Map<string, EasedMove>();
   const note = (name: string, why: Why, fate: DayFate) => {
     const k = `${why}/${name}`;
@@ -93,17 +94,13 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
     return !needs || supports(needs, d.gym);
   };
   const optsOf = (it: PlanItem, others: readonly string[]): SwapOptions => ({ mode: it.seconds !== undefined ? 'seconds' : 'reps', exclude: others });
-  /** What the day list would do in this slot here: the move, its swap when the gear is missing, or undefined (nothing fits). */
-  const onTheDay = (id: string, opts: SwapOptions): string | undefined => {
-    if (here(id)) return id;
-    const next = swapCandidates(d.data, id, d.gym, { ...opts, avoid })[0];
-    return next && workoutIdOf(next);
-  };
+  /** What this slot holds here: the move, else its swap when the gear is missing: `to` as the day list does it, `first` before the never list. */
+  const onTheDay = (id: string, opts: SwapOptions) => (here(id) ? { to: id, first: id } : standIn(d.data, id, d.gym, { ...opts, avoid }, never));
   /** Who rules this slot out: its own move, or what the day list would put in its place. */
   const ruledOut = (id: string, opts: SwapOptions): Why | null => {
     if (avoid(id)) return 'easy';
     if (never(id)) return 'never';
-    const next = onTheDay(id, opts);
+    const next = onTheDay(id, opts).first;
     if (next) return never(next) ? 'never' : null;
     return swapCandidates(d.data, id, d.gym, opts).length ? 'easy' : null;
   };
@@ -133,10 +130,11 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
       else if (why === 'easy') note(it.name, why, { day: n + 1 });
       else out.push(i);
     });
-    const count = () => now.filter((it, i) => it && onTheDay(it.exerciseId, optsOf(it, others(i)))).length;
+    /** Moves the day really has here: `to`, or `first` for what the joints alone leave. */
+    const count = (as: 'to' | 'first') => now.filter((it, i) => it && onTheDay(it.exerciseId, optsOf(it, others(i)))[as]).length;
     for (const i of out) {
       const it = slots[i]!;
-      const id = count() < MIN_MOVES ? onTheDay(it.exerciseId, optsOf(it, others(i))) : undefined;
+      const id = count('to') < MIN_MOVES ? onTheDay(it.exerciseId, optsOf(it, others(i))).first : undefined;
       if (!id || others(i).some((x) => d.data.sameAs(x) === d.data.sameAs(id))) {
         note(it.name, 'never', { day: n + 1 });
         continue;
@@ -144,7 +142,7 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
       now[i] = become(it, id);
       note(now[i]!.name, 'never', { day: n + 1, stays: true });
     }
-    if (count() < MIN_MOVES) return null;
+    if (count('first') < MIN_MOVES) return null;
     let at = 0;
     const blocks = day.blocks.flatMap((b): PlanBlock[] => {
       const items = b.items.flatMap(() => now[at++] ?? []);

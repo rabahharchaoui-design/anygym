@@ -11,8 +11,10 @@ import { FactSheet, HideAskSheet, type Fact } from '../../components/deck/Curate
 import curate from '../../components/deck/Curate.module.css';
 import { COACH_FACTS, moveFactsOf } from '../../data/coachFacts';
 import { profileFor } from '../../data/order';
+import { SWAP_DATA } from '../../data/patterns';
 import { getDislikes, recordLeft, recordNever, undoNever } from '../../db/quick';
 import { aboutNote, swapNote } from '../../lib/coachFacts';
+import { neverRule } from '../../lib/neverList';
 import { END_LINE, SHOW_SIX, SHOW_SIX_AFTER, rankSoft, type Dislikes } from '../../lib/quick';
 import { Thumb } from './Thumb';
 import { LoadError } from '../../components/LoadError';
@@ -92,10 +94,12 @@ function SwapBody({ onClose, name, options, canAlways, onPick, onStopAlways, ask
   const { restore, noPattern } = options;
   const choices = useMemo(() => {
     if (!dislikes) return [];
-    const out = new Set([...(dislikes.never ?? []), ...gone]);
-    const kept = options.choices.filter((c) => !out.has(c.id));
+    // One hidden now goes alone (its Undo brings back one card); what its name covers goes from the next time on.
+    const never = neverRule(SWAP_DATA, dislikes.never);
+    const kept = options.choices.filter((c) => !never(c.id) && !gone.includes(c.id));
     return rankSoft(kept.map((c) => c.id), dislikes.soft).map((id) => kept.find((c) => c.id === id)!);
   }, [options.choices, dislikes, gone]);
+  const neverLeft = options.neverLeft || options.choices.length > 0;
   const none = !!dislikes && choices.length === 0 && !restore;
   // One option is a row to tap, not a deck to swipe.
   const asList = list || choices.length <= 1;
@@ -141,7 +145,7 @@ function SwapBody({ onClose, name, options, canAlways, onPick, onStopAlways, ask
           <Skeleton height={248} />
         ) : none ? (
           <div className={styles.empty} data-testid="swap-empty">
-            <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : options.easing ? `${options.easing} leaves nothing else here` : 'Nothing else fits this gym'}</p>
+            <p className={styles.emptyTitle}>{noPattern ? 'No sure swap for this one' : options.easing ? `${options.easing} leaves nothing else here` : neverLeft ? 'You asked never to see the others' : 'Nothing else fits this gym'}</p>
             <p className={styles.emptySub}>Keep it, or skip it. The rest of your workout is not affected.</p>
             <button type="button" className={`${styles.keep} pressable`} onClick={onClose}>
               Keep it

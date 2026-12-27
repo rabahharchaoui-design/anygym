@@ -131,7 +131,7 @@ describe('the same rule on every surface', () => {
 
 describe('Replace follows Go easy on', () => {
   const choices = (id: string, kit: GymKit, easyOn?: string[]) => {
-    const reads: ChoiceReads = { swaps: undefined, exerciseIds: [id], kit, workout: 'w', easyOn, alwaysOf: () => undefined, entryOf: () => undefined, slotEntryOf: () => undefined, nameOf: (x) => x, loadTypeOf: () => undefined, rxOf: undefined };
+    const reads: ChoiceReads = { swaps: undefined, exerciseIds: [id], kit, workout: 'w', easyOn, never: undefined, alwaysOf: () => undefined, entryOf: () => undefined, slotEntryOf: () => undefined, nameOf: (x) => x, loadTypeOf: () => undefined, rxOf: undefined };
     return swapChoicesOf(id, reads);
   };
   const idsOf = (id: string, kit: GymKit, easyOn?: string[]) => choices(id, kit, easyOn).choices.map((c) => c.id);

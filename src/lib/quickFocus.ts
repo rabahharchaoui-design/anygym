@@ -17,6 +17,7 @@ import { muscleRestLine, sureRest, wordList } from './quickWhy';
 import { cap } from './words';
 import { muscleWord } from './order';
 import { type Pattern, workoutIdOf } from './swap';
+import { loveKeysOf, neverRule } from './neverList';
 import { noteById } from './coachFacts';
 
 /** The intake focus areas (SPEC 14 item 2) that have a day here. */
@@ -45,13 +46,13 @@ function areaMoves(rule: AreaRule, pool: (pattern: Pattern) => Profile[]): Profi
 export function focusCard(area: SessionArea, input: QuickInput, deps0: QuickDeps, day0?: { id: string; rule: AreaRule }): Concept | null {
   const deps = quickDepsFor(input.base, deps0);
   const base = input.base;
-  const never = new Set((base.never ?? []).map(deps.data.sameAs));
-  const love = new Set((base.love ?? []).map(deps.data.sameAs));
+  const never = neverRule(deps.data, base.never);
+  const love = new Set((base.love ?? []).flatMap((id) => loveKeysOf(deps.data, id)));
   const pool = (pattern: Pattern): Profile[] => {
     const ids = deps.data.patterns[pattern].candidates
       .filter((c) => !c.timed)
       .map(workoutIdOf)
-      .filter((id) => deps.usable!(id) && sureGear(deps.data, id, base.gym) && !never.has(deps.data.sameAs(id)));
+      .filter((id) => deps.usable!(id) && sureGear(deps.data, id, base.gym) && !never(id));
     // Fewest left swipes first, and a move the person loves leads its pattern; else the ladder's order (best gear first).
     const ranked = rankSoft(ids, base.soft);
     return [...ranked.filter((id) => love.has(deps.data.sameAs(id))), ...ranked.filter((id) => !love.has(deps.data.sameAs(id)))].map((id) => deps.profileOf(id, deps.name(id)));

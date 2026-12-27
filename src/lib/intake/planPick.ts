@@ -169,7 +169,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   const facts = [
     builds && !daysMatch ? `It builds muscle, ${plan.daysPerWeek} days a week.` : builds ? 'It builds muscle.' : !daysMatch ? `It runs ${plan.daysPerWeek} days a week.` : null,
     newLifter && plan.level === 'intermediate' ? 'It expects some experience, so start light.' : null,
-    swappedLine(swapped, skipped),
+    swappedLine(swapped, skipped, !!a.never?.length),
     eased ? easedMoves(eased) || null : null,
   ].filter((x): x is string => !!x);
   const reason = [elsewhere ? 'It needs no equipment, so it runs here too.' : `Picked for ${list(used)}.`, ...facts].join(' ');
@@ -208,7 +208,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
   const quick = mismatch || (timed && longer && a.minutes! <= 30) ? 'primary' : (timed && avg >= a.minutes! * WELL_OVER) || a.experience === 'new' ? 'secondary' : null;
   const match = goalMatch && daysMatch && !mismatch && !unmetCustomization(a) && !unwantedCardio && beginnerMatch(plan, a, avg);
   // Round 3 (B2): one line up front; the why stays one tap away (reason and warning, every fact kept).
-  const summary = match ? null : [`Closest: ${plan.daysPerWeek} days, about ${avg} min.`, swappedLine(swapped, skipped), eased ? easedLine(eased) : null].filter(Boolean).join(' ');
+  const summary = match ? null : [`Closest: ${plan.daysPerWeek} days, about ${avg} min.`, swappedLine(swapped, skipped, !!a.never?.length), eased ? easedLine(eased) : null].filter(Boolean).join(' ');
 
   return {
     title: mismatch ? mismatchTitle : match ? 'Your plan' : 'Closest plan we have',

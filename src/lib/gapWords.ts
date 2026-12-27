@@ -4,7 +4,7 @@
 import type { Gap, Reason } from './generator/types';
 import type { DayFate, Eased, EasedMove } from './intake/easePlan';
 import type { Pattern } from './swap';
-import { cap, list, wordList } from './words';
+import { cap, list, plural, wordList } from './words';
 
 export const JOINT_WORD: Record<string, string> = { lower_back: 'lower back', knees: 'knees', shoulders: 'shoulders', wrists: 'wrists', neck: 'neck', hips: 'hips' };
 
@@ -89,9 +89,10 @@ export function gapLines(gaps: readonly Gap[]): string[] {
   return [...(gear.length ? [`Nothing here for ${names(gear, 'more', 'and')}: that takes gear you don't have.`] : []), ...own.map((g) => `No ${names(g.items, 'others', 'or')}: ${becauseWords(g.reason)}.`)];
 }
 
-const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
+const moves = (n: number) => plural(n, 'move', 'moves');
 
-const plural = (name: string) => /[^s]s$/.test(name);
+/** Whether a move's name reads as more than one: "Pushups stay", "Elbow Plank stays". */
+const readsPlural = (name: string) => /[^s]s$/.test(name);
 const onDays = (days: readonly number[]) => `on Day${days.length > 1 ? 's' : ''} ${list(days.map(String))}`;
 /** Days with the same fate together, in the order they come. */
 function fates(days: readonly DayFate[]): Array<DayFate & { on: number[] }> {
@@ -112,7 +113,7 @@ function fateOf({ days }: EasedMove): 'changed' | 'left' | 'stays' | 'mixed' {
 /**
  * A shipped plan made around their answers (intake/easePlan.ts). Moves with one fate are counted, one sentence per
  * reason: "1 move changed and 2 left out: you asked to go easy on your knees." A move that stays is named with its
- * days, and a move with more than one fate is said once, day by day: "You asked never to see Elbow Plank: left out
+ * days ("You asked never to see Pushups; they stay on Days 1 and 2 because nothing else fits there."), and a move with more than one fate is said once, day by day: "You asked never to see Elbow Plank: left out
  * on Day 1, stays on Day 2 because nothing else fits there."
  */
 export function easedLine({ moves: all, joints }: Eased): string | null {
@@ -124,12 +125,12 @@ export function easedLine({ moves: all, joints }: Eased): string | null {
     return [`${what}: ${why === 'easy' ? becauseWords({ why: ['easy'], joints }) : `you asked never to see ${c + l === 1 ? 'it' : 'them'}`}.`];
   });
   for (const m of of('mixed')) {
-    const said = fates(m.days).map((f) => (f.stays ? `${plural(m.name) ? 'stay' : 'stays'} ${onDays(f.on)} because nothing else fits there` : f.to ? `replaced by ${f.to} ${onDays(f.on)}` : `left out ${onDays(f.on)}`)).join(', ');
+    const said = fates(m.days).map((f) => (f.stays ? `${readsPlural(m.name) ? 'stay' : 'stays'} ${onDays(f.on)} because nothing else fits there` : f.to ? `replaced by ${f.to} ${onDays(f.on)}` : `left out ${onDays(f.on)}`)).join(', ');
     lines.push(m.why === 'never' ? `You asked never to see ${m.name}: ${said}.` : `To go easy on ${yourJoints(joints, joints.length)}, ${m.name}: ${said}.`);
   }
   const on = new Map<string, string[]>();
   for (const m of of('stays')) { const days = onDays(m.days.map((f) => f.day)); on.set(days, [...(on.get(days) ?? []), m.name]); }
-  for (const [days, names] of on) lines.push(`${list(names)} ${names.length > 1 || plural(names[0]!) ? 'stay' : 'stays'} ${days}: nothing else fits there.`);
+  for (const [days, names] of on) lines.push(`You asked never to see ${list(names)}; ${names.length > 1 || readsPlural(names[0]!) ? 'they stay' : 'it stays'} ${days} because nothing else fits there.`);
   return lines.length ? lines.join(' ') : null;
 }
 
@@ -140,7 +141,7 @@ export function easedLine({ moves: all, joints }: Eased): string | null {
 export function easedMoves({ moves: all }: Eased): string {
   const now = all.filter((m) => fateOf(m) === 'changed').map((m) => {
     const f = fates(m.days);
-    return `${m.name} ${plural(m.name) ? 'are' : 'is'} now ${f.length === 1 ? f[0]!.to : list(f.map((x) => `${x.to} ${onDays(x.on)}`))}.`;
+    return `${m.name} ${readsPlural(m.name) ? 'are' : 'is'} now ${f.length === 1 ? f[0]!.to : list(f.map((x) => `${x.to} ${onDays(x.on)}`))}.`;
   });
   const left = all.filter((m) => fateOf(m) === 'left').map((m) => m.name);
   return [...now, ...(left.length ? [`Nothing here stands in for ${list(left)}.`] : [])].join(' ');
