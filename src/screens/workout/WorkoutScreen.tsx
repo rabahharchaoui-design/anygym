@@ -28,7 +28,7 @@ import { groupNextOf } from './groupNext';
 import { useWorkout } from './useWorkout';
 import { LOAD_TYPE_CHOICES } from './exerciseLoad';
 import { FinishAskSheet, UndoStuckSheet, UnsavedSheet } from './FinishSheets';
-import { UnsavedNotice } from './UnsavedNotice';
+import { UnsavedLive, UnsavedNotice } from './UnsavedNotice';
 import { WorkoutHeader } from './WorkoutHeader';
 import { WorkoutStage } from './WorkoutStage';
 import { useAddExercise } from './useAddExercise';
@@ -181,6 +181,7 @@ export function WorkoutScreen() {
   return (
     <div className={styles.screen} data-workout-screen data-resting={(rest && !w.error) || undefined} data-pair={pairNext ? true : undefined}>
       <WorkoutHeader w={w} now={now} exerciseId={exerciseId} go={go} onBack={() => goList()} onFinish={() => finish()} finishBusy={finishBusy} />
+      <UnsavedLive />
       {!exerciseId && <UnsavedNotice at="list" />}
 
       <WorkoutStage w={w} view={view} exerciseId={exerciseId} expanding={expanding} fallback={fallback} dir={dir} reduce={reduce} viewRef={viewRef} onBack={() => goList('none')} />

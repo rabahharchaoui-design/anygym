@@ -14,6 +14,8 @@ type Props = {
   blocked: boolean;
   onLog: (row: PendingRow) => void;
   onBlocked: (row: PendingRow) => void;
+  /** This row's Log was tapped and is not saved: trying it again is not the advice. */
+  submitted?: boolean;
   /** The one time swipe tip ("swipe a set to delete it"), shown here over Log set while it is due. */
   swipeTip?: boolean;
 };
@@ -21,7 +23,7 @@ type Props = {
 /** Which Log set block last set the workout screen's --log-dock. */
 const dockOwner = new WeakMap<HTMLElement, HTMLElement>();
 
-export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false }: Props) {
+export function LogSetButton({ row, blocked, onLog, onBlocked, submitted = false, swipeTip = false }: Props) {
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
   // A double tap is one set: the second tap at the same spot never logs the row that moved up under it.
   const repeat = useSameSpotTap();
@@ -60,7 +62,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
   };
   return (
     <div className={styles.logSet} data-log-dock ref={dock}>
-      <UnsavedNotice at="log" />
+      <UnsavedNotice at="log" tryLog={!blocked && !submitted} />
       {swipeTip && (
         <div className={`${styles.tipSlot} ${swipeActive ? styles.tipSlotReserved : ''}`}>
           <Hint id="swipeSet" className={styles.swipeHint} point="down" compact plain />

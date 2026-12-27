@@ -243,7 +243,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
       {/* Board 02: "Log set" is the anchor of the screen, pinned at the bottom above the rest bar and
           the safe area; the set lines scroll under it. It logs the current line, as its square does. */}
-      {canLog && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} swipeTip={logged.length > 0 && !nudge && !allDone} />}
+      {canLog && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} submitted={slots[slotOf(current)]?.submitted !== undefined} swipeTip={logged.length > 0 && !nudge && !allDone} />}
 
       {/* PLAN HT1: the How to section, after the whole logger (Log set included) and past the first
           screen: the logger is laid out exactly as without it. */}

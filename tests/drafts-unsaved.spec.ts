@@ -1,7 +1,7 @@
 // While what was typed is in no store on the phone, the workout says so and keeps saying it; once a
 // write lands the notice goes by itself and the value is there after a reload (lib/draftUnsaved.ts).
 import { expect, test, type Page } from './fixtures';
-import { exerciseView, fillReps, navIdle, pagePast, shotOn, squat } from './workout-helpers';
+import { exerciseView, fillReps, navIdle, pagePast, quickWith, shotOn, squat } from './workout-helpers';
 
 const PHONE = 'iPhone 15';
 test.beforeEach(() => test.skip(test.info().project.name !== PHONE, `runs on ${PHONE}`));
@@ -99,3 +99,36 @@ for (const [name, size] of [['iPhone 15', null], ['320 wide', { width: 320, heig
     await expect(notice(page)).toHaveCount(0);
   });
 }
+
+test('Log set fails too, or has no weight yet: the short words; the screen reader line stays one element', async ({ page }) => {
+  const SHORT = 'What you typed is not saved yet. Keep AnyGym open.';
+  const view = await squat(page);
+  const live = page.getByTestId('drafts-unsaved-live');
+  await expect(live).toHaveText('');
+  await live.evaluate((el) => void (el.dataset.same = 'yes'));
+  await refuseDrafts(page, { local: true, idb: true });
+  await fillReps(view, view.getByTestId('set-todo').first(), 12);
+  await expect(notice(page)).toHaveText(WORDS);
+  await expect(live).toHaveText(SHORT);
+
+  // Log set needs the same store, so it fails and says so; "try Log set" would be a dead end.
+  await view.getByTestId('log-set').tap();
+  await expect(page.getByText('Could not save that set')).toBeVisible();
+  await expect(notice(page)).toHaveText(SHORT);
+
+  await page.getByRole('button', { name: 'Back to the list' }).tap();
+  await expect(notice(page)).toHaveText(SHORT);
+  await navIdle(page);
+  await expect(live).toHaveAttribute('data-same', 'yes');
+  await expect(page.getByRole('status').filter({ hasText: 'What you typed' })).toHaveCount(1);
+});
+
+test('no weight picked yet: Log set cannot help, so it is not named', async ({ page }) => {
+  await page.goto('./');
+  await quickWith(page, [['back squat', 'Barbell Back Squat']]);
+  const view = exerciseView(page, 'barbell-back-squat');
+  await expect(view.getByTestId('log-set')).toHaveAttribute('aria-disabled', 'true');
+  await refuseDrafts(page, { local: true, idb: true });
+  await fillReps(view, view.getByTestId('set-todo').first(), 12);
+  await expect(notice(page)).toHaveText('What you typed is not saved yet. Keep AnyGym open.');
+});
