@@ -1,5 +1,6 @@
 // A shared, bounded priority budget. No database, catalog or screen dependencies.
 import { FOCUS_PARTS, FOCUS_PICKS, type FocusPickId } from '../intake/options';
+import type { Reason } from '../generator/types';
 import type { Muscle } from '../order';
 
 export function normalizeFocusPicks(picks: readonly string[] = []): FocusPickId[] {
@@ -89,6 +90,8 @@ export type FocusResult = {
   noMove?: true;
   /** PLAN 3.6g: with `noMove`, the app has exercises for it and this gym has the equipment for none of them: said as that, never as "no exercises yet". */
   gear?: true;
+  /** With `noMove`: this gym can do some, and the person's own answers leave them all out (a joint, the never list, years of training). Never said as missing gear. */
+  blocked?: Reason;
   /** PLAN 3.6g2: no exercise of its own here, but moves of this plan work it as a helper muscle (rows for the lats): never said to need equipment. */
   helped?: true;
   /** PLAN 3.6g: the sets it is still short of FOCUS_MUSCLE_MIN a week (for an area: its muscle with the fewest that has an exercise). Absent when it is there, has plenty or has no exercise. */

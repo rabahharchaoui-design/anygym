@@ -51,7 +51,7 @@ describe('1. strict rank: a lower pick never gets more extra than a higher pick 
         if (!why) continue;
         left[why] = (left[why] ?? 0) + 1;
         // Said on its row: "no exercises yet" or "needs equipment"; 20 sets as "plenty" or "as much as is useful now"; "its exercises are at their most sets".
-        expect(said(p), `${p.id} ${key(s)}`).toMatch(why === 'no exercise' ? /no exercises yet|needs equipment/ : why === 'limit' ? /plenty|As much as is useful now|Covered by/ : /Its exercises are at their most sets|Covered by/);
+        expect(said(p), `${p.id} ${key(s)}`).toMatch(why === 'no exercise' ? /no exercises yet|no exercise |needs equipment/ : why === 'limit' ? /plenty|As much as is useful now|Covered by/ : /Its exercises are at their most sets|Covered by/);
         if (why === 'limit') expect(Math.max(...counts(p), p.total), `${p.id} ${key(s)}`).toBeGreaterThanOrEqual(20);
       }
       // Extra that came with a higher pick's work is said on the row, so the numbers read true.

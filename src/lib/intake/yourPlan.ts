@@ -100,7 +100,9 @@ export function yourPlanWords(applied: Applied, a: IntakeAnswers, days: number):
   notes.push(...gapLines(applied.gapWhy ?? []));
   const misses: string[] = [];
   // Ranked picks (focusPicks) get their own line beside the reveal's taps: lib/intake/focusFit.ts.
-  if (applied.focusMissed.length) misses.push(`extra ${list(applied.focusMissed.map(focusWorkWord))} work`);
+  // Nor is it room when their own answers leave out its exercises: that line says why.
+  const noRoom = applied.focusMissed.filter((f) => !applied.focusReport?.priorities.some((p) => p.id === f && p.blocked));
+  if (noRoom.length) misses.push(`extra ${list(noRoom.map(focusWorkWord))} work`);
   if (applied.lovedMissed.length) misses.push(applied.lovedMissed.length === 1 ? 'the exercise you love' : `${applied.lovedMissed.length} exercises you love`);
   if (misses.length) notes.push(`No room for ${list(misses)} here.`);
   const timed = a.minutes !== undefined && a.minutes < 75;

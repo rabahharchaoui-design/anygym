@@ -1,8 +1,8 @@
 // The plan reveal for sore knees (SPEC 14, 15): with no gear and 4 days or more no plan can be built, and the
 // one shipped plan that fits holds a walking lunge. It was then empty ("No home plan yet"); now that plan is
 // made around the knees, says so, and is saved as a plan of its own. A gap never blames gear the gym has.
-import { expect, test } from './fixtures';
 import { EQUIPMENT_IDS } from '../src/db/types';
+import { expect, test } from './fixtures';
 import { drafted } from './helpers/intakeFunnel';
 import { largestTextExact } from './helpers/largeText';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -42,4 +42,19 @@ test('a full gym with sore knees is told about the knees, not about gear', async
   await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: [...EQUIPMENT_IDS], days: 4, minutes: 45 });
   await expect(page.getByTestId('reveal-warning')).toContainText('No lunges or leg extensions: you asked to go easy on your knees.');
   await expect(page.getByTestId('reveal-card')).not.toContainText("gear you don't have");
+});
+
+test('a focus pick the sore shoulders leave out says the shoulders, on its row and in the line @matrix', async ({ page }) => {
+  await drafted(page, 'reveal', { ...ANSWERS, place: 'home', equipmentFor: 'home', equipment: ['dumbbells', 'flat_bench'], days: 3, easyOn: ['shoulders'], focusPicks: ['triceps', 'abs'] });
+  await expect(page.getByTestId('focus-line-triceps')).toHaveText(/Triceps\s*no exercise\s*Easy on your shoulders/);
+  await expect(page.getByTestId('focus-fit')).toContainText('Triceps gets no exercise of its own: you asked to go easy on your shoulders.');
+  await expect(page.getByTestId('reveal-card')).not.toContainText(/equipment you do not have here|with this equipment|No exercises for triceps/);
+  await checkLayout(page, { primary: page.getByTestId('reveal-cta').locator('button') });
+});
+
+test('a full gym, front shoulders, sore shoulders: the same, never "no exercises yet"', async ({ page }) => {
+  await drafted(page, 'reveal', { ...ANSWERS, place: 'full', equipmentFor: 'full', equipment: [...EQUIPMENT_IDS], days: 3, easyOn: ['shoulders'], focusPicks: ['front_delts', 'abs'] });
+  await expect(page.getByTestId('focus-line-front_delts')).toContainText('Easy on your shoulders');
+  await expect(page.getByTestId('focus-fit')).toContainText('Front shoulders gets no exercise of its own: you asked to go easy on your shoulders.');
+  await expect(page.getByTestId('reveal-card')).not.toContainText('yet');
 });
