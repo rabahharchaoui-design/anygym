@@ -1,7 +1,7 @@
 // The plan reveal for sore knees (SPEC 14, 15): with no gear and 4 days or more no plan can be built, and the
 // one shipped plan that fits holds a walking lunge. It was then empty ("No home plan yet"); now that plan is
 // made around the knees, says so, and is saved as a plan of its own. A gap never blames gear the gym has.
-import { expect, test } from './fixtures';
+import { expect, test, type Locator } from './fixtures';
 import { drafted, FULL_KIT } from './helpers/intakeFunnel';
 import { largestTextExact } from './helpers/largeText';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
@@ -60,6 +60,21 @@ test('never moves a day cannot do without stay, each named with its day', async 
   await expect(page.getByTestId('day-card-title')).toBeVisible();
   const mine = (await dbAll<{ source: string; definition: { days: Array<{ blocks: unknown[] }> } }>(page, 'plans')).filter((p) => p.source === 'generated');
   for (const d of mine[0]!.definition.days) expect(d.blocks.length).toBeGreaterThanOrEqual(3);
+});
+
+test('the longest name takes two lines at most, on the reveal and on the Plan tab @matrix', async ({ page }) => {
+  const lines = (at: Locator) => at.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
+  const answers = { ...HOME, easyOn: ['knees', 'wrists'] };
+  await drafted(page, 'reveal', answers);
+  await expect(page.getByTestId('reveal-plan-name')).toHaveText('No Equipment 3 Day, easy on knees and wrists');
+  expect(await lines(page.getByTestId('reveal-plan-name'))).toBeLessThanOrEqual(2);
+  await page.getByTestId('reveal-cta').locator('button').tap();
+  await expect(page.getByTestId('day-card-title')).toBeVisible();
+  const [mine] = (await dbAll<{ id: string; source: string }>(page, 'plans')).filter((p) => p.source === 'generated');
+  await page.goto(`./#/plans/${mine!.id}`);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('No Equipment 3 Day, easy on knees and wrists');
+  expect(await lines(title), 'the Plan tab heading').toBeLessThanOrEqual(2);
 });
 
 test('a full gym with sore knees is told about the knees, not about gear', async ({ page }) => {

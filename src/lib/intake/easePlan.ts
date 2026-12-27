@@ -48,6 +48,10 @@ const rawBlock = (b: PlanBlock): Record<string, unknown> => {
 /** The joints in the app's own order, whatever order they were tapped in: the same answers, the same plan. */
 const inOrder = (easyOn: readonly string[]) => Object.keys(JOINT_WORD).filter((j) => easyOn.includes(j));
 
+const MADE_FROM = 'Made from ';
+/** A definition this file wrote (its name says little, so a second one takes a number: db/savedPlans.ts). */
+export const isEased = (raw: Record<string, unknown>): boolean => typeof raw.source === 'string' && raw.source.startsWith(MADE_FROM);
+
 /** A plan's name is one or two lines on the smallest phone. */
 export const EASED_NAME_MAX = 48;
 /** "No Equipment 3 Day, easy on knees": the joints by name while they are few and short, else how many. */
@@ -136,7 +140,7 @@ export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
     ...head,
     name: joints.length ? nameOf(name, joints) : name,
     summary: [summary, easedLine(eased)].filter(Boolean).join(' '),
-    source: `Made from ${plan.id}`,
+    source: `${MADE_FROM}${plan.id}`,
     days: days.map(({ blocks, finisher, ...day }) => ({
       ...day,
       blocks: blocks.map(rawBlock),

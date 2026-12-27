@@ -8,7 +8,7 @@ import { easedPick } from '../../data/easedPlan';
 import { definitionPlan, PLANS } from '../../data/plans';
 import { equipmentPreset } from '../../db/gyms';
 import { MIN_MOVES } from '../generatorRules';
-import { easePlan } from '../intake/easePlan';
+import { EASED_NAME_MAX, easePlan } from '../intake/easePlan';
 import type { IntakeAnswers } from '../intake/funnel';
 import { DAYS, EXPERIENCE } from '../intake/options';
 import { explainPick, pickPlan } from '../intake/planPick';
@@ -93,6 +93,16 @@ describe('the plan reveal is never empty because of Go easy on', () => {
   it('the joints in any order are the same plan, and a never exercise it does not hold changes nothing', () => {
     expect(easedPick({ ...sore, easyOn: ['wrists', 'knees'] })!.plan).toEqual(easedPick({ ...sore, easyOn: ['knees', 'wrists'] })!.plan);
     expect(easedPick({ ...sore, never: ['leg-press'] })!.plan.id).toBe(easedPick(sore)!.plan.id);
+  });
+  it('a name is short: two joints by name when they fit, else how many', () => {
+    const name = (easyOn: IntakeAnswers['easyOn']) => easedPick({ ...sore, easyOn })!.plan.name;
+    expect(name(['knees', 'hips'])).toBe('No Equipment 3 Day, easy on knees and hips');
+    expect(name(['knees', 'hips', 'neck'])).toBe('No Equipment 3 Day, easy on 3 joints');
+    for (const base of PLANS)
+      for (const a of JOINTS) for (const easyOn of [[a], ...JOINTS.filter((b) => b !== a).map((b) => [a, b]), [...JOINTS]]) {
+        const made = easePlan(base, { data: SWAP_DATA, gym: equipmentPreset('full', 'lb'), easyOn, skilled: true, profile: profileFor, name: (id) => id, eachSide: () => false });
+        if (made) expect(`${made.raw.name as string} 2`.length, made.raw.name as string).toBeLessThanOrEqual(EASED_NAME_MAX);
+      }
   });
   it('every shipped plan with nothing ruled out reads back the same', () => {
     for (const base of PLANS) {
