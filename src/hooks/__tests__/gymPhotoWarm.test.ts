@@ -32,6 +32,22 @@ describe('busyNow: when the gym photos wait', () => {
   });
 });
 
+it('busyNow: a later workout has its own first seconds, though nobody asked in between', () => {
+  const location = { hash: '#/workout/1' };
+  vi.stubGlobal('window', { location });
+  let now = 0;
+  const busy = busyNow(() => now);
+  expect(busy()).toBe(true);
+  now = 600_000; // a retry ten minutes later lands in the next workout
+  location.hash = '#/workout/2';
+  expect(busy()).toBe(true);
+  now += WORKOUT_FIRST_MS - 1;
+  location.hash = '#/workout/2/exercise/squat'; // the same workout, one screen in
+  expect(busy()).toBe(true);
+  now += 1;
+  expect(busy()).toBe(false);
+});
+
 it('its fetches stay out of the service worker\'s photo rule', () => {
   for (const url of ['/anygym/ex/Barbell_Squat/0.webp?v=abc1234', '/anygym/ex/Barbell_Squat/0.webp']) {
     expect(PHOTO_URL_PATTERN.test(url)).toBe(true);

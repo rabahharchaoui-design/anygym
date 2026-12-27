@@ -3,8 +3,9 @@
 // for offline, quietly: a few at a time in idle time, first frames first (lib/gymPhotos.ts). Never on
 // mobile data or Save Data where the browser tells, never during a run or a workout's first seconds,
 // never while the page is hidden or the phone is short of room. Another gym: its set. Its own small
-// file, loaded after the app has settled. The decks' extra moves nobody approved stay as they were:
-// their photos are asked for only while a deck is open (PLAN DECK1, tests/verify-3.5e.spec.ts).
+// file, loaded after the app has settled. The decks' extra moves (their use in a deck approved by the
+// owner, Dec 20) load their photos only while a deck is open, by that rule (PLAN DECK1,
+// tests/verify-3.5e.spec.ts); saving them ahead too is an open question for the owner.
 // Sizes: data/__tests__/gymPhotoSizes.test.ts.
 import { onApprovedChange } from '../data/candidateGate';
 import { assetUrl, demoFor } from '../data/exerciseInfo';
@@ -38,14 +39,15 @@ const link = () => (navigator as Navigator & { connection?: Link }).connection;
 /** The browser says this is mobile data (Safari never tells). */
 const onMobileData = () => ['cellular', 'wimax', 'bluetooth'].includes(link()?.type ?? '');
 
-/** `busy`: a run, a screen sliding, or a workout opened under 20 s ago. Asked again and again, so it sees the workout open. */
+/** `busy`: a run, a screen sliding, or a workout under 20 s from when it was first seen here. Kept per workout: nobody may ask between two of them. */
 export function busyNow(clock: () => number = Date.now): () => boolean {
-  let workoutSince: number | null = null;
+  let workout: { id: string; since: number } | null = null;
   return () => {
     const { hash } = window.location;
-    if (!/^#\/workout(\/|$|\?)/.test(hash)) workoutSince = null;
-    else workoutSince ??= clock();
-    return liveRunInMemory() || /^#\/run(\/|$|\?)/.test(hash) || transitionRunning() || (workoutSince !== null && clock() - workoutSince < WORKOUT_FIRST_MS);
+    const id = /^#\/workout(?:\/([^/?]*)|$|\?)/.exec(hash);
+    if (!id) workout = null;
+    else if (workout?.id !== (id[1] ?? '')) workout = { id: id[1] ?? '', since: clock() };
+    return liveRunInMemory() || /^#\/run(\/|$|\?)/.test(hash) || transitionRunning() || (workout !== null && clock() - workout.since < WORKOUT_FIRST_MS);
   };
 }
 
