@@ -3,7 +3,7 @@
 // touchstart on the element under the finger, touchmoves at a finger's pace, then a touchend. No
 // mouse or pointer events are sent: only the touch stream moves the card.
 import { expect, type Locator, type Page } from '../fixtures';
-import { CLOSE_GUARD_MS } from '../../src/ui/sheetStack';
+import { GUARD_MS } from '../../src/lib/tapGuard';
 
 /** PLAN Q4: `dy` moves the finger up (negative) or down too; left out, it stays 1 px below its start, as before. `onTarget`: the touch goes to the target even if something covers that point (the deck's own edge dead zone, under the shell's edge strip). */
 type Path = { x: number; y: number; dx: number; dy?: number; steps: number; stepMs: number; holdMs: number; onTarget?: boolean };
@@ -296,9 +296,9 @@ export async function asDoubleTap(attempt: () => Promise<number>, again: () => P
 
 /**
  * After a sheet or dialog closes under a tap, a tap near that spot is the second half of a double tap
- * and the app swallows it for CLOSE_GUARD_MS + 120 ms from the closing tap's finger down (ui/sheetStack).
+ * and the app swallows it for GUARD_MS + 120 ms from the closing tap's finger down (ui/sheetStack).
  * A real person's next deliberate tap comes later than that; a test taps at once, so it waits it out.
  */
 export async function waitOutCloseGuard(page: Page) {
-  await page.waitForTimeout(CLOSE_GUARD_MS + 150);
+  await page.waitForTimeout(GUARD_MS + 150);
 }
