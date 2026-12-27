@@ -12,7 +12,7 @@ import { loadDeckCandidates } from '../db/deckCandidates';
 import { framesFirst, gymExerciseIds } from '../lib/gymPhotos';
 import { liveRunInMemory } from '../lib/liveRunProbe';
 import { LIVE_START, subscribeLive, type LiveState } from '../lib/liveState';
-import { browserWarmDeps, PHOTO_CACHE, warmPhotos, type WarmResult } from '../lib/photoWarm';
+import { browserWarmDeps, PHOTO_CACHE, picturesFreed, warmPhotos, type WarmResult } from '../lib/photoWarm';
 import { warmRounds } from '../lib/warmRounds';
 import { transitionRunning } from '../ui/nav';
 import { pageLeaving } from '../ui/pageLeaving';
@@ -27,6 +27,8 @@ const LOOK_AGAIN_MS = 2_000;
 const ROOM_BYTES = 50_000_000;
 /** The app's own files come first on a first visit: wait for them at most this long. */
 const APP_FIRST_MS = 15_000;
+
+const NO_ROOM: WarmResult = { saved: 0, kept: 0, failed: 0, stopped: true, full: true };
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -46,7 +48,9 @@ export function busyNow(clock: () => number = Date.now): () => boolean {
   };
 }
 
+/** The app cleared its pictures for the person's own data in this visit, or little room is left. */
 async function shortOfRoom(): Promise<boolean> {
+  if (picturesFreed() > 0) return true;
   try {
     const { quota, usage } = await navigator.storage.estimate();
     return quota !== undefined && usage !== undefined && quota - usage < ROOM_BYTES;
@@ -75,7 +79,7 @@ async function saveInto(cacheName: string, urls: readonly string[], busy: () => 
     while (busy() && !signal.aborted) await wait(LOOK_AGAIN_MS);
   };
   const r = await warmPhotos(await missingFrom(cacheName, urls), { ...own, idle, online: () => own.online() && !onMobileData() }, signal);
-  if (r.stopped || r.failed || !r.saved) return r;
+  if (r.stopped || r.failed || !r.saved || picturesFreed() > 0) return r;
   // The service worker empties its photo cache when the phone runs out (purgeOnQuotaError) and tells nobody.
   return (await missingFrom(cacheName, urls)).length ? { ...r, stopped: true, full: true } : r;
 }
@@ -101,11 +105,12 @@ export function startGymPhotoWarm(planUrls: readonly string[]): () => void {
   const round = async (signal: AbortSignal): Promise<WarmResult> => {
     if (!appKept && 'serviceWorker' in navigator) await Promise.race([navigator.serviceWorker.ready, wait(APP_FIRST_MS)]);
     appKept = true;
-    if (await shortOfRoom()) return { saved: 0, kept: 0, failed: 0, stopped: true, full: true };
+    if (await shortOfRoom()) return NO_ROOM;
     const urls = [...new Set([...planUrls, ...(gymUrls ? gymUrls.split('\n') : [])])];
     const deck = (u: string) => u.includes('/exc/');
     const sure = await saveInto(PHOTO_CACHE, urls.filter((u) => !deck(u)), busy, signal);
     if (sure.stopped) return sure;
+    if (await shortOfRoom()) return NO_ROOM;
     const extra = await saveInto(DECK_PHOTO_CACHE, urls.filter(deck), busy, signal);
     if (!extra.stopped) void keptDeckMoves();
     return { ...extra, failed: sure.failed + extra.failed };

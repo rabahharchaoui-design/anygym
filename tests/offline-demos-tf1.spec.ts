@@ -83,10 +83,11 @@ test('offline with a demo that is not on the phone: the plain line, no picture',
     const info = await openInfo(page, 'Barbell Back Squat');
     await expect(info.getByTestId('demo-soon')).toHaveText('Photos show when you are back online');
     await expect(info.locator('img[alt$="position"]')).toHaveCount(0);
+    // Still offline: back online the open info asks for its own photos.
+    expect(await keptPhotos(page)).toEqual([]);
   } finally {
     await context.setOffline(false);
   }
-  expect(await keptPhotos(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
 
