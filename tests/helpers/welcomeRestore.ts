@@ -28,14 +28,14 @@ export async function openPicker(page: Page) {
 
 export const jsonFile = (text: string) => ({ name: 'anygym-backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
-/** The old phone: one gym "My Gym" (its own weights) and, unless `bare`, a profile (its questions answered with Female) and a workout; backed up from You. `own`: what else its gym says. */
-export async function backupOfOldPhone(page: Page, bare = false, own: Record<string, unknown> = {}): Promise<string> {
+/** The old phone: one gym "My Gym" (its own weights) and, unless `bare`, a profile (its questions answered with Female) and a workout; backed up from You. `own`: what else its gym says; `others`: its other gyms, not in use. */
+export async function backupOfOldPhone(page: Page, bare = false, own: Record<string, unknown> = {}, others: Record<string, unknown>[] = []): Promise<string> {
   await page.addInitScript(() => {
     for (const k of ['share', 'canShare']) Object.defineProperty(Navigator.prototype, k, { value: undefined, configurable: true });
   });
   await welcome(page);
   const gym = (await dbAll<G>(page, 'gyms'))[0]!;
-  await dbPut(page, { gyms: [{ ...gym, id: 'old-gym', stackStep: 10, createdAt: 1000, ...own }] });
+  await dbPut(page, { gyms: [{ ...gym, id: 'old-gym', stackStep: 10, createdAt: 1000, ...own }, ...others.map((o, i) => ({ ...gym, id: `other-gym-${i}`, isActive: false, ...o }))] });
   await page.evaluate(
     (id) =>
       new Promise<void>((resolve, reject) => {

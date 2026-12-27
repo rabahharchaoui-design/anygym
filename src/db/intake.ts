@@ -2,6 +2,7 @@
 // fields, no new store); the durable "intake done" flag is profile.intakeDoneAt, mirrored in
 // localStorage so the first paint already knows. An existing user (a profile, a workout or a plan
 // in use) never sees the funnel open by itself; Settings can always open it again.
+import { getActiveGym } from './bootstrap';
 import { equipmentPreset } from './gyms';
 import { setGymUnit } from './equipment';
 import { db as defaultDb, type AnyGymDB } from './schema';
@@ -195,13 +196,8 @@ export async function clearIntakeDraft(db: AnyGymDB = defaultDb, redo = false): 
 
 export const gymWasRestored = async (db: AnyGymDB = defaultDb): Promise<boolean> => !!(await db.kv.get(GYM_RESTORED_KEY).catch(() => undefined));
 
-const activeGym = async (db: AnyGymDB): Promise<Gym | undefined> => {
-  const gyms = await db.gyms.orderBy('createdAt').toArray();
-  return gyms.find((g) => g.isActive) ?? gyms[0];
-};
-
 /** The gym in use, when it came from a backup that left the questions open: they never ask about it (lib/intake/keptGym.ts). */
-export const keptGym = async (db: AnyGymDB = defaultDb): Promise<Gym | undefined> => ((await gymWasRestored(db)) ? activeGym(db) : undefined);
+export const keptGym = async (db: AnyGymDB = defaultDb): Promise<Gym | undefined> => ((await gymWasRestored(db)) ? getActiveGym(db) : undefined);
 
 /**
  * Issue 21: what a restore does to a first intake left open, as part of the restore itself, so an app
@@ -260,7 +256,7 @@ export type RedoStart = { answers: IntakeAnswers; gymId?: string };
  */
 export async function redoStart(current: Pick<UnitsAnswer, 'distance' | 'measure' | 'body'>, db: AnyGymDB = defaultDb): Promise<RedoStart> {
   const p = await getProfile(db);
-  const gym = await activeGym(db);
+  const gym = await getActiveGym(db);
   const saved = p?.intake ? sanitizeAnswers(p.intake) : {};
   const answers: IntakeAnswers = {
     ...saved,
