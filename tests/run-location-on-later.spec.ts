@@ -2,16 +2,19 @@
 // before the first recorded position are in the clock and in no split; one rough position that leads
 // nowhere takes nothing from a run that keeps only its time.
 import { expect, test, type Page } from './fixtures';
-import { failWatches, fixOnNewest, heldGps, holdClock, holdFor, live, pocketSeen, T0, wake } from './helpers/run';
+import { failWatches, fixOnNewest, heldGps, holdClock, holdFor, live, pocketSeen, wake } from './helpers/run';
 
 test.use({ serviceWorkers: 'block', locale: 'en-GB' });
 test.skip(() => test.info().project.name !== 'iPhone 15', 'one WebKit phone: numbers and words, not layout');
+
+/** A day after location-off timing went live: before it the run's note never says location was off (runNote.ts). */
+const DAY = new Date('2027-01-05T08:00:00Z');
 
 /** A run that starts with location off, its clock moved only by the test. */
 async function startOff(page: Page) {
   await heldGps(page);
   await pocketSeen(page);
-  await page.clock.install({ time: T0 });
+  await page.clock.install({ time: DAY });
   await page.goto('./#/run');
   await page.getByTestId('run-start').tap();
   await expect(live(page)).toBeVisible({ timeout: 8000 });
