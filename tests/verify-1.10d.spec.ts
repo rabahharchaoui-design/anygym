@@ -175,7 +175,7 @@ test.describe('1.10d verify', () => {
     expect(errors).toEqual([]);
   });
 
-  test('e localStorage throws: draft survives switching exercises, plain toast', async ({ page }) => {
+  test('e localStorage throws: draft survives switching exercises, no false warning', async ({ page }) => {
     const errors = watch(page);
     await page.addInitScript(() => {
       const real = Storage.prototype.setItem;
@@ -191,13 +191,13 @@ test.describe('1.10d verify', () => {
     await plates(page, sq, '45 lb');
     await sq.getByTestId('reps-cell').first().tap();
     await sq.getByRole('button', { name: 'More reps' }).tap();
-    const toast = page.getByRole('status').filter({ hasText: 'Drafts will not survive' });
-    await expect(toast).toBeVisible();
     await back(page);
     await page.getByTestId('row-elbow-plank').tap();
     await back(page);
     await page.getByTestId('row-barbell-back-squat').tap();
     await expect(logBtn(page)).toHaveAccessibleName('Log set 1: 135 lb × 9');
+    // IndexedDB kept it, so nothing is at risk and nothing is said (lib/draftUnsaved.ts).
+    await expect(page.getByTestId('drafts-unsaved')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

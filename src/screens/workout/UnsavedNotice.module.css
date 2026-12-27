@@ -1,0 +1,21 @@
+/* The amber line the set table already uses for "why this cannot be logged yet" (.status), given its
+   own room by where it stands. */
+.notice {
+  composes: status from './ExerciseView.module.css';
+  flex: none;
+  overflow-wrap: anywhere;
+}
+
+.notice[data-at] {
+  margin: 0;
+  padding: 0;
+}
+
+.notice[data-at='log'] {
+  padding-bottom: var(--space-2);
+}
+
+.notice[data-at='list'] {
+  padding: var(--space-2) calc(var(--space-4) + var(--safe-right)) var(--space-2) calc(var(--space-4) + var(--safe-left));
+  border-bottom: var(--divider);
+}

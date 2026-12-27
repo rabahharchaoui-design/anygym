@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAFTS_NOT_SAVED, clearDraft, clearSessionDrafts, loadDraft, onDraftStorageFail, saveDraft, settleDraft, type Draft } from '../drafts';
+import { clearDraft, clearSessionDrafts, draftsUnsaved, loadDraft, onDraftsUnsaved, saveDraft, settleDraft, type Draft } from '../drafts';
 import { captureHold, startWatch } from '../timer';
 
 // PLAN 1.10c fix 2: what the user picked survives collapsing the card and a reload; cleared on log.
@@ -110,7 +110,7 @@ describe('drafts', () => {
       throw new Error('QuotaExceededError');
     };
     let warned = 0;
-    const off = onDraftStorageFail(() => warned++);
+    const off = onDraftsUnsaved(() => warned++);
     const hold: Draft = { id: 'h', load: null, watch: { startedAt: 5_000, accumulated: 2_000 } };
     // The squat card saves, then collapses (unmounts) while the plank card is used.
     expect(saveDraft('w1', 'squat', plates, s)).toBe(false);
@@ -120,12 +120,13 @@ describe('drafts', () => {
     expect(loadDraft('w1', 'squat', s)).toEqual({ ...plates, reps: 9 });
     expect(loadDraft('w1', 'plank', s)).toEqual(hold);
     expect(warned).toBe(1);
-    expect(DRAFTS_NOT_SAVED).toBe('Drafts will not survive a reload on this phone');
+    expect(draftsUnsaved(s)).toBe(true);
     // Logged: cleared in memory too, even though storage could not be written.
     clearDraft('w1', 'squat', s);
     expect(loadDraft('w1', 'squat', s)).toBeNull();
     clearSessionDrafts('w1', s);
     expect(loadDraft('w1', 'plank', s)).toBeNull();
+    expect(draftsUnsaved(s)).toBe(false); // nothing left to lose
     off();
   });
 
@@ -142,7 +143,7 @@ describe('drafts', () => {
 
   it('with no storage at all, drafts still live in memory', () => {
     let warned = 0;
-    const off = onDraftStorageFail(() => warned++);
+    const off = onDraftsUnsaved(() => warned++);
     expect(saveDraft('mem-only', 'x', plates, null)).toBe(false);
     expect(loadDraft('mem-only', 'x', null)).toEqual(plates);
     clearDraft('mem-only', 'x', null);
@@ -159,7 +160,7 @@ describe('drafts', () => {
       if (broken) throw new Error('QuotaExceededError');
       real(k, v);
     };
-    const off = onDraftStorageFail(() => {});
+    const off = onDraftsUnsaved(() => {});
     real('anygym-drafts', JSON.stringify({ w1: { old: { ...plates, id: 'old' } } })); // from before a reload
     expect(saveDraft('w1', 'a', { ...plates, id: 'a' }, s)).toBe(false);
     clearDraft('w1', 'old', s); // fails to reach storage too

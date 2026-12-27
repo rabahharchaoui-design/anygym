@@ -6,6 +6,7 @@ import { hints } from '../../lib/hints';
 import { Button } from '../../ui/Button';
 import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import type { PendingRow } from '../../lib/setTable';
+import { UnsavedNotice } from './UnsavedNotice';
 import styles from './ExerciseView.module.css';
 
 type Props = {
@@ -59,6 +60,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, swipeTip = false 
   };
   return (
     <div className={styles.logSet} data-log-dock ref={dock}>
+      <UnsavedNotice at="log" />
       {swipeTip && (
         <div className={`${styles.tipSlot} ${swipeActive ? styles.tipSlotReserved : ''}`}>
           <Hint id="swipeSet" className={styles.swipeHint} point="down" compact plain />

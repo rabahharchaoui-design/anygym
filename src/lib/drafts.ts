@@ -9,22 +9,13 @@ import { durableRow, mirror as mirrorDurable, mirrorRow, mirrorValue, stampLocal
 import { DRAFTS_KEY as KEY, parseStore, storage, validDraft, type DraftsBlob, type StorageLike, type Store } from './draftStore';
 import { hydrated, isPhone, memoryOf, memoryValue, NO_STORAGE, read, sessionCopy, type Memory } from './draftState';
 import { withLineage } from './draftLineage';
+import { draftsSettled, noteDraftWrite, onlyInMemory } from './draftUnsaved';
 
 export type { Draft, Sent } from './draftTypes';
 import type { Draft } from './draftTypes';
 export { DRAFTS_KEY, isDraft, type DraftsBlob } from './draftStore';
 export { draftsDurableMerge } from './draftMerge';
-
-type FailListener = () => void;
-const failListeners = new Set<FailListener>();
-
-/** Called once (per storage) when drafts can no longer be saved for a reload. Returns the unsubscribe. */
-export function onDraftStorageFail(fn: FailListener): () => void {
-  failListeners.add(fn);
-  return () => void failListeners.delete(fn);
-}
-
-export const DRAFTS_NOT_SAVED = 'Drafts will not survive a reload on this phone';
+export { draftsUnsaved, onDraftsUnsaved } from './draftUnsaved';
 
 /**
  * The anygym-drafts value as the app holds it right now and the durable row for it, for a write
@@ -90,6 +81,7 @@ function persistRows(m: Memory, s: StorageLike | null): void {
   // An older run committing after a newer write must not hand localStorage its older rows (a reload
   // in between would show them): only the latest run publishes; IndexedDB takes every run's rows.
   const gen = (m.persist = (m.persist ?? 0) + 1);
+  const again = () => void mirror(m, s);
   const run = async () => {
     const out = await defaultDb.transaction('rw', defaultDb.kv, async () => {
       const store = parseStore((await defaultDb.kv.get(KEY))?.value);
@@ -127,22 +119,25 @@ function persistRows(m: Memory, s: StorageLike | null): void {
     for (const [k, d] of sent) if ((m.drafts.get(k) ?? null) === d) m.dirty.delete(k);
     for (const [k, d] of Object.entries(out.rows)) if (!m.dirty.has(k) && validDraft(d)) m.drafts.set(k, d);
     for (const k of [...m.drafts.keys()]) if (!m.dirty.has(k) && !(k in out.rows)) m.drafts.delete(k);
-    if (s && out.local === false) failed(m);
+    // IndexedDB holds them now, whatever localStorage said.
+    noteDraftWrite(m, 'stored', again);
   };
   void run().catch(() => {
-    // Neither store took it: memory keeps the row (still dirty) for the next write.
-    failed(m);
+    // Memory keeps the row (still dirty) for the next write. A newer run carries this one's rows too:
+    // only its own answer counts.
+    if (gen === m.persist) noteDraftWrite(m, 'refused', again);
   });
 }
 
-function failed(m: Memory): void {
-  if (m.failed) return;
-  m.failed = true;
-  for (const fn of [...failListeners]) fn();
+/** Mirrors the memory copy to storage, and notes how that went (draftUnsaved.ts). False when that is not known to have worked (storage full, blocked or missing). */
+function mirror(m: Memory, s: StorageLike | null): boolean {
+  const ok = writeOut(m, s);
+  // The phone's drafts may still land in IndexedDB; a storage that is not mirrored has no second copy.
+  noteDraftWrite(m, isPhone(s) ? 'pending' : 'refused', () => void mirror(m, s));
+  return ok;
 }
 
-/** Mirrors the memory copy to storage. False when that is not known to have worked (storage full, blocked or missing). */
-function mirror(m: Memory, s: StorageLike | null): boolean {
+function writeOut(m: Memory, s: StorageLike | null): boolean {
   m.local = false;
   if (s && hydrated.get(s) && isPhone(s)) {
     // IndexedDB is the authority (PLAN 2.0k): merged there first, then localStorage takes the result.
@@ -187,7 +182,6 @@ function mirror(m: Memory, s: StorageLike | null): boolean {
     if (!hydrated.get(NO_STORAGE)) hydrated.set(NO_STORAGE, {});
     persistRows(m, null);
   }
-  if (!ok) failed(m);
   return ok;
 }
 
@@ -219,8 +213,7 @@ export function hydrateDrafts(value: string | null, s = storage()): void {
  * commits), and only then, or when that failed too, is this true.
  */
 export function draftsOnlyInMemory(s = storage()): boolean {
-  const m = memoryOf(s);
-  return m.dirty.size > 0 && !m.local;
+  return onlyInMemory(memoryOf(s));
 }
 
 export function loadDraft(sessionId: string, exerciseId: string, s = storage()): Draft | null {
@@ -293,6 +286,7 @@ export function clearSessionDrafts(sessionId: string, s = storage()): void {
     m.session = null;
     m.drafts = new Map();
     m.dirty = new Set();
+    draftsSettled(m);
   }
   delete hydrated.get(s ?? NO_STORAGE)?.[sessionId];
   if (!s) {
@@ -344,7 +338,6 @@ export function draftsValue(blob: DraftsBlob): string | null {
   return sessions.length ? JSON.stringify(Object.fromEntries(sessions)) : null;
 }
 
-
 /**
  * Restore (PLAN 1.8): replaces every draft with the backup's (an empty blob clears them). The memory
  * copy is dropped so the next read fills from what was written. False when storage could not take it
@@ -355,6 +348,7 @@ export function replaceDrafts(blob: DraftsBlob, s = storage()): boolean {
   m.session = null;
   m.drafts = new Map();
   m.dirty = new Set();
+  draftsSettled(m);
   const sessions = Object.entries(blob).filter(([, per]) => Object.keys(per).length > 0);
   if (sessions.length === 1) {
     const [sid, per] = sessions[0]!;
