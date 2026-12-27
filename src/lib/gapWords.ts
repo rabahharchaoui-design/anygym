@@ -1,11 +1,10 @@
 // The one place that says why a movement is missing from a plan (SPEC 15): gear the gym does not have, a joint
 // to go easy on, an exercise they never want, or moves that take years of training. The generator records the
 // reason with each gap (generator/pick.ts gapOf); nothing here guesses one. Pure.
-import type { Gap } from './generator/types';
+import type { Gap, Reason } from './generator/types';
 import type { Eased } from './intake/easePlan';
-import { wordList } from './quickWhy';
 import type { Pattern } from './swap';
-import { list } from './words';
+import { cap, list, wordList } from './words';
 
 export const JOINT_WORD: Record<string, string> = { lower_back: 'lower back', knees: 'knees', shoulders: 'shoulders', wrists: 'wrists', neck: 'neck', hips: 'hips' };
 
@@ -39,16 +38,42 @@ const names = (gaps: readonly Gap[], rest: string, last: string, max = 3): strin
   return list(w.length > max ? [...w.slice(0, max - 1), rest] : w, last);
 };
 
-/** Why their own answers leave a movement out: "you asked to go easy on your knees". */
-function because(g: Gap): string {
-  const one = g.why.length === 1;
-  return g.why
-    .map((w, i) => {
-      if (w === 'easy') return `you asked to go easy on ${yourJoints(g.joints ?? [])}`;
-      if (w === 'never') return `you asked never to see ${one ? 'them' : i === g.why.length - 1 ? 'the rest' : 'some of them'}`;
-      return `the ${one ? 'ones that fit here' : 'rest'} take years to learn`;
-    })
-    .join(', and ');
+/**
+ * Why their own answers leave out all that fits here, for something named before it: "you asked to go easy on
+ * your knees", "you asked never to see the one that fits here", "you asked to go easy on your knees, and the
+ * others take years to learn". The one place these words are put together.
+ */
+export function becauseWords({ why, joints = [], count = {} }: Reason): string {
+  if (why[0] === 'new') return 'a brand new lifter starts on machines here';
+  const never = count.never ?? 2, level = count.level ?? 2;
+  const easy = why.includes('easy') ? `you asked to go easy on ${yourJoints(joints, joints.length)}` : null;
+  if (!why.includes('level')) {
+    if (!why.includes('never')) return easy ?? '';
+    return easy ? `${easy}, and never to see the ${never === 1 ? 'other one' : 'others'}` : `you asked never to see the ${never === 1 ? 'one that fits' : 'ones that fit'} here`;
+  }
+  const learn = level === 1 ? 'takes years to learn' : 'take years to learn';
+  if (why.includes('never')) {
+    const last = level === 1 ? 'the last one' : 'the rest';
+    return easy ? `${easy} and never to see ${never === 1 ? 'one' : 'some'} of the others, and ${last} ${learn}` : `you asked never to see ${never === 1 ? 'one' : 'some'} of the ones that fit here, and ${last} ${learn}`;
+  }
+  return easy ? `${easy}, and the ${level === 1 ? 'other one' : 'others'} ${learn}` : `the ${level === 1 ? 'one that fits' : 'ones that fit'} here ${learn}`;
+}
+
+/** The same in two or three words each, for a row: "Easy on your knees · On your never list". */
+export const shortReason = ({ why, joints = [], count = {} }: Reason): string =>
+  cap(why.map((w) => (w === 'easy' ? `easy on ${yourJoints(joints, joints.length)}` : w === 'never' ? 'on your never list' : w === 'new' ? 'you start on machines' : `${count.level === 1 ? 'takes' : 'take'} years to learn`)).join(' · '));
+
+/** Reasons that read the same said once, their moves counted together. */
+export function byReason<T>(items: readonly T[], reason: (x: T) => Reason): Array<{ items: T[]; reason: Reason }> {
+  const out = new Map<string, { items: T[]; reason: Reason }>();
+  for (const x of items) {
+    const r = reason(x);
+    const k = `${r.why.join()}/${(r.joints ?? []).join()}`;
+    const g = out.get(k);
+    const sum = (w: 'never' | 'level') => (r.why.includes(w) ? { [w]: (g?.reason.count?.[w] ?? 0) + (r.count?.[w] ?? 2) } : {});
+    out.set(k, { items: [...(g?.items ?? []), x], reason: { ...r, count: { ...sum('never'), ...sum('level') } } });
+  }
+  return [...out.values()];
 }
 
 /**
@@ -57,11 +82,8 @@ function because(g: Gap): string {
  */
 export function gapLines(gaps: readonly Gap[]): string[] {
   const gear = gaps.filter((g) => g.why[0] === 'gear');
-  const out = gear.length ? [`Nothing here for ${names(gear, 'more', 'and')}: that takes gear you don't have.`] : [];
-  const byWhy = new Map<string, Gap[]>();
-  for (const g of gaps) if (g.why.length && g.why[0] !== 'gear') byWhy.set(because(g), [...(byWhy.get(because(g)) ?? []), g]);
-  for (const [why, gs] of byWhy) out.push(`No ${names(gs, 'others', 'or')}: ${why}.`);
-  return out;
+  const own = byReason(gaps.filter((g) => g.why.length && g.why[0] !== 'gear'), (g) => g);
+  return [...(gear.length ? [`Nothing here for ${names(gear, 'more', 'and')}: that takes gear you don't have.`] : []), ...own.map((g) => `No ${names(g.items, 'others', 'or')}: ${becauseWords(g.reason)}.`)];
 }
 
 const moves = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;

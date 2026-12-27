@@ -91,11 +91,13 @@ export type RawPlan = {
 };
 
 /**
- * A movement a day wanted and did not get, and why (lib/gapWords.ts says it): `gear`, nothing here can do it;
- * else what leaves out everything that could: `easy` (the `joints` to go easy on), `never`, `level` (moves
- * that take years to learn). Empty: the plan has that movement already, so there is nothing to explain.
+ * Why nothing here does what was wanted (lib/gapWords.ts says it): `gear`, this gym can do none of it; else
+ * what leaves out everything it can: `easy` (the `joints` to go easy on), `never`, `level` (moves that take
+ * years to learn), or alone `new` (a focus pick only: a brand new lifter is kept on this gym's machines). Empty: something here does it, so there is nothing to explain.
  */
-export type Gap = { pattern: Pattern; why: ReadonlyArray<'gear' | 'easy' | 'never' | 'level'>; joints?: string[] };
+export type Reason = { why: ReadonlyArray<'gear' | 'easy' | 'never' | 'level' | 'new'>; joints?: string[]; /** How many moves are left out by `never` and by `level`: "the one that fits", "the ones that fit". */ count?: { never?: number; level?: number } };
+/** A movement a day wanted and did not get, and why. */
+export type Gap = Reason & { pattern: Pattern };
 
 /** What the generator did with the answers, so the reveal says only what is true. */
 export type Applied = {

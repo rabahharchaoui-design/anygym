@@ -2,16 +2,9 @@
 // when they were last trained, from logged sets only. Pure. Moved out of quick.ts (code organization).
 import { type Muscle, muscleWord } from './order';
 import type { QuickDeps, QuickInput, QuickItem } from './quick';
-import { cap } from './words';
+import { cap, wordList } from './words';
 
-
-/** "quads, chest and back": the first `max` words, then "and more". */
-export function wordList(words: readonly string[], max = 3): string {
-  const w = [...new Set(words)];
-  if (w.length <= 1) return w[0] ?? '';
-  if (w.length > max) return `${w.slice(0, max).join(', ')} and more`;
-  return `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
-}
+export { wordList } from './words';
 
 export const targetsOf = (deps: QuickDeps, id: string): readonly Muscle[] => deps.profile(id).targets;
 

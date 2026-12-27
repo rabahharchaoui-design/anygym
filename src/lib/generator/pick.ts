@@ -4,7 +4,7 @@ import type { StyleId } from '../intake/options';
 import { easyOnAvoids } from '../order';
 import { supports, workoutIdOf, type Candidate, type Pattern, type Requires } from '../swap';
 import { FALLBACK, type Slot } from '../generatorRules';
-import type { Ctx, Gap, GeneratorInput, Item } from './types';
+import type { Ctx, Gap, GeneratorInput, Item, Reason } from './types';
 
 const BENCHES: ReadonlySet<EquipmentId> = new Set<EquipmentId>(['flat_bench', 'adjustable_bench']);
 const FREE: ReadonlySet<EquipmentId> = new Set<EquipmentId>(['barbell_rack', 'ez_curl_bar', 'dumbbells', 'kettlebells']);
@@ -59,17 +59,23 @@ function blockedBy(ctx: Ctx, c: Candidate): 'easy' | 'never' | 'level' | 'other'
 /** Can this gym do it, and may this person get it? */
 export const allowed = (ctx: Ctx, c: Candidate, timedOk: boolean): boolean => supports(c.requires, ctx.input.gym) && (!c.timed || timedOk) && blockedBy(ctx, c) === null;
 
-/** Why a slot of this pattern stayed empty (types.ts Gap): the gear only when their own answers would leave a move in. */
-export function gapOf(ctx: Ctx, pattern: Pattern): Gap {
-  const all = (ctx.deps.data.patterns[pattern]?.candidates ?? []).filter((c) => !c.timed || pattern === 'core');
+/** Why none of these moves is in reach (types.ts Reason): the gear only when this gym can do none of them and the joints do not rule out every one. */
+export function reasonOf(ctx: Ctx, all: readonly Candidate[]): Reason {
   const here = all.filter((c) => supports(c.requires, ctx.input.gym));
   const pool = here.length ? here : all;
   const blocks = pool.map((c) => blockedBy(ctx, c));
-  if (blocks.includes(null) || !pool.length) return { pattern, why: here.length ? [] : ['gear'] };
+  if (!here.length && !(all.length && blocks.every((b) => b === 'easy'))) return { why: ['gear'] };
+  if (blocks.includes(null)) return { why: [] };
   const why = (['easy', 'never', 'level'] as const).filter((w) => blocks.includes(w));
   const joints = (ctx.input.easyOn ?? []).filter((j) => pool.some((c) => easyOnAvoids([j], ctx.deps.profile(workoutIdOf(c)))));
-  return { pattern, why, ...(why.includes('easy') ? { joints } : {}) };
+  // Two names of one exercise are one move.
+  const n = (w: 'never' | 'level') => new Set(pool.filter((_, k) => blocks[k] === w).map((c) => ctx.deps.data.sameAs(workoutIdOf(c)))).size;
+  const count = { ...(why.includes('never') ? { never: n('never') } : {}), ...(why.includes('level') ? { level: n('level') } : {}) };
+  return { why, ...(why.includes('easy') ? { joints } : {}), ...(Object.keys(count).length ? { count } : {}) };
 }
+
+/** Why a slot of this pattern stayed empty. */
+export const gapOf = (ctx: Ctx, pattern: Pattern): Gap => ({ pattern, ...reasonOf(ctx, (ctx.deps.data.patterns[pattern]?.candidates ?? []).filter((c) => !c.timed || pattern === 'core')) });
 
 /** The best candidate of a pattern for a slot, or undefined. Loved first, then week variety (variant slots), then style, then the ladder. */
 export function pickFrom(ctx: Ctx, pattern: Pattern, variant: boolean, dayKeys: ReadonlySet<string>): Candidate | undefined {

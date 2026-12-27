@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { generate } from '../../data/generator';
 import { SWAP_DATA } from '../../data/patterns';
 import { EQUIPMENT_IDS } from '../../db/types';
-import { gapLines, tooFewWords, yourJoints } from '../gapWords';
+import { becauseWords, gapLines, tooFewWords, yourJoints } from '../gapWords';
 import type { Gap } from '../generator/types';
 import { presetEquipment, type IntakeAnswers } from '../intake/funnel';
 import { DAYS, EASY_ON, EXPERIENCE, PLACES } from '../intake/options';
@@ -35,12 +35,54 @@ describe('the sentence', () => {
     expect(gapLines(gaps)).toEqual([
       "Nothing here for rows: that takes gear you don't have.",
       'No lunges or leg extensions: you asked to go easy on your knees.',
-      'No calf raises: you asked never to see them.',
+      'No calf raises: you asked never to see the ones that fit here.',
       'No overhead presses: the ones that fit here take years to learn.',
     ]);
   });
-  it('two reasons for one movement are both said', () => {
-    expect(gapLines([{ pattern: 'lunge', why: ['easy', 'never'], joints: ['knees', 'hips'] }])).toEqual(['No lunges: you asked to go easy on your knees and hips, and you asked never to see the rest.']);
+  // Every set of reasons, with one, two and three moves behind it.
+  const joints = ['knees'];
+  it.each([
+    [['easy'], 1, 'you asked to go easy on your knees'],
+    [['easy'], 2, 'you asked to go easy on your knees'],
+    [['easy'], 3, 'you asked to go easy on your knees'],
+    [['never'], 1, 'you asked never to see the one that fits here'],
+    [['never'], 2, 'you asked never to see the ones that fit here'],
+    [['never'], 3, 'you asked never to see the ones that fit here'],
+    [['level'], 1, 'the one that fits here takes years to learn'],
+    [['level'], 2, 'the ones that fit here take years to learn'],
+    [['level'], 3, 'the ones that fit here take years to learn'],
+    [['easy', 'never'], 1, 'you asked to go easy on your knees, and never to see the other one'],
+    [['easy', 'never'], 2, 'you asked to go easy on your knees, and never to see the others'],
+    [['easy', 'never'], 3, 'you asked to go easy on your knees, and never to see the others'],
+    [['easy', 'level'], 1, 'you asked to go easy on your knees, and the other one takes years to learn'],
+    [['easy', 'level'], 2, 'you asked to go easy on your knees, and the others take years to learn'],
+    [['easy', 'level'], 3, 'you asked to go easy on your knees, and the others take years to learn'],
+    [['never', 'level'], 1, 'you asked never to see one of the ones that fit here, and the last one takes years to learn'],
+    [['never', 'level'], 2, 'you asked never to see some of the ones that fit here, and the rest take years to learn'],
+    [['never', 'level'], 3, 'you asked never to see some of the ones that fit here, and the rest take years to learn'],
+    [['easy', 'never', 'level'], 1, 'you asked to go easy on your knees and never to see one of the others, and the last one takes years to learn'],
+    [['easy', 'never', 'level'], 2, 'you asked to go easy on your knees and never to see some of the others, and the rest take years to learn'],
+    [['easy', 'never', 'level'], 3, 'you asked to go easy on your knees and never to see some of the others, and the rest take years to learn'],
+    [['new'], 1, 'a brand new lifter starts on machines here'],
+  ] as const)('%j with %i: %s', (why, n, says) => {
+    const count = { ...((why as readonly string[]).includes('never') ? { never: n } : {}), ...((why as readonly string[]).includes('level') ? { level: n } : {}) };
+    expect(becauseWords({ why, ...(why[0] === 'easy' ? { joints } : {}), count })).toBe(says);
+  });
+  it('one of one kind and more of the other still agree', () => {
+    expect(becauseWords({ why: ['never', 'level'], count: { never: 1, level: 2 } })).toBe('you asked never to see one of the ones that fit here, and the rest take years to learn');
+    expect(becauseWords({ why: ['easy', 'never', 'level'], joints, count: { never: 3, level: 1 } })).toBe('you asked to go easy on your knees and never to see some of the others, and the last one takes years to learn');
+  });
+  it.each([
+    [1, 'No overhead presses: the one that fits here takes years to learn.'],
+    [2, 'No overhead presses or rows: the ones that fit here take years to learn.'],
+    [3, 'No overhead presses, rows or curls: the ones that fit here take years to learn.'],
+    [4, 'No overhead presses, rows or others: the ones that fit here take years to learn.'],
+  ])('%i movements with one move each are said together', (n, says) => {
+    const patterns: Pattern[] = ['vertical push', 'horizontal pull', 'biceps', 'calves'];
+    expect(gapLines(patterns.slice(0, n).map((pattern) => ({ pattern, why: ['level'], count: { level: 1 } })))).toEqual([says]);
+  });
+  it('every joint is named', () => {
+    expect(gapLines([{ pattern: 'lunge', why: ['easy'], joints: ['knees', 'hips', 'neck', 'wrists'] }])).toEqual(['No lunges: you asked to go easy on your knees, hips, neck and wrists.']);
     expect(yourJoints(['lower_back'])).toBe('your lower back');
   });
   it('a day that cannot be built blames the gear only when gear is missing', () => {
@@ -64,7 +106,7 @@ describe('the reason the generator records', () => {
   it('the never list: a movement with every exercise on it says so', () => {
     const never = usable('lunge').map(workoutIdOf);
     const seen = DAYS.map((days) => warningOf({ ...full, days, minutes: 75, never }));
-    expect(seen.join(' ')).toContain('No lunges: you asked never to see them.');
+    expect(seen.join(' ')).toContain('No lunges: you asked never to see the ones that fit here.');
     expect(seen.join(' ')).not.toContain('gear');
   });
   it('every place, level and joint: a gear gap has no exercise this gym can do, any other gap has one or is ruled out everywhere', () => {
