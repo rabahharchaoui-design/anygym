@@ -7,6 +7,7 @@ import 'virtual:eager-css/components/gym/GymSheet';
 import { lazySheet } from './LazySheet';
 import { GymCheckRow } from './gym/GymCheckRow';
 import { useCheckLater } from './gym/useCheckLater';
+import { useOldSwitchAsk } from './gym/useOldSwitchAsk';
 import { showsCheckRow } from '../lib/gymCheckRow';
 import styles from './gym/Gym.module.css';
 
@@ -40,7 +41,8 @@ export function GymPill({ align = 'end', onToast, inWorkout = false, still = fal
   // PLAN G1b: the sheet opened from the row starts on the check of the gym you are at.
   const [checkFirst, setCheckFirst] = useState(false);
   const later = useCheckLater();
-  const row = askCheck && !still && !!onToast && showsCheckRow(gym, { inWorkout, later: later.later, today: later.today });
+  const old = useOldSwitchAsk(gym, askCheck);
+  const row = askCheck && !still && !!onToast && showsCheckRow(gym, { inWorkout, later: later.later, today: later.today, oldSwitch: old.ask });
   const face = (
     <span className={styles.pillFace}>
       <span className={styles.pillName}>{gym?.name ?? ''}</span>
@@ -81,7 +83,11 @@ export function GymPill({ align = 'end', onToast, inWorkout = false, still = fal
           }}
         />
       )}
-      <GymSheet open={open} onClose={() => setOpen(false)} active={gym} onToast={onToast} inWorkout={inWorkout} checkFirst={checkFirst} onCheckLater={() => gym && later.snooze(gym.id)} />
+      <GymSheet open={open} onClose={() => setOpen(false)} active={gym} onToast={onToast} inWorkout={inWorkout} checkFirst={checkFirst} onCheckLater={() => {
+          if (!gym) return;
+          later.snooze(gym.id);
+          old.done();
+        }} />
     </>
   );
 }
