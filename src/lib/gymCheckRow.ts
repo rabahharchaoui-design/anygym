@@ -11,11 +11,12 @@ type RowGym = Pick<Gym, 'id' | 'equipmentCheckedAt'>;
 /**
  * Show the row? Only for the ACTIVE gym whose equipment was never confirmed ("Looks right" removes it
  * for good), never during a workout, and not again on the day "Not now" was tapped for that gym.
- * A confirmed gym never sees it, however old the confirmation (the 60/30 day re ask is the switch's).
+ * A confirmed gym never sees it, however old the confirmation (the 60/30 day re ask is the switch's), except
+ * once when its rack came from the old unit switch (`oldSwitch`, lib/oldUnitSwitch.ts).
  */
-export function showsCheckRow(gym: RowGym | undefined, opts: { inWorkout: boolean; later: CheckLater | null; today: string }): boolean {
+export function showsCheckRow(gym: RowGym | undefined, opts: { inWorkout: boolean; later: CheckLater | null; today: string; oldSwitch?: boolean }): boolean {
   if (!gym || opts.inWorkout) return false;
-  if (gym.equipmentCheckedAt !== undefined) return false;
+  if (gym.equipmentCheckedAt !== undefined && !opts.oldSwitch) return false;
   return !(opts.later && opts.later.gymId === gym.id && opts.later.day === opts.today);
 }
 

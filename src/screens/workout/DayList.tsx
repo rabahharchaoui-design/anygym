@@ -119,7 +119,7 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
     const rest = w.userRestOf(e.exerciseId) ?? e.statedRest;
     const name = w.nameOf(e.exerciseId);
     const swap = w.swapOf(e.exerciseId);
-    const line = swapLine(swap);
+    const line = swapLine(swap, w.gym);
     return (
       <li key={e.exerciseId} className={styles.rowItem}>
         <button

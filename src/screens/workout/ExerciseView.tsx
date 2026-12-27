@@ -45,6 +45,8 @@ type Props = {
   justDone?: boolean;
   /** The running rest, for the clock at the top right (board 02). */
   rest?: Rest | null;
+  /** Only a picture of it under an edge swipe (WorkoutUnder): a hold that reaches its target logs nothing here. */
+  still?: boolean;
 };
 
 /**
@@ -53,13 +55,13 @@ type Props = {
  * as short plain lines already filled with today's targets, and "Log set" over the ice blue line.
  * Logging a set is one tap (Log set, or a line's ✓). The demo is one tap away (the name).
  */
-export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false }: Props) {
+export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false, still = false }: Props) {
   const rx = useExerciseRows(w, sessionId, exerciseId);
   const { gym, name, entry, swappedFor, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
-  useEffect(() => warmAudio(), []);
+  useEffect(() => (still ? undefined : warmAudio()), [still]);
 
-  const { log, toggleWatch } = useLogRow({ rx, onLogged, onNotice });
+  const { log, toggleWatch } = useLogRow({ rx, onLogged, onNotice, still });
   const ed = useRowEditors({ rx, onNotice });
   const { picking, setPicking, editing, setEditing, nudge, editRow, latest, toggleEditor, applyWeight, copyLast, onBlocked } = ed;
   const { typing, setTyping, pickType, claimRow, removeRow, latestRemove, removeLogged, removeFromSheet } = useRowTypes({ rx, ed, onNotice, onRemoveSet, onUndoable });

@@ -2,6 +2,7 @@
 // reason per exercise, and what Go easy on leaves out. Pure. Moved out of quick.ts (code organization).
 import type { Concept, QuickDeps, QuickItem } from './quick';
 import { EQUIPMENT_LABEL } from './intake/options';
+import { hasGear } from './missingGear';
 import type { EquipmentId } from '../db/types';
 import { type GroupedItem, SLACK, structureOf } from './quickStyles';
 import type { GymKit } from './picker';
@@ -34,8 +35,6 @@ export function itemsOf(deps: QuickDeps, day: readonly GroupedItem[]): QuickItem
   return withNotes(items, deps);
 }
 
-
-export const hasGear = (id: EquipmentId, gym: GymKit) => gym.equipment.includes(id) && (id !== 'dumbbells' || gym.dumbbellRange !== null);
 
 /** The gear a workout uses here: for each requirement the first option this gym has (never both of an either/or). */
 export function gearOf(ids: readonly string[], data: SwapData, gym: GymKit): EquipmentId[] {

@@ -5,9 +5,10 @@
 // the new gym can do it. Done rows never change, and an exercise with logged sets keeps them under
 // its own id (applySwap keeps it as its own row). No number is carried across exercises.
 import type { SessionSwap } from '../db/types';
+import { missingHere } from './missingGear';
 import type { GymKit } from './picker';
 import { nothingFits, standIn } from './standIn';
-import { applySwap, missingWord, patternOf, requiresOf, slotOf, supports, swapOfRow, type SwapData, type SwapOptions, type SwapState } from './swap';
+import { applySwap, patternOf, requiresOf, slotOf, supports, swapOfRow, type SwapData, type SwapOptions, type SwapState } from './swap';
 
 /** One row of the workout as it is now. */
 export type SwitchRow = {
@@ -104,15 +105,14 @@ export function planGymSwitch(data: SwapData, start: SwapState, rows: readonly S
     }
     if (curFits !== false) continue;
     const needs = requiresOf(data, id)!;
-    const missing = missingWord(needs, gym);
+    const missing = missingHere(needs, gym)!;
     const mine = new Set([slot, ...(rec?.kept ?? [])]);
     const exclude = state.exerciseIds.filter((x) => !mine.has(x)).concat(id, slot);
     const from = patternOf(data, slot) ? slot : id;
     const { to, ...none } = standIn(data, from, gym, { mode: row.seconds ? 'seconds' : 'reps', exclude, avoid }, never);
     if (to) {
-      const reason = `no ${missing} here`;
-      state = stamp(applySwap(state, id, to, row.logged), to, reason);
-      changes.push({ kind: 'swap', from: id, to, reason });
+      state = stamp(applySwap(state, id, to, row.logged), to, missing);
+      changes.push({ kind: 'swap', from: id, to, reason: missing });
     } else {
       const reason = nothingFits(missing, none);
       const next: SessionSwap = rec ? { ...rec, noFit: true, reason } : { slot: id, current: id, noFit: true, reason };

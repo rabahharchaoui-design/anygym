@@ -21,10 +21,12 @@ type Deps = {
   rx: ExerciseRows;
   onLogged: (exerciseId: string, kind: SetKind, tappedAt?: number) => void;
   onNotice: (text: string, retry?: () => void) => void;
+  /** Only a picture of the exercise: the hold timer never logs by itself. */
+  still?: boolean;
 };
 
 /** Logging a row (one tap on its ✓), retrying a failed one, and the hold timer that checks itself at its target. */
-export function useLogRow({ rx, onLogged, onNotice }: Deps) {
+export function useLogRow({ rx, onLogged, onNotice, still = false }: Deps) {
   const { w, sessionId, exerciseId, gym, kind, timed, key, setFresh, draftAt, slotOf, rows, current, watch, running, liveSeconds, writeRow, refresh } = rx;
 
   // A double tap on one ✓ logs one set; checking the next row right after is fine (SPEC 13.3).
@@ -95,10 +97,10 @@ export function useLogRow({ rx, onLogged, onNotice }: Deps) {
   // The hold reached its target: it checks itself, logging exactly the target (with the tick).
   const holdTarget = timed ? current?.seconds : undefined;
   useEffect(() => {
-    if (!timed || !running || !current || !holdTarget || liveSeconds < holdTarget) return;
+    if (still || !timed || !running || !current || !holdTarget || liveSeconds < holdTarget) return;
     void log(current, holdTarget);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timed, running, liveSeconds, holdTarget, current?.index]);
+  }, [still, timed, running, liveSeconds, holdTarget, current?.index]);
 
   return { log, toggleWatch };
 }

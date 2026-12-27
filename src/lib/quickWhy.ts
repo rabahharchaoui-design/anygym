@@ -1,10 +1,9 @@
 // Quick workout's why lines (PLAN 3.5b, 3.5d, 3.5g): what a card says about the muscles it trains and
 // when they were last trained, from logged sets only. Pure. Moved out of quick.ts (code organization).
-import { EQUIPMENT_LABEL } from './intake/options';
+import { gymLacks } from './missingGear';
 import { type Muscle, muscleWord } from './order';
 import type { GymKit } from './picker';
 import type { QuickDeps, QuickInput, QuickItem } from './quick';
-import { hasGear } from './quickShow';
 import { requiresOf, type SwapData } from './swap';
 import { cap, wordList } from './words';
 
@@ -12,11 +11,9 @@ export { wordList } from './words';
 
 export const targetsOf = (deps: QuickDeps, id: string): readonly Muscle[] => deps.profile(id).targets;
 
-/** Why the workout starts with another move than the plan lists: they always use this one, or the gym lacks its gear. Null: neither. */
+/** Why the workout starts with another move than the plan lists: they always use this one, or the gym lacks its gear (missingGear.ts words it). Null: neither. */
 export function whyAtStart(data: SwapData, slot: string, picked: boolean, gym: GymKit): string | null {
-  if (picked) return 'you always use this one';
-  const missing = requiresOf(data, slot)?.find((g) => !g.some((x) => hasGear(x, gym)));
-  return missing?.length ? `your gym has no ${EQUIPMENT_LABEL[missing[0]!].toLowerCase()}` : null;
+  return picked ? 'you always use this one' : gymLacks(requiresOf(data, slot), gym);
 }
 
 export const DAY_MS = 86_400_000;

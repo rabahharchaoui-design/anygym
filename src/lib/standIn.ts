@@ -4,6 +4,7 @@
 // fits comes in, and with none left nothing does, for the reason that is true. Quick's own change to a plan day
 // (quickPlan.ts) and the coach's variation (db/coachData.ts) pick theirs here too. Pure.
 import { becauseWords } from './gapWords';
+import { missingAnd } from './missingGear';
 import type { GymKit } from './picker';
 import { swapCandidates, workoutIdOf, type SwapData, type SwapOptions } from './swap';
 
@@ -28,7 +29,8 @@ export function standIn(data: SwapData, id: string, gym: GymKit, opts: SwapOptio
   return { to, all, first: found[0], asked, inDay: asked > 0 && swapCandidates(data, id, gym, { ...opts, exclude: [] }).length > found.length };
 }
 
-/** Why nothing goes in, on a changed row: "no cable here", "no cable, and you asked never to see the one that fits here",
- * or, with another one that fits in the day already, "no cable, and what fits is already in today's list or on your never list". */
-export const nothingFits = (missing: string | null, { asked, inDay }: Pick<StandIn, 'asked' | 'inDay'>): string =>
-  inDay ? `no ${missing}, and what fits is already in today's list or on your never list` : asked ? `no ${missing}, and ${becauseWords({ why: ['never'], count: { never: asked } })}` : `no ${missing} here`;
+/** Why nothing goes in, on a changed row. `missing` is missingHere's own words ("no cable here", "dumbbells not set in kg yet"):
+ * they stand alone, or go on with "no cable, and you asked never to see the one that fits here" or, with another one
+ * that fits in the day already, "no cable, and what fits is already in today's list or on your never list". */
+export const nothingFits = (missing: string, { asked, inDay }: Pick<StandIn, 'asked' | 'inDay'>): string =>
+  inDay ? missingAnd(missing, "what fits is already in today's list or on your never list") : asked ? missingAnd(missing, becauseWords({ why: ['never'], count: { never: asked } })) : missing;

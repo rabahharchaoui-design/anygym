@@ -78,28 +78,32 @@ const equipmentWeight: Check = (v) => {
 
 const bars = shape({ req: Object.fromEntries(BAR_IDS.map((b) => [b, orNull(num)])) });
 
+/** The weights a gym stores in one unit. A step that would break the pin list (0, negative, 1e-12) is refused before anything is replaced (PLAN 1.7j). */
+const unitAnswers = {
+  unit,
+  dumbbellRange: orNull(dumbbellRange),
+  bars,
+  stackStep: (v: unknown) => num(v) && validStackStep(v as number),
+  equipmentWeights: recordOf(equipmentWeight),
+  plateInventory: listOf(shape({ req: { weight: num, enabled: bool } })),
+};
+
 const gymShape = shape({
   req: {
     id: str,
     name: str,
     type: oneOf('full', 'hotel', 'home', 'none'),
-    unit,
+    ...unitAnswers,
     equipment: listOf(str),
-    dumbbellRange: orNull(dumbbellRange),
-    bars,
-    // A step that would break the pin list (0, negative, 1e-12) is refused before anything is replaced (PLAN 1.7j).
-    stackStep: (v) => num(v) && validStackStep(v as number),
-    equipmentWeights: recordOf(equipmentWeight),
-    plateInventory: listOf(shape({ req: { weight: num, enabled: bool } })),
     collars: oneOf('none', 'competition'),
     plateColors: oneOf('black', 'color'),
     isActive: bool,
     createdAt: num,
   },
-  opt: { city: str, lastUsedAt: num, timeBudgetMin: num, machineHorns: recordOf(oneOf(1, 2)), equipmentCheckedAt: num },
+  opt: { city: str, lastUsedAt: num, timeBudgetMin: num, machineHorns: recordOf(oneOf(1, 2)), equipmentCheckedAt: num, rackAside: dumbbellRange, rackDoubt: num, otherUnit: shape({ req: unitAnswers, opt: { equipmentCheckedAt: num, rackDoubt: num } }) },
 });
 
-/** Every plate in a gym's inventory, enabled or not, is a real plate of the gym's unit (PLAN 1.7k: a 999 kg plate crashed loading). */
+/** Every plate in a gym's inventory, enabled or not, is a real plate of its unit, the kept other unit's too (PLAN 1.7k: a 999 kg plate crashed loading). */
 const inventoryKnown = (g: Rec): boolean => (g.plateInventory as Array<{ weight: number }>).every((p) => isKnownPlate(p.weight, g.unit as 'lb' | 'kg'));
 
 /** One changed slot of a workout (PLAN 3.4). */
@@ -153,7 +157,7 @@ export const RECORD_CHECKS: Record<TableName, Check> = {
     req: { id: str, defaultUnit: unit, createdAt: num },
     opt: { name: str, goal: str, level: str, daysPerWeek: num, lastBackupAt: num, backedUpSessionIds: listOf(str), backupSnoozeUntil: num, intakeDoneAt: num, intake, distanceUnit: oneOf('km', 'mi'), measureUnit: oneOf('cm', 'in'), dislikes: shape({ req: {}, opt: { soft: recordOf(num), never: listOf(str), lefts: recordOf(listOf(str)), asked: listOf(str) } }), coach: shape({ req: {}, opt: { autoLevelUp: bool, autoIntroAt: num } }), quickIdeas: shape({ req: {}, opt: { shown: listOf(str), prev: listOf(str), at: num } }), weeklySchedule: shape({ req: { weekKey: localWeekKey, weekdays: listOf(oneOf('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')), answeredAt: num } }), welcomeTour: oneOf('pending', 'done'), restDefaultSec: validRestDefault },
   }),
-  gyms: (v) => gymShape(v) && inventoryKnown(v as Rec),
+  gyms: (v) => gymShape(v) && [v as Rec, (v as Rec).otherUnit as Rec | undefined].every((g) => !g || inventoryKnown(g)),
   // PLAN 3.5, 3.6d: a generated plan's definition is under the row's own id with days that hold
   // something. Never judged by this phone's gate (an approved move may be in it): the plan
   // registry decides after the restore whether it runs here (lib/backupPlans.ts).

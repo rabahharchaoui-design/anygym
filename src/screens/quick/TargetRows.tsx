@@ -21,6 +21,8 @@ type Props = {
   plan: Concept | null;
   rows: readonly TargetRow[] | null;
   onPick: (key: string, concept: Concept) => void;
+  /** Opens the gym's equipment at the dumbbells (a row that only waits for them). */
+  onSetRack: () => void;
 };
 
 const LOADING = (
@@ -40,7 +42,7 @@ export function TargetRows(props: Props) {
   );
 }
 
-function Rows({ plan, rows, onPick }: Props & { rows: readonly TargetRow[] }) {
+function Rows({ plan, rows, onPick, onSetRack }: Props & { rows: readonly TargetRow[] }) {
   return (
     <div className={styles.targets} data-testid="target-rows">
       {plan && (
@@ -58,7 +60,7 @@ function Rows({ plan, rows, onPick }: Props & { rows: readonly TargetRow[] }) {
         const key = targetKey(entry.id);
         const data = { 'data-target': entry.id, 'data-key': key, 'data-available': String(build.ok), 'data-recommended': entry.recommended ? '' : undefined };
         if (!build.ok)
-          return <TypeRow key={key} title={entry.title} lines={[build.words]} testId={`target-${entry.id}`} data={data} titleTestId="concept-title" lineTestIds={['target-missing']} />;
+          return <TypeRow key={key} title={entry.title} lines={[build.words]} onPress={build.setRack ? onSetRack : null} testId={`target-${entry.id}`} data={data} titleTestId="concept-title" lineTestIds={['target-missing']} />;
         // Best for today names what it builds; the fact or the no history line is the hook's own.
         const builds = entry.id === 'best' ? TARGET_TITLE[entry.builds] : null;
         return (
