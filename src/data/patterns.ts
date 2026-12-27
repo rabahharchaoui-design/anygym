@@ -9,9 +9,10 @@ import { approvedLadder, approvedVersion, deckCandidatesVersion, deckLadder, kno
 
 export const PATTERN_FILE = file as unknown as PatternFile;
 
-// One key per exercise: a plan id, its picker aliases and the catalog id it maps to or is linked with.
+// One key per exercise: a plan id, its picker aliases and the catalog id it maps to, is (`is` in the data) or is linked with.
 const KEY = new Map<string, string>();
 for (const e of EXERCISE_MAP) if (e.catalogId && e.match !== 'none') KEY.set(e.planId, e.catalogId);
+for (const [id, row] of Object.entries(PATTERN_FILE.planExercises)) if (row.is) KEY.set(id, row.is);
 for (const ladder of Object.values(PATTERN_FILE.patterns)) {
   for (const c of ladder.candidates as Candidate[]) if (c.planId && !KEY.has(c.planId)) KEY.set(c.planId, c.id);
 }

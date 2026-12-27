@@ -11,6 +11,7 @@ import { type Profile, canPair, easyOnAvoids, isCompound, isHeavy } from './orde
 import { SLACK, quickMinutes } from './quickStyles';
 import { adaptDay } from './adaptDay';
 import { requiresOf, swapCandidates, workoutIdOf } from './swap';
+import { neverRule } from './neverList';
 import { yourJoints } from './gapWords';
 import { dayWorkout, finisherId, isStretchName } from './planWorkout';
 import { rankSoft, sureGear } from './quickDeck';
@@ -135,8 +136,8 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
   const day = plan.days[dayIndex];
   if (!day) return null;
   const data = deps.data;
-  const neverKeys = new Set((input.never ?? []).map(data.sameAs));
-  const ok = (id: string) => !neverKeys.has(data.sameAs(id)) && deps.usable(id) && sureGear(data, id, gym) && !quickAvoids(input.easyOn, deps.profile(id));
+  const never = neverRule(data, input.never);
+  const ok = (id: string) => !never(id) && deps.usable(id) && sureGear(data, id, gym) && !quickAvoids(input.easyOn, deps.profile(id));
   const entries = dayWorkout(plan, dayIndex, weekIndex);
   const unique = entries.filter((e, i) => entries.findIndex((x) => x.exerciseId === e.exerciseId) === i);
   const adapted = adaptDay(data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)));
@@ -200,7 +201,7 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
     const r = requiresOf(data, slot);
     const missing = r?.find((g) => !g.some((x) => hasGear(x, gym)));
     if (missing?.length) return `your gym has no ${EQUIPMENT_LABEL[missing[0]!].toLowerCase()}`;
-    if (neverKeys.has(data.sameAs(slot))) return 'you asked never to see it';
+    if (never(slot)) return 'you asked never to see it';
     const joints = (input.easyOn ?? []).filter((j) => JOINT_WORD[j] && quickAvoids([j], deps.profile(slot)));
     if (joints.length) return `easy on ${yourJoints(joints, 2)}`;
     return 'this one has a demo we can show you';

@@ -10,6 +10,7 @@ import { REGION_NAMES } from '../lib/bodyArt/names';
 import { ownRegionLabel, ownRegionLabels, type MuscleMapData } from '../lib/muscles';
 import { liftKey, type ChangeRecord, type Effort, type Lift, type LiftSession, type TrainedSet } from '../lib/coach';
 import type { RepRange } from '../lib/progression';
+import { neverRuleOf } from '../data/neverList';
 import { easyRule } from '../data/order';
 import { patternOf, slotOf, swapCandidates, workoutIdOf } from '../lib/swap';
 import { QUICK_DEFAULT, dayWorkout, repRangeOf } from '../lib/planWorkout';
@@ -143,6 +144,7 @@ function planSlot(planState: PlanState | undefined, exerciseId: string): string 
 export async function coachData(now = Date.now(), db: AnyGymDB = defaultDb): Promise<CoachData> {
   const gym = await getActiveGym(db);
   const profile = await getProfile(db);
+  const easy = easyRule(profile?.intake?.easyOn), never = neverRuleOf(profile);
   const storedState = await db.planState.get('active');
   const resolved = storedState ? await resolveSchedule(storedState, profile, now, db) : null;
   const planState = storedState && resolved?.dayIndex != null ? { ...storedState, nextDayIndex: resolved.dayIndex } : storedState;
@@ -206,7 +208,7 @@ export async function coachData(now = Date.now(), db: AnyGymDB = defaultDb): Pro
     if (scale !== undefined) lift.scale = scale;
     const planId = planSlot(planState, x.exerciseId);
     if (planId) {
-      const c = swapCandidates(SWAP_DATA, x.exerciseId, gym, { mode: 'reps', exclude: [x.exerciseId], avoid: easyRule(profile?.intake?.easyOn) })[0];
+      const c = swapCandidates(SWAP_DATA, x.exerciseId, gym, { mode: 'reps', exclude: [x.exerciseId], avoid: (id) => never(id) || !!easy?.(id) })[0];
       if (c) lift.variation = { id: workoutIdOf(c), name: nameOf(workoutIdOf(c)), slot: x.exerciseId, planId };
     }
     lifts.push(lift);

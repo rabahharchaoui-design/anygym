@@ -7,6 +7,7 @@ import { AREA_RULES, FALLBACK_RULES, isCompound } from './order';
 import type { QuickDeps, QuickInput, QuickItem } from './quick';
 import type { TrainTargetId } from './quickCards';
 import { sureGear } from './quickDeck';
+import { neverRule } from './neverList';
 import { withNotes } from './quickNotes';
 import { STYLES } from './quickStyles';
 import { requiresOf, workoutIdOf, type Pattern } from './swap';
@@ -32,12 +33,12 @@ export function leadIsLighter(target: TrainTargetId, items: readonly QuickItem[]
   const p = deps.profile(lead.id);
   const requires = requiresOf(deps.data, lead.id);
   if (isCompound(p) && !(requires && kindOf(requires) === 'body')) return false;
-  const never = new Set((input.base.never ?? []).map(deps.data.sameAs));
+  const never = neverRule(deps.data, input.base.never);
   return patternsOf(target).some((pattern) =>
     deps.data.patterns[pattern].candidates.some((c) => {
       const id = workoutIdOf(c);
       const q = deps.profile(id);
-      return !c.timed && q.role === 'lift' && isCompound(q) && q.load > p.load && deps.usable(id) && sureGear(deps.data, id, input.base.gym) && !never.has(deps.data.sameAs(id));
+      return !c.timed && q.role === 'lift' && isCompound(q) && q.load > p.load && deps.usable(id) && sureGear(deps.data, id, input.base.gym) && !never(id);
     }),
   );
 }

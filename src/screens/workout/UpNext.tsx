@@ -4,6 +4,7 @@ import { focusMuscles } from '../../lib/plan/focus';
 import { getProfile } from '../../db/intake';
 import { useLive } from '../../hooks/useLive';
 import { profileFor, upNextPool } from '../../data/order';
+import { neverRuleOf } from '../../data/neverList';
 import { SWAP_DATA, countsEachSide } from '../../data/patterns';
 import { demoFor } from '../../data/exerciseInfo';
 import { restFor, upNextIdeas, type Goal, type Idea } from '../../lib/order';
@@ -42,7 +43,8 @@ export function useUpNextState(w: Workout, sessionId: string): UpNextState {
     const intake = profile.data?.intake;
     const done = doneKey.split('|').filter(Boolean).map((id) => profileFor(id, w.nameOf(id)));
     const taken = new Set(inWorkout.split('|').map(SWAP_DATA.sameAs));
-    const pool = upNextPool(gym).filter((p) => !taken.has(SWAP_DATA.sameAs(p.id)));
+    const never = neverRuleOf(profile.data);
+    const pool = upNextPool(gym).filter((p) => !taken.has(SWAP_DATA.sameAs(p.id)) && !never(p.id));
     const goal = (intake ? goalsOf(intake)[0] : undefined) as Goal | undefined;
     return upNextIdeas(done, pool, {
       goal,

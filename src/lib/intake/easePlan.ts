@@ -9,6 +9,7 @@ import { MIN_MOVES } from '../generatorRules';
 import { hashText } from '../generator/raw';
 import { easedLine, JOINT_WORD, jointList } from '../gapWords';
 import { easySwaps } from '../easySwaps';
+import { neverRule } from '../neverList';
 import { easyOnAvoids, type Profile } from '../order';
 import type { GymKit } from '../picker';
 import type { Plan, PlanBlock, PlanItem } from '../plans';
@@ -80,8 +81,7 @@ function nameOf(base: string, joints: readonly string[]): string {
 export function easePlan(plan: Plan, d: EaseDeps): EasedPlan | null {
   const joints = inOrder(d.easyOn);
   const avoid = (id: string) => easyOnAvoids(joints, d.profile(id));
-  const neverKeys = new Set((d.never ?? []).map(d.data.sameAs));
-  const never = (id: string) => neverKeys.has(d.data.sameAs(id));
+  const never = neverRule(d.data, d.never);
   const moves = new Map<string, EasedMove>();
   const note = (name: string, why: Why, fate: DayFate) => {
     const k = `${why}/${name}`;
