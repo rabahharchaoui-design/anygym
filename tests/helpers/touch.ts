@@ -238,6 +238,40 @@ export async function doubleTap(page: Page, l: Locator, gap = 60): Promise<numbe
 }
 
 /**
+ * The same double tap where the page itself makes both taps in WebKit, `gap` ms apart on its own clock:
+ * Playwright's WebKit sends each touch as its own round trip, and on a busy machine the second lands after
+ * the guard window (two taps). For a test of the guard itself. Fails, naming the gap, if even the page
+ * could not keep the two inside DOUBLE_TAP_MS.
+ */
+export async function doubleTapInPage(page: Page, l: Locator, gap = 60): Promise<number> {
+  let seen: number;
+  if (page.context().browser()?.browserType().name() === 'chromium') seen = await doubleTap(page, l, gap);
+  else {
+    await l.tap({ trial: true });
+    await watchTouches(page);
+    await l.evaluate(async (el, ms) => {
+      const r = el.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const tap = () => {
+        // Whatever lies at that point then, as for a finger.
+        const at = document.elementFromPoint(x, y);
+        const point = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: 1 };
+        const finger = { ...point, pointerId: 9, pointerType: 'touch', isPrimary: true };
+        at?.dispatchEvent(new PointerEvent('pointerdown', { ...finger, buttons: 1 }));
+        at?.dispatchEvent(new PointerEvent('pointerup', finger));
+        at?.dispatchEvent(new MouseEvent('click', point));
+      };
+      tap();
+      await new Promise((done) => setTimeout(done, ms));
+      tap();
+    }, gap);
+    seen = await touchGap(page);
+  }
+  expect(seen, 'the two taps are one double tap by the page clock').toBeLessThanOrEqual(DOUBLE_TAP_MS);
+  return seen;
+}
+
+/**
  * Runs `attempt` (which double taps and returns the gap the page saw) until the two touches landed
  * within DOUBLE_TAP_MS, at most `tries` times. `again` puts the screen back for another try after a
  * slow one (the app saw two separate taps then, and did what two taps do). Fails, naming the gaps, if
