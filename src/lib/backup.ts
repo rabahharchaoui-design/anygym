@@ -19,6 +19,8 @@ import type { CoachCardRow, CoachLiftRow, EffortRow } from '../db/coachTypes';
 import type { ChangeRecord } from './coach/types';
 import type { EarnedBadge } from './badges/award';
 import type { ProfilePhotoRow } from './profilePhoto';
+import type { BodyKind } from './bodyArt';
+import { bodyKind } from './intake/bodyAnswer';
 import { RECORD_CHECKS, isDraft, isMutation, isObj, knownPlates, num, oneOf, recordOf, shape, str, type Check, type Rec } from './backupChecks';
 import { plural } from './words';
 import { dayKey } from './dayKey';
@@ -104,6 +106,8 @@ export type Backup = {
   pendingChanges?: JournalEntry[];
   /** TF1 decision 12 (optional, additive): the run in progress's saved state (lib/backupRun.ts). */
   runLive?: BackupRunLive;
+  /** Issue 21 (optional, additive): the muscle map body picked on the phone, only when no profile in the file can say it. */
+  muscleBody?: BodyKind;
 };
 
 /** At most this many held changes in a backup (one per tap that failed; a real workout has a few). */
@@ -371,6 +375,8 @@ export function parseBackup(text: string): ParseResult {
       ...(raw.rest !== undefined ? { rest: raw.rest as BackupRest } : {}),
       ...(raw.extraSets !== undefined ? { extraSets: raw.extraSets as BackupExtraSets } : {}),
       ...(raw.pendingChanges !== undefined ? { pendingChanges: raw.pendingChanges as JournalEntry[] } : {}),
+      // Not one the app knows: ignored, never a reason to refuse the file.
+      ...(bodyKind(raw.muscleBody) ? { muscleBody: bodyKind(raw.muscleBody) } : {}),
       ...(raw.runLive !== undefined ? { runLive: raw.runLive as BackupRunLive } : {}),
     },
   };

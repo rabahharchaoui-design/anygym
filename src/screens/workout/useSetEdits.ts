@@ -80,7 +80,7 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
     if (finishing.current) return;
     setToast(null);
     deletes.undo(set.id).then(
-      (item) => item && unhide(set.id),
+      (item) => (item ? unhide(set.id) : notice('Too late to undo')),
       (err: unknown) =>
         setToast(
           err instanceof WorkoutFinishedError

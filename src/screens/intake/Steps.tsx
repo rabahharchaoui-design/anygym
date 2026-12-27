@@ -142,7 +142,8 @@ export function MultiChoice({
 }
 
 /** The calm units screen: big two option toggles, the units preselected from the phone's region. */
-export function UnitsStep({ value, onChange }: { value: UnitsAnswer; onChange: (v: UnitsAnswer) => void }) {
+/** `weight` false: the gym came from a backup with its own kg or lb, so only the rest is asked. */
+export function UnitsStep({ value, onChange, weight = true }: { value: UnitsAnswer; onChange: (v: UnitsAnswer) => void; weight?: boolean }) {
   const row = (id: string, label: string, toggle: React.ReactNode) => (
     <div className={unitStyles.unitRow}>
       <span className={unitStyles.unitLabel} id={id}>
@@ -153,7 +154,7 @@ export function UnitsStep({ value, onChange }: { value: UnitsAnswer; onChange: (
   );
   return (
     <div className={unitStyles.units}>
-      {row(
+      {weight && row(
         'u-weight',
         'Weight',
         <SlidingToggle block labelledBy="u-weight" testId="units-weight" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} value={value.weight} onChange={(weight) => onChange({ ...value, weight })} />,

@@ -19,9 +19,17 @@ export function useLive<T>(query: () => Promise<T>, deps: unknown[], warm?: Warm
   const key = warm?.key;
   const [state, setState] = useState<LiveState<T>>(() => (key ? warmStart<T>(key) : null) ?? LIVE_START);
   const [attempt, setAttempt] = useState(0);
+  /** The last good answer under its key: a Try again that fails too starts from nothing, and must not lose it (issue #49). */
+  const [lastGood] = useState<{ current?: { key: string; data: T | undefined } }>(() => ({}));
   useEffect(() => {
     let alive = true;
-    const stop = warm ? attachWarm(warm, query, (next) => alive && setState(next)) : subscribeLive(query, (next) => alive && setState(next));
+    const onWarm = (name: string) => (next: LiveState<T>) => {
+      if (!alive) return;
+      if (!next.error || next.data !== undefined) lastGood.current = { key: name, data: next.data };
+      const kept = lastGood.current?.key === name ? lastGood.current.data : undefined;
+      setState(next.error && next.data === undefined ? { ...next, data: kept } : next);
+    };
+    const stop = warm ? attachWarm(warm, query, onWarm(warm.key)) : subscribeLive(query, (next) => alive && setState(next));
     return () => {
       alive = false;
       stop();

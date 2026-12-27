@@ -211,6 +211,7 @@ Why this matters: the phone holds all your data. This is your only safety net.
 - [ ] Restore again and tap "Replace everything". It asks again: tap "Replace" a second time. A message says "Restored N workouts".
 - [ ] Open History. The workout you noted is still there, with the same sets. The tiny extra workout from after the backup is gone (that is what Replace does).
 - [ ] Open Today and the plan: same plan and same gym as before.
+- [ ] Only if you have a second phone, or AnyGym in another browser, with nothing in it yet: on the first screen, "What's your main goal?", tap "Restore a backup" (under Continue, on the right) and pick the file. A sheet shows what is in it, with one button, "Restore". Tap it: Today opens with no questions, a message says "Restored N workouts", and You, "Gyms" lists only the gyms from your backup.
 - [ ] During a workout, tap Restore and pick the file. It says "Finish your workout first, then restore." During a run it says "Finish your run first, then restore."
 - [ ] Start a run, tap the down arrow at the top (the run keeps going), and on You tap "Back up". End the run.
 - [ ] Tap Restore and pick that new file. The sheet says "1 unfinished run". Tap "Replace everything", then "Replace". Open Run: the run is back, with "Paused while the app was closed" and "Resume". (Anything logged after that backup is gone.)

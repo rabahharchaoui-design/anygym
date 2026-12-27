@@ -6,6 +6,7 @@
 // phone still sees the plan build.
 import { useEffect, useLayoutEffect, type RefObject } from 'react';
 import { goalsOf, type IntakeAnswers, type ScreenId } from '../../lib/intake/funnel';
+import { saidPlace } from '../../lib/intake/keptGym';
 import type { ExperienceId, GoalId, PlaceAnswer } from '../../lib/intake/options';
 import soFarStyles from './IntakeSoFar.module.css';
 
@@ -30,13 +31,14 @@ export type Pill = { id: 'goals' | 'level' | 'days' | 'minutes' | 'place'; text:
 
 /** Only what was answered, goals first ("Muscle + fat loss"). */
 export function planSoFarPills(a: IntakeAnswers): Pill[] {
+  const place = saidPlace(a);
   const goals = goalsOf(a).map((g, i) => (i === 0 ? GOAL_SHORT[g] : GOAL_SHORT[g].toLowerCase()));
   const out: Array<Pill | null> = [
     goals.length ? { id: 'goals', text: goals.join(' + ') } : null,
     a.experience ? { id: 'level', text: LEVEL_SHORT[a.experience] } : null,
     a.days ? { id: 'days', text: `${a.days} days` } : null,
     a.minutes ? { id: 'minutes', text: a.minutes === 75 ? '75+ min' : `${a.minutes} min` } : null,
-    a.place ? { id: 'place', text: PLACE_SHORT[a.place] } : null,
+    place ? { id: 'place', text: PLACE_SHORT[place] } : null,
   ];
   return out.filter((p): p is Pill => !!p);
 }

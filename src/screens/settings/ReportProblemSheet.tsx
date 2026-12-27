@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/Button';
+import { FilePicker } from '../../ui/FilePicker';
 import { CheckIcon, ImagePlusIcon, XIcon } from '../../ui/icons';
 import { buildFeedback, MESSAGE_MAX, type GymFacts } from '../../lib/reporting/feedback';
 import { prepareScreenshot, type Screenshot } from '../../lib/reporting/screenshots';
@@ -63,8 +64,7 @@ export function ReportProblemSheet({ open, onClose, facts }: Props) {
   const previewUrl = shot.state === 'ready' ? shot.shot.previewUrl : null;
   useEffect(() => () => void (previewUrl && URL.revokeObjectURL(previewUrl)), [previewUrl]);
 
-  const choose = async (file: File | undefined) => {
-    if (!file) return;
+  const choose = async (file: File) => {
     const mine = ++pick.current;
     setError('');
     setShot({ state: 'working' });
@@ -162,20 +162,7 @@ export function ReportProblemSheet({ open, onClose, facts }: Props) {
               </button>
             </div>
           )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className={styles.file}
-            tabIndex={-1}
-            aria-hidden="true"
-            data-testid="report-file"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              void choose(file);
-            }}
-          />
+          <FilePicker ref={fileRef} accept="image/*" onFile={(f) => void choose(f)} testId="report-file" />
           <p className={styles.error} role="status" data-testid="report-error">
             {error}
           </p>

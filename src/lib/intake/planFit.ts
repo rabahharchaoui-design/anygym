@@ -34,12 +34,14 @@ export function equipmentOf(a: IntakeAnswers): EquipmentId[] {
 /** The gym as the intake describes it: dumbbells count only with a range (typed, or the place's preset). */
 export function gymKitOf(a: IntakeAnswers): GymKit {
   const equipment = equipmentOf(a);
+  // Issue 21: a gym from a backup has the dumbbells it says, never a preset's.
+  if (a.gymKept) return { equipment, dumbbellRange: a.dumbbellRange ?? null };
   const preset = a.place ? equipmentPreset(GYM_TYPE_OF[a.place], a.units?.weight ?? 'lb').dumbbellRange : null;
   return { equipment, dumbbellRange: a.dumbbellRange ?? preset };
 }
 
 /** A full gym as the user said it (or everything on): gear the data does not know for sure is there. */
-const fullGym = (a: IntakeAnswers, kit: GymKit) => a.place === 'full' || a.place === 'mix' || CORE_EQUIPMENT_IDS.every((id) => kit.equipment.includes(id));
+const fullGym = (a: IntakeAnswers, kit: GymKit) => (!a.gymKept && (a.place === 'full' || a.place === 'mix')) || CORE_EQUIPMENT_IDS.every((id) => kit.equipment.includes(id));
 
 export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers, avoid?: SwapOptions['avoid']): PlanFit {
   const kit = gymKitOf(a);
@@ -64,6 +66,8 @@ export function planFit(data: SwapData, plan: Plan, a: IntakeAnswers, avoid?: Sw
     if (day.finisher?.requires && !finisherOk) fits = false;
     if (!full && (!finisherOk || entries.some((e) => !e.finisher && !requiresOf(data, e.exerciseId)))) fits = false;
   });
+  // Issue 21: a gym from a backup never gets a plan with a move it cannot do.
+  if (a.gymKept && noFit.size) fits = false;
   return { fits, swapped: swapped.size, noFit: [...noFit] };
 }
 

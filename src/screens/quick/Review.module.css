@@ -16,6 +16,8 @@
 }
 
 .rows {
+  /* PLAN POL1: a removed row leaves the flow inside this box while it folds away. */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -149,4 +151,32 @@
   color: inherit;
   text-align: left;
   font: inherit;
+}
+
+/* PLAN POL1: drag lift. The picked-up card sits above its list and its deeper shadow, drawn once on
+   this layer, fades in by opacity (never an animated box-shadow); Motion grows the card (LIFT) and
+   the other rows part by transform. Reduce Motion: a row does not drag (ReviewList), so none of this. */
+.row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-tap) var(--ease-out);
+}
+
+.row[data-dragging] {
+  z-index: 2;
+}
+
+.row[data-dragging]::after {
+  opacity: 1;
+}
+
+/* PLAN POL1: Reduce Motion: Motion's instant layout step still draws a row at its old place for one
+   frame (a list change, the page's end moving). No row is ever drawn off its place here. */
+.rows[data-reduce] > li {
+  transform: none !important;
 }
