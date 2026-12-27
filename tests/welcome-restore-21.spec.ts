@@ -8,6 +8,7 @@ import { bar185, dbAll, dbPut, seedFinished, watchErrors } from './workout-helpe
 
 test.use({ intake: 'fresh' });
 
+const FEMALE = { weight: 'lb', distance: 'mi', measure: 'in', body: 'female' };
 type G = { id: string; name: string; isActive: boolean; createdAt: number };
 const STORES = ['gyms', 'profile', 'sessions', 'sets', 'planState', 'runs', 'kv'];
 const everything = async (page: Page) => Object.fromEntries(await Promise.all(STORES.map(async (s) => [s, await dbAll(page, s)] as const)));
@@ -31,7 +32,7 @@ async function openPicker(page: Page) {
 
 const jsonFile = (text: string) => ({ name: 'anygym-backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
-/** The old phone: one gym "My Gym" (its own weights) and, unless `bare`, a profile and a workout; backed up from You. */
+/** The old phone: one gym "My Gym" (its own weights) and, unless `bare`, a profile (its questions answered with Female) and a workout; backed up from You. */
 async function backupOfOldPhone(page: Page, bare = false): Promise<string> {
   await page.addInitScript(() => {
     for (const k of ['share', 'canShare']) Object.defineProperty(Navigator.prototype, k, { value: undefined, configurable: true });
@@ -54,7 +55,7 @@ async function backupOfOldPhone(page: Page, bare = false): Promise<string> {
     gym.id,
   );
   if (!bare) {
-    await dbPut(page, { profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1 }] });
+    await dbPut(page, { profile: [{ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { goal: 'muscle', units: FEMALE } }] });
     await seedFinished(page, { 'barbell-incline-bench-press': [{ reps: 10, load: bar185 }] });
   }
   await page.goto('./#/settings');
@@ -147,10 +148,56 @@ test('a backup without answers or workouts keeps its one gym and goes on with th
   await welcome(page);
   await (await openPicker(page)).setFiles(jsonFile(text));
   await page.getByTestId('restore-new-phone').tap();
-  await expect(page.getByText('Backup restored. A few questions are left.')).toBeVisible();
+  await expect(page.getByText('Backup restored. Your gym stays as it was. A few questions are left.')).toBeVisible();
   await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'goal');
-  expect((await dbAll<G>(page, 'gyms')).map((g) => g.id)).toEqual(['old-gym']);
+  const restored = await dbAll<G>(page, 'gyms');
+  expect(restored.map((g) => g.id)).toEqual(['old-gym']);
+
+  // The questions finished with another place, unit and kit: the restored gym is saved data, not a word of it changes.
+  await page.evaluate((units) => localStorage.setItem('anygym.intakeDraft', JSON.stringify({ step: 'about', answers: { goal: 'muscle', units, experience: '3y', days: 3, minutes: 45, place: 'home', equipment: ['dumbbells'], dumbbellRange: { min: 2, max: 20, step: 2 } } })), { ...FEMALE, weight: 'kg' });
+  await page.reload();
+  await expect(page.getByTestId('intake')).toHaveAttribute('data-step', 'about');
+  await page.getByTestId('skip').tap();
+  await page.getByTestId('reveal-cta').locator('button[data-variant="primary"]').tap();
+  await expect(page).toHaveURL(/#\/$/);
+  expect((await dbAll<{ intakeDoneAt?: number }>(page, 'profile'))[0]!.intakeDoneAt).toEqual(expect.any(Number));
+  expect(await dbAll<G>(page, 'gyms')).toEqual(restored);
 });
+
+test('the muscle map draws the body from the restored profile', async ({ page }) => {
+  const text = await backupOfOldPhone(page);
+  await welcome(page);
+  expect(await page.evaluate(() => localStorage.getItem('anygym.muscleBody'))).toBeNull();
+  await (await openPicker(page)).setFiles(jsonFile(text));
+  await page.getByTestId('restore-new-phone').tap();
+  await expect(page.getByText('Restored 1 workout')).toBeVisible();
+  const figure = page.getByTestId('muscle-map').locator('svg[data-view]');
+  await page.goto('./?dev#/dev/muscles');
+  await expect(figure).toHaveAttribute('data-body', 'female');
+
+  // You's Replace everything does the same, on a phone set to Male meanwhile.
+  await page.goto('./#/settings');
+  await page.getByTestId('settings-body').getByRole('radio', { name: 'Male', exact: true }).tap();
+  await page.getByTestId('restore-file').setInputFiles(jsonFile(text));
+  await page.getByTestId('restore-replace').tap();
+  await page.getByTestId('restore-replace').tap();
+  await expect(page.getByText('Restored 1 workout')).toBeVisible();
+  await expect(page.getByTestId('settings-body').getByRole('radio', { name: 'Female' })).toHaveAttribute('aria-checked', 'true');
+});
+
+/** Where the tap box of Restore lies over the words beside it, or over Continue (none: []). */
+const overlaps = (page: Page) =>
+  page.evaluate(() => {
+    const box = document.querySelector('[data-testid="welcome-restore"]')!.getBoundingClientRect();
+    const out: string[] = [];
+    for (const el of document.querySelectorAll('[data-testid="intake-cta"] p, [data-testid="intake-cta"] button[data-variant="primary"]')) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = el.tagName === 'P' ? [...range.getClientRects()] : [el.getBoundingClientRect()];
+      if (rects.some((r) => r.width > 0 && r.right > box.left + 0.5 && r.left < box.right - 0.5 && r.bottom > box.top + 0.5 && r.top < box.bottom - 0.5)) out.push(el.textContent!);
+    }
+    return out;
+  });
 
 test('a phone that already has a run on it is asked Merge or Replace, never wiped by one tap', async ({ page }) => {
   const text = await backupOfOldPhone(page);
@@ -171,7 +218,9 @@ test('the welcome screen still fits with Restore a backup on it @matrix', async 
   if (test.info().project.name !== '320 floor') expect(r.content, `content ${r.content} in ${r.clientHeight}`).toBeLessThanOrEqual(r.clientHeight + 1);
   await expect(button(page)).toBeInViewport({ ratio: 1 });
   expect((await button(page).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  expect(await overlaps(page), 'its tap area over other words').toEqual([]);
   const undo = await largestTextFor(page);
+  expect(await overlaps(page), 'its tap area over other words, largest text').toEqual([]);
   await expect(button(page)).toBeInViewport({ ratio: 1 });
   expect((await measureFit(page)).under).toEqual([]);
   await undo();

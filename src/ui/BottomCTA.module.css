@@ -42,9 +42,13 @@
   color: var(--text);
 }
 
-/* The lines with a quiet second way beside them. */
+/* The lines with a quiet second way beside them: each has its own column, so its tap area never lies
+   over their words (a line too long for its column wraps). */
 .lines {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-1);
+  align-items: start;
 }
 
 /* The note right under the reason line. */

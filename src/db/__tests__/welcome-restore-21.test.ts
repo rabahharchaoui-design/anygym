@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, expect, it } from 'vitest';
-import { exportBackup, PhoneInUseError, restoreReplace } from '../backup';
+import Dexie from 'dexie';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { exportBackup, PhoneInUseError, restoreMerge, restoreReplace } from '../backup';
 import { ensureFirstGym } from '../bootstrap';
 import { setGymUnit } from '../equipment';
-import { needsIntake, saveIntake } from '../intake';
+import { bodyPref } from '../../lib/bodyPref';
+import { clearIntakeDraft, gymWasRestored, INTAKE_DRAFT_KEY, intakeToResume, needsIntake, saveIntake, writeIntakeDraft } from '../intake';
 import { makeGym } from '../gyms';
 import { AnyGymDB } from '../schema';
 import { isUntouched } from '../untouched';
@@ -19,6 +21,7 @@ beforeEach(async () => {
   await ensureFirstGym(phone);
 });
 afterEach(async () => {
+  vi.unstubAllGlobals();
   await phone.delete();
   await old.delete();
 });
@@ -73,4 +76,73 @@ it('refuses, changing nothing, when the phone got something on it in the meantim
   expect(await phone.gyms.toArray()).toEqual(before);
   expect(await phone.runs.count()).toBe(1);
   expect(await phone.sessions.count()).toBe(0);
+});
+
+function fakeLocalStorage() {
+  const m = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) });
+  return m;
+}
+const units = (body: 'male' | 'female') => ({ weight: 'lb', distance: 'mi', measure: 'in', body }) as const;
+const profile = (body: 'male' | 'female') => ({ id: 'me', defaultUnit: 'lb', createdAt: 1, intakeDoneAt: 1, intake: { units: units(body) } }) as const;
+
+it('a profile only backup: the restore itself drops the open draft, so an app killed right after never asks again', async () => {
+  const ls = fakeLocalStorage();
+  await writeIntakeDraft('{"step":"goal","answers":{}}', phone);
+  await old.gyms.add(makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 5));
+  await old.profile.add(profile('male') as never);
+  await restoreReplace(await exportBackup(old, 100, null as never), phone, null as never, { newPhoneOnly: true });
+  // Nothing else ran: this is what the next launch finds.
+  expect(ls.has(INTAKE_DRAFT_KEY)).toBe(false);
+  expect(await phone.kv.get(INTAKE_DRAFT_KEY)).toBeUndefined();
+  expect(await intakeToResume(phone)).toBe(false);
+  expect(await needsIntake(phone)).toBe(false);
+});
+
+it('a restore that fails keeps the open draft', async () => {
+  const ls = fakeLocalStorage();
+  await writeIntakeDraft('draft', phone);
+  const { backup } = await oldBackup();
+  // It fails at the very end, once the draft's localStorage copy is gone (as a commit that fails would).
+  const remove = localStorage.removeItem.bind(localStorage);
+  const spy = vi.spyOn(localStorage, 'removeItem').mockImplementation((k) => {
+    remove(k);
+    Dexie.currentTransaction!.abort();
+  });
+  await expect(restoreReplace(backup, phone, null as never, { newPhoneOnly: true })).rejects.toThrow();
+  expect(spy).toHaveBeenCalled();
+  expect(ls.get(INTAKE_DRAFT_KEY)).toBe('draft');
+  expect((await phone.kv.get(INTAKE_DRAFT_KEY))?.value).toBe('draft');
+  expect(await phone.sessions.count()).toBe(0);
+});
+
+it('a gym restored without answers is never written by the questions; the mark goes when they are over', async () => {
+  const gym = { ...makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 5), stackStep: 10 };
+  await old.gyms.add(gym);
+  await restoreReplace(await exportBackup(old, 100, null as never), phone, null as never, { newPhoneOnly: true });
+  expect(await needsIntake(phone)).toBe(true);
+  expect(await gymWasRestored(phone)).toBe(true);
+  const p = await saveIntake({ units: { ...units('male'), weight: 'kg' }, place: 'home', equipment: [] }, phone, 9, { keepGym: await gymWasRestored(phone) });
+  expect(p).toMatchObject({ defaultUnit: 'kg', intakeDoneAt: 9, intake: { place: 'home' } });
+  expect(await phone.gyms.toArray()).toEqual([gym]);
+  await clearIntakeDraft(phone);
+  expect(await gymWasRestored(phone)).toBe(false);
+});
+
+it('the body: Replace takes the backup\'s, Merge keeps the one picked here, a backup carries the one picked here', async () => {
+  fakeLocalStorage();
+  await old.gyms.add(makeGym({ name: 'My Gym', type: 'full', unit: 'lb', isActive: true }, 5));
+  await old.profile.add(profile('female') as never);
+  bodyPref.set('female');
+  const female = await exportBackup(old, 100, null as never);
+  bodyPref.set('male');
+  await restoreReplace(female, phone, null as never);
+  expect(bodyPref.get()).toBe('female');
+  bodyPref.set('male');
+  await phone.profile.clear();
+  await restoreMerge(female, phone, null as never);
+  expect(bodyPref.get()).toBe('male');
+  // Changed with the toggle in You: only the phone knew it. The file says what the phone shows.
+  expect((await exportBackup(phone, 100, null as never)).tables.profile[0]!.intake!.units!.body).toBe('male');
+  expect((await phone.profile.toArray())[0]!.intake!.units!.body).toBe('female');
 });

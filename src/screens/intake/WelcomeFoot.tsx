@@ -42,7 +42,7 @@ export function WelcomeFoot(cta: ComponentProps<typeof BottomCTA>) {
             </p>
           ) : left ? (
             <p className={styles.restored} role="status">
-              Backup restored. A few questions are left.
+              Backup restored. Your gym stays as it was. A few questions are left.
             </p>
           ) : null
         }

@@ -13,6 +13,8 @@ import { kitPlaceOf, placeOfGym } from '../lib/intake/gymPlace';
 export const INTAKE_DONE_KEY = 'anygym.intakeDone';
 export const INTAKE_DRAFT_KEY = 'anygym.intakeDraft';
 export const INTAKE_REDO_DRAFT_KEY = 'anygym.intakeRedoDraft';
+/** Issue 21: the gym came from a backup that left the questions open (kv; gone with the first intake's draft). */
+const GYM_RESTORED_KEY = 'anygym.intakeGymRestored';
 
 /** This phone already knows the intake is done (or the user existed before it). */
 export function intakeDoneHere(): boolean {
@@ -74,6 +76,8 @@ export type SaveIntakeOptions = {
    * Default: the answers saved on the profile. A gym only changes where the answers differ from it.
    */
   start?: IntakeAnswers;
+  /** Issue 21: the gym came from a backup, so a first intake never writes to it. */
+  keepGym?: boolean;
 };
 
 /**
@@ -111,7 +115,7 @@ export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb,
     }
     await db.profile.put(next);
 
-    if (active) {
+    if (active && !opts.keepGym) {
       let gym = active;
       const used = (await db.sessions.where('gymId').equals(gym.id).count()) > 0;
       const unitAsked = answers.units && (baseline?.units ? answers.units.weight !== baseline.units.weight : !used);
@@ -185,6 +189,42 @@ export async function clearIntakeDraft(db: AnyGymDB = defaultDb, redo = false): 
     // Nothing to clear.
   }
   await db.kv.delete(draftKey).catch(() => undefined);
+  if (!redo) await db.kv.delete(GYM_RESTORED_KEY).catch(() => undefined);
+}
+
+export const gymWasRestored = async (db: AnyGymDB = defaultDb): Promise<boolean> => !!(await db.kv.get(GYM_RESTORED_KEY).catch(() => undefined));
+
+/**
+ * Issue 21: what a restore does to a first intake left open, as part of the restore itself, so an app
+ * killed at any moment never reopens the questions the backup answered.
+ * `settle` runs last inside the restore's transaction (kv is in it). `putBack` after a rollback: kv
+ * kept the draft, only its localStorage copy is written again.
+ */
+export function intakeAcrossRestore(tables: { profile: unknown[]; sessions: unknown[]; planState: unknown[]; gyms: unknown[] }, db: AnyGymDB) {
+  // The same rule as needsIntake.
+  const answered = tables.profile.length + tables.sessions.length + tables.planState.length > 0;
+  let draft: string | null = null;
+  return {
+    async settle(replaced: boolean): Promise<void> {
+      if (replaced && !answered && tables.gyms.length) await db.kv.put({ key: GYM_RESTORED_KEY, value: '1', at: Date.now() });
+      else if (replaced) await db.kv.delete(GYM_RESTORED_KEY);
+      if (!answered) return;
+      await db.kv.delete(INTAKE_DRAFT_KEY);
+      try {
+        draft ??= localStorage.getItem(INTAKE_DRAFT_KEY);
+        localStorage.removeItem(INTAKE_DRAFT_KEY);
+      } catch {
+        // Blocked storage: the draft was only ever in kv.
+      }
+    },
+    putBack(): void {
+      try {
+        if (draft !== null) localStorage.setItem(INTAKE_DRAFT_KEY, draft);
+      } catch {
+        // kv still has it.
+      }
+    },
+  };
 }
 
 /**

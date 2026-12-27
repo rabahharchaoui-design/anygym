@@ -69,7 +69,7 @@ export function BottomCTA({ children, onPress, disabled, disabledReason, reasonA
       </Button>
       {aside ? (
         <div className={styles.lines}>
-          {lines}
+          <div>{lines}</div>
           {aside}
         </div>
       ) : (
