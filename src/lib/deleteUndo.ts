@@ -8,7 +8,8 @@
 // retry puts the item back or the user cancels it (cancel: the item stays deleted).
 // This is the in-memory half (the toast's Undo while the app runs). The stored half, so an
 // accepted Undo survives a kill, is db/tombstones.ts: `restore` accepts the Undo durably before
-// writing, and `expire` clears the stored record when the window ends.
+// writing, and `expire` clears the stored record when the window ends (issue #4: once the delete has
+// landed, and again until the clear lands, so a restart never asks about a delete that was over).
 import { UNDO_MS } from './undoQueue';
 
 export type DeleteUndo<T> = {
@@ -45,7 +46,7 @@ export type DeleteUndo<T> = {
   undoAll: (ids: readonly string[], before?: () => Promise<unknown>) => Promise<T[] | undefined>;
   /**
    * Writes the removed item back. Resolves with it, or undefined when the Undo window is over or
-   * after close(). Rejects if the write failed; the record is kept, so calling undo again retries.
+   * after close(), or when nothing was put back (`ops.restore` said null). Rejects if the write failed; the record is kept, so calling undo again retries.
    */
   undo: (id: string) => Promise<T | undefined>;
   /** True while this id can still be put back. */
@@ -92,17 +93,18 @@ export function createDeleteUndo<T extends { id: string }>(
      * deleted it): no Undo record is kept, so Undo can never reverse that other deletion.
      */
     remove: (item: T) => Promise<T | null | undefined | void>;
+    /** Writes the item back. `null` (issue #4): it could not come back any more (another copy of the app saw its window end). */
     restore: (item: T) => Promise<unknown>;
     /** A group Undo is accepted durably for every member before any is restored (PLAN 2.0k). Failures are ignored (restore accepts again). */
     accept?: (item: T) => Promise<unknown>;
-    /** The Undo window ended without an Undo (the stored record can go). Failures are ignored. */
+    /** The Undo window ended without an Undo (the stored record can go). A failure is tried again every `ms`. */
     expire?: (item: T) => Promise<unknown>;
     /** The user cancelled a failed Undo: the stored record goes, the item stays deleted. Failures are ignored. */
     cancel?: (item: T) => Promise<unknown>;
   },
   ms = UNDO_MS,
 ): DeleteUndo<T> {
-  type Record = { item: T; timer?: ReturnType<typeof setTimeout>; restoring: Promise<T> | null; unresolved?: boolean; /** In an admitted group Undo (PLAN 2.0l): never expires. */ grouped?: boolean };
+  type Record = { item: T; timer?: ReturnType<typeof setTimeout>; restoring: Promise<T | undefined> | null; unresolved?: boolean; /** In an admitted group Undo (PLAN 2.0l): never expires. */ grouped?: boolean };
   const records = new Map<string, Record>();
   const running = new Set<Promise<unknown>>();
   const lastWrite = new Map<string, Promise<unknown>>();
@@ -119,13 +121,27 @@ export function createDeleteUndo<T extends { id: string }>(
     return write;
   };
 
+  /**
+   * The window of `rec` is over: its stored record goes once the delete itself has landed. A failed
+   * clear is tried again while the app runs, unless the same item was deleted anew meanwhile (that
+   * delete has its own window, and replaced the stored record).
+   */
+  const expire = (rec: Record, id: string) => {
+    const clear = () => ops.expire?.(rec.item);
+    void (lastWrite.get(id) ?? Promise.resolve()).then(clear, clear).catch(() => {
+      setTimeout(() => {
+        if (!records.has(id)) expire(rec, id);
+      }, ms);
+    });
+  };
+
   /** The Undo window: the record is forgotten after `ms`, unless a restore is on its way. */
   const arm = (rec: Record, id: string, window = ms) => {
     clearTimeout(rec.timer);
     rec.timer = setTimeout(() => {
       if (rec.restoring || rec.unresolved || rec.grouped || records.get(id) !== rec) return;
       records.delete(id);
-      ops.expire?.(rec.item).catch(() => undefined);
+      expire(rec, id);
     }, window);
   };
   const forget = (rec: Record, id: string) => {
@@ -150,9 +166,9 @@ export function createDeleteUndo<T extends { id: string }>(
       () => ops.restore(rec.item),
     );
     rec.restoring = track(id, write).then(
-      () => {
+      (put) => {
         forget(rec, id);
-        return rec.item;
+        return put === null ? undefined : rec.item;
       },
       (err: unknown) => {
         // Kept for a retry of this exact record: unresolved until a retry lands or the user

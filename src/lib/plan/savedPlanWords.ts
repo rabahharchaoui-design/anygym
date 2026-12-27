@@ -9,6 +9,9 @@ const DAY_MS = 86_400_000;
 /** A read of the plan in use failed (SPEC 13.1): said as that, with Try again, never as "no plan". */
 export const PLAN_READ_FAILED = 'Could not read your plan';
 
+/** The list of saved plans could not be read (issue #49): said in its section, never a missing section. */
+export const PLANS_LIST_FAILED = 'Could not read your saved plans';
+
 /** "Made Dec 24" ("Made Nov 30, 2025" in another year), or null when the saved row has no real date. */
 export function madeWords(createdAt: unknown, now = Date.now()): string | null {
   if (typeof createdAt !== 'number' || !Number.isFinite(createdAt) || createdAt <= 0 || createdAt > now + DAY_MS) return null;
