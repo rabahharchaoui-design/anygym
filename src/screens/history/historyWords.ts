@@ -97,7 +97,7 @@ export function importNumbers(sessions: readonly Session[]): Map<string, { n: nu
 export const runTitle = (run: Run): string => `${runLabel(run.type)}${run.goal ? ` · ${run.goal}` : ''}`;
 
 const NO_DISTANCE = 'No distance recorded';
-/** Location was off: the time is real, there is no distance. */
+/** A timed run (location off): the time is real, there is no distance. */
 const timeOnly = (run: Run): boolean => runVerdict(run) === 'time-only';
 
 /** "5.02 km · 31:08". A run with no usable distance (SPEC 12.3: no GPS) shows words, never numbers. */

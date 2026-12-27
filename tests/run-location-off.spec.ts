@@ -135,7 +135,7 @@ test('location off: the clock runs from GO, and the summary and History show the
   await holdFor(page, page.getByTestId('live-end'), 1250);
   const summary = page.getByTestId('run-summary');
   await expect(summary).toHaveAttribute('data-verdict', 'time-only');
-  await expect(page.getByTestId('summary-plain')).toHaveText('Location was off');
+  await expect(page.getByTestId('summary-plain')).toHaveText('Timed run');
   await expect(page.getByTestId('run-time-only')).toContainText(/1:\d\d/);
   await expect(summary).toContainText('only the time was kept: no distance, pace or route');
   await expect(summary).not.toContainText('never found a position');
