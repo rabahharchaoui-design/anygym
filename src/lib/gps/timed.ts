@@ -3,7 +3,6 @@
 // moment up to which that time is already in `movingMs`; absent, the run is measured by positions and
 // nothing here touches it (RUN15: waiting for the first fix with location ON still counts nothing).
 import { judgePoint } from './filter';
-import { addSplitStep } from './splits';
 import type { TrackerState } from './tracker';
 import type { RawPoint } from './types';
 
@@ -18,11 +17,11 @@ export function bankTimed(state: TrackerState, now: number): TrackerState {
 
 /**
  * A trusted position came after all (location was turned on): from it on the run is measured like any
- * other. The time before it stays in the clock as held time (out of every pace), and the split it
- * falls in is flagged, exactly like time with no distance of its own in an older run.
+ * other. The time before it stays in the clock as held time, out of every pace and every split: it was
+ * before the track, so no kilometre holds it and it is no GPS gap.
  */
 export function endTimed(state: TrackerState, raw: RawPoint): TrackerState {
   if (state.timedAt === undefined || state.manual || !judgePoint(state.lastGood, raw, state.afterPause).ok) return state;
   const { timedAt: _off, ...rest } = bankTimed(state, raw.t!);
-  return { ...rest, heldMs: rest.movingMs, splits: addSplitStep(rest.splits, { distanceM: 0, ms: rest.movingMs, timed: false, gap: true }).state };
+  return { ...rest, heldMs: rest.movingMs };
 }

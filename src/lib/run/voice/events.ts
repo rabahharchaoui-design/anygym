@@ -29,10 +29,13 @@ export function runCues(before: LiveRun, after: LiveRun): VoiceEvent[] {
   else if (a.status === 'auto-paused' && b.status === 'running') out.push({ type: 'resumed' });
 
   // Every split this step finished (a long step across a gap may finish several), in order. A split
-  // that holds a GPS gap is said by its count only: its time is not known (PLAN 4.4b 10).
+  // that holds a GPS gap is said by its count only: its time is not known (PLAN 4.4b 10). The time said
+  // is the clock's at that moment: it starts with whatever ran before the track (gps timed.ts), in no split.
+  const inSplits = b.splits.full.reduce((sum, s) => sum + s.sec, 0) + (b.splits.partial?.sec ?? 0);
+  const beforeTrackSec = Math.max(0, Math.round((b.movingSec - inSplits) * 1000)) / 1000;
   for (let i = a.splits.full.length; i < b.splits.full.length; i++) {
     const split = b.splits.full[i]!;
-    const movingSec = b.splits.full.slice(0, i + 1).reduce((sum, s) => sum + s.sec, 0);
+    const movingSec = b.splits.full.slice(0, i + 1).reduce((sum, s) => sum + s.sec, beforeTrackSec);
     const pace = split.gap ? null : splitPace(split);
     out.push({ type: 'split', count: i + 1, unit: after.unit, movingSec: split.gap ? null : movingSec, paceSec: pace === null ? null : pace * unitMeters(after.unit) });
   }
