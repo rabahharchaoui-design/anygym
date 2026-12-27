@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { swInCharge } from './helpers/offline';
-import { setTableInFirstScreen } from './workout-helpers';
+import { pickDayThenStart, setTableInFirstScreen } from './workout-helpers';
 import { seedWorkingSets, workingSetsOfActive } from './helpers/planSeed';
 import { readFileSync } from 'node:fs';
 
@@ -270,9 +270,7 @@ const finishDay = async (page: Page) => {
 };
 const doDay = async (page: Page, n: number) => {
   await page.getByRole('button', { name: 'Change day' }).tap();
-  await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: new RegExp(`Day ${n} ·`) }).tap();
-  await page.getByRole('button', { name: 'Start', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/workout\//);
+  await pickDayThenStart(page, n);
   await page.locator('[data-row]').first().waitFor();
   await page.waitForTimeout(500);
   await logOneSet(page);
@@ -295,9 +293,7 @@ test('flow: wrap after day 5, six week to week 2, tap targets', async ({ page })
   await expect(page.getByRole('dialog', { name: 'Change day' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((x) => x.playState === 'running').length)).toBe(0);
   for (const b of await page.getByRole('dialog', { name: 'Change day' }).getByRole('button').all()) await big(b, 'change day sheet row');
-  await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 5 ·/ }).tap();
-  await page.getByRole('button', { name: 'Start', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/workout\//);
+  await pickDayThenStart(page, 5);
   await page.locator('[data-row]').first().waitFor();
   await page.waitForTimeout(500);
   await logOneSet(page);

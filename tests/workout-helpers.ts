@@ -93,6 +93,22 @@ export async function usePlan(page: Page, planTestId = 'plan-five-day-split') {
   await expect(page.getByTestId('day-card-title')).toBeVisible();
 }
 
+/**
+ * Today with the Change day sheet open: that day, then Start. The day's row closes the sheet, and Start lies under or near it: a tap
+ * there within a double tap of the row's is swallowed by design (SPEC 13.3, lib/tapGuard), so Start is
+ * tapped once the card names the day and that window is over by the page's own clock, once.
+ */
+export async function pickDayThenStart(page: Page, day: number) {
+  const sheet = page.getByRole('dialog', { name: 'Change day' });
+  await watchTaps(page);
+  await sheet.getByRole('button', { name: new RegExp(`Day ${day} ·`) }).tap();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('day-card-title')).toContainText(`Day ${day} ·`);
+  await pastDoubleTap(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await expect(page).toHaveURL(/#\/workout\//);
+}
+
 /** Adds exercises from the picker (opens it when it is not open yet), then "Add N". */
 export async function pickExercises(page: Page, picks: Array<[query: string, name: string]>) {
   const sheet = page.getByRole('dialog', { name: 'Add exercise' });
