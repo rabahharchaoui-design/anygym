@@ -9,6 +9,7 @@ import { leadIsLighter, lighterNotes } from './quickLighter';
 import { BUILD, chipOf, newerOf, QUICK_TARGETS, styleCard, TARGET_TITLE, targetMenu, type QuickTargetId, type TargetEntry, type TrainTargetId } from './quickCards';
 import { buildCard, densityFor, STYLES } from './quickStyles';
 import { fits, gearOf, itemsOf, mainMuscles } from './quickShow';
+import { rackNotSet, rackNotSetWords } from './missingGear';
 import { QUICK_MINUTES, quickDepsFor, type Concept, type QuickDeps, type QuickInput } from './quick';
 import type { GeneratorInput } from './generator';
 import type { Slot } from './generatorRules';
@@ -19,7 +20,7 @@ export type TargetMissing = 'few-moves' | 'no-fit';
 
 export type TargetBuild =
   | { ok: true; target: QuickTargetId; builds: TrainTargetId; concept: Concept }
-  | { ok: false; target: QuickTargetId; builds: TrainTargetId; reason: TargetMissing; words: string };
+  | { ok: false; target: QuickTargetId; builds: TrainTargetId; reason: TargetMissing; words: string; /** Only the dumbbells not being set yet is in the way: the row opens where they are set. */ setRack?: true };
 
 /** The words a target that is not available shows. */
 export function missingWords(target: TrainTargetId, reason: TargetMissing, minutes: number): string {
@@ -86,6 +87,17 @@ function reasonOf(target: TrainTargetId, input: QuickInput, deps: QuickDeps): Ta
   return QUICK_MINUTES.some((m) => m !== input.minutes && buildOne(target, { ...input, minutes: m }, deps)) ? 'no-fit' : 'few-moves';
 }
 
+/** Any rack at all, only to ask "would it build with dumbbells?": never shown, never saved. */
+const ANY_RACK = { min: 1, max: 100, step: 1 };
+
+/** Whether the target would build here if only the gym's dumbbells were set. */
+function rackInTheWay(target: TrainTargetId, input: QuickInput, deps: QuickDeps): boolean {
+  const { gym } = input.base;
+  if (!rackNotSet(gym)) return false;
+  const base = { ...input.base, gym: { ...gym, dumbbellRange: ANY_RACK } };
+  return QUICK_MINUTES.some((minutes) => buildOne(target, { ...input, base, minutes }, deps));
+}
+
 /**
  * The workout a menu entry starts (Best for today: the target it builds), or "not available" with the
  * reason. A built workout always fits the minutes picked (an area day may be shorter: `short`).
@@ -101,7 +113,9 @@ export function buildTarget(entry: Pick<TargetEntry, 'id' | 'builds'>, input: Qu
     return { ok: true, target: entry.id, builds: entry.builds, concept };
   }
   const reason = c ? 'no-fit' : reasonOf(entry.builds, input, deps);
-  return { ok: false, target: entry.id, builds: entry.builds, reason, words: missingWords(entry.builds, reason, input.minutes) };
+  const words = missingWords(entry.builds, reason, input.minutes);
+  if (reason === 'few-moves' && rackInTheWay(entry.builds, input, deps)) return { ok: false, target: entry.id, builds: entry.builds, reason, words: `${words} ${rackNotSetWords(input.base.gym)}.`, setRack: true };
+  return { ok: false, target: entry.id, builds: entry.builds, reason, words };
 }
 
 /** One row of the target menu with the workout it starts (or why it cannot). */

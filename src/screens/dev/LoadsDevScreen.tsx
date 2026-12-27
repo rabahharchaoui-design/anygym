@@ -51,13 +51,14 @@ export function LoadsDevScreen() {
       ) : (
         <>
           <Section id="dumbbell" title="Dumbbells" json={dumbbell}>
-            <DumbbellWheel unit={gym.unit} range={gym.dumbbellRange} mode="dumbbell_each" value={dumbbell} onChange={setDumbbell} />
+            <DumbbellWheel gymId={gym.id} unit={gym.unit} range={gym.dumbbellRange} mode="dumbbell_each" value={dumbbell} onChange={setDumbbell} />
           </Section>
           <Section id="single" title="Single weight" json={single}>
-            <DumbbellWheel unit={gym.unit} range={gym.dumbbellRange} mode="single" value={single} onChange={setSingle} exerciseName="Goblet Squat" />
+            <DumbbellWheel gymId={gym.id} unit={gym.unit} range={gym.dumbbellRange} mode="single" value={single} onChange={setSingle} exerciseName="Goblet Squat" />
           </Section>
           <Section id="kettlebell" title="Single weight (kettlebell move)" json={kettlebell}>
             <DumbbellWheel
+              gymId={gym.id}
               unit={gym.unit}
               range={gym.dumbbellRange}
               mode="single"

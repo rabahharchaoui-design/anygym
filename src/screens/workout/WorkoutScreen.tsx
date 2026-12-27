@@ -63,6 +63,9 @@ function toastBottom(onExercise: boolean, startPill: boolean, bars: number): str
   return onExercise ? `calc(${lift} + var(--log-dock, 0px))` : bars ? `calc(${lift} + 8px)` : '8px';
 }
 
+/** Under an edge swipe back to a workout: in this file's download, so it is here whenever the workout was. */
+export { WorkoutUnder } from './WorkoutUnder';
+
 export function WorkoutScreen() {
   const { sessionId = '', '*': sub = '' } = useParams();
   const exerciseId = sub ? decodeURIComponent(sub.split('/')[0]!) : null;
@@ -254,7 +257,7 @@ export function WorkoutScreen() {
         canDown={!!menuId && moveInOrder(ids, menuId, 1, w.entryOf) !== null}
         moveNote={menuEntry?.kind === 'pair' ? 'A pair moves together' : undefined}
         replaceOff={!!menuId && !!menuEntry && (w.done[menuId] ?? 0) >= menuEntry.sets}
-        replaceNote={menuId ? (swapLine(w.swapOf(menuId)) ?? undefined) : undefined}
+        replaceNote={menuId ? (swapLine(w.swapOf(menuId), w.gym) ?? undefined) : undefined}
         removeNote={menuId && w.setsOfExercise(menuId).length > 0 ? `With its ${w.setsOfExercise(menuId).length} ${w.setsOfExercise(menuId).length === 1 ? 'set' : 'sets'}, Undo puts them back` : undefined}
         rest={menuId ? w.restTimeOf(menuId) : 90}
         restOff={menuId ? w.restOffOf(menuId) : false}

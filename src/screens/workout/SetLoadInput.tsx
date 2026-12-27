@@ -100,6 +100,7 @@ export function SetLoadInput({ loadType, gym, exerciseId, exerciseName, value, o
       if (isExactHeld(loadType, exerciseName)) return <ExactWeightInput unit={gym.unit} exerciseName={exerciseName} value={value} onChange={onChange} onTyped={onTyped} dense={dense} />;
       return (
         <DumbbellWheel
+          gymId={gym.id}
           unit={gym.unit}
           range={gym.dumbbellRange}
           mode={loadType}

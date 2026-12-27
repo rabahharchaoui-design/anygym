@@ -2,6 +2,7 @@
 // one transaction. A new gym starts with its preset's equipment and the SPEC 5.3 defaults only; the
 // first use prompts stay. Saved data is never rewritten: a gym with workouts cannot be deleted.
 import { makeGym } from './gyms';
+import { withDumbbells } from './gymUnitAnswers';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { EQUIPMENT_IDS, type DumbbellRange, type EquipmentId, type ExerciseSetting, type Gym, type Unit } from './types';
 import { cleanGymName, presetById, type GymPresetId } from '../lib/gymPresets';
@@ -54,9 +55,12 @@ export async function setGymDetails(gymId: string, patch: { name?: string; city?
   });
 }
 
+const sameRack = (a: DumbbellRange | null | undefined, b: DumbbellRange | null | undefined) => a?.min === b?.min && a?.max === b?.max && a?.step === b?.step;
+
 /**
  * What the gym has (the SPEC 3 picker). The dumbbell range is kept with the dumbbells: `range`
- * undefined keeps the saved one, null clears it. Without dumbbells there is no range. `rangeUnit`:
+ * undefined keeps the saved one, null clears it. Without dumbbells there is no range (the rack is put
+ * aside and comes back with them, gymUnitAnswers.ts). `rangeUnit`:
  * the unit the range was typed in; when the gym's unit changed since (another tab, weights audit 5),
  * the range is not saved (null: no rack until typed again), so 50 lb is never kept as 50 kg.
  */
@@ -67,8 +71,11 @@ export async function setGymEquipment(gymId: string, equipment: readonly Equipme
   return db.transaction('rw', db.gyms, async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
-    const kept = range === undefined ? gym.dumbbellRange : range && rangeUnit && rangeUnit !== gym.unit ? null : range;
-    const next: Gym = { ...gym, equipment: list, dumbbellRange: on.has('dumbbells') ? kept : null };
+    const next: Gym = { ...withDumbbells(gym, on.has('dumbbells')), equipment: list };
+    if (range !== undefined && on.has('dumbbells')) {
+      next.dumbbellRange = range && rangeUnit && rangeUnit !== gym.unit ? null : range;
+      if (!sameRack(next.dumbbellRange, gym.dumbbellRange ?? gym.rackAside)) delete next.rackDoubt;
+    }
     await db.gyms.put(next);
     return next;
   });

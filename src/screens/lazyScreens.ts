@@ -1,7 +1,7 @@
 // PLAN PB1: the screens kept out of the first download (Today, the tab bar and a workout start stay
 // in it). Each is one chunk, precached by the service worker like the rest of the app; the tab
 // roots are fetched quietly once the first screen has settled (preloadTabs), so a tap rarely waits.
-import { lazyScreen } from '../components/LazyScreen';
+import { lazyPart, lazyScreen } from '../components/LazyScreen';
 import { idleQueue } from '../ui/idleQueue';
 import { transitionRunning } from '../ui/nav';
 
@@ -62,6 +62,8 @@ export const IntakeScreen = lazyScreen(() => import('./intake/IntakeScreen').the
 // workout is saved; lazyScreen's reloadsUnderWorkout).
 const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen), { title: 'Workout', back: { to: '/', label: 'Back to Today' } }, { reloadsUnderWorkout: true });
 export const WorkoutScreen = workout.Screen;
+/** The still workout under an edge swipe back to it (left out if its file is not here). */
+export const WorkoutUnder = lazyPart<{ path: string }>(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutUnder), null);
 
 // PLAN M18b: the finish celebration, its own chunk (under 30 KB); the workout fetches it ahead.
 const finish = lazyScreen(() => import('./workout/finish/FinishScreen').then((m) => m.FinishScreen));

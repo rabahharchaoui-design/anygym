@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { TopBar } from '../../ui/TopBar';
 import { BackButton } from '../../ui/BackButton';
 import { Skeleton } from '../../ui/Skeleton';
@@ -13,6 +13,8 @@ import { EquipmentStep } from '../intake/Steps';
 import styles from '../Settings.module.css';
 import gymStyles from './Gyms.module.css';
 import { useToastTimeout } from '../../ui/useToastTimeout';
+import { afterLanding } from '../../ui/nav';
+import { takeToRack, type CameFrom } from '../../ui/takeTo';
 
 /**
  * A gym's equipment (PLAN 3.9, SPEC 3): the intake's picture picker, grouped, each group with its
@@ -58,17 +60,22 @@ export function GymEquipment() {
     clearToast.current = ++toastSeq;
     setToast(undoToast(clearToast.current, 'Dumbbell rack cleared', () => void undo(was)));
   };
+  // Sent here by a picker with no rack: Back returns there, and the rack's first empty field is brought into view.
+  const from = (useLocation().state ?? {}) as CameFrom;
+  const kit = useRef<HTMLDivElement>(null);
+  const drawn = !!g;
+  useEffect(() => (from.rack && drawn ? afterLanding(() => takeToRack(kit.current)) : undefined), [from.rack, drawn]);
   if (gym.ready && !gym.error && !g) return <Navigate to="/settings/gyms" replace />;
 
   return (
     <>
-      <TopBar title="Equipment" leading={<BackButton plain to={`/settings/gyms/${gymId}`} label="Back to the gym" />}>
+      <TopBar title="Equipment" leading={<BackButton plain to={from.back ?? `/settings/gyms/${gymId}`} label={from.backLabel ?? 'Back to the gym'} />}>
         {g && <p className={gymStyles.meta}>{g.name}</p>}
       </TopBar>
       {!g ? (
         <Skeleton height={320} />
       ) : (
-        <div className={gymStyles.picker} data-testid="gym-equipment">
+        <div className={gymStyles.picker} ref={kit} data-testid="gym-equipment">
           <EquipmentStep
             key={undone.n}
             value={g.equipment}

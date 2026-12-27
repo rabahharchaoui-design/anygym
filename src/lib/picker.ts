@@ -22,7 +22,7 @@
 // listed as popular (we cannot tell), but stay findable by search and under "All".
 import type { EquipmentId, Gym } from '../db/types';
 
-export type GymKit = { equipment: readonly EquipmentId[]; dumbbellRange: Gym['dumbbellRange'] };
+export type GymKit = { equipment: readonly EquipmentId[]; dumbbellRange: Gym['dumbbellRange']; unit?: Gym['unit'] };
 import type { ExerciseLoadType, PlanExercise } from './loadTypeRule';
 
 export const BODY_PARTS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'] as const;

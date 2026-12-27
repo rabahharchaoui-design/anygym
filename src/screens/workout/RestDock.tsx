@@ -15,13 +15,15 @@ type Props = {
   onShorten: () => void;
   onSkip: () => void;
   onDone: () => void;
+  /** Only a picture of it under an edge swipe (WorkoutUnder): no tone, no vibration, and it never closes itself. */
+  still?: boolean;
 };
 
 /** How long "Rest over" stays before the bar goes away. */
 const DONE_LINGER_MS = 2500;
 
 /** Rest timer (SPEC 5.1, 21.1; Monolith PLAN M17): a flat row at the bottom, a hairline on top, "Rest" small, the clock large, −15, +15 and Skip as words, the countdown a thin ice blue line that shortens; a soft tone at 0. */
-export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
+export function RestDock({ rest, onExtend, onShorten, onSkip, onDone, still = false }: Props) {
   const reduce = useReducedMotionLive();
   const now = useNow(250);
   const done = isRestDone(rest, now);
@@ -33,6 +35,7 @@ export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
   onDoneRef.current = onDone;
 
   useEffect(() => {
+    if (still) return;
     if (!done) {
       sawRunning.current = true;
       return;
@@ -44,7 +47,7 @@ export function RestDock({ rest, onExtend, onShorten, onSkip, onDone }: Props) {
     }
     const t = window.setTimeout(() => onDoneRef.current(), DONE_LINGER_MS);
     return () => window.clearTimeout(t);
-  }, [done]);
+  }, [done, still]);
 
   const left = remainingSec(rest, now);
   const fraction = restFraction(rest, now);
