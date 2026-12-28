@@ -37,21 +37,6 @@ export async function seeIdb(): Promise<IdbSeen> {
 const lastSeen = new WeakMap<Memory, IdbSeen>();
 export const noteSeen = (m: Memory, seen: IdbSeen): void => void lastSeen.set(m, seen);
 
-/**
- * localStorage as it stood when it refused what IndexedDB holds (drafts.ts `hydrated`): out of date from
- * then on. While nobody has written it since, it holds nothing IndexedDB lacks.
- */
-const outdated = new WeakMap<object, LocalSeen>();
-export function noteOutdated(s: StorageLike): void {
-  const now = seeLocal(s);
-  if (now) outdated.set(s, now);
-  else outdated.delete(s);
-}
-const stillOutdated = (s: StorageLike, now: LocalSeen | null): boolean => {
-  const was = outdated.get(s);
-  return !!was && was.raw === now?.raw && was.stamp === now.stamp;
-};
-
 /** What the stores held when a row's write was refused, for as long as the row is not changed again. */
 const bases = new WeakMap<Memory, Map<string, { draft: Draft | null; seen: Seen }>>();
 
@@ -139,9 +124,8 @@ export async function retryUnsaved(m: Memory, s: StorageLike | null): Promise<vo
       const value = Object.keys(store).length ? JSON.stringify(store) : null;
       const row = durableRow(KEY, value);
       const tookIdb = await db.kv.put(row).then(() => true, () => false);
-      // While IndexedDB is the authority nothing goes to localStorage alone (PLAN 2.0k), unless that is
-      // still the outdated copy: `store` is all IndexedDB holds and these rows, so nothing is lost by it.
-      if (!tookIdb && (!s || (hydrated.has(s) && !stillOutdated(s, local)))) return null;
+      // While IndexedDB is the authority nothing goes to localStorage alone (PLAN 2.0k).
+      if (!tookIdb && (!s || hydrated.has(s))) return null;
       let tookLocal = false;
       // Written over exactly what was read above, or not at all.
       if (s && !overtaken() && seeLocal(s)?.raw === local?.raw) {
@@ -151,7 +135,7 @@ export async function retryUnsaved(m: Memory, s: StorageLike | null): Promise<vo
           stampLocal(s, KEY, row.at);
           tookLocal = true;
         } catch {
-          if (tookIdb) noteOutdated(s); // refused again
+          /* refused again */
         }
       }
       if (!tookIdb && !tookLocal) return null;
@@ -169,7 +153,6 @@ export async function retryUnsaved(m: Memory, s: StorageLike | null): Promise<vo
     else if (out.store) hydrated.set(s ?? NO_STORAGE, out.store);
     for (const [k, d] of out.done) if ((m.drafts.get(k) ?? null) === d) m.dirty.delete(k);
   } else if (!overtaken() && [...m.dirty].every((k) => out.done.has(k))) {
-    if (s) hydrated.delete(s); // it holds everything now
     m.local = true; // all of it is in localStorage; the rows stay changed until IndexedDB has them (PLAN 3.8b)
   } else return;
   noteDraftWrite(m, 'stored', () => void retryUnsaved(m, s));

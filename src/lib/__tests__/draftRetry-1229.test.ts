@@ -1,7 +1,6 @@
-// Two leftovers of the drafts' own retry (lib/draftAutoRetry.ts), each with a second tab to prove that
-// nothing newer is overwritten. (a) IndexedDB became the authority because localStorage refused a write;
-// later localStorage works and IndexedDB refuses. (b) IndexedDB could not even be read when the change
-// was refused.
+// The drafts' own retry (lib/draftAutoRetry.ts), with a second tab to prove that nothing newer is
+// overwritten and nothing removed comes back: while IndexedDB is the authority and refuses, nothing goes
+// to localStorage alone; and a change refused while IndexedDB could not even be read is retried.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '../../db/types';
 import { DRAFTS, drain, freshPhone, lb, refusePuts, tab, type Phone, type Tab } from '../../screens/workout/__tests__/twoContexts';
@@ -55,62 +54,50 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe('(a) localStorage works again while IndexedDB refuses', () => {
-  /** X is in IndexedDB alone, then the two stores swap: localStorage takes writes, IndexedDB does not. */
+describe('localStorage works again while IndexedDB, the authority, refuses', () => {
+  /** X=5 is in IndexedDB alone; then localStorage takes writes and IndexedDB does not; A's Y=8 is in no store; A's retry runs. */
   const swapped = async () => {
     phone.refuse = true;
     await save(a, X, 5);
-    expect(await held()).toEqual({ local: {}, idb: { [X]: 5 } });
     phone.refuse = false;
     idb.mirror = true;
-  };
-
-  it('the change goes to localStorage, beside what IndexedDB alone held; the next one at once; IndexedDB catches up', async () => {
-    await swapped();
     await save(a, Y, 8);
-    expect(a.drafts.draftsUnsaved()).toBe(true);
     await retryA();
-    expect(await held()).toEqual({ local: { [X]: 5, [Y]: 8 }, idb: { [X]: 5 } });
-    expect(a.drafts.draftsUnsaved()).toBe(false);
-    a.drafts.saveDraft('s1', Y, row(9, 2));
-    expect(reps(phone.getItem(DRAFTS))).toEqual({ [X]: 5, [Y]: 9 });
-    await drain(a, b);
+  };
+  const localY = () => reps(phone.getItem(DRAFTS))[Y];
+
+  it('the retry puts nothing in localStorage alone, and the line stays until IndexedDB takes the change', async () => {
+    await swapped();
+    expect(await held()).toEqual({ local: {}, idb: { [X]: 5 } });
+    expect(a.drafts.draftsUnsaved()).toBe(true);
     idb.mirror = false;
     await save(a, X, 6);
-    expect(await held()).toEqual({ local: { [X]: 6, [Y]: 9 }, idb: { [X]: 6, [Y]: 9 } });
+    expect(await held()).toEqual({ local: { [X]: 6, [Y]: 8 }, idb: { [X]: 6, [Y]: 8 } });
+    expect(a.drafts.draftsUnsaved()).toBe(false);
   });
 
-  it('the next start uses that copy', async () => {
+  it('another tab removed the row, then this tab types in another one: the removed row never comes back', async () => {
     await swapped();
-    await save(a, Y, 8);
-    await retryA();
-    const c = await tab();
-    const { restoreMirrors } = await import('../durable');
-    await restoreMirrors(phone, c.db);
-    expect(Object.fromEntries([...c.drafts.sessionDrafts('s1')].map(([k, d]) => [k, d.reps]))).toEqual({ [X]: 5, [Y]: 8 });
+    b.drafts.sessionDrafts('s1');
+    b.drafts.clearDraft('s1', Y);
+    await drain(a, b);
+    await save(a, X, 6);
+    expect(localY()).toBeUndefined();
   });
 
-  it('localStorage refused already at the start: the same', async () => {
-    phone.refuse = true;
-    await save(b, X, 5);
-    a.drafts.hydrateDrafts((await b.db.kv.get(DRAFTS))!.value);
-    phone.refuse = false;
+  it('another tab typed a newer value, then this tab types in another row: the newer value stays', async () => {
+    await swapped();
+    await save(b, Y, 20);
+    await save(a, X, 6);
+    expect(localY()).toBe(20);
+  });
+
+  it('localStorage held a row only the other tab had: the retry never erases it', async () => {
     idb.mirror = true;
-    await save(a, Y, 8);
-    await retryA();
-    expect(await held()).toEqual({ local: { [X]: 5, [Y]: 8 }, idb: { [X]: 5 } });
-  });
-
-  it.each(['before', 'after'])('another tab put a value in localStorage alone %s this change: it is never written over', async (when) => {
+    await save(b, 'ex@2', 7);
+    idb.mirror = false;
     await swapped();
-    if (when === 'before') await save(b, X, 12);
-    await save(a, Y, 8);
-    if (when === 'after') await save(b, X, 12);
-    const before = phone.getItem(DRAFTS);
-    await retryA();
-    expect(phone.getItem(DRAFTS)).toBe(before);
-    expect(reps(before)[X]).toBe(12);
-    expect(a.drafts.draftsUnsaved()).toBe(true);
+    expect(reps(phone.getItem(DRAFTS))).toEqual({ 'ex@2': 7 });
   });
 });
 

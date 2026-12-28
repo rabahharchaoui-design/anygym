@@ -10,7 +10,7 @@ import { DRAFTS_KEY as KEY, parseStore, storage, validDraft, type DraftsBlob, ty
 import { hydrated, isPhone, memoryOf, memoryValue, NO_STORAGE, read, sessionCopy, type Memory } from './draftState';
 import { withLineage } from './draftLineage';
 import { draftsSettled, noteDraftWrite, onlyInMemory } from './draftUnsaved';
-import { confirmReplaced, noteOutdated, noteRefused, noteSeen, retryUnsaved, seeIdb, seeLocal, type IdbSeen } from './draftAutoRetry';
+import { confirmReplaced, noteRefused, noteSeen, retryUnsaved, seeIdb, seeLocal, type IdbSeen } from './draftAutoRetry';
 
 export type { Draft, Sent } from './draftTypes';
 import type { Draft } from './draftTypes';
@@ -111,7 +111,6 @@ function persistRows(m: Memory, s: StorageLike | null): void {
           local = true;
         } catch {
           local = false;
-          noteOutdated(s);
         }
       }
       return { store, rows, local, seen: { value, at: row.at } };
@@ -207,7 +206,6 @@ export function hydrateDrafts(value: string | null, s = storage()): void {
     store = {};
   }
   hydrated.set(s ?? NO_STORAGE, store);
-  if (s) noteOutdated(s);
   const m = memoryOf(s);
   m.session = null;
   m.drafts = new Map();
