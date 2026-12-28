@@ -13,15 +13,19 @@ import { failedRows } from '../screens/workout/rowLog';
 
 export type DiscardDeps = { db?: AnyGymDB };
 
-/** Why Discard is refused right now: a write still saving, one that failed and waits for Try again, or null. */
-export async function discardBlocker(sessionId: string, deps: DiscardDeps = {}): Promise<'saving' | 'failed' | null> {
+/**
+ * Why Discard is refused right now: a write still saving, one that failed and waits for Try again, a deleted
+ * set whose stored delete is not settled (its question comes first, screens/workout/deletedAnswers.ts), or null.
+ */
+export async function discardBlocker(sessionId: string, deps: DiscardDeps = {}): Promise<'saving' | 'failed' | 'deleted' | null> {
   const db = deps.db ?? defaultDb;
   if (logQueue.busy(sessionId)) return 'saving';
   if ((await failedRows(sessionId, { db })).length) return 'failed';
   if ((await pendingMutations(sessionId, db)).length) return 'failed';
   if ((await unsentLogs(sessionId, db)).length) return 'failed';
+  const deleted = await db.tombstones.where('sessionId').equals(sessionId).count();
   // Checked again last: a write that started while the reads above ran.
-  return logQueue.busy(sessionId) ? 'saving' : null;
+  return logQueue.busy(sessionId) ? 'saving' : deleted ? 'deleted' : null;
 }
 
 /**

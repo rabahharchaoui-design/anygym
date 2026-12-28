@@ -1,0 +1,45 @@
+// The answers to "Keep the set you deleted?" (FinishSheets.tsx UndoStuckSheet), shared by Finish and by
+// Discard on Today's resume card: which deleted sets to ask about, bring them back, or keep them deleted.
+import type { WorkoutSet } from '../../db/types';
+import type { DeleteUndo } from '../../lib/deleteUndo';
+import { deletesFor, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
+
+export { deletesFor };
+export const TOO_LATE = 'Too late to undo';
+export const NOT_BACK = 'Could not bring that set back. Try again.';
+export const NOT_KEPT = 'Could not keep that set deleted';
+
+/**
+ * Before an empty workout is discarded: the deleted sets the user must be asked about (left by an earlier
+ * app run, or an Undo that failed). None: a set deleted in this app run and still in its Undo window is
+ * over, as when Finish ends the workout, so its stored delete goes and Discard can go on.
+ */
+export async function deletedToAsk(sessionId: string): Promise<string[]> {
+  await recoverSession(sessionId);
+  await recoveryReady(sessionId);
+  const deletes = deletesFor(sessionId);
+  const ask = deletes.unresolved();
+  if (!ask.length) for (const id of [...ownedDeletes(sessionId).keys()]) await deletes.cancel(id);
+  return ask;
+}
+
+/** Bring it back. 'late': another open copy of the app settled it meanwhile (issue #4), never a silent loss. */
+export async function bringBackDeleted(deletes: DeleteUndo<WorkoutSet>, ids: readonly string[], onBack?: (id: string) => void): Promise<'back' | 'late' | 'failed'> {
+  const back = await Promise.all(
+    ids.map((id) =>
+      deletes.undo(id).then(
+        async (item) => {
+          if (item) onBack?.(id);
+          return !item && (await undoEnded(id).catch(() => false)) ? 'late' : 'back';
+        },
+        () => 'failed' as const,
+      ),
+    ),
+  );
+  return back.includes('failed') ? 'failed' : back.includes('late') ? 'late' : 'back';
+}
+
+/** Keep it deleted: true once every cancellation is stored, else Finish would put those sets back (PLAN 1.7i). */
+export async function keepAllDeleted(deletes: DeleteUndo<WorkoutSet>, ids: readonly string[]): Promise<boolean> {
+  return (await Promise.all(ids.map((id) => deletes.cancel(id).then(() => true, () => false)))).every(Boolean);
+}

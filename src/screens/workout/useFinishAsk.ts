@@ -9,7 +9,7 @@ import { finishAsk, type FinishAsk } from '../../lib/finishAsk';
 import { logQueue, STILL_SAVING } from '../../lib/logQueue';
 import type { useNav } from '../../ui/nav';
 import { handDiscard } from '../today/discardHandover';
-import { DISCARDED, HAS_SETS } from '../today/useDiscard';
+import { DISCARDED, HAS_SETS, NOT_DISCARDED } from '../today/useDiscard';
 import { returnedExercises } from './rowConflicts';
 import type { Workout } from './useWorkout';
 
@@ -36,19 +36,21 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
   /** When the question opened: the second tap of a double tap on Finish never closes it (on the scrim). */
   const openedAt = useRef(-Infinity);
 
-  const tap = useTapGuard(async () => {
+  const askOrFinish = async () => {
     if (finishing.current || w.sessionMissing) return; // over already (useEndedWorkout): this screen is leaving
     // Not loaded yet, or a set still saving: Finish as before (it says so and waits, PLAN SV1).
     if (!w.ready || logQueue.busy(sessionId)) return void finishNow();
     const q = finishAsk(w.entries, w.done, w.sets.length, returnedExercises(sessionId));
     if (!q) return void finishNow();
-    // A Log that did not save (or is saving), or a deleted set waiting for its Undo, is something
-    // logged: Finish as before offers Try again, or Bring it back / Keep it deleted.
+    // A Log that did not save (or is saving), or a deleted set waiting for its Undo (also one deleted
+    // before a restart: the blocker reads the stored delete), is something logged: Finish as before
+    // offers Try again, or Bring it back / Keep it deleted.
     if (q.kind === 'empty' && (deleting > 0 || (await discardBlocker(sessionId).catch(() => 'failed' as const)))) return void finishNow();
     answered.current = false;
     openedAt.current = performance.now();
     setAsk(q);
-  });
+  };
+  const tap = useTapGuard(() => void askOrFinish());
 
   const answer = (fn: () => void) => () => {
     if (answered.current) return;
@@ -65,6 +67,8 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
       if (!d) {
         finishing.current = false;
         const why = await discardBlocker(sessionId);
+        // Deleted meanwhile in another open copy of the app: its question comes first, as on Finish.
+        if (why === 'deleted') return void finishNow();
         notice(why === 'saving' ? STILL_SAVING : why === 'failed' ? NOT_SAVED_HERE : HAS_SETS);
         return;
       }
@@ -73,13 +77,15 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
       go('/', { kind: 'pop', replace: true, state: { toast: DISCARDED, discarded: sessionId } });
     } catch {
       finishing.current = false;
-      notice('Could not discard it. Try again.');
+      notice(NOT_DISCARDED);
     }
   };
 
   return {
     ask,
     finish: tap,
+    /** After "Keep it deleted": nothing left in the workout asks "Discard workout?"; with sets, Finish goes on as before. */
+    afterKeep: () => (w.sets.length > 0 ? finishNow() : askOrFinish()),
     /** The scrim, the grabber or Escape: not the second tap of the double tap that opened it. */
     close: () => {
       if (performance.now() - openedAt.current >= TAP_GUARD_MS) setAsk(null);

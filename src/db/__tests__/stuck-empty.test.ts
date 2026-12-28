@@ -1,0 +1,118 @@
+// A workout whose only sets were deleted before a restart can always be ended. Two things kept it: the
+// stored delete (its question had to be asked first) and the deleted set's Log receipt, which outlives
+// the delete for good. A set really logged by another copy of the app must still refuse the discard.
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Load } from '../types';
+
+const load: Load = { kind: 'barbell', unit: 'lb', total: 135, barWeight: 45, perSide: [45] };
+
+async function modules() {
+  return {
+    ...(await import('../schema')),
+    ...(await import('../workouts')),
+    ...(await import('../discard')),
+    ...(await import('../../hooks/discardWorkout')),
+    ...(await import('../../screens/workout/sessionRecovery')),
+    ...(await import('../../screens/workout/deletedAnswers')),
+  };
+}
+type M = Awaited<ReturnType<typeof modules>>;
+
+/** The app started again: everything held in memory is gone, the database stays. */
+async function restart(m: M): Promise<M> {
+  m.db.close();
+  vi.resetModules();
+  return modules();
+}
+
+let m: M;
+beforeEach(async () => {
+  vi.resetModules();
+  m = await modules();
+  await Promise.all(m.db.tables.map((t) => t.clear()));
+});
+
+const log = (sessionId: string, id: string) => m.logSet({ id, sessionId, exerciseId: 'lift', reps: 10, load }, m.db);
+
+/** `n` sets logged and deleted through the workout's own delete, then the app is closed inside the window. */
+async function deletedThenRestart(n: number) {
+  const s = await m.startWorkout('g', m.db, 1000);
+  for (let i = 0; i < n; i++) {
+    const set = await log(s.id, `set-${i}`);
+    await m.deletesFor(s.id).remove(set);
+  }
+  m = await restart(m);
+  return s;
+}
+
+describe('a stored delete', () => {
+  for (const n of [1, 2]) {
+    it(`${n} deleted before a restart: Discard says why, asks about ${n}, and goes through once they are kept deleted`, async () => {
+      const s = await deletedThenRestart(n);
+      expect(await m.discardWorkout(s.id)).toBeNull();
+      expect(await m.discardBlocker(s.id)).toBe('deleted');
+      const ids = await m.deletedToAsk(s.id);
+      expect(ids.sort()).toEqual(['set-0', 'set-1'].slice(0, n));
+      expect(await m.db.tombstones.count()).toBe(n);
+      expect(await m.keepAllDeleted(m.deletesFor(s.id), ids)).toBe(true);
+      expect(await m.discardBlocker(s.id)).toBeNull();
+      expect(await m.discardWorkout(s.id)).not.toBeNull();
+      expect(await m.db.sessions.get(s.id)).toBeUndefined();
+      expect(await m.db.submissions.count()).toBe(0);
+    });
+  }
+
+  it('brought back: the same set is there again and Discard is refused for it', async () => {
+    const s = await deletedThenRestart(1);
+    const ids = await m.deletedToAsk(s.id);
+    const back: string[] = [];
+    expect(await m.bringBackDeleted(m.deletesFor(s.id), ids, (id) => back.push(id))).toBe('back');
+    expect(back).toEqual(['set-0']);
+    expect(await m.db.sets.get('set-0')).toMatchObject({ reps: 10, order: 0 });
+    expect(await m.discardBlocker(s.id)).toBeNull();
+    expect(await m.discardWorkout(s.id)).toBeNull();
+  });
+
+  it('deleted in this app run, still inside its window: nothing to ask, the delete is over and Discard works', async () => {
+    const s = await m.startWorkout('g', m.db, 1000);
+    await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+    expect(await m.discardBlocker(s.id)).toBe('deleted');
+    expect(await m.deletedToAsk(s.id)).toEqual([]);
+    expect(await m.discardWorkout(s.id)).not.toBeNull();
+  });
+});
+
+describe('a Log receipt whose set was deleted for good', () => {
+  async function overForGood() {
+    const s = await m.startWorkout('g', m.db, 1000);
+    await log(s.id, 'set-0');
+    await m.deleteSet('set-0', m.db);
+    await m.db.tombstones.clear(); // its window ended in the running app
+    return s;
+  }
+
+  it('does not keep the empty workout; Undo of the discard puts the receipt back with it', async () => {
+    const s = await overForGood();
+    const receipts = await m.db.submissions.toArray();
+    expect(receipts).toHaveLength(1);
+    const d = (await m.discardEmptyWorkout(s.id, m.db))!;
+    expect(d).not.toBeNull();
+    expect(await m.db.submissions.count()).toBe(0);
+    expect(await m.undoDiscard(d, m.db)).toBe(true);
+    expect(await m.db.submissions.toArray()).toEqual(receipts);
+    // The receipt still does its job: a stale retry of that Log never saves the deleted set again.
+    await log(s.id, 'set-0').catch(() => undefined);
+    expect(await m.db.sets.count()).toBe(0);
+  });
+
+  it('a set logged meanwhile by another copy of the app still refuses, and so does a delete it left', async () => {
+    const s = await overForGood();
+    await log(s.id, 'theirs');
+    expect(await m.discardEmptyWorkout(s.id, m.db)).toBeNull();
+    await m.deleteSet('theirs', m.db);
+    expect(await m.discardEmptyWorkout(s.id, m.db)).toBeNull();
+    expect(await m.db.sessions.get(s.id)).toBeDefined();
+    expect(await m.db.submissions.count()).toBe(2);
+  });
+});
