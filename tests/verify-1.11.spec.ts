@@ -160,9 +160,11 @@ test('V2 real session untouched by import and Undo, imported sort before real', 
   await expect(page.getByRole('status').filter({ hasText: /Imported \d+ sets/ })).toBeVisible();
   await page.goto('./#/history');
   const rows = page.getByTestId('history-row');
-  const txt = await rows.allInnerTexts();
   // real first (newest), imported after, under their own heading (gate 2)
   await expect(page.getByRole('list', { name: 'Finished workouts' }).getByTestId('history-row')).toHaveCount(1);
+  // Read the rows only once both lists have drawn (read too early this was an empty list, and the count below asked for -1).
+  await expect(page.getByRole('region', { name: 'Imported workouts' }).getByTestId('history-row').first()).toBeVisible();
+  const txt = await rows.allInnerTexts();
   await expect(page.getByRole('region', { name: 'Imported workouts' }).getByTestId('history-row')).toHaveCount(txt.length - 1);
   expect(await rows.first().evaluate((el) => !el.closest('[aria-label="Imported workouts"]'))).toBe(true);
   // Undo

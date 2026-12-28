@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUARD_MS, guardAt, SAME_SPOT_PX, shouldSwallow, waitLeft, type Guard } from '../tapGuard';
+import { GUARD_MS, guardAt, SAME_SPOT_PX, shouldSwallow, waitLeft, type Guard, slidFrom, TAP_SLOP_PX } from '../tapGuard';
 
 const guard: Guard = { x: 100, y: 600, from: 1000, until: 1000 + GUARD_MS };
 
@@ -58,5 +58,15 @@ describe('waitLeft (Start after a gym or a day was picked)', () => {
     expect(waitLeft(guard, { ...tap, t: 1000 + GUARD_MS }, 1400)).toBe(0);
     expect(waitLeft(guard, { ...tap, y: 700 }, 1210)).toBe(0);
     expect(waitLeft(null, tap, 1210)).toBe(0);
+  });
+});
+
+describe('slidFrom', () => {
+  it('a wobble up to TAP_SLOP_PX is still a press; further, any way, is a slide', () => {
+    const from = { x: 100, y: 50 };
+    expect(slidFrom(from, 100, 50)).toBe(false);
+    expect(slidFrom(from, 100 + TAP_SLOP_PX, 50)).toBe(false);
+    expect(slidFrom(from, 100, 50 - TAP_SLOP_PX - 1)).toBe(true);
+    expect(slidFrom(from, 100 - 8, 50 + 8)).toBe(true);
   });
 });

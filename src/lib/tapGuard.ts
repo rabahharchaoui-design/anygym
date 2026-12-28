@@ -18,6 +18,10 @@ export const SAME_SPOT_PX = 24;
 /** As far as a second tap of a double tap drifts from the first. */
 export const GUARD_PX = 44;
 
+/** A finger that goes further than this from where it came down slides: no longer a tap, nor a hold. */
+export const TAP_SLOP_PX = 10;
+export const slidFrom = (from: { x: number; y: number }, x: number, y: number): boolean => Math.hypot(x - from.x, y - from.y) > TAP_SLOP_PX;
+
 /** The spot, from the closing tap's down (`from`) until the window ends (`until`). */
 export type Guard = { x: number; y: number; from: number; until: number };
 

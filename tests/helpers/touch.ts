@@ -7,7 +7,7 @@ import { GUARD_MS } from '../../src/lib/tapGuard';
 export { SAME_SPOT_PX } from '../../src/lib/tapGuard';
 
 /** PLAN Q4: `dy` moves the finger up (negative) or down too; left out, it stays 1 px below its start, as before. `onTarget`: the touch goes to the target even if something covers that point (the deck's own edge dead zone, under the shell's edge strip). */
-type Path = { x: number; y: number; dx: number; dy?: number; steps: number; stepMs: number; holdMs: number; onTarget?: boolean };
+type Path = { x: number; y: number; dx: number; dy?: number; steps: number; stepMs: number; holdMs: number; restMs?: number; onTarget?: boolean };
 const MARK = 'data-touch-target';
 
 /** Where the finger is at move `i` of the path. */
@@ -36,6 +36,7 @@ export async function cdpGesture(page: Page, p: Path) {
       await page.waitForTimeout(p.stepMs);
       await send('touchMove', p.x + (p.dx * i) / p.steps, yAt(p, i));
     }
+    if (p.restMs) await page.waitForTimeout(p.restMs);
     await send('touchEnd', p.x + p.dx, yAt(p, p.steps));
   } finally {
     await cdp.detach();
