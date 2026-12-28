@@ -1,8 +1,9 @@
 // The answers to "Keep the set you deleted?" (FinishSheets.tsx UndoStuckSheet), shared by Finish and by
 // Discard on Today's resume card: which deleted sets to ask about, bring them back, or keep them deleted.
 import type { WorkoutSet } from '../../db/types';
+import { discardWorkout } from '../../hooks/discardWorkout';
 import type { DeleteUndo } from '../../lib/deleteUndo';
-import { deletesFor, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
+import { deletesFor, letGoDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
 
 export { deletesFor };
 export const TOO_LATE = 'Too late to undo';
@@ -21,6 +22,13 @@ export async function deletedToAsk(sessionId: string): Promise<{ ask: string[]; 
   // An Undo tapped just now lands first: then its set is back, and keeps the workout.
   await deletes.settle();
   return { ask: deletes.unresolved(), over: new Map(ownedDeletes(sessionId)) };
+}
+
+/** Discard with those deletes (`over`): its Undo brings them back too, and the question is asked then. */
+export async function discardOver(sessionId: string, over: ReadonlyMap<string, string>): ReturnType<typeof discardWorkout> {
+  const d = await discardWorkout(sessionId, { over });
+  if (d) letGoDeletes(sessionId);
+  return d;
 }
 
 /** Bring it back. 'late': another open copy of the app settled it meanwhile (issue #4), never a silent loss. */

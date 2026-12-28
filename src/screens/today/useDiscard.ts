@@ -58,7 +58,7 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
   }, [asked, current]);
 
   const run = async (sessionId: string, over?: DiscardDeps['over']): Promise<void> => {
-    const d = await discardWorkout(sessionId, { over });
+    const d = over ? await (await answers()).discardOver(sessionId, over) : await discardWorkout(sessionId);
     if (d) return setToast(discardedToast(d, setToast));
     const why = await discardRefusal(sessionId, { over });
     if (why !== 'deleted' || over) return say(refusedWords(why, NOT_SAVED_YET));

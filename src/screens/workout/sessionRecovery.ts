@@ -199,3 +199,12 @@ export function disposeDeletes(sessionId: string): void {
   tokens.delete(sessionId);
   leftOver.delete(sessionId);
 }
+
+/**
+ * The workout was discarded inside a delete's Undo window: this app run lets go of it, timer and all. If the
+ * discard is undone, its stored delete is one nobody was asked about, and waits for Bring it back or Keep it deleted.
+ */
+export function letGoDeletes(sessionId: string): void {
+  for (const id of tokensOf(sessionId).keys()) managers.get(sessionId)?.resolve(id);
+  disposeDeletes(sessionId);
+}

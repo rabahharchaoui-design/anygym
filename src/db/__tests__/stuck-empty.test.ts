@@ -93,6 +93,25 @@ describe('a stored delete', () => {
     expect(await dump()).toEqual(before);
   });
 
+  it('discarded inside its Undo window, then undone: its timer is let go, and the set is a question that brings it back', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const s = await m.startWorkout('g', m.db, 1000);
+      await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+      const { over } = await m.deletedToAsk(s.id);
+      const d = (await m.discardOver(s.id, over))!;
+      expect(await d.undo()).toBe(true);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await m.db.tombstones.count()).toBe(1);
+      const { ask } = await m.deletedToAsk(s.id);
+      expect(ask).toEqual(['set-0']);
+      expect(await m.bringBackDeleted(m.deletesFor(s.id), ask)).toBe('back');
+      expect(await m.db.sets.get('set-0')).toMatchObject({ reps: 10 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('only that very delete is over: an Undo asked for, or another copy\'s delete, still refuses', async () => {
     const s = await m.startWorkout('g', m.db, 1000);
     await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));

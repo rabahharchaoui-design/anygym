@@ -1,6 +1,8 @@
 // What the second review of the "Keep the set you deleted?" fix left: Back right after a question opened, and
-// the set brought back in another open copy of the app while this one still asks.
+// the set brought back in another open copy of the app while this one still asks. And a Finish
+// or Discard inside a deleted set's own Undo window.
 import { expect, test, type Page } from './fixtures';
+import { UNDO_MS } from '../src/lib/undoQueue';
 import { waitOutCloseGuard } from './helpers/touch';
 import { dbAll, exerciseView, loggedRows, logSets, squat, watchErrors } from './workout-helpers';
 
@@ -153,3 +155,47 @@ for (const where of ['Today', 'Finish'] as const) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 }
+
+for (const where of ['Finish', 'Today'] as const) {
+  test(`${where}: the only set deleted a moment ago: the workout is never thrown away without Undo, and the set is asked about after it`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await logAndDelete(page);
+    // Inside the 5 s Undo window, in the same app run.
+    if (where === 'Finish') {
+      await finish(page).tap();
+      await expect(discardAsk(page)).toBeVisible();
+      expect(await active(page)).toHaveLength(1);
+      await discardAsk(page).getByRole('button', { name: 'Discard', exact: true }).tap();
+    } else {
+      await page.goto('./#/');
+      await card(page).tap();
+    }
+    await expect(page.getByText('Empty workout discarded')).toBeVisible();
+    expect(await active(page)).toHaveLength(0);
+    await page.getByRole('button', { name: 'Undo', exact: true }).tap();
+    await expect(card(page)).toBeVisible();
+    // The delete's own 5 s are over: its record still waits for an answer.
+    await page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), UNDO_MS + 500);
+    expect(await dbAll(page, 'tombstones')).toHaveLength(1);
+    await page.getByRole('button', { name: 'Resume' }).tap();
+    await finish(page).tap();
+    await expect(question(page)).toContainText('Keep the set you deleted?');
+    await waitOutCloseGuard(page);
+    await question(page).getByRole('button', { name: 'Bring it back' }).tap();
+    await expect(page).toHaveURL(/\/done$/);
+    expect(await mySets(page)).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Finish: Keep going on Discard workout? keeps the workout and the deleted set can still be undone', async ({ page }) => {
+  await logAndDelete(page);
+  await finish(page).tap();
+  await discardAsk(page).getByRole('button', { name: 'Keep going' }).tap();
+  await expect(discardAsk(page)).toHaveCount(0);
+  expect(await active(page)).toHaveLength(1);
+  await waitOutCloseGuard(page);
+  await page.getByRole('button', { name: 'Undo', exact: true }).tap();
+  await expect(loggedRows(exerciseView(page, 'barbell-back-squat'))).toHaveCount(1);
+  expect(await mySets(page)).toHaveLength(1);
+});
