@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 28: (1) and (3) are on the open list (v1.1 and Dec 25 line). (2) is new and small (a message names a dumbbell pair's total without saying so); added to the open list, a builder takes it next.
+
 I found three issues in completed features. The first and third were reported earlier and remain open; the second is a weight-display defect in the current source.
 
 1. **MAJOR — STILL OPEN: Machine settings can describe a different station.**  
