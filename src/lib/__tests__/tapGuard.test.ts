@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUARD_MS, guardAt, shouldSwallow, type Guard } from '../tapGuard';
+import { GUARD_MS, guardAt, shouldSwallow, type Guard, slidFrom, TAP_SLOP_PX } from '../tapGuard';
 
 const guard: Guard = { x: 100, y: 600, from: 1000, until: 1000 + GUARD_MS };
 
@@ -36,5 +36,15 @@ describe('shouldSwallow (PLAN M17e, M17f)', () => {
   it('no guard, or a tap before the closing one: delivered', () => {
     expect(shouldSwallow(null, { x: 100, y: 600, t: 1060, commit: true })).toBe(false);
     expect(shouldSwallow(guard, { x: 100, y: 600, t: 990, commit: true })).toBe(false);
+  });
+});
+
+describe('slidFrom', () => {
+  it('a wobble up to TAP_SLOP_PX is still a press; further, any way, is a slide', () => {
+    const from = { x: 100, y: 50 };
+    expect(slidFrom(from, 100, 50)).toBe(false);
+    expect(slidFrom(from, 100 + TAP_SLOP_PX, 50)).toBe(false);
+    expect(slidFrom(from, 100, 50 - TAP_SLOP_PX - 1)).toBe(true);
+    expect(slidFrom(from, 100 - 8, 50 + 8)).toBe(true);
   });
 });

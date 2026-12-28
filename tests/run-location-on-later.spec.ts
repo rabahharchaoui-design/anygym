@@ -3,6 +3,7 @@
 // nowhere takes nothing from a run that keeps only its time.
 import { expect, test, type Page } from './fixtures';
 import { failWatches, fixOnNewest, heldGps, holdClock, holdFor, live, pocketSeen, wake } from './helpers/run';
+import { playedIds, stubVoice } from './helpers/voice';
 
 test.use({ serviceWorkers: 'block', locale: 'en-GB' });
 test.skip(() => test.info().project.name !== 'iPhone 15', 'one WebKit phone: numbers and words, not layout');
@@ -30,7 +31,8 @@ async function endRun(page: Page) {
 }
 const movingSec = async (page: Page) => Number(await live(page).getAttribute('data-moving-sec'));
 
-test('location on after 30 s: kilometre 1 shows its own time, not "GPS gap"', async ({ page }) => {
+test('location on after 30 s: kilometre 1 shows its own time, not "GPS gap"; the voice says the clock and no pace', async ({ page }) => {
+  await stubVoice(page);
   await startOff(page);
   await page.clock.runFor(30_000);
   await fixOnNewest(page);
@@ -41,6 +43,12 @@ test('location on after 30 s: kilometre 1 shows its own time, not "GPS gap"', as
   }
   await endRun(page);
   await expect(page.getByTestId('run-summary')).toHaveAttribute('data-verdict', 'ok');
+  // The coach's clips: each kilometre and the end with the clock's time, and no pace the 30 s are missing from.
+  await expect.poll(async () => (await playedIds(page)).slice(-6)).toContain('run_finished');
+  await expect.poll(async () => (await playedIds(page)).at(-1), { message: 'the end is said in full' }).toMatch(/^sec/);
+  const ids = await playedIds(page);
+  expect(ids.join(' ')).toMatch(/n1 kilometer min6 sec\d+ n2 kilometers min11 sec\d+ run_finished n2 kilometers min1[12] sec\d+$/);
+  expect(ids).not.toContain('pace');
   const splits = page.getByTestId('summary-splits').locator('li');
   await expect(splits).toHaveCount(2);
   await expect(splits.first()).toContainText(/Km 1.*5:3[2-4]/);

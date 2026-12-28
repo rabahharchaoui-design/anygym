@@ -7,10 +7,12 @@
 import type { Page } from '../fixtures';
 import { cdpGesture } from './touch';
 
-export type Stroke = { x: number; y: number; dx: number; dy: number; steps?: number; stepMs?: number; holdMs?: number };
+/** `restMs`: how long the finger rests at the end before it lifts. `captured` (WebKit; Chromium does it itself): the
+ * pointer stays with the element it went down on, as every touch does by the Pointer Events spec (implicit capture). */
+export type Stroke = { x: number; y: number; dx: number; dy: number; steps?: number; stepMs?: number; holdMs?: number; restMs?: number; captured?: boolean };
 
-export async function touchSwipe(page: Page, { x, y, dx, dy, steps = 6, stepMs = 12, holdMs = 0 }: Stroke): Promise<void> {
-  const path = { x, y, dx, dy, steps, stepMs, holdMs };
+export async function touchSwipe(page: Page, { x, y, dx, dy, steps = 6, stepMs = 12, holdMs = 0, restMs = 0, captured = false }: Stroke): Promise<void> {
+  const path = { x, y, dx, dy, steps, stepMs, holdMs, restMs, captured };
   if (page.context().browser()?.browserType().name() === 'chromium') return cdpGesture(page, path);
   await page.evaluate(webkitStroke, path);
 }
@@ -58,6 +60,7 @@ async function webkitStroke(p: Required<Stroke>): Promise<void> {
 
   try {
     pointer('pointerdown', p.x, p.y);
+    if (p.captured) holder ??= el;
     let kept = !touch('touchstart', p.x, p.y);
     if (p.holdMs) await wait(p.holdMs);
     let pan: Element | null = null;
@@ -77,6 +80,7 @@ async function webkitStroke(p: Required<Stroke>): Promise<void> {
       if (pan) pan.scrollBy({ left: lastX - x, top: lastY - y, behavior: 'instant' });
       [lastX, lastY] = [x, y];
     }
+    if (p.restMs) await wait(p.restMs);
     if (!pan) pointer('pointerup', lastX, lastY);
     touch('touchend', lastX, lastY);
   } finally {

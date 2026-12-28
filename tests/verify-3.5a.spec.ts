@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, dbPut, seedFinished, usePlan, watchErrors, bar185 } from './workout-helpers';
 import { sureDemo } from './helpers/demoOracle';
-import { card, DUMBBELLS, hideEveryMove, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRows, swipe, targetIds, waitForTargets, hideTop } from './helpers/quick';
+import { card, DUMBBELLS, expectKeepClear, hideEveryMove, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRows, swipe, targetIds, waitForTargets, hideTop } from './helpers/quick';
 
 // PLAN 3.5a verifier (independent of the builder's tests): reads data/*.json itself.
 const patterns = JSON.parse(readFileSync('data/patterns.json', 'utf8')) as {
@@ -485,9 +485,7 @@ test.describe('3.5a verify', () => {
       console.log('130%', id, JSON.stringify(b), 'vh', vh, 'visible', await page.getByTestId(id).isVisible());
       expect.soft(b.y + b.height, `${id} in view at 130%`).toBeLessThanOrEqual(vh + 1);
     }
-    const k = (await page.getByTestId('deck-keep').boundingBox())!;
-    const st = (await page.getByTestId('quick-start').boundingBox())!;
-    expect.soft(k.y + k.height <= st.y + 1, `Keep/Swap hidden behind Start as is at 130% (keep bottom ${k.y + k.height}, Start top ${st.y})`).toBe(true);
+    await expectKeepClear(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     expect(errors).toEqual([]);
   });
@@ -559,7 +557,7 @@ test.describe('3.5a verify round 2', () => {
       expect.soft(bx[id]!.y, `${id} top`).toBeGreaterThanOrEqual(0);
       expect.soft(bx[id]!.y + bx[id]!.height, `${id} bottom in view`).toBeLessThanOrEqual(vh + 1);
     }
-    expect.soft(bx['deck-keep']!.y + bx['deck-keep']!.height <= bx['quick-start']!.y + 1, 'Keep clear of Start').toBe(true);
+    await expectKeepClear(page);
     expect.soft(bx['deck-sets']!.y + bx['deck-sets']!.height <= bx['deck-card']!.y + bx['deck-card']!.height + 1, 'sets inside card').toBe(true);
     expect.soft(bx['deck-card']!.y + bx['deck-card']!.height <= bx['deck-keep']!.y + 1, 'card above buttons').toBe(true);
     expect.soft(bx['deck-remove']!.height, 'remove 48').toBeGreaterThanOrEqual(48);

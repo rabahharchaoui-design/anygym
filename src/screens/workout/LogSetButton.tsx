@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent } from '
 import { Hint } from '../../components/hint/Hint';
 import { hints } from '../../lib/hints';
 import { Button } from '../../ui/Button';
+import { useRoomThroughTap } from '../../hooks/useRoomThroughTap';
 import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import type { PendingRow } from '../../lib/setTable';
 import { UnsavedNotice } from './UnsavedNotice';
@@ -25,6 +26,8 @@ const dockOwner = new WeakMap<HTMLElement, HTMLElement>();
 
 export function LogSetButton({ row, blocked, onLog, onBlocked, submitted = false, swipeTip = false }: Props) {
   const swipeActive = useSyncExternalStore(hints.subscribe, hints.active, () => null) === 'swipeSet';
+  // Its room goes once the tap that dismissed it is over: the page never moves under that finger.
+  const swipeRoom = useRoomThroughTap(swipeActive);
   // A double tap is one set: the second tap at the same spot never logs the row that moved up under it.
   const repeat = useSameSpotTap();
   // PLAN M17d: the block's real height is the page's bottom room (--dock-h on the view's scroller), so
@@ -64,7 +67,7 @@ export function LogSetButton({ row, blocked, onLog, onBlocked, submitted = false
     <div className={styles.logSet} data-log-dock ref={dock}>
       <UnsavedNotice at="log" tryLog={!blocked && !submitted} />
       {swipeTip && (
-        <div className={`${styles.tipSlot} ${swipeActive ? styles.tipSlotReserved : ''}`}>
+        <div className={`${styles.tipSlot} ${swipeRoom ? styles.tipSlotReserved : ''}`}>
           <Hint id="swipeSet" className={styles.swipeHint} point="down" compact plain />
         </div>
       )}

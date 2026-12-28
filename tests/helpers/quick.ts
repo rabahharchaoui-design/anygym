@@ -315,3 +315,25 @@ export function catalogRegions(ids: readonly string[]): { regions: string[]; uns
   }
   return { regions: [...out].sort(), unsure };
 }
+
+/**
+ * Keep stands clear of what is pinned at the foot: the minutes line over Start, or Start where a deck has no
+ * such line. At rest on every phone from 600 high; on a shorter one (the 320 floor at 130% text) the page
+ * scrolls instead (Q4, Q5: the photo shrinks first), and Keep then comes fully clear, still under the top.
+ */
+export async function expectKeepClear(page: Page) {
+  const keep = page.getByTestId('deck-keep');
+  const minutes = page.getByTestId('review-minutes');
+  const pinned = (await minutes.count()) ? minutes : page.getByTestId('quick-start');
+  const covered = async () => {
+    const k = (await keep.boundingBox())!;
+    return k.y + k.height - (await pinned.boundingBox())!.y;
+  };
+  const by = await covered();
+  if (page.viewportSize()!.height < 600 && by > 1) {
+    await page.locator('[data-stage="deck"]').evaluate((s, dy) => s.scrollBy({ top: dy, behavior: 'instant' }), Math.ceil(by) + 8);
+    await expect.poll(covered, 'Keep scrolls clear of the pinned minutes and Start').toBeLessThanOrEqual(1);
+  }
+  expect.soft(await covered(), 'Keep is clear of the pinned minutes and Start').toBeLessThanOrEqual(1);
+  expect.soft((await keep.boundingBox())!.y, 'Keep is on the screen').toBeGreaterThanOrEqual(0);
+}

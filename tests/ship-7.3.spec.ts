@@ -137,6 +137,12 @@ test.describe('the logger file', () => {
     await expect(error).toContainText('Could not open this screen');
     await expect(page.getByRole('link', { name: 'Back to Today' }).or(page.getByRole('button', { name: 'Back to Today' }))).toBeVisible();
     await expect(page.getByTestId('app-error')).toHaveCount(0);
+    // The words and Try again keep the page's side margin, as every other load error (they touched the edge).
+    for (const el of [error, error.getByRole('button', { name: 'Try again' }), page.getByRole('heading', { name: 'Workout' })]) {
+      const b = (await el.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(20);
+      expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize()!.width - 20);
+    }
     const url = page.url();
     await page.unroute(file);
     const reloaded = page.waitForEvent('load');

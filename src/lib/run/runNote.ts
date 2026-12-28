@@ -21,8 +21,8 @@ export type RunNote = {
 
 type Row = Pick<Run, 'heldSec'> & Partial<Pick<Run, 'startedAt' | 'endedAt' | 'elapsedSec' | 'points' | 'gaps' | 'autoPauses'>>;
 
-/** Held seconds worth a word: whole seconds, at least one. */
-const heldOf = (run: Row): number => Math.round(run.heldSec ?? 0);
+/** Held seconds worth a word: whole seconds, at least one. The voice coach asks it too (voice/events.ts). */
+export const heldOf = (run: Pick<Run, 'heldSec'>): number => Math.round(run.heldSec ?? 0);
 
 /**
  * When location-off timing first went live: checkpoint bfe2ee01, its deploy done Dec 27 2026 08:10:44

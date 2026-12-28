@@ -50,7 +50,18 @@ test('SE at 130% text: long exercise title, current row, inline reps and rest re
   });
   const title = view.getByRole('heading', { name: 'Band Internal Shoulder Rotation (90 degrees)' });
   await exposed(title);
-  expect(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  // Whole: no word past its width, and nothing cuts its height. (scrollHeight alone does not say so: with
+  // the title's tight line height Chromium counts the empty room of its last line's font box, WebKit does not.)
+  expect(await title.evaluate((el) => {
+    const button = el.querySelector('button')!;
+    const cuts = [el, button].some((e) => /(hidden|clip|auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1);
+    const words = document.createRange();
+    words.selectNodeContents(button);
+    // Every line's middle is inside the heading's own box: no line is left out of it.
+    const box = el.getBoundingClientRect();
+    const lines = Array.from(words.getClientRects()).every((r) => r.top + r.height / 2 > box.top && r.top + r.height / 2 < box.bottom);
+    return !cuts && lines && el.scrollWidth <= el.clientWidth + 1;
+  })).toBe(true);
   await fitsOneScreen(page);
   await exposed(view.getByTestId('set-target'));
   await exposed(view.getByTestId('weight-cell').first());
