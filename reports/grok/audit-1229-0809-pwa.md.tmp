@@ -1,0 +1,5 @@
+I'll audit the offline and update path against the spec, starting with the project docs and the newest reports so I don't repeat known findings.
+
+The newest PWA reports are in. Next I’ll read those findings and the update, cache, and Dexie code they already cover.
+
+Previous reports already cover the known quota and reload cases. I’ll read the current update, cache, migration, and storage code for anything they missed.
