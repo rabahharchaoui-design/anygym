@@ -3,39 +3,72 @@
 // the name's first letter in ice blue on graphite. No name and no photo: no circle, the header as it
 // always was. Tapping the circle opens the phone's photo picker (a file input: no camera prompt);
 // with a photo it opens a sheet to choose another or Remove (Undo in the toast, never a confirm).
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TopBar } from '../../ui/TopBar';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/Button';
 import { FilePicker } from '../../ui/FilePicker';
-import type { ToastMessage } from '../../ui/Toast';
+import { undoToast, type ToastMessage } from '../../ui/Toast';
 import { cleanName, displayName, monogram } from '../../lib/profileName';
 import { PhotoError } from '../../lib/profilePhotoEncode';
 import { isStorageFull } from '../../lib/storageFull';
-import { choosePhoto, dropPhoto, putPhotoBack, type ProfilePhoto } from '../../hooks/useYou';
+import { choosePhoto, dropPhoto, putPhotoBack, type ProfilePhoto, type RemovedPhoto } from '../../hooks/useYou';
 import { YouLevel } from './YouLevel';
 import styles from './YouHeader.module.css';
 // The sheet's words look like the Auto level up sheet's (one copy of that style).
 import sheetStyles from './AutoLevelUp.module.css';
 
-type Props = { name: string; photo: ProfilePhoto; toast: (make: (id: number) => ToastMessage) => void };
+type Props = { name: string; photo: ProfilePhoto; toast: (make: (id: number) => ToastMessage) => void; /** Takes that toast away, if it is still the one showing. */ clearToast: (id: number) => void; /** Goes up with every restore: what was removed before one is not offered back into the restored data. */ restores: number };
 
 const FULL = 'Your phone is full, so the photo was not saved. Free some space and try again.';
 const FAILED = 'Could not save the photo. Try again.';
 
-export function YouHeader({ name, photo, toast }: Props) {
+export function YouHeader({ name, photo, toast, clearToast, restores }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The photo last removed and the toast offering it back, until it is back, a new one is saved or a backup is restored.
+  const removed = useRef<{ row: RemovedPhoto; toastId: number } | null>(null);
   const letter = monogram(name);
   const round = photo.url || letter;
+
+  /** Says `text`, with Undo while there is a removed photo to bring back (a failed pick must not lose it). */
+  const say = (text: string) =>
+    toast((id) => {
+      if (!removed.current) return { id, text };
+      removed.current.toastId = id;
+      return undoToast(id, text, () => void undo());
+    });
+
+  /** There is nothing to bring back any more: the offer goes, also from the screen. */
+  const endOffer = () => {
+    if (removed.current) clearToast(removed.current.toastId);
+    removed.current = null;
+  };
+  // A photo is there again (put back, picked, or saved by another copy of the app), or a backup came in.
+  useEffect(() => {
+    if (photo.url) endOffer();
+  }, [photo.url]);
+  useEffect(endOffer, [restores]);
+
+  const undo = async () => {
+    const was = removed.current;
+    if (!was) return;
+    try {
+      await putPhotoBack(was.row);
+      if (removed.current === was) endOffer();
+    } catch {
+      say(FAILED);
+    }
+  };
 
   const pick = async (file: File) => {
     setBusy(true);
     try {
       await choosePhoto(file);
+      endOffer();
     } catch (e) {
-      toast((id) => ({ id, text: e instanceof PhotoError ? e.message : isStorageFull(e) ? FULL : FAILED }));
+      say(e instanceof PhotoError ? e.message : isStorageFull(e) ? FULL : FAILED);
     } finally {
       setBusy(false);
     }
@@ -46,8 +79,8 @@ export function YouHeader({ name, photo, toast }: Props) {
     try {
       const was = await dropPhoto();
       if (!was) return;
-      const undo = () => void putPhotoBack(was).catch(() => toast((id) => ({ id, text: FAILED })));
-      toast((id) => ({ id, text: 'Photo removed', action: { label: 'Undo', onPress: undo } }));
+      removed.current = { row: was, toastId: 0 };
+      say('Photo removed');
     } catch {
       toast((id) => ({ id, text: 'Could not remove the photo. Try again.' }));
     }

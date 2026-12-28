@@ -12,12 +12,17 @@ const plate = (page: Page, w: string) => page.getByRole('button', { name: `Add $
 const math = (page: Page) => page.getByTestId('plate-total');
 const EMPTY = '45 bar = 45 lb';
 
-const openTray = async (page: Page) => {
-  await page.goto('./?dev#/dev/plates');
-  await expect(math(page)).toHaveAttribute('data-math', EMPTY);
+/** Where the 45 lies now, brought into view and at rest. */
+const trayPlate = async (page: Page) => {
   await plate(page, '45').scrollIntoViewIfNeeded();
   const b = await stillBox(plate(page, '45'));
   return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
+};
+
+const openTray = async (page: Page) => {
+  await page.goto('./?dev#/dev/plates');
+  await expect(math(page)).toHaveAttribute('data-math', EMPTY);
+  return trayPlate(page);
 };
 
 for (const [way, dx, dy] of [['down', 0, 1.2], ['up', 0, -1.2], ['sideways', 1.6, 0]] as const) {
@@ -68,9 +73,13 @@ for (const dx of [11, 13]) {
 }
 
 test('a slow tap that wobbles 11 px, any way, is not taken for a scroll: it counts once @matrix', async ({ page }) => {
-  const b = await openTray(page);
+  await openTray(page);
   await captureMouse(page);
   for (const [dx, dy] of [[11, 0], [0, 11], [0, -11]] as const) {
+    // Looked up each time: Playwright's own tap on Clear, still springing, may scroll a short page (320 x 568).
+    const b = await trayPlate(page);
+    // The wobble ends inside the plate on every phone: a finger that leaves it rightly adds nothing.
+    expect(Math.min(b.width, b.height) / 2).toBeGreaterThan(11);
     await wobbleTap(page, b.cx, b.cy, dx, dy, 60);
     await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
     await page.getByRole('button', { name: 'Clear' }).tap();

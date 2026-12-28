@@ -239,8 +239,6 @@ test('(c) pending 135 lb on a barbell and +25 lb on bodyweight survive minimize,
 
   await toKgAndResume(page);
   const check = async () => {
-    const back = page.getByRole('button', { name: 'Back to the list' });
-    if (await back.isVisible()) await back.tap();
     await page.getByTestId(`row-${SQUAT}`).tap();
     await expect(squat.getByTestId('weight-cell').first()).toHaveText('135 lb');
     await expect(squat.getByTestId('set-status')).toHaveText('Set 1: Picked in lb. Pick again');
@@ -256,8 +254,11 @@ test('(c) pending 135 lb on a barbell and +25 lb on bodyweight survive minimize,
     expect(label).not.toMatch(/^Log set 1: 8 reps$/);
     await shot(page, 'c-bodyweight');
   };
+  // Resume lands on the list; a reload comes back to the exercise that was open. Back is waited for, never
+  // looked at once: right after a reload the exercise may not be drawn yet, and a skipped Back left no row to tap.
   await check();
   await page.reload();
+  await page.getByRole('button', { name: 'Back to the list' }).tap();
   await check();
   expect(await sets(page)).toEqual([]);
   expect(errors).toEqual([]);

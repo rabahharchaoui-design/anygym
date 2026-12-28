@@ -189,7 +189,9 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
         exit={reduce ? { opacity: 0 } : { y: (dialogRef.current?.offsetHeight ?? 800) + SHADOW_CLEARANCE, ...(grow ? { scale: ORIGIN.sheetScale } : {}), transition: SHEET_CLOSE }}
         transition={reduce ? FADE : SHEET_SPRING}
         drag={reduce ? false : 'y'}
-        dragListener={!scrolling}
+        // Not while it rises: a finger down then (the second half of a double tap on the sheet it replaced)
+        // stopped the entrance and left it part way up.
+        dragListener={!scrolling && settled}
         dragControls={controls}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 1 }}

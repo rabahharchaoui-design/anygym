@@ -136,7 +136,7 @@ export function IntakeScreen() {
   const [start, setStart] = useState<RedoStart>();
   const [leave, setLeave] = useState(false);
   // A redo's read failed: the questions stay closed until every read works (each Try again reads all of them).
-  const [failed, setFailed] = useState(false);
+  const [failures, setFailures] = useState(0);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -148,7 +148,7 @@ export function IntakeScreen() {
           setStart(s);
           setState(draft ?? (only ? { step: only, answers: s.answers } : startState(s.answers)));
         })
-        .catch(() => alive && setFailed(true));
+        .catch(() => alive && setFailures((n) => n + 1));
     } else {
       // Issue 21: a gym restored before the questions were answered is the place, in every draft.
       const load = async () => {
@@ -170,7 +170,7 @@ export function IntakeScreen() {
     };
   }, [redo, only, attempt]);
   if (leave) return <Navigate to="/" replace />;
-  if (!state) return redo && failed ? <RedoReadError onRetry={() => setAttempt((n) => n + 1)} /> : <div className={styles.frame} />;
+  if (!state) return redo && failures ? <RedoReadError failures={failures} onRetry={() => setAttempt((n) => n + 1)} /> : <div className={styles.frame} />;
   return <Funnel key={state.answers.gymKept ? 'kept' : 'own'} initial={state} redo={redo} only={only} start={start} />;
 }
 

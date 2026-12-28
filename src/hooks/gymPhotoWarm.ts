@@ -15,6 +15,7 @@ import { framesFirst, gymExerciseIds } from '../lib/gymPhotos';
 import { liveRunInMemory } from '../lib/liveRunProbe';
 import { LIVE_START, subscribeLive, type LiveState } from '../lib/liveState';
 import { browserWarmDeps, PHOTO_CACHE, picturesFreed, warmPhotos, type WarmResult } from '../lib/photoWarm';
+import { isRightKind } from '../lib/rightKind';
 import { warmRounds } from '../lib/warmRounds';
 import { transitionRunning } from '../ui/nav';
 import { pageLeaving } from '../ui/pageLeaving';
@@ -80,6 +81,38 @@ async function missingFrom(cacheName: string, urls: readonly string[]): Promise<
   return urls.filter((u) => !kept.has(new URL(u, window.location.href).href));
 }
 
+/** Kept photos looked at at a time, in idle time. */
+const LOOK_BATCH = 25;
+/** The kept photos seen to be photos in this visit, by cache: not looked at again. */
+const seenRight = new Map<string, Set<string>>();
+
+/**
+ * The photos to fetch: the missing ones, then those kept as something else (a Wi-Fi sign-in page saved
+ * before rightKind.ts was the rule). Only the kept answer's headers are looked at, never its body, and
+ * each good one once a visit.
+ */
+export async function toFetch(cacheName: string, urls: readonly string[], idle: () => Promise<void>, signal: AbortSignal): Promise<string[]> {
+  const missing = await missingFrom(cacheName, urls);
+  const right = seenRight.get(cacheName) ?? new Set<string>();
+  seenRight.set(cacheName, right);
+  const gone = new Set(missing);
+  const look = urls.filter((u) => !gone.has(u) && !right.has(u));
+  const cache = await caches.open(cacheName);
+  const wrong: string[] = [];
+  for (let i = 0; i < look.length; i += LOOK_BATCH) {
+    await idle();
+    if (signal.aborted) break;
+    await Promise.all(
+      look.slice(i, i + LOOK_BATCH).map(async (u) => {
+        const held = await cache.match(u);
+        if (held && (await isRightKind(u, held))) right.add(u);
+        else wrong.push(u);
+      }),
+    );
+  }
+  return [...missing, ...wrong];
+}
+
 /**
  * The address a photo is fetched from here: one the service worker's photo rules do not match, so it
  * stays out of it. A fetch cut by a lost signal then fails quietly here, not as an error in the worker,
@@ -94,7 +127,7 @@ async function saveInto(cacheName: string, urls: readonly string[], busy: () => 
     await own.idle();
     while (busy() && !signal.aborted) await wait(LOOK_AGAIN_MS);
   };
-  const r = await warmPhotos(await missingFrom(cacheName, urls), { ...own, fetch: (u, cut) => own.fetch(pastTheWorker(u), cut), idle, online: () => own.online() && !onMobileData() }, signal);
+  const r = await warmPhotos(await toFetch(cacheName, urls, idle, signal), { ...own, fetch: (u, cut) => own.fetch(pastTheWorker(u), cut), idle, online: () => own.online() && !onMobileData() }, signal);
   if (r.stopped || r.failed || !r.saved || picturesFreed() > 0) return r;
   // The service worker empties its photo cache when the phone runs out (purgeOnQuotaError) and tells nobody.
   return (await missingFrom(cacheName, urls)).length ? { ...r, stopped: true, full: true } : r;

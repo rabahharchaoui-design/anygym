@@ -68,6 +68,33 @@ test('a move approved on this phone gets its photos too', async ({ page }) => {
   await expect.poll(kept, { timeout: 60_000 }).toEqual([`${move.id}/0.webp`, `${move.id}/1.webp`]);
 });
 
+test('a Wi-Fi sign-in page kept as a photo earlier is fetched again by the background save', async ({ page }) => {
+  await pastIntake(page, []);
+  const move = (JSON.parse(readFileSync('data/catalog-candidates.json', 'utf8')) as { candidates: { id: string; ladder: boolean; requires: unknown[] }[] }).candidates.find((c) => c.ladder && !c.requires.length)!;
+  await dbPut(page, { candidateReviews: [{ id: move.id, decision: 'approve', at: 1 }] });
+  await page.reload();
+  const kinds = () =>
+    page.evaluate(async (id) => {
+      const out: Record<string, string | null> = {};
+      for (const name of ['candidate-photos', 'exercise-photos']) {
+        const cache = await caches.open(name);
+        for (const r of await cache.keys()) if (new RegExp(`/exc/${id}/|/ex/Pushups/`).test(r.url)) out[new URL(r.url).pathname.split('/').slice(-3).join('/')] = (await cache.match(r))!.headers.get('content-type');
+      }
+      return out;
+    }, move.id);
+  const right = { [`exc/${move.id}/0.webp`]: 'image/webp', [`exc/${move.id}/1.webp`]: 'image/webp', 'ex/Pushups/0.webp': 'image/webp', 'ex/Pushups/1.webp': 'image/webp' };
+  await expect.poll(kinds, { timeout: 60_000 }).toEqual(right);
+  await page.evaluate(async (id) => {
+    for (const name of ['candidate-photos', 'exercise-photos']) {
+      const cache = await caches.open(name);
+      for (const r of await cache.keys()) if (new RegExp(`/exc/${id}/0|/ex/Pushups/0`).test(r.url)) await cache.put(r, new Response('<html>Sign in</html>', { headers: { 'content-type': 'text/html' } }));
+    }
+  }, move.id);
+  expect(Object.values(await kinds()).filter((k) => k === 'text/html')).toHaveLength(2);
+  await page.reload();
+  await expect.poll(kinds, { timeout: 60_000 }).toEqual(right);
+});
+
 test('the signal comes and goes while the demos are saved: no error, and the rest is saved after', async ({ page, context }) => {
   const errors = watchErrors(page);
   await page.goto('./');

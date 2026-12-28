@@ -83,6 +83,8 @@ function dispatch(action: LiveAction) {
   set({ live });
   // The voice coach (PLAN 4.4): whatever this step brought about is said, in its turn, never held up.
   for (const event of runCues(before, live)) say(event, voice);
+  // Location was refused: the row says time only from now, not from the next beat (an app killed in between came back as a run waiting for GPS).
+  if (before.tracker.timedAt === undefined && live.tracker.timedAt !== undefined) save();
 }
 
 /** Writes are queued one after the other, so an older save never lands on top of a newer one. */
