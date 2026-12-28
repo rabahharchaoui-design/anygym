@@ -4,6 +4,7 @@
 import { expect, test, type Page } from './fixtures';
 import { checkControls, checkLayout, simulateSafeAreas } from './helpers/layout';
 import { checkNext, dbAll, dbPut, exerciseView, seedFinished, shotOn, tapTakes, usePlan, watchErrors } from './workout-helpers';
+import { offlineReady } from './helpers/offline';
 import { watchTouches } from './helpers/touch';
 
 type Gym = { id: string; isActive: boolean };
@@ -74,7 +75,8 @@ test('offline: Up next still adds; few fit says so', async ({ page, context }) =
     sets: [0, 1, 2].map((i) => ({ id: `${id}-${i}`, sessionId: id, exerciseId: 'Dumbbell_Squat', order: i, kind: 'work', uncertain: false, reps: 10, load: { kind: 'dumbbell_each', unit: 'lb', total: 80 } })),
   });
   await page.goto(`./#/workout/${id}`);
-  await page.reload();
+  // The app has saved itself first: no signal in the middle of the reload cut off the screen's own file on Chromium.
+  await offlineReady(page);
   await context.setOffline(true);
   const card = page.getByTestId('up-next');
   await expect(card).toBeVisible();
