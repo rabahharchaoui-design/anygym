@@ -12,15 +12,15 @@ export const NOT_KEPT = 'Could not keep that set deleted';
 /**
  * Before an empty workout is discarded: the deleted sets the user must be asked about (left by an earlier
  * app run, or an Undo that failed). None: a set deleted in this app run and still in its Undo window is
- * over, as when Finish ends the workout, so its stored delete goes and Discard can go on.
+ * over (`over`), as when Finish ends the workout: Discard takes its stored delete, and its Undo puts it back.
  */
-export async function deletedToAsk(sessionId: string): Promise<string[]> {
+export async function deletedToAsk(sessionId: string): Promise<{ ask: string[]; over: ReadonlyMap<string, string> }> {
   await recoverSession(sessionId);
   await recoveryReady(sessionId);
   const deletes = deletesFor(sessionId);
-  const ask = deletes.unresolved();
-  if (!ask.length) for (const id of [...ownedDeletes(sessionId).keys()]) await deletes.cancel(id);
-  return ask;
+  // An Undo tapped just now lands first: then its set is back, and keeps the workout.
+  await deletes.settle();
+  return { ask: deletes.unresolved(), over: new Map(ownedDeletes(sessionId)) };
 }
 
 /** Bring it back. 'late': another open copy of the app settled it meanwhile (issue #4), never a silent loss. */

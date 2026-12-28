@@ -4,7 +4,7 @@ import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../..
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
 import { discardBlocker } from '../../hooks/discardWorkout';
 import { usePending } from '../../hooks/usePending';
-import { useTapGuard } from '../../hooks/useTapGuard';
+import { useOpenGuard, useTapGuard } from '../../hooks/useTapGuard';
 import { UndoUnresolvedError, type DeleteUndo } from '../../lib/deleteUndo';
 import { clearSessionDrafts } from '../../lib/drafts';
 import { clearExtraSets } from '../../lib/extraSets';
@@ -44,6 +44,13 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
   /** Deleted sets whose Undo failed, when Finish was refused because of them (PLAN 1.7i). */
   const [undoStuck, setUndoStuck] = useState<string[] | null>(null);
+  const stuckGuard = useOpenGuard();
+  const askStuck = (ids: string[]) => {
+    stuckGuard.opened();
+    setUndoStuck(ids);
+  };
+  /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. */
+  const closeUndoStuck = () => void (stuckGuard.early() || setUndoStuck(null));
 
   /**
    * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it
@@ -128,12 +135,12 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     } catch (err) {
       reopen();
       // An Undo the user asked for never landed: Finish waits until it does or they cancel it.
-      if (err instanceof UndoUnresolvedError) setUndoStuck(err.ids);
+      if (err instanceof UndoUnresolvedError) askStuck(err.ids);
       else if (err instanceof UnresolvedDeletesError) {
         // A deletion this app run does not know (another tab's): brought in as unresolved, so the
         // same Restore or Keep deleted choice applies and Finish never discards it (PLAN 2.0f).
         await recoverSession(sessionId).catch(() => undefined);
-        setUndoStuck(err.ids);
+        askStuck(err.ids);
       } else if (err instanceof UnsavedWritesError) {
         // Journaled after the checks above (another tab, PLAN 2.0e): Finish refused in its own
         // transaction, nothing changed. The same choice as above.
@@ -199,5 +206,5 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       unsavedBusy.current = false;
     }
   };
-  return { finish, finishNow, finishBusy: pending.busy, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
+  return { finish, finishNow, finishBusy: pending.busy, unsaved, setUnsaved, undoStuck, closeUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
 }

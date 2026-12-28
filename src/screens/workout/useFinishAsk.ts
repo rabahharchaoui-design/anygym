@@ -3,13 +3,13 @@
 // "Discard" goes through Today's Discard (hooks/discardWorkout.ts) with its refusal while a write is
 // unresolved (PLAN SV3), and hands its Undo to Today's toast.
 import { useRef, useState, type MutableRefObject } from 'react';
-import { discardBlocker, discardWorkout } from '../../hooks/discardWorkout';
-import { TAP_GUARD_MS, useTapGuard } from '../../hooks/useTapGuard';
+import { discardBlocker, discardRefusal, discardWorkout } from '../../hooks/discardWorkout';
+import { useOpenGuard, useTapGuard } from '../../hooks/useTapGuard';
 import { finishAsk, type FinishAsk } from '../../lib/finishAsk';
-import { logQueue, STILL_SAVING } from '../../lib/logQueue';
+import { logQueue } from '../../lib/logQueue';
 import type { useNav } from '../../ui/nav';
 import { handDiscard } from '../today/discardHandover';
-import { DISCARDED, HAS_SETS, NOT_DISCARDED } from '../today/useDiscard';
+import { DISCARDED, NOT_DISCARDED, refusedWords } from '../today/useDiscard';
 import { returnedExercises } from './rowConflicts';
 import type { Workout } from './useWorkout';
 
@@ -34,7 +34,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
   const answered = useRef(false);
 
   /** When the question opened: the second tap of a double tap on Finish never closes it (on the scrim). */
-  const openedAt = useRef(-Infinity);
+  const guard = useOpenGuard();
 
   const askOrFinish = async () => {
     if (finishing.current || w.sessionMissing) return; // over already (useEndedWorkout): this screen is leaving
@@ -47,7 +47,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     // offers Try again, or Bring it back / Keep it deleted.
     if (q.kind === 'empty' && (deleting > 0 || (await discardBlocker(sessionId).catch(() => 'failed' as const)))) return void finishNow();
     answered.current = false;
-    openedAt.current = performance.now();
+    guard.opened();
     setAsk(q);
   };
   const tap = useTapGuard(() => void askOrFinish());
@@ -66,10 +66,10 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
       const d = await discardWorkout(sessionId);
       if (!d) {
         finishing.current = false;
-        const why = await discardBlocker(sessionId);
+        const why = await discardRefusal(sessionId);
         // Deleted meanwhile in another open copy of the app: its question comes first, as on Finish.
         if (why === 'deleted') return void finishNow();
-        notice(why === 'saving' ? STILL_SAVING : why === 'failed' ? NOT_SAVED_HERE : HAS_SETS);
+        notice(refusedWords(why, NOT_SAVED_HERE));
         return;
       }
       // Exactly Today's Discard: nothing else is cleared, so its Undo brings the workout back as it was.
@@ -88,7 +88,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     afterKeep: () => (w.sets.length > 0 ? finishNow() : askOrFinish()),
     /** The scrim, the grabber or Escape: not the second tap of the double tap that opened it. */
     close: () => {
-      if (performance.now() - openedAt.current >= TAP_GUARD_MS) setAsk(null);
+      if (!guard.early()) setAsk(null);
     },
     keepGoing: answer(() => undefined),
     finishAnyway: answer(() => void finishNow()),

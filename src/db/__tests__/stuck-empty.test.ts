@@ -12,6 +12,7 @@ async function modules() {
     ...(await import('../schema')),
     ...(await import('../workouts')),
     ...(await import('../discard')),
+    ...(await import('../undoIntents')),
     ...(await import('../../hooks/discardWorkout')),
     ...(await import('../../screens/workout/sessionRecovery')),
     ...(await import('../../screens/workout/deletedAnswers')),
@@ -33,6 +34,8 @@ beforeEach(async () => {
   await Promise.all(m.db.tables.map((t) => t.clear()));
 });
 
+/** Every table as stored; a kv row with no value is the drafts mirror saying "no drafts", the same as no row. */
+const dump = async () => Object.fromEntries(await Promise.all(m.db.tables.map(async (t) => [t.name, (await t.toArray()).filter((r) => t.name !== 'kv' || (r as { value?: unknown }).value !== null)] as const)));
 const log = (sessionId: string, id: string) => m.logSet({ id, sessionId, exerciseId: 'lift', reps: 10, load }, m.db);
 
 /** `n` sets logged and deleted through the workout's own delete, then the app is closed inside the window. */
@@ -52,7 +55,7 @@ describe('a stored delete', () => {
       const s = await deletedThenRestart(n);
       expect(await m.discardWorkout(s.id)).toBeNull();
       expect(await m.discardBlocker(s.id)).toBe('deleted');
-      const ids = await m.deletedToAsk(s.id);
+      const { ask: ids } = await m.deletedToAsk(s.id);
       expect(ids.sort()).toEqual(['set-0', 'set-1'].slice(0, n));
       expect(await m.db.tombstones.count()).toBe(n);
       expect(await m.keepAllDeleted(m.deletesFor(s.id), ids)).toBe(true);
@@ -65,7 +68,7 @@ describe('a stored delete', () => {
 
   it('brought back: the same set is there again and Discard is refused for it', async () => {
     const s = await deletedThenRestart(1);
-    const ids = await m.deletedToAsk(s.id);
+    const { ask: ids } = await m.deletedToAsk(s.id);
     const back: string[] = [];
     expect(await m.bringBackDeleted(m.deletesFor(s.id), ids, (id) => back.push(id))).toBe('back');
     expect(back).toEqual(['set-0']);
@@ -74,13 +77,57 @@ describe('a stored delete', () => {
     expect(await m.discardWorkout(s.id)).toBeNull();
   });
 
-  it('deleted in this app run, still inside its window: nothing to ask, the delete is over and Discard works', async () => {
+  it('deleted in this app run, still inside its window: nothing to ask, Discard works, and its Undo puts back every table, the delete record too', async () => {
     const s = await m.startWorkout('g', m.db, 1000);
     await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+    const before = await dump();
+    expect(before.tombstones).toHaveLength(1);
     expect(await m.discardBlocker(s.id)).toBe('deleted');
-    expect(await m.deletedToAsk(s.id)).toEqual([]);
-    expect(await m.discardWorkout(s.id)).not.toBeNull();
+    const { ask, over } = await m.deletedToAsk(s.id);
+    expect(ask).toEqual([]);
+    expect(await dump()).toEqual(before);
+    const d = (await m.discardWorkout(s.id, { over }))!;
+    expect(await m.db.tombstones.count()).toBe(0);
+    expect(await d.undo()).toBe(true);
+    expect(await dump()).toEqual(before);
   });
+
+  it('only that very delete is over: an Undo asked for, or another copy\'s delete, still refuses', async () => {
+    const s = await m.startWorkout('g', m.db, 1000);
+    await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+    const { over } = await m.deletedToAsk(s.id);
+    const mine = (await m.db.tombstones.get('set-0'))!;
+    for (const other of [{ ...mine, token: 'theirs' }, { ...mine, undo: true }]) {
+      await m.db.tombstones.put(other);
+      expect(await m.discardBlocker(s.id, { over })).toBe('deleted');
+      expect(await m.discardEmptyWorkout(s.id, m.db, over)).toBeNull();
+    }
+    await m.db.tombstones.put(mine);
+    await m.rememberUndo(s.id, 'set-0', m.db, null, mine.token);
+    expect(await m.discardEmptyWorkout(s.id, m.db, over)).toBeNull();
+  });
+});
+
+describe('another copy ended the workout while this one asked', () => {
+  for (const how of ['discards', 'finishes', 'logs a set in'] as const) {
+    it(`the other copy ${how} it: the answer touches nothing else and the reason is true`, async () => {
+      const s = await deletedThenRestart(1);
+      const { ask } = await m.deletedToAsk(s.id);
+      if (how === 'finishes') await log(s.id, 'theirs');
+      if (how === 'logs a set in') await log(s.id, 'theirs');
+      else {
+        await m.db.tombstones.clear();
+        if (how === 'finishes') await m.finishWorkout(s.id, m.db);
+        else await m.discardEmptyWorkout(s.id, m.db);
+        await m.startWorkout('g', m.db, 5000);
+      }
+      const before = await dump();
+      expect(await m.keepAllDeleted(m.deletesFor(s.id), ask)).toBe(true);
+      expect(await m.discardWorkout(s.id)).toBeNull();
+      expect(await m.discardRefusal(s.id)).toBe(how === 'logs a set in' ? 'sets' : 'over');
+      if (how !== 'logs a set in') expect(await dump()).toEqual(before);
+    });
+  }
 });
 
 describe('a Log receipt whose set was deleted for good', () => {
@@ -114,5 +161,32 @@ describe('a Log receipt whose set was deleted for good', () => {
     expect(await m.discardEmptyWorkout(s.id, m.db)).toBeNull();
     expect(await m.db.sessions.get(s.id)).toBeDefined();
     expect(await m.db.submissions.count()).toBe(2);
+  });
+
+  const journal = (sessionId: string, reps: number) => m.db.journal.put({ id: 'set-0', sessionId, exerciseId: 'lift', key: 'lift@0', rev: 0, draft: { id: 'set-0', reps, load }, at: 1 });
+
+  it('a journal row left by a killed retry of that same Log can never save anything: it goes, and Undo puts it back', async () => {
+    const s = await overForGood();
+    await journal(s.id, 10);
+    const before = await dump();
+    const d = (await m.discardEmptyWorkout(s.id, m.db))!;
+    expect(d).not.toBeNull();
+    expect(await m.db.journal.count()).toBe(0);
+    expect(await m.undoDiscard(d, m.db)).toBe(true);
+    expect(await dump()).toEqual(before);
+  });
+
+  it('a journal row that could still be input keeps the workout: other values, a receipt without its values, no receipt', async () => {
+    const s = await overForGood();
+    await journal(s.id, 12);
+    expect(await m.discardEmptyWorkout(s.id, m.db)).toBeNull();
+    await journal(s.id, 10);
+    const { fp: _fp, ...legacy } = (await m.db.submissions.get('set-0'))!;
+    await m.db.submissions.put(legacy);
+    expect(await m.discardEmptyWorkout(s.id, m.db)).toBeNull();
+    await m.db.submissions.clear();
+    expect(await m.discardEmptyWorkout(s.id, m.db)).toBeNull();
+    // Nothing is logged in it, so the reason never says it has sets.
+    expect(await m.discardRefusal(s.id)).not.toBe('sets');
   });
 });

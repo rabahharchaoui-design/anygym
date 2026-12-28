@@ -21,6 +21,7 @@ import { db } from '../db/schema';
 import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
+import { DeletedAskSheet } from './today/DeletedAskSheet';
 import { useDiscard } from './today/useDiscard';
 import { usePending } from '../hooks/usePending';
 import { useTapGuard } from '../hooks/useTapGuard';
@@ -36,7 +37,6 @@ import { useBackup } from './settings/useBackup';
 import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backupReminder';
 import 'virtual:eager-css/screens/workout/TimeBudgetSheet';
 import { lazySheet } from '../components/LazySheet';
-import type { StuckProps } from './workout/FinishSheets';
 import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
 import { saveFreeingRoom } from '../lib/storageFull';
 import { useActiveGymRead } from '../db/useActiveGym';
@@ -66,9 +66,6 @@ import { useToastTimeout } from '../ui/useToastTimeout';
 
 /** Its own file (the workout's too), fetched once Today has loaded; its styles stay here, in their old place. */
 const TimeBudgetSheet = lazySheet(() => import('./workout/TimeBudgetSheet').then((m) => m.TimeBudgetSheet), 'How much time today?');
-/** "Keep the set you deleted?", the workout's own sheet: asked before an empty workout is discarded. */
-const UndoStuckSheet = lazySheet<StuckProps & { open: boolean }>(() => import('./workout/FinishSheets').then((m) => m.UndoStuckSheet), 'Keep it deleted?');
-
 const NO_LOGGED: Readonly<Record<string, number>> = {};
 
 export function TodayScreen() {
@@ -390,7 +387,7 @@ export function TodayScreen() {
         onClose={() => setSeeChanges(false)}
         changes={coach.today?.card?.kind === 'leveled_up' ? coach.today.card.changes : []}
       />
-      <UndoStuckSheet sessionId={active?.id ?? ''} {...deletedAsk} />
+      <DeletedAskSheet {...deletedAsk} />
       <Toast toast={toast} bottom={toastBottom} />
       {/* PLAN 3.5u: once, right after a first intake; never over a toast and its Undo. */}
       <WelcomeTour show={shouldShowTour(profile.data?.welcomeTour, { ready: data.ready && !schedule.data?.asksWeek && !failed && buildable !== null && !toast, activeWorkout: active !== null })} />
