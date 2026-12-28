@@ -5,6 +5,7 @@
 // never refetches a kept photo, never throws (a photo that fails is tried again next launch).
 
 import { forgetFrames } from './photoCache';
+import { isStorageFull } from './storageFull';
 
 /** The runtime cache of exercise photos. vite.config.ts names the same cache (a test checks it). */
 export const PHOTO_CACHE = 'exercise-photos';
@@ -19,6 +20,10 @@ export const BADGE_ART_CACHE = 'badge-art';
  */
 export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, BADGE_ART_CACHE, 'candidate-photos'];
 
+/** How often the picture caches were cleared for room in this visit: a save under way then stops (warmPhotos). */
+let freed = 0;
+export const picturesFreed = (): number => freed;
+
 /**
  * PLAN R6 (7), R10 (4): the phone is out of room for the user's own data (a save): the kept pictures
  * go, they are fetched and kept again as they show (the service worker's purgeOnQuotaError does the
@@ -26,6 +31,7 @@ export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, BADGE_ART_CACHE, 
  */
 export async function freePhotoCache(): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
+  freed++;
   const gone = await Promise.all(PICTURE_CACHES.map((name) => caches.delete(name).catch(() => false)));
   // Open bug Dec 8 (Grok pwa 1208-0119): an offline answer remembered before the clear points at a
   // deleted file: forget them all, so the next view asks the cache again.
@@ -44,18 +50,29 @@ export interface WarmDeps {
   /** Resolves when the phone is idle enough for the next batch. */
   idle: () => Promise<void>;
   online: () => boolean;
+  /** Only pictures are kept (the picture caches): a Wi-Fi sign-in page answers 200 too. */
+  pictures?: boolean;
 }
 
-export type WarmResult = { saved: number; kept: number; failed: number; stopped: boolean };
+/** `full`: stopped because the phone has no room (a save refused, or the pictures cleared to make room). */
+export type WarmResult = { saved: number; kept: number; failed: number; stopped: boolean; full?: true };
 
 /** A save is done only when it ran to the end and every file is kept (PLAN R2); else it goes again later. */
 export function warmIsDone(r: { stopped: boolean; failed?: number } | undefined): boolean {
   return !!r && !r.stopped && !(r.failed && r.failed > 0);
 }
 
-/** Fetch and keep each URL the cache does not hold yet, `batch` at a time. */
+/** Fetch and keep each URL the cache does not hold yet, `batch` at a time. A phone with no room ends it quietly. */
 export async function warmPhotos(urls: readonly string[], deps: WarmDeps, signal?: AbortSignal, batch = 3): Promise<WarmResult> {
   const result: WarmResult = { saved: 0, kept: 0, failed: 0, stopped: false };
+  // Cleared from here on: the open cache is a deleted one, and what goes into it is not kept.
+  const clears = freed;
+  let full = false;
+  const end = (stopped: boolean): WarmResult => {
+    // A photo looked up offline before it was kept was remembered as missing: ask again next time.
+    if (result.saved) forgetFrames();
+    return full || freed !== clears ? { ...result, stopped: true, full: true } : { ...result, stopped };
+  };
   let cache: CacheLike;
   try {
     cache = await deps.open();
@@ -70,22 +87,25 @@ export async function warmPhotos(urls: readonly string[], deps: WarmDeps, signal
       }
       const res = await deps.fetch(url, signal);
       // Only a whole, same origin picture is kept (never an error page or a partial answer).
-      if (!res.ok || res.status !== 200 || res.type === 'opaque') {
+      const wrongKind = deps.pictures && !res.headers.get('content-type')?.startsWith('image/');
+      if (!res.ok || res.status !== 200 || res.type === 'opaque' || wrongKind) {
         result.failed++;
         return;
       }
       await cache.put(url, res);
       result.saved++;
-    } catch {
+    } catch (e) {
+      if (isStorageFull(e)) full = true;
       result.failed++;
     }
   };
   for (let i = 0; i < urls.length; i += batch) {
     await deps.idle();
-    if (signal?.aborted || !deps.online()) return { ...result, stopped: true };
+    if (signal?.aborted || !deps.online() || freed !== clears) return end(true);
     await Promise.all(urls.slice(i, i + batch).map(one));
+    if (full) return end(true);
   }
-  return result;
+  return end(false);
 }
 
 /** The phone's own deps: Cache Storage, fetch and idle time (Safari has no requestIdleCallback). */
@@ -95,6 +115,7 @@ export function browserWarmDeps(cacheName: string = PHOTO_CACHE): WarmDeps | nul
   const ric = (globalThis as IdleWindow).requestIdleCallback;
   return {
     open: () => caches.open(cacheName),
+    pictures: PICTURE_CACHES.includes(cacheName),
     fetch: (url, signal) => fetch(url, { credentials: 'same-origin', signal }),
     idle: () => new Promise<void>((done) => (ric ? ric(() => done(), { timeout: 2000 }) : setTimeout(done, 300))),
     online: () => navigator.onLine !== false,

@@ -76,6 +76,12 @@ export function stampLocal(ls: KV, key: string, at: number): void {
   }
 }
 
+/** The stamp of localStorage's copy of `key` (0: never stamped). Throws when it cannot be read. */
+export function localStamp(ls: KV, key: string): number {
+  ls.getItem(STAMPS_KEY); // readStamps takes an unreadable storage for an empty one
+  return readStamps(ls)[key] ?? 0;
+}
+
 function putRow(db: AnyGymDB, row: KvRow): Promise<void> {
   try {
     return db.kv.put(row).then(

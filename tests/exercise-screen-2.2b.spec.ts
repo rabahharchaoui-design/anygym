@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import { navIdle, pickExercises, usePlan, watchErrors } from './workout-helpers';
 import { quietLineMax } from './helpers/lines';
+import { onMobileData } from './helpers/offline';
 
 // PLAN 2.2b: the exercise screen fills the screen, nothing hidden. Day 1 of the five day split:
 // Barbell Back Squat (variant, demo, 4 sets), Machine Lying Leg Curl (exact, demo, 3 sets) and
@@ -238,6 +239,7 @@ test('320 wide: "Just you" still fits', async ({ page }) => {
 // Back online, the photos come back in exercise info, and the service worker keeps them.
 test('offline with photos never kept: no broken picture, no console error @matrix', async ({ page, context }) => {
   const errors = watchErrors(page);
+  await onMobileData(page); // the gym's demos are not saved ahead: these photos are truly not kept
   await page.goto('./');
   await page.waitForFunction(() => navigator.serviceWorker?.ready.then(() => true));
   await page.reload();

@@ -1,0 +1,10 @@
+STATUS: HANDLED by Claude Dec 28: the one finding is real in the code (the warning is shown once per workout and goes after three seconds); a builder is fixing it on branch fix-draft-warning, tests first.
+
+1. **MAJOR — Storage failure warning disappears while entered set values remain at risk.**  
+   [drafts.ts:138](/Users/rabah/projects/anygym/src/lib/drafts.ts:138), [useWorkoutToast.ts:11](/Users/rabah/projects/anygym/src/screens/workout/useWorkoutToast.ts:11)
+
+   The first draft-storage failure sets `m.failed` permanently and shows a plain toast. That toast disappears after three seconds or on an exercise change. If a later write is refused by both localStorage and IndexedDB, the new values remain only in memory, but no new warning is shown. If iOS kills the app before a retry succeeds, those values are lost. An earlier failure of localStorage alone can also set the permanent flag even if IndexedDB successfully saved that earlier draft.
+
+   **Fix:** Track whether the current draft changes have a durable copy, rather than a lifetime “failure already reported” flag. Keep a visible, actionable unsaved warning while any values exist only in memory; clear it only after their storage commit succeeds or the user explicitly discards them. Retry failed writes and re-show the warning for a new failure. Add a fault-injection test covering an initial failure, warning dismissal, a later failure of both stores, and restart.
+
+The recent report’s crash-reload and conflicting-submission concerns have corresponding safeguards in this checkout, so I have not repeated them as open findings. I reviewed the Log, correction, delete and Undo, Finish, update, and restart code, including the handling of failed writes. This was a **read-only source review**: I did not inject failures or kill the app on an iPhone, so it does not establish that every interruption or cross-context ordering is safe. No files were edited.

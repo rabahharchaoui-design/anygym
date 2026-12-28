@@ -1,6 +1,7 @@
 import { allowConsoleErrors, expect, test } from './fixtures';
 import { pickExercises } from './workout-helpers';
 import { openInfo } from './helpers/demo';
+import { onMobileData } from './helpers/offline';
 
 // PLAN R6 (5): Wi-Fi with no internet. The phone says online, so the demo asks the network, and every
 // photo fails. Instead of a broken picture the demo reads as offline: the compact header with no
@@ -10,6 +11,7 @@ test.use({ serviceWorkers: 'block' });
 test('photos that fail to load while online: no broken picture, the honest offline note', async ({ page }) => {
   // The failed photo loads are provoked on purpose; nothing else may log.
   allowConsoleErrors(/\/ex\/Barbell_Squat\/\d\.(webp|jpg)/);
+  await onMobileData(page); // only the demo on screen asks: the gym's other demos are not fetched ahead
   await page.route(/\/ex\/.*\.(webp|jpg)(\?|$)/, (route) => route.abort('internetdisconnected'));
   await page.goto('./');
   await page.getByRole('button', { name: /Quick workout/ }).tap();
