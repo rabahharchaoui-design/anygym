@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 28: nothing new; the same four as hunts 1228-0803, -1137, -1338 and -1642, all on the open list (reports/codex/open-bugs-1201.md): three need two copies of the app at once, one needs a stored-shape change (v1.1).
+
 The review found four issues in completed features. All were reported earlier and are **STILL OPEN** in the current source. The first three involve multiple app contexts and particular timing or storage failures; I traced the code but did not reproduce the complete sequences.
 
 1. **MAJOR — STILL OPEN, uncertain: Finish can omit a tapped set.**  
