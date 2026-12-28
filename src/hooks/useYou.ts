@@ -14,12 +14,15 @@ export async function choosePhoto(file: Blob): Promise<void> {
   await savePhoto(await preparePhoto(file));
 }
 
+/** A removed photo, as it was stored. */
+export type RemovedPhoto = ProfilePhotoRow;
+
 /** Remove, handing back what was removed so Undo can put it back exactly. */
-export async function dropPhoto(): Promise<ProfilePhotoRow | undefined> {
+export async function dropPhoto(): Promise<RemovedPhoto | undefined> {
   const was = await getPhoto();
   await removePhoto();
   return was;
 }
 
 /** Undo of Remove. Never over a photo chosen since. */
-export const putPhotoBack = (row: ProfilePhotoRow) => restorePhoto(row);
+export const putPhotoBack = (row: RemovedPhoto) => restorePhoto(row);

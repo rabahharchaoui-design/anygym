@@ -251,6 +251,27 @@ test.describe('YOU1 name and photo on the You tab @matrix', () => {
     expect(await dbAll(page, 'profilePhoto')).toEqual([second]);
   });
 
+  test('a file that is not a picture, picked after Remove: the removed photo can still be brought back', async ({ page }) => {
+    await pastIntake(page);
+    await you(page);
+    await setName(page, 'Mira');
+    await setPhoto(page);
+    const before = await dbAll(page, 'profilePhoto');
+    await page.getByTestId('you-circle').tap();
+    await page.getByTestId('you-photo-remove').tap();
+    await expect(page.getByTestId('you-monogram')).toHaveText('M');
+    await page.getByTestId('you-photo-file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    const error = page.getByRole('status').filter({ hasText: 'That file is not a picture this phone can open.' });
+    await expect(error).toBeVisible();
+    await error.getByRole('button', { name: 'Undo' }).tap();
+    await expect(page.getByTestId('you-photo')).toBeVisible();
+    expect(await dbAll(page, 'profilePhoto')).toEqual(before);
+    // Brought back: a later error has nothing to undo.
+    await page.getByTestId('you-photo-file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    await expect(error).toBeVisible();
+    await expect(error.getByRole('button')).toHaveCount(0);
+  });
+
   test('a file that is not a picture: one plain sentence, nothing saved', async ({ page }) => {
     await pastIntake(page);
     await you(page);
