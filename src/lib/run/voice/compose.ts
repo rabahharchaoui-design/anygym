@@ -17,6 +17,7 @@ export type Cue = CueClip[];
 export type VoiceEvent =
   | { type: 'start'; first: BlockName | null }
   /** A split is done: how many so far, the moving time at that point, that split's pace (seconds per unit) or null. */
+  /** `paceSec` is null too when that time holds seconds no pace has (location off at the start, events.ts). */
   /** `movingSec` null: the split holds a GPS gap, its time is not known and is not said (PLAN 4.4b 10). */
   | { type: 'split'; count: number; unit: DistanceUnit; movingSec: number | null; paceSec: number | null }
   | { type: 'interval'; name: BlockName; last: boolean }
