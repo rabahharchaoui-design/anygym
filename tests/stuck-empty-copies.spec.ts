@@ -119,7 +119,9 @@ for (const where of ['Today', 'Finish'] as const) {
       await expect(question(page)).toHaveCount(0);
       await waitOutCloseGuard(page);
     };
-    // A real finger's quick double tap, then slower ones up to the edge of the guard on the page's own clock.
+    // Keep the first one a real touch on each question (Playwright's touchscreen): it is the only one here where the
+    // browser itself makes the clicks. Then slower ones, made by the page in WebKit, up to the edge of the guard on
+    // the page's own clock.
     // Taps the page saw further apart than the guard are two taps, not a double tap: that try is done again.
     for (const [taps, gap] of [[doubleTap, 80], [pageDoubleTap, 200], [pageDoubleTap, TAP_GUARD_MS - 30]] as const) {
       await asDoubleTap(() => taps(page, button, gap), close);
