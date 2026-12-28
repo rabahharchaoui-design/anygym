@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { slidFrom } from '../lib/tapGuard';
 import { DUR } from './motion';
 import styles from './TypeRow.module.css';
-
-/** How far a finger may slide (px) and still tap. */
-const TAP_SLOP = 10;
 
 type Props = {
   /** The row's name in giant type ("Push"). */
@@ -29,7 +27,7 @@ type Props = {
  * A Monolith list row (SPEC 10, boards 01 and 12): a giant name on the left, small lines under it, a
  * small accent mark on the right, a hairline under it. No box, no chevron, no round button: the whole
  * row is the button (44 pt and up). The press shows even on the quickest tap: it holds a beat after the
- * finger lifts (motion.ts DUR.press). A finger that slides more than TAP_SLOP is not a tap, so a drag
+ * finger lifts (motion.ts DUR.press). A finger that slides more than TAP_SLOP_PX (lib/tapGuard) is not a tap, so a drag
  * across a row never picks it (a row is tapped, never swiped). Without onPress it is plain words.
  */
 export function TypeRow({ title, lines = [], tag, dimmed, onPress, testId, data, titleTestId, lineTestIds = [], tagTestId }: Props) {
@@ -88,7 +86,7 @@ export function TypeRow({ title, lines = [], tag, dimmed, onPress, testId, data,
         press(true);
       }}
       onPointerMove={(e) => {
-        if (down.current && Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > TAP_SLOP) {
+        if (down.current && slidFrom(down.current, e.clientX, e.clientY)) {
           slid.current = true;
           press(false);
         }

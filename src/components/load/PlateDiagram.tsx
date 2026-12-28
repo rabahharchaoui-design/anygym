@@ -9,6 +9,9 @@ import { barSpec, plateSpec } from '../../lib/plates';
 import { barLayout, hornLayout, outermost, withPlates, withoutOutermost } from '../../lib/plateLayout';
 import { Hint } from '../hint/Hint';
 import { hints } from '../../lib/hints';
+import { assistClick } from '../../lib/run/hold';
+import { slidFrom } from '../../lib/tapGuard';
+import { watchLetGo } from '../../hooks/letGo';
 import { paintOf, plateColor } from '../../lib/plateColors';
 import { BarSvg } from './BarSvg';
 import { PlateChips } from './PlateChips';
@@ -294,23 +297,42 @@ type TrayProps = {
   colorMode: PlateColors;
 };
 
-/** Tray plate: tap adds one to each side, long press (400 ms) adds two to each side. */
+/**
+ * Tray plate: tap adds one to each side, long press (400 ms) adds two to each side. A finger that slides
+ * away has given up on it and adds nothing: a touch stays captured by the plate, so no pointerleave says so.
+ */
 function TrayPlate({ weight, unit, size, onAdd, once = false, colorMode }: TrayProps) {
   const timer = useRef<number>(undefined);
-  const longPressed = useRef(false);
+  const unwatch = useRef<(() => void) | null>(null);
+  const start = useRef({ x: 0, y: 0 });
+  /** This press has already added its two, or slid away: the click it may still bring adds nothing. */
+  const spent = useRef(false);
   // The tray keeps its numbers and wears the plate's colour as a stripe (PLAN 2.0d).
   const color = plateColor(weight, unit);
   const label = formatWeight(weight, unit);
 
-  const cancel = () => window.clearTimeout(timer.current);
+  const cancel = () => {
+    window.clearTimeout(timer.current);
+    unwatch.current?.();
+    unwatch.current = null;
+  };
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
-    longPressed.current = false;
     cancel();
+    spent.current = false;
+    start.current = { x: e.clientX, y: e.clientY };
+    // Near the plate's edge WebKit sends the lift to what lies beside it: the hold must end with it too.
+    unwatch.current = watchLetGo(e.pointerId, cancel);
     timer.current = window.setTimeout(() => {
-      longPressed.current = true;
+      cancel();
+      spent.current = true;
       onAdd(weight, 2);
     }, LONG_PRESS_MS);
+  };
+  const move = (e: PointerEvent) => {
+    if (!e.buttons || !slidFrom(start.current, e.clientX, e.clientY)) return;
+    cancel();
+    spent.current = true;
   };
 
   useLayoutEffect(() => cancel, []);
@@ -323,15 +345,16 @@ function TrayPlate({ weight, unit, size, onAdd, once = false, colorMode }: TrayP
       data-weight={weight}
       data-color={color}
       onPointerDown={down}
+      onPointerMove={move}
       onPointerUp={cancel}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
       onContextMenu={(e) => e.preventDefault()}
-      onClick={() => {
-        if (longPressed.current) {
-          longPressed.current = false;
-          return;
-        }
+      onClick={(e) => {
+        const over = spent.current;
+        spent.current = false;
+        // A click no finger made (VoiceOver, a keyboard) is a press of its own.
+        if (over && !assistClick(e.detail)) return;
         onAdd(weight, 1);
       }}
     >
