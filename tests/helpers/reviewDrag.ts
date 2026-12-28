@@ -86,3 +86,76 @@ export async function dragHandleUp(handle: Locator, places = 1, whileHeld?: () =
   await handle.evaluate((el, p) => void el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y, buttons: 0, button: 0 })), { x: from.x, y });
   await listAtRest(handle);
 }
+
+/** What a drag did: the order (rows by test id) with the finger at each `y` px from where it pressed, and where the rows were drawn. */
+export type DragLog = {
+  steps: Array<{ y: number; order: string[] }>;
+  end: string[];
+  /** The furthest any other row was ever drawn from a resting place of the list, in px, every frame until the list rests. */
+  between: number;
+  /** The places the dragged row was drawn at after the finger let go. */
+  dropTops: number[];
+};
+
+/**
+ * Moves the finger along a fixed path from a row's handle, whatever the list does, then lets go. `path` is turning
+ * points in row heights from the press (-1 is one row up), walked 3 px at a time. The first row's height is the unit.
+ */
+export async function dragHandleAlong(handle: Locator, path: number[]): Promise<DragLog> {
+  await handle.scrollIntoViewIfNeeded();
+  await listAtRest(handle);
+  return handle.evaluate(async (el, turns) => {
+    const row = el.closest('li')!;
+    const list = row.parentElement!;
+    const b = el.getBoundingClientRect();
+    const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const send = (type: string, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 38, pointerType: 'touch', isPrimary: true, clientX: from.x, clientY: from.y + y, buttons: type === 'pointerup' ? 0 : 1, button: 0 }));
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const order = () => [...list.children].map((li) => li.getAttribute('data-testid')!);
+    const tops = () => [...list.children].map((li) => li.getBoundingClientRect().top);
+    const slots = tops();
+    const height = slots[1]! - slots[0]!;
+    let between = 0;
+    let watching = true;
+    const dropTops: number[] = [];
+    let dropped = false;
+    const look = () => {
+      for (const li of list.children) {
+        const top = li.getBoundingClientRect().top;
+        if (li !== row) between = Math.max(between, Math.min(...slots.map((s) => Math.abs(s - top))));
+        else if (dropped && !dropTops.includes(Math.round(top))) dropTops.push(Math.round(top));
+      }
+      if (watching) requestAnimationFrame(look);
+    };
+    // As above: only this finger moves while it is down.
+    const onlyFinger = (e: PointerEvent) => { if (e.pointerId !== 38) e.stopImmediatePropagation(); };
+    window.addEventListener('pointermove', onlyFinger, true);
+    send('pointerdown', 0);
+    look();
+    const steps: DragLogStep[] = [];
+    type DragLogStep = { y: number; order: string[] };
+    let y = 0;
+    for (const turn of turns) {
+      const to = Math.round(turn * height);
+      while (y !== to) {
+        y += Math.sign(to - y) * Math.min(3, Math.abs(to - y));
+        send('pointermove', y);
+        // The move is drawn on one frame and a swap it causes on the next.
+        await frame();
+        await frame();
+        steps.push({ y, order: order() });
+      }
+    }
+    dropped = true;
+    send('pointerup', y);
+    window.removeEventListener('pointermove', onlyFinger, true);
+    for (let still = 0, last = '', i = 0; still < 5 && i < 180; i++) {
+      await frame();
+      const now = tops().join();
+      still = now === last ? still + 1 : 0;
+      last = now;
+    }
+    watching = false;
+    return { steps, end: order(), between, dropTops };
+  }, path);
+}

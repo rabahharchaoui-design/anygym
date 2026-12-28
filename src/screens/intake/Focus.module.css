@@ -161,11 +161,6 @@
   background: var(--bg);
 }
 
-/* Reduce Motion (SPEC 13.2): the drag moves a row from place to place at once, never with the finger. */
-.ranks[data-reduce] > li {
-  transform: none !important;
-}
-
 .rankText {
   flex: 1;
   min-width: 0;
