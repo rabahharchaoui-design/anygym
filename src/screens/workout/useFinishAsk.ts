@@ -7,6 +7,7 @@ import { discardBlocker, discardRefusal, discardWorkout } from '../../hooks/disc
 import { useOpenGuard, useTapGuard } from '../../hooks/useTapGuard';
 import { finishAsk, type FinishAsk } from '../../lib/finishAsk';
 import { logQueue } from '../../lib/logQueue';
+import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
 import { handDiscard } from '../today/discardHandover';
 import { DISCARDED, NOT_DISCARDED, refusedWords } from '../today/useDiscard';
@@ -86,10 +87,8 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     finish: tap,
     /** After "Keep it deleted": nothing left in the workout asks "Discard workout?"; with sets, Finish goes on as before. */
     afterKeep: () => (w.sets.length > 0 ? finishNow() : askOrFinish()),
-    /** The scrim, the grabber or Escape: not the second tap of the double tap that opened it. */
-    close: () => {
-      if (!guard.early()) setAsk(null);
-    },
+    /** The scrim, the grabber or Escape: not the second tap of the double tap that opened it. Back always closes it. */
+    close: (by?: CloseBy) => void ((!by && guard.early()) || setAsk(null)),
     keepGoing: answer(() => undefined),
     finishAnyway: answer(() => void finishNow()),
     discard: answer(() => void discard()),

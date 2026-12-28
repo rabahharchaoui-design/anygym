@@ -7,13 +7,14 @@ import { freshTrigger } from './triggerOrigin';
 import { observeSizeNextFrame } from './observeSize';
 import { focusables } from './sheetStack';
 import { useSheetLayer } from './useSheetLayer';
-import { CloseSheet } from './closeSheet';
+import { CloseSheet, type CloseBy } from './closeSheet';
 import styles from './Sheet.module.css';
 import { useReducedMotionLive } from './useReducedMotionLive';
 
 type Props = {
   open: boolean;
-  onClose: () => void;
+  /** `by`: closed by something other than a tap on it. Back has used up the sheet's history step by then, so it must close. */
+  onClose: (by?: CloseBy) => void;
   /** Accessible name of the dialog. */
   label: string;
   children: ReactNode;
@@ -166,7 +167,7 @@ function SheetFrame({ onClose, onDragClose, label, children, scroll, footer, hea
 
   return (
     <div className={styles.root} ref={rootRef} data-closing={!present || undefined} {...(present ? {} : { inert: '' })}>
-      <motion.div className={styles.scrim} data-testid={present ? 'sheet-scrim' : undefined} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} />
+      <motion.div className={styles.scrim} data-testid={present ? 'sheet-scrim' : undefined} onClick={() => onClose()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} />
       <motion.div
         ref={dialogRef}
         role={present ? 'dialog' : undefined}

@@ -12,6 +12,7 @@ import { snapshotPending } from '../../lib/finishPending';
 import { logQueue } from '../../lib/logQueue';
 import type { Rest } from '../../lib/rest';
 import type { ToastMessage } from '../../ui/Toast';
+import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
 import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
 import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
@@ -49,8 +50,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     stuckGuard.opened();
     setUndoStuck(ids);
   };
-  /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. */
-  const closeUndoStuck = () => void (stuckGuard.early() || setUndoStuck(null));
+  /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. Back always closes it. */
+  const closeUndoStuck = (by?: CloseBy) => void ((!by && stuckGuard.early()) || setUndoStuck(null));
 
   /**
    * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it

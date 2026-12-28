@@ -2,6 +2,9 @@
 // entry is used up (ui/sheetHistory) and Back from that screen lands on the one under the sheet, once.
 import { createContext, useContext } from 'react';
 
+/** Why a sheet is asked to close when no tap on it did: Back. A guard against a double tap never holds it. */
+export type CloseBy = 'back';
+
 /** The sheet around this control closes. Outside a sheet it does nothing. */
 export const CloseSheet = createContext<() => void>(() => undefined);
 
