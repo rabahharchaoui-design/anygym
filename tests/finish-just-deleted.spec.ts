@@ -32,6 +32,7 @@ test('Bring it back: the question comes before the workout is saved, and it is s
   await finish(page).tap();
   await anyway(page).tap();
   await expect(question(page)).toContainText('Keep the set you deleted?');
+  await expect(question(page)).not.toContainText('may have closed'); // it never did
   expect(await tombstones(page)).toBe(1);
   await question(page).getByRole('button', { name: 'Bring it back' }).tap();
   await expect(page).toHaveURL(/\/done$/);

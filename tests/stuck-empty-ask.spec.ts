@@ -180,6 +180,7 @@ for (const where of ['Finish', 'Today'] as const) {
     await page.getByRole('button', { name: 'Resume' }).tap();
     await finish(page).tap();
     await expect(question(page)).toContainText('Keep the set you deleted?');
+    await expect(question(page)).not.toContainText('may have closed'); // it never did
     await waitOutCloseGuard(page);
     await question(page).getByRole('button', { name: 'Bring it back' }).tap();
     await expect(page).toHaveURL(/\/done$/);
