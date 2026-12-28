@@ -26,6 +26,12 @@ export async function cdpGesture(page: Page, p: Path) {
       // sees it as one quick stroke, as a real finger's is.
       const all = [send('touchStart', p.x, p.y)];
       for (let i = 1; i <= p.steps; i++) all.push(send('touchMove', p.x + (p.dx * i) / p.steps, yAt(p, i)));
+      if (p.restMs) {
+        // The finger rests before it lifts: only its moves are one quick stroke.
+        await Promise.all(all);
+        await page.waitForTimeout(p.restMs);
+        all.length = 0;
+      }
       all.push(send('touchEnd', p.x + p.dx, yAt(p, p.steps)));
       await Promise.all(all);
       return;

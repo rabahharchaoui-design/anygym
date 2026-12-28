@@ -3,9 +3,10 @@
 .wrap {
   position: relative;
   /* Board 02 (PLAN M17): short plain lines, "1   185 × 8   ✓". Number, weight, ×, reps, then the
-     tick at the right; last time is the one line above the rows (no column). */
+     tick at the right; last time is the one line above the rows (no column). A logged line's tick is a
+     picture, not a button: its column gives way (never under the tick's own 24) before the tick is cut. */
   --cols: 48px minmax(48px, max-content) max-content minmax(48px, max-content) minmax(48px, 1fr);
-  --cols-logged: 48px minmax(max-content, 1fr) max-content 48px;
+  --cols-logged: 48px minmax(max-content, 1fr) max-content minmax(24px, 48px);
   flex: 0 1 auto;
   min-height: 0;
   /* The exercise view scrolls as a whole (PLAN 2.2b); the table never clips its own bubbles. */
@@ -16,7 +17,7 @@
 
 .wrap[data-timed] {
   --cols: 48px minmax(0, 1fr) 52px;
-  --cols-logged: 48px minmax(max-content, 1fr) max-content 48px;
+  --cols-logged: 48px minmax(max-content, 1fr) max-content minmax(24px, 48px);
 }
 
 .head {
@@ -46,6 +47,27 @@
   height: auto;
   min-height: 24px;
   padding: 0 4px 4px;
+}
+
+/* The tip's own words, unseen, in the band: where they take two lines (the largest text on the 320
+   floor) the band is as tall as they are, so the tip never lies over the first line. */
+.bandTip {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: end;
+  max-width: calc(100vw - 36px);
+  font-size: var(--text-mono-caption);
+  line-height: 18px;
+  text-wrap: balance;
+}
+
+.bandTip::before {
+  content: attr(data-tip);
+}
+
+/* The band is the tip's alone: a second row of unseen labels would push the lines down. */
+.wrap[data-band] .head > span:not(.bandTip) {
+  display: none;
 }
 
 /* A head wraps only between words, never inside one and never with an ellipsis (PLAN R1 5). */
@@ -188,6 +210,10 @@
     min-height: 18px;
     padding-bottom: 2px;
   }
+  .bandTip {
+    margin-bottom: -1px;
+    line-height: 17px;
+  }
   .rowGroup {
     gap: var(--row-gap, 2px);
   }
@@ -198,6 +224,14 @@
    font sizes never shrink; the weight and reps columns just share what is left. */
 .wrap .loggedBody:has([data-pr]) {
   padding-right: 12px;
+}
+
+/* Under 360 wide a record's line has its chip and the tick beside the numbers: they hold their size at
+   the largest text (26, already the line's biggest), so the tick is never pushed off the screen. */
+@media (max-width: 359px) {
+  .wrap .loggedBody:has([data-pr]) > :is([data-pr], [data-testid='saved-weight']):not([data-word]) {
+    font-size: var(--text-mono-value) !important;
+  }
 }
 
 /* PLAN 3.5g: the finished warm ups folded into one quiet row (48 pt to tap), the working sets get the room. */

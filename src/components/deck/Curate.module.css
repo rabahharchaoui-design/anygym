@@ -222,6 +222,17 @@ div.three[data-three] {
   }
 }
 
+/* A short Android phone at large text (360 x 640, every iPhone but the 320 floor is taller): 48 pt, the thumb
+   target, not 56, so all three stand clear of the minutes line pinned over Start. At normal text the row is
+   wider than 18.5em: nothing changes. */
+@media (max-height: 650px) {
+  @container deckrow (max-width: 18.5em) {
+    .three button {
+      min-height: 48px;
+    }
+  }
+}
+
 @media (max-height: 700px) {
   .face {
     padding: var(--space-3) var(--space-4) var(--space-3);
@@ -251,6 +262,14 @@ div.three[data-three] {
   /* Q4 follow-up: and never less than the photo's floor plus the top card's name, info button and sets
      line whole (--face-head, screens/quick/useFaceRoom.ts), so the longest name at the largest text keeps its sets line. */
   min-height: max(calc(160px + 6em), calc(160px + var(--face-head, 0px)));
+}
+
+/* The same short phones (360 x 640; under 601 the page scrolls): the photo's floor gives one step more, so a
+   two line name at the largest text still leaves the three buttons whole. */
+@media (min-height: 601px) and (max-height: 650px) {
+  .roomy {
+    min-height: calc(160px - var(--space-4) + max(6em, var(--face-head, 0px)));
+  }
 }
 
 /* The card underneath shows only its edge at rest: its words come in with a drag or a flight (the

@@ -96,6 +96,8 @@
   background: none;
   border: 0;
   box-shadow: none;
+  /* No bubble to keep off the edges: its line may reach the page's own margins (360 wide, the largest text). */
+  max-width: calc(100vw - 36px);
   color: var(--accent);
   font-size: var(--text-mono-caption);
   font-weight: 600;

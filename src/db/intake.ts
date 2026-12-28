@@ -187,6 +187,7 @@ export async function writeIntakeDraft(text: string, db: AnyGymDB = defaultDb, r
   await db.kv.put({ key: draftKey, value: text, at: Date.now() }).catch(() => undefined);
 }
 
+/** A redo's draft that cannot be read rejects: taken for "no draft", the redo would start over and write over it. */
 export async function readIntakeDraft(db: AnyGymDB = defaultDb, redo = false): Promise<string | null> {
   const draftKey = redo ? INTAKE_REDO_DRAFT_KEY : INTAKE_DRAFT_KEY;
   try {
@@ -195,7 +196,7 @@ export async function readIntakeDraft(db: AnyGymDB = defaultDb, redo = false): P
   } catch {
     // Blocked: kv has it.
   }
-  const row = await db.kv.get(draftKey).catch(() => undefined);
+  const row = await db.kv.get(draftKey).catch((error: unknown) => (redo ? Promise.reject(error) : undefined));
   return row?.value ?? null;
 }
 

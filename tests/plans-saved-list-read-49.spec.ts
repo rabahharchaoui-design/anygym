@@ -2,33 +2,21 @@
 // use read fine. A failed list is said with Try again, never a missing section (SPEC 13.1: no false empty
 // state), the last known rows stay, and nothing stored changes.
 import { expect, test, type Page } from './fixtures';
+import { addReadFault, failReads, readsFailed as failures } from './helpers/readFault';
 import { dbAll, dbPut, navIdle, shotOn, usePlan } from './workout-helpers';
 
 type PlanRow = { id: string; source: string; createdAt: number; definition: Record<string, unknown> };
-type Seam = { __failPlans?: boolean; __plansFailed?: number };
 
 const LIST_FAILED = 'Could not read your saved plans';
 const mineRows = (page: Page) => page.locator('[data-testid^="plan-mine"]');
 const mineIds = (page: Page) => mineRows(page).evaluateAll((rows) => rows.map((r) => r.getAttribute('data-testid')!.slice('plan-'.length)));
 const sectionTitle = (page: Page) => page.getByRole('heading', { name: /^Your plans?$/ });
 const listError = (page: Page) => page.getByTestId('load-error');
-const failing = (page: Page, on: boolean) => page.evaluate((v) => void ((window as unknown as Seam).__failPlans = v), on);
-const failures = (page: Page) => page.evaluate(() => (window as unknown as Seam).__plansFailed ?? 0);
+const failing = (page: Page, on: boolean) => failReads(page, on ? ['plans'] : []);
 const stored = async (page: Page) => ({ plans: await dbAll(page, 'plans'), planState: await dbAll(page, 'planState') });
 
 /** While the page's flag is set, every cursor on the plans table fails (off at each start, so the registry loads). */
-const addPlansFault = (page: Page) =>
-  page.addInitScript(() => {
-    const original = IDBObjectStore.prototype.openCursor;
-    IDBObjectStore.prototype.openCursor = function (...args) {
-      const w = window as unknown as Seam;
-      if (this.name === 'plans' && w.__failPlans) {
-        w.__plansFailed = (w.__plansFailed ?? 0) + 1;
-        throw new DOMException('injected saved plans list failure', 'UnknownError');
-      }
-      return original.apply(this, args);
-    };
-  });
+const addPlansFault = (page: Page) => addReadFault(page, ['openCursor']);
 
 /** Answers the questions with a generated plan and lands on Today: the plan is saved and in use. */
 async function madePlan(page: Page): Promise<PlanRow> {

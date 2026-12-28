@@ -12,11 +12,12 @@ test('the rule: only that exact message, only while navigating', () => {
   expect(isNavigationNoise('ResizeObserver loop completed with undelivered notifications.', true)).toBe(false);
 });
 
-/** The old document throws `message` as it goes away (pagehide), then the test reloads. */
+/** The old document throws `message` as the reload starts (beforeunload: Chromium drops an error thrown in
+ *  pagehide, so on Android neither test proved anything; both engines report this one). */
 async function throwOnReload(page: Page, message: string) {
   await page.goto('./');
   await page.evaluate((m) =>
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('beforeunload', () => {
       throw new Error(m);
     }),
   message);

@@ -17,12 +17,13 @@ export async function mouseDrag(page: Page, x: number, y: number, ...stops: Arra
 /**
  * A tap whose finger moves by (dx, dy) on the way: Chromium's real touch, elsewhere the captured mouse (WebKit's
  * touch input cannot move). The page's clock stands still meanwhile: on a busy machine the tap would else last as
- * long as a hold, and rightly be one.
+ * long as a hold, and rightly be one. The browser's own judgement (a tap, or a scroll it takes over) goes by its
+ * own clock and is not stilled. `stepMs` 20 and up: Chromium gets each move by itself, as a slow finger's.
  */
-export async function wobbleTap(page: Page, x: number, y: number, dx: number, dy = 0) {
+export async function wobbleTap(page: Page, x: number, y: number, dx: number, dy = 0, stepMs = 12) {
   await page.clock.install();
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-  if (page.context().browser()?.browserType().name() === 'chromium') await touchSwipe(page, { x, y, dx, dy, steps: 3, stepMs: 12 });
+  if (page.context().browser()?.browserType().name() === 'chromium') await touchSwipe(page, { x, y, dx, dy, steps: 3, stepMs });
   else await mouseDrag(page, x, y, [dx, dy]);
   await page.clock.resume();
 }
