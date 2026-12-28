@@ -1,4 +1,5 @@
-// What the second review of the "Keep the set you deleted?" fix left: Back right after a question opened.
+// What the second review of the "Keep the set you deleted?" fix left: Back right after a question opened, and
+// the set brought back in another open copy of the app while this one still asks.
 import { expect, test, type Page } from './fixtures';
 import { waitOutCloseGuard } from './helpers/touch';
 import { dbAll, exerciseView, loggedRows, logSets, squat, watchErrors } from './workout-helpers';
@@ -70,5 +71,85 @@ for (const where of ['Today', 'Finish', 'Discard workout?'] as const) {
     await expect(sheet).toHaveCount(0);
     expect(page.url()).toBe(url);
     expect(errors).toEqual([]);
+  });
+}
+
+/** Both copies of the app on Today's question. */
+async function bothAsked(page: Page, b: Page) {
+  await logAndDelete(page);
+  await reopened(page);
+  for (const p of [page, b]) {
+    await today(p);
+    await card(p).tap();
+    await expect(question(p)).toBeVisible();
+    await waitOutCloseGuard(p);
+  }
+}
+const mySets = async (page: Page) => (await dbAll<{ id: string }>(page, 'sets')).filter((s) => !s.id.startsWith('seed-'));
+
+for (const where of ['Today', 'Finish'] as const) {
+  test(`${where}: the set is brought back in another copy while this one asks: the question goes, the set stays`, async ({ page, context }) => {
+    const errors = watchErrors(page);
+    const b = await context.newPage();
+    await bothAsked(page, b);
+    if (where === 'Finish') {
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Resume' }).tap();
+      await finish(page).tap();
+      await expect(question(page)).toBeVisible();
+    }
+    await question(b).getByRole('button', { name: 'Bring it back' }).tap();
+    await expect(question(b)).toHaveCount(0);
+    await expect.poll(async () => (await mySets(b)).length).toBe(1);
+    await page.bringToFront();
+    await expect(question(page)).toHaveCount(0);
+    if (where === 'Today') await expect(card(page)).toHaveCount(0);
+    expect(await mySets(page)).toHaveLength(1);
+    expect(await active(page)).toHaveLength(1);
+    // Finish then has nothing left to ask about the set.
+    if (where === 'Finish') {
+      await waitOutCloseGuard(page);
+      await finish(page).tap();
+      await page.getByRole('dialog', { name: 'Finish anyway?' }).getByRole('button', { name: 'Finish anyway' }).tap();
+      await expect(page).toHaveURL(/\/done$/);
+      expect(await mySets(page)).toHaveLength(1);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test(`${where}: Keep it deleted, tapped before this copy knows the set is back, removes nothing and says so`, async ({ page }) => {
+    await logAndDelete(page);
+    await reopened(page);
+    if (where === 'Today') await today(page);
+    await (where === 'Today' ? card(page) : finish(page)).tap();
+    await expect(question(page)).toBeVisible();
+    await waitOutCloseGuard(page);
+    // The other copy's Bring it back, written behind the app's back: no change is announced to this one.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const req = indexedDB.open('anygym');
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const tx = req.result.transaction(['sets', 'tombstones', 'kv'], 'readwrite');
+            const all = tx.objectStore('tombstones').getAll();
+            all.onsuccess = () => {
+              for (const t of all.result) {
+                tx.objectStore('sets').put(t.set);
+                tx.objectStore('kv').put({ key: `anygym-restored:${t.sessionId}:${t.id}`, value: t.token, at: Date.now() });
+                tx.objectStore('tombstones').delete(t.id);
+              }
+            };
+            tx.oncomplete = () => (req.result.close(), resolve());
+            tx.onerror = () => reject(tx.error);
+          };
+        }),
+    );
+    await question(page).getByRole('button', { name: 'Keep it deleted' }).tap();
+    await expect(page.getByText('Could not keep that set deleted')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    expect(await mySets(page)).toHaveLength(1);
+    expect(await active(page)).toHaveLength(1);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { WorkoutSet } from '../../db/types';
 import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../../db/workouts';
+import { setsBack } from '../../db/tombstones';
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
 import { discardBlocker } from '../../hooks/discardWorkout';
 import { usePending } from '../../hooks/usePending';
@@ -171,6 +172,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     const ids = undoStuck ?? [];
     setUndoStuck(null);
     if (await keepAllDeleted(deletes, ids)) await next();
+    // Brought back in another open copy of the app meanwhile: Try again would finish with it, not keep it deleted.
+    else if (await setsBack(ids).catch(() => 0)) notice(NOT_KEPT);
     else setToast(toastOf(NOT_KEPT, { label: 'Try again', onPress: () => void finishNow() }));
   };
 

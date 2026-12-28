@@ -39,7 +39,10 @@ export async function bringBackDeleted(deletes: DeleteUndo<WorkoutSet>, ids: rea
   return back.includes('failed') ? 'failed' : back.includes('late') ? 'late' : 'back';
 }
 
-/** Keep it deleted: true once every cancellation is stored, else Finish would put those sets back (PLAN 1.7i). */
+/**
+ * Keep it deleted: true once every cancellation is stored, else Finish would put those sets back (PLAN 1.7i).
+ * False too when one was brought back in another open copy of the app meanwhile: that set stays.
+ */
 export async function keepAllDeleted(deletes: DeleteUndo<WorkoutSet>, ids: readonly string[]): Promise<boolean> {
   return (await Promise.all(ids.map((id) => deletes.cancel(id).then(() => true, () => false)))).every(Boolean);
 }

@@ -92,8 +92,9 @@ export function deletesFor(sessionId: string, db: AnyGymDB = defaultDb): DeleteU
       },
       expire: (s) => expireDelete(s.id, db, Infinity, own.get(s.id), true),
       // A failed Undo the user gives up on: the set stays deleted (PLAN 1.7i), for sure (1.7k).
+      // One left by an earlier app run and brought back in another open copy since stays: this rejects.
       cancel: async (s) => {
-        await cancelUndo(s.id, db, s.sessionId, own.get(s.id), true);
+        await cancelUndo(s.id, db, s.sessionId, own.get(s.id), true, isLeftOver(sessionId, s.id));
         leftOver.get(sessionId)?.delete(s.id);
       },
     });
