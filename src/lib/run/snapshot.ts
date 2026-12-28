@@ -118,6 +118,12 @@ export function parseSnapshot(text: string | null | undefined, runId: string): R
 const heldBeforeTrack = (row: Run): number => (num(row.heldSec) && row.heldSec > 0 && row.points.length > 0 && row.startedAt >= TIMED_LIVE_MS ? row.heldSec * 1000 : 0);
 
 /**
+ * The clock of a run still on time only (location never came on): there are no points to replay, and
+ * the row says itself that only the time was kept, and how much. 0: the row does not prove one.
+ */
+const timeOnlySec = (row: Run): number => (row.timeOnly === true && row.points.length === 0 && num(row.movingSec) && row.movingSec > 0 && row.startedAt >= TIMED_LIVE_MS ? row.movingSec : 0);
+
+/**
  * The track alone, replayed (no snapshot to go by): every stored break becomes a pause, so no
  * distance is ever added across one. Less exact than the snapshot (time spent standing between two
  * recorded points counts), which is why it is only the fallback.
@@ -130,7 +136,9 @@ function replay(row: Run, unit: DistanceUnit, autoPause: boolean): { tracker: Tr
     inputs.push({ type: 'point', point: fromRunPoint(p) });
   }
   const out = processTrack(inputs, { splitM: unitMeters(unit), autoPause, heldMs: heldBeforeTrack(row) });
-  return { tracker: out.state, breaks: out.breaks };
+  // Time only: the clock stands at the row's time and goes on by itself from Resume (gps timed.ts).
+  const movingMs = timeOnlySec(row) * 1000;
+  return { tracker: movingMs ? { ...out.state, movingMs, timedAt: row.startedAt + movingMs } : out.state, breaks: out.breaks };
 }
 
 /**
@@ -141,8 +149,10 @@ function replay(row: Run, unit: DistanceUnit, autoPause: boolean): { tracker: Tr
 export function restoreLive(row: Run, snapshot: RunSnapshot | null, fallback: { unit: DistanceUnit; autoPause: boolean }, now?: number): LiveRun {
   const points = row.points.map(fromRunPoint);
   const last = points[points.length - 1] ?? null;
-  // The snapshot is only trusted when it ends where the stored track ends.
-  const fits = snapshot && (snapshot.tracker.lastRecorded?.t ?? null) === (last?.t ?? null);
+  // The snapshot is only trusted when it ends where the stored track ends; with time only, where the
+  // stored clock stands (the two are written together, so theirs are the same).
+  const timeOnly = timeOnlySec(row);
+  const fits = snapshot && (snapshot.tracker.lastRecorded?.t ?? null) === (last?.t ?? null) && (!timeOnly || snapshot.tracker.movingMs / 1000 === timeOnly);
   const unit = snapshot?.unit ?? fallback.unit;
   const { tracker, breaks } = fits ? snapshot : replay(row, unit, fallback.autoPause);
   const intervalPreset = snapshot?.intervalPreset ?? (isPreset(row.intervalPreset) ? row.intervalPreset : null);
