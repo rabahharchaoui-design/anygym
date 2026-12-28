@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; all six are on the open list (reports/codex/open-bugs-1201.md).
+
 The current checkout still contains six previously reported issues in completed features. Three saving scenarios are **source-traced but not reproduced**; they require two app contexts and, in some cases, a storage failure. All six are marked **STILL OPEN**.
 
 1. **MAJOR — STILL OPEN: Machine settings can produce the wrong load.**  
