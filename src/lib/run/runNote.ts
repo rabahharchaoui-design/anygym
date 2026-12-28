@@ -9,7 +9,7 @@
 import type { Run } from '../../db/types';
 import { GAP_SEC } from '../gps';
 import { shortClock } from './format';
-import { FIX_LAG_MS } from './live';
+import { FIX_LAG_MS, TIMED_LIVE_MS } from './live';
 import { DASHED_NOTE, DASHED_NOTE_HELD, DASHED_NOTE_UNSURE } from './summary';
 
 export type RunNote = {
@@ -23,12 +23,6 @@ type Row = Pick<Run, 'heldSec'> & Partial<Pick<Run, 'startedAt' | 'endedAt' | 'e
 
 /** Held seconds worth a word: whole seconds, at least one. The voice coach asks it too (voice/events.ts). */
 export const heldOf = (run: Pick<Run, 'heldSec'>): number => Math.round(run.heldSec ?? 0);
-
-/**
- * When location-off timing first went live: checkpoint bfe2ee01, its deploy done Dec 27 2026 08:10:44
- * UTC. No run that started before it was timed that way, also one finished later on a newer build.
- */
-export const TIMED_LIVE_MS = Date.UTC(2026, 11, 27, 8, 10, 44);
 
 /**
  * Where the held seconds come from, when the row proves it; else 'unsure'.
