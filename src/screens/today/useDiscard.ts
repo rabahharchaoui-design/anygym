@@ -75,9 +75,12 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
     const { sessionId, ids } = current;
     setAsked(null);
     try {
-      const { bringBackDeleted, keepAllDeleted, deletesFor, NOT_BACK, NOT_KEPT, TOO_LATE } = await answers();
+      const { bringBackDeleted, keepAllDeleted, deletesFor, NOT_BACK, notKept, TOO_LATE } = await answers();
       const deletes = deletesFor(sessionId);
-      if (keep) return (await keepAllDeleted(deletes, ids)) ? await run(sessionId) : say(NOT_KEPT);
+      if (keep) {
+        const n = await keepAllDeleted(deletes, ids);
+        return n ? say(notKept(n, ids.length)) : await run(sessionId);
+      }
       const back = await bringBackDeleted(deletes, ids);
       if (back !== 'back') say(back === 'late' ? TOO_LATE : NOT_BACK);
     } catch {

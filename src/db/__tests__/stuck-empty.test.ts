@@ -59,7 +59,7 @@ describe('a stored delete', () => {
       const { ask: ids } = await m.deletedToAsk(s.id);
       expect(ids.sort()).toEqual(['set-0', 'set-1'].slice(0, n));
       expect(await m.db.tombstones.count()).toBe(n);
-      expect(await m.keepAllDeleted(m.deletesFor(s.id), ids)).toBe(true);
+      expect(await m.keepAllDeleted(m.deletesFor(s.id), ids)).toBe(0);
       expect(await m.discardBlocker(s.id)).toBeNull();
       expect(await m.discardWorkout(s.id)).not.toBeNull();
       expect(await m.db.sessions.get(s.id)).toBeUndefined();
@@ -142,7 +142,7 @@ describe('another copy ended the workout while this one asked', () => {
         await m.startWorkout('g', m.db, 5000);
       }
       const before = await dump();
-      expect(await m.keepAllDeleted(m.deletesFor(s.id), ask)).toBe(true);
+      expect(await m.keepAllDeleted(m.deletesFor(s.id), ask)).toBe(0);
       expect(await m.discardWorkout(s.id)).toBeNull();
       expect(await m.discardRefusal(s.id)).toBe(how === 'logs a set in' ? 'sets' : 'over');
       if (how !== 'logs a set in') expect(await dump()).toEqual(before);
@@ -159,7 +159,7 @@ describe('brought back in another copy while this one asked', () => {
     await m.undoDelete('set-0', m.db, (await m.db.tombstones.get('set-0'))!.token, true);
     const before = await dump();
     expect(await m.setsBack(ask)).toBe(1);
-    expect(await m.keepAllDeleted(mine, ask)).toBe(false);
+    expect(await m.keepAllDeleted(mine, ask)).toBe(1);
     expect(await dump()).toEqual(before);
     expect(await m.discardWorkout(s.id)).toBeNull();
     // Nothing is left to ask: Finish and Discard find the set, not the question.
@@ -171,9 +171,15 @@ describe('brought back in another copy while this one asked', () => {
     const s = await deletedThenRestart(2);
     const { ask } = await m.deletedToAsk(s.id);
     await m.undoDelete('set-1', m.db, (await m.db.tombstones.get('set-1'))!.token, true);
-    expect(await m.keepAllDeleted(m.deletesFor(s.id), ask)).toBe(false);
+    expect(await m.keepAllDeleted(m.deletesFor(s.id), ask)).toBe(1);
     expect((await m.db.sets.toArray()).map((x) => x.id)).toEqual(['set-1']);
     expect(await m.db.tombstones.count()).toBe(0);
+  });
+
+  it('the notice is true for one set and for several', () => {
+    expect(m.notKept(1, 1)).toBe('Could not keep that set deleted');
+    expect(m.notKept(1, 2)).toBe('Could not keep 1 set deleted');
+    expect(m.notKept(2, 2)).toBe('Could not keep 2 sets deleted');
   });
 });
 

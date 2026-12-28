@@ -15,7 +15,7 @@ import type { Rest } from '../../lib/rest';
 import type { ToastMessage } from '../../ui/Toast';
 import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
-import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
+import { bringBackDeleted, keepAllDeleted, NOT_BACK, notKept, TOO_LATE } from './deletedAnswers';
 import { disposeDeletes, holdJustDeleted, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
 import { discardFailed, failedRows, prepareFinish, retryFailed, shownRows, type ShownRow } from './rowLog';
 import type { Workout } from './useWorkout';
@@ -174,10 +174,11 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   const keepDeleted = async (next: () => Promise<void>) => {
     const ids = undoStuck ?? [];
     setUndoStuck(null);
-    if (await keepAllDeleted(deletes, ids)) await next();
+    const n = await keepAllDeleted(deletes, ids);
+    if (!n) await next();
     // Brought back in another open copy of the app meanwhile: Try again would finish with it, not keep it deleted.
-    else if (await setsBack(ids).catch(() => 0)) notice(NOT_KEPT);
-    else setToast(toastOf(NOT_KEPT, { label: 'Try again', onPress: () => void finishNow() }));
+    else if (await setsBack(ids).catch(() => 0)) notice(notKept(n, ids.length));
+    else setToast(toastOf(notKept(n, ids.length), { label: 'Try again', onPress: () => void finishNow() }));
   };
 
   /** The unsaved sets sheet: Try again writes them (then finishes), or finish without them. */

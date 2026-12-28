@@ -14,14 +14,17 @@ const discardAsk = (page: Page) => page.getByRole('dialog', { name: 'Discard wor
 const finish = (page: Page) => page.getByRole('button', { name: 'Finish', exact: true });
 const card = (page: Page) => page.getByTestId('discard-empty');
 
-/** One set logged and deleted, still inside its Undo window. */
-async function logAndDelete(page: Page) {
+/** One set (or `n`) logged and deleted, still inside its Undo window. */
+async function logAndDelete(page: Page, n = 1) {
   const view = await squat(page);
-  await logSets(page, view, 1);
-  await loggedRows(view).last().getByRole('button', { name: /Edit$/ }).tap();
-  await page.getByRole('dialog', { name: 'Edit set' }).getByRole('button', { name: 'Delete set' }).tap();
-  await expect(loggedRows(view)).toHaveCount(0);
-  await expect.poll(async () => (await dbAll(page, 'tombstones')).length).toBe(1);
+  await logSets(page, view, n);
+  for (let left = n; left > 0; left--) {
+    await loggedRows(view).last().getByRole('button', { name: /Edit$/ }).tap();
+    await page.getByRole('dialog', { name: 'Edit set' }).getByRole('button', { name: 'Delete set' }).tap();
+    await expect(loggedRows(view)).toHaveCount(left - 1);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await expect.poll(async () => (await dbAll(page, 'tombstones')).length).toBe(n);
 }
 /** The app is closed inside the window and opened again on the workout. */
 async function reopened(page: Page) {
@@ -89,6 +92,30 @@ async function bothAsked(page: Page, b: Page) {
 }
 const mySets = async (page: Page) => (await dbAll<{ id: string }>(page, 'sets')).filter((s) => !s.id.startsWith('seed-'));
 
+/** The other copy's Bring it back for the first `n` sets, written behind the app's back: no change is announced to this one. */
+const backElsewhere = (page: Page, n = 1) =>
+  page.evaluate(
+    (n) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('anygym');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction(['sets', 'tombstones', 'kv'], 'readwrite');
+          const all = tx.objectStore('tombstones').getAll();
+          all.onsuccess = () => {
+            for (const t of all.result.slice(0, n)) {
+              tx.objectStore('sets').put(t.set);
+              tx.objectStore('kv').put({ key: `anygym-restored:${t.sessionId}:${t.id}`, value: t.token, at: Date.now() });
+              tx.objectStore('tombstones').delete(t.id);
+            }
+          };
+          tx.oncomplete = () => (req.result.close(), resolve());
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    n,
+  );
+
 for (const where of ['Today', 'Finish'] as const) {
   test(`${where}: the set is brought back in another copy while this one asks: the question goes, the set stays`, async ({ page, context }) => {
     const errors = watchErrors(page);
@@ -126,27 +153,7 @@ for (const where of ['Today', 'Finish'] as const) {
     await (where === 'Today' ? card(page) : finish(page)).tap();
     await expect(question(page)).toBeVisible();
     await waitOutCloseGuard(page);
-    // The other copy's Bring it back, written behind the app's back: no change is announced to this one.
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const req = indexedDB.open('anygym');
-          req.onerror = () => reject(req.error);
-          req.onsuccess = () => {
-            const tx = req.result.transaction(['sets', 'tombstones', 'kv'], 'readwrite');
-            const all = tx.objectStore('tombstones').getAll();
-            all.onsuccess = () => {
-              for (const t of all.result) {
-                tx.objectStore('sets').put(t.set);
-                tx.objectStore('kv').put({ key: `anygym-restored:${t.sessionId}:${t.id}`, value: t.token, at: Date.now() });
-                tx.objectStore('tombstones').delete(t.id);
-              }
-            };
-            tx.oncomplete = () => (req.result.close(), resolve());
-            tx.onerror = () => reject(tx.error);
-          };
-        }),
-    );
+    await backElsewhere(page);
     await question(page).getByRole('button', { name: 'Keep it deleted' }).tap();
     await expect(page.getByText('Could not keep that set deleted')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
@@ -154,6 +161,23 @@ for (const where of ['Today', 'Finish'] as const) {
     expect(await active(page)).toHaveLength(1);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
+
+  for (const [n, words] of [[1, 'Could not keep 1 set deleted'], [2, 'Could not keep 2 sets deleted']] as const) {
+    test(`${where}: two sets asked about, ${n} already back: the notice counts only what is not kept deleted`, async ({ page }) => {
+      await logAndDelete(page, 2);
+      await reopened(page);
+      if (where === 'Today') await today(page);
+      await (where === 'Today' ? card(page) : finish(page)).tap();
+      await expect(question(page)).toContainText('Keep the 2 sets you deleted?');
+      await waitOutCloseGuard(page);
+      await backElsewhere(page, n);
+      await question(page).getByRole('button', { name: 'Keep them deleted' }).tap();
+      await expect(page.getByText(words, { exact: true })).toBeVisible();
+      expect(await mySets(page)).toHaveLength(n);
+      expect(await dbAll(page, 'tombstones')).toHaveLength(0);
+      expect(await active(page)).toHaveLength(1);
+    });
+  }
 }
 
 for (const where of ['Finish', 'Today'] as const) {
