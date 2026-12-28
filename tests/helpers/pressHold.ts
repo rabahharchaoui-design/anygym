@@ -14,14 +14,17 @@ export async function mouseDrag(page: Page, x: number, y: number, ...stops: Arra
   await page.mouse.up();
 }
 
-/** A tap whose finger moves `dx` on the way: Chromium's real touch, elsewhere the captured mouse (WebKit's touch input cannot move).
- * As few and as quick steps as can be: on a busy machine a slow one would last as long as a hold, and be one. */
-export async function wobbleTap(page: Page, x: number, y: number, dx: number) {
-  if (page.context().browser()?.browserType().name() === 'chromium') return touchSwipe(page, { x, y, dx, dy: 0, steps: 3, stepMs: 12 });
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx, y);
-  await page.mouse.up();
+/**
+ * A tap whose finger moves by (dx, dy) on the way: Chromium's real touch, elsewhere the captured mouse (WebKit's
+ * touch input cannot move). The page's clock stands still meanwhile: on a busy machine the tap would else last as
+ * long as a hold, and rightly be one.
+ */
+export async function wobbleTap(page: Page, x: number, y: number, dx: number, dy = 0) {
+  await page.clock.install();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  if (page.context().browser()?.browserType().name() === 'chromium') await touchSwipe(page, { x, y, dx, dy, steps: 3, stepMs: 12 });
+  else await mouseDrag(page, x, y, [dx, dy]);
+  await page.clock.resume();
 }
 
 /** What a second finger, resting on `target`, sends it: its own pointer id, `dx` from the middle. */

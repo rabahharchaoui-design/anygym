@@ -50,10 +50,7 @@ test('a quick drag that starts on a plate adds nothing, and its own click neithe
 test('a still finger: a tap adds one a side, also when it wobbles, and a hold adds two', async ({ page }) => {
   const b = await openTray(page);
   await captureMouse(page);
-  await page.mouse.move(b.cx, b.cy);
-  await page.mouse.down();
-  await page.mouse.move(b.cx + 4, b.cy + 5);
-  await page.mouse.up();
+  await wobbleTap(page, b.cx, b.cy, 4, 5);
   await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
   await touchSwipe(page, { x: b.cx, y: b.cy, dx: 3, dy: 3, steps: 2, restMs: LONG, captured: true });
   await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × (45 + 45 + 45) = 315 lb');

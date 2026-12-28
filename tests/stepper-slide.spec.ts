@@ -65,10 +65,7 @@ test('a still finger: a tap steps once, a wobble too, a hold repeats until it li
   const { cell, more, b, x, y } = await openReps(page);
   await more.tap();
   await expect.poll(() => reps(cell)).toBe(9);
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 4, y + 5);
-  await page.mouse.up();
+  await wobbleTap(page, x, y, 4, 5);
   await expect.poll(() => reps(cell)).toBe(10);
   await page.touchscreen.tap(x, b.y + b.height - 0.5); // WebKit may send this lift to the element beside it
   await pagePast(page, LONG);
@@ -110,6 +107,7 @@ test('a finger resting on − never spoils a tap or a hold on + @matrix', async 
   await captureMouse(page);
   const less = page.getByRole('button', { name: 'Fewer reps' });
   await otherFinger(less, 'pointerdown');
+  await otherFinger(less, 'pointermove', 15); // its own hold is over: − never repeats here
   await page.mouse.move(x, y);
   await page.mouse.down();
   await otherFinger(less, 'pointermove', 30);
