@@ -7,7 +7,7 @@ import { dbAll, dbPut, shotOn, usePlan, watchErrors } from './workout-helpers';
 // Today's "Got 30 min? I'll build it" card. Only exercises with a sure demo and gear in the active gym.
 // Progress note (resumable): lib/quick.ts, db/quick.ts, screens/quick/*, Today card and tests done.
 
-import { backToRows, card, counter, DUMBBELLS, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRow, swipe, TARGETS, targetIds, targetRow, targetRows, waitForTargets, type Target, hideTop } from './helpers/quick';
+import { backToRows, card, counter, DUMBBELLS, longPress, openTargets, pastIntake, pickTarget, PROFILE, readRow, scrollKeepClear, swipe, TARGETS, targetIds, targetRow, targetRows, waitForTargets, type Target, hideTop } from './helpers/quick';
 
 const eyebrow = (page: Page) => card(page).locator('p').first();
 
@@ -601,15 +601,9 @@ test.describe('layout', () => {
     // then the page scrolls; the pinned bar holds the lib's minutes over Start): Keep and Swap are
     // reached by scrolling the page, never covered for good by the pinned bar.
     const vh = page.viewportSize()!.height;
-    let startBox = (await page.getByTestId('quick-start').boundingBox())!;
-    let keep = (await page.getByTestId('deck-keep').boundingBox())!;
-    if (keep.y + keep.height > startBox.y + 1) {
-      const by = keep.y + keep.height - startBox.y + 8;
-      await page.locator('[data-stage="deck"]').evaluate((s, dy) => (s.scrollTop += dy), by);
-      await page.waitForTimeout(150);
-      keep = (await page.getByTestId('deck-keep').boundingBox())!;
-      startBox = (await page.getByTestId('quick-start').boundingBox())!;
-    }
+    await scrollKeepClear(page);
+    const startBox = (await page.getByTestId('quick-start').boundingBox())!;
+    const keep = (await page.getByTestId('deck-keep').boundingBox())!;
     expect(keep.y + keep.height).toBeLessThanOrEqual(startBox.y + 1);
     expect(keep.y).toBeGreaterThanOrEqual((await page.locator('[data-stage="deck"] header').boundingBox())!.y);
     expect(startBox.y + startBox.height).toBeLessThanOrEqual(vh + 1);

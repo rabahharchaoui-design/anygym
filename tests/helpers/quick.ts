@@ -315,3 +315,17 @@ export function catalogRegions(ids: readonly string[]): { regions: string[]; uns
   }
   return { regions: [...out].sort(), unsure };
 }
+
+/**
+ * Since Q4 and Q5 the deck page may scroll at 130% text on the smallest phones (the photo shrinks first,
+ * then the page scrolls under the pinned Start): brings Swap, Remove and Keep clear of Start, as a thumb
+ * would. Does nothing where they already are.
+ */
+export async function scrollKeepClear(page: Page) {
+  const start = (await page.getByTestId('quick-start').boundingBox())!;
+  const keep = (await page.getByTestId('deck-keep').boundingBox())!;
+  const under = keep.y + keep.height - start.y;
+  if (under <= 1) return;
+  await page.locator('[data-stage="deck"]').evaluate((s, dy) => (s.scrollTop += dy), under + 8);
+  await page.waitForTimeout(150);
+}
