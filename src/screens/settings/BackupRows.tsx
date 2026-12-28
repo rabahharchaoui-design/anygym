@@ -21,9 +21,11 @@ type Props = {
   /** Shows a toast on You (one toast spot per screen). */
   toast: (make: (id: number) => ToastMessage) => void;
   setToast: (t: ToastMessage | null) => void;
+  /** A backup came in (Merge or Replace). */
+  onRestored: () => void;
 };
 
-export function BackupRows({ canImport, toast, setToast }: Props) {
+export function BackupRows({ canImport, toast, setToast, onRestored }: Props) {
   const go = useNav();
   const fileRef = useRef<HTMLInputElement>(null);
   const restoreRef = useRef<HTMLInputElement>(null);
@@ -60,6 +62,7 @@ export function BackupRows({ canImport, toast, setToast }: Props) {
   const restored = (result: RestoreResult, mode: RestoreMode) => {
     const text = restore.finish(result, mode);
     toast((id) => ({ id, text }));
+    onRestored();
   };
 
   return (
