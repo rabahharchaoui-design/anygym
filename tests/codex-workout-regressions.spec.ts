@@ -100,6 +100,8 @@ test('offline edits, undo and Finish persist exact sets after offline reload', a
     await edit.getByRole('button', { name: 'Delete set' }).tap();
     await expect(card.getByTestId('set-row')).toHaveCount(1);
     await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+    // It asks about the set first.
+    await page.getByRole('dialog', { name: 'Keep it deleted?' }).getByRole('button', { name: 'Keep it deleted' }).tap();
     await page.getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(page.getByRole('status').filter({ hasText: 'Workout saved · 1 set' })).toBeVisible();
     await page.reload();
