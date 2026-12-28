@@ -2,6 +2,8 @@
 export const STAYS_HERE = 'Stays on this phone.';
 /** A redo with no plan to use: nothing is saved before the button. */
 export const REDO_UNSAVED = 'Your answers are saved when you tap Done.';
+/** A redo could not read what it starts from (SPEC 13.1): said with Try again, never an empty set of questions. */
+export const ANSWERS_READ_FAILED = 'Could not read your saved answers';
 /** The same promise, whole, on the first screen. */
 export const STAYS_HERE_FIRST = 'Your answers stay on this phone.';
 
