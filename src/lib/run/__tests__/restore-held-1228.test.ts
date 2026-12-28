@@ -71,6 +71,32 @@ describe('what the row does not prove is not added', () => {
   });
 });
 
+describe('more held time than the row can hold is a broken value', () => {
+  // 95 s held, then 305 s of track: 400 s on the clock, restored 900 s after GO.
+  const row = liveRow(offThenOn(95, 400));
+  const heldOf = (patch: Partial<Run>, now: number | undefined = ms(900)) => restoreLive({ ...row, ...patch }, null, FALLBACK, now);
+
+  it.each([
+    ['more than the clock it is part of', { heldSec: 400.001 }],
+    ['far more', { heldSec: 5000 }],
+    ['a number too large to count with', { heldSec: 1e308 }],
+    ['the clock broken with it', { heldSec: 5000, movingSec: 5305 }],
+    ['both too large to count with', { heldSec: 1e308, movingSec: 1e308 }],
+  ])('%s: restored with no held time and no note', (_, patch) => {
+    const back = heldOf(patch);
+    expect(back.tracker).toMatchObject({ movingMs: 305_000, heldMs: 0 });
+    expect(runNote(finishRun(back, ms(900)), false).line).toBeNull();
+  });
+  it('too large to count with, and no time of now to hold it against: still nothing', () => {
+    expect(restoreLive({ ...row, heldSec: 1e308, movingSec: 1e308 }, null, FALLBACK).tracker).toMatchObject({ movingMs: 305_000, heldMs: 0 });
+  });
+  it('the whole clock held is right: the track has only just begun', () => {
+    const first = liveRow(offThenOn(95, 95));
+    expect(first).toMatchObject({ movingSec: 95, heldSec: 95 });
+    expect(restoreLive(first, null, FALLBACK, ms(95)).tracker).toMatchObject({ movingMs: 95_000, heldMs: 95_000 });
+  });
+});
+
 it('a snapshot that fits is used as it is', () => {
   const live = offThenOn(95, 400);
   const back = restoreLive(liveRow(live), parseSnapshot(text(live, 400), 'h'), FALLBACK, ms(900));

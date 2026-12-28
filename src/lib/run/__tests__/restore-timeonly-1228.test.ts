@@ -78,6 +78,15 @@ describe('what the row does not prove is not shown', () => {
     expect(t).toMatchObject(ZERO);
     expect(t.timedAt).toBeUndefined();
   });
+  it.each([906, 1e9, 1e308])('more time than has passed since GO (%s s, 900 s after it) adds nothing', (movingSec) => {
+    const t = from({ ...liveRow(timed(500)), movingSec });
+    expect(t).toMatchObject(ZERO);
+    expect(t.timedAt).toBeUndefined();
+  });
+  it('opened again at once, the phone clock a moment behind: all of its time', () => {
+    const row = liveRow(timed(500));
+    for (const now of [500, 497]) expect(restoreLive(row, null, FALLBACK, ms(now)).tracker.movingMs).toBe(500_000);
+  });
   it.each([Number.NaN, -5, Infinity, '95', 0])('a broken or empty time (%s) adds nothing', (movingSec) => {
     const t = from({ ...liveRow(timed(500)), movingSec: movingSec as number });
     expect(t).toMatchObject(ZERO);
