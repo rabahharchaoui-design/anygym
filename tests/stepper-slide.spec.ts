@@ -61,7 +61,7 @@ test('slide off after the repeat began: it stops where the finger left, and the 
   await expect.poll(() => reps(cell)).toBe(left + 1);
 });
 
-test('a still finger: a tap steps once, a wobble too, a hold repeats until it lifts', async ({ page }) => {
+test('a still finger: a tap steps once, a wobble too, a hold repeats until it lifts @matrix', async ({ page }) => {
   const { cell, more, b, x, y } = await openReps(page);
   await more.tap();
   await expect.poll(() => reps(cell)).toBe(9);
@@ -85,6 +85,15 @@ test('a tap that wobbles 11 or 13 px inside + counts once each @matrix', async (
     await expect.poll(() => reps(cell)).toBe(want);
     await pagePast(page, LONG);
     expect(await reps(cell)).toBe(want);
+  }
+});
+
+test('a slow tap that wobbles 11 px, any way, on + is not taken for a scroll: it counts once @matrix', async ({ page }) => {
+  const { cell, x, y } = await openReps(page);
+  await captureMouse(page);
+  for (const [i, [dx, dy]] of ([[11, 0], [0, 11], [0, -11]] as const).entries()) {
+    await wobbleTap(page, x, y, dx, dy, 60);
+    await expect.poll(() => reps(cell)).toBe(9 + i);
   }
 });
 

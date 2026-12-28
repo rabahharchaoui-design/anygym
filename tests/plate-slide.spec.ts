@@ -47,7 +47,7 @@ test('a quick drag that starts on a plate adds nothing, and its own click neithe
   await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
 });
 
-test('a still finger: a tap adds one a side, also when it wobbles, and a hold adds two', async ({ page }) => {
+test('a still finger: a tap adds one a side, also when it wobbles, and a hold adds two @matrix', async ({ page }) => {
   const b = await openTray(page);
   await captureMouse(page);
   await wobbleTap(page, b.cx, b.cy, 4, 5);
@@ -66,6 +66,17 @@ for (const dx of [11, 13]) {
     await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
   });
 }
+
+test('a slow tap that wobbles 11 px, any way, is not taken for a scroll: it counts once @matrix', async ({ page }) => {
+  const b = await openTray(page);
+  await captureMouse(page);
+  for (const [dx, dy] of [[11, 0], [0, 11], [0, -11]] as const) {
+    await wobbleTap(page, b.cx, b.cy, dx, dy, 60);
+    await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
+    await page.getByRole('button', { name: 'Clear' }).tap();
+    await expect(math(page)).toHaveAttribute('data-math', EMPTY);
+  }
+});
 
 test('a finger that leaves the plate, rests and comes back counts once: never the two of a hold @matrix', async ({ page }) => {
   const b = await openTray(page);
