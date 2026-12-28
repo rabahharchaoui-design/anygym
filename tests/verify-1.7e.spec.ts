@@ -89,10 +89,19 @@ test('V2 SE one screen with 4 rows, single bottom inset on the dock and the tab 
   await fitsOneScreen(page);
   const dock = await page.locator('[class*="dockWrap"]').evaluate((el) => el.getBoundingClientRect().bottom);
   expect(dock).toBe(await page.evaluate(() => innerHeight));
-  // everything of the exercise view is on screen without scrolling (4 rows, ✓ reachable)
-  const rows = await view.getByTestId('set-todo').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
   const h = await page.evaluate(() => innerHeight);
-  for (const b of rows) expect(b).toBeLessThanOrEqual(h);
+  const bottoms = () => view.getByTestId('set-todo').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+  if (h >= 667) {
+    // everything of the exercise view is on screen without scrolling (4 rows, ✓ reachable)
+    for (const b of await bottoms()) expect(b).toBeLessThanOrEqual(h);
+  } else {
+    // PLAN M17: shorter than the SE this is about (640, 568), the giant weight above the lines pushes the
+    // last ones down: the current line shows (fitsOneScreen), the last scrolls clear of the pinned Log set.
+    await view.getByTestId('set-todo').last().scrollIntoViewIfNeeded();
+    const dockTop = (await view.locator('[data-log-dock]').boundingBox())!.y;
+    expect((await bottoms()).at(-1)!).toBeLessThanOrEqual(dockTop + 1);
+    await view.evaluate((el) => el.scrollTo({ top: 0 }));
+  }
   // log all, rest dock shown: still one screen
   for (let i = 0; i < 4; i++) {
     await checkNext(page, view, i + 1);
@@ -117,7 +126,12 @@ async function small(page: Page, label: string): Promise<string[]> {
       // switch inputs are drawn by their row label
       if (el instanceof HTMLInputElement && el.closest('label')) r = el.closest('label')!.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      if (r.width < 47.5 || r.height < 47.5) out.push(`${lab}: <${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30)}> ${Math.round(r.width)}x${Math.round(r.height)}`);
+      if (r.width >= 47.5 && r.height >= 47.5) continue;
+      // A control drawn smaller whose hit area still reaches 48 around its middle (the calendar's days at
+      // 320 wide, where seven 48 pt columns cannot fit: HistoryCalendar's button.day::before).
+      const mid = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+      const reached = [[0, 0], [-23.5, 0], [23.5, 0], [0, -23.5], [0, 23.5]].every(([dx, dy]) => el.contains(document.elementFromPoint(mid.x + dx!, mid.y + dy!)));
+      if (!reached) out.push(`${lab}: <${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30)}> ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     return out;
   }, label);

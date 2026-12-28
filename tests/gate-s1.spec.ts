@@ -252,6 +252,14 @@ test('first time: the helper sits in the table area under the rows, never over a
   const guide = (await view.getByTestId('set-guide').boundingBox())!;
   const rows = (await view.getByRole('list', { name: 'Sets' }).boundingBox())!;
   expect(guide.y).toBeGreaterThanOrEqual(rows.y + rows.height - 1);
+  // PLAN M17: on a screen as short as the 320 floor (568 high) what is under the rows may need a scroll; it
+  // then clears the pinned Log set whole. Every taller phone shows it without one.
+  if (page.viewportSize()!.height < 600) {
+    await view.getByTestId('set-guide').scrollIntoViewIfNeeded();
+    const dock = (await view.locator('[data-log-dock]').boundingBox())!;
+    const seen = (await view.getByTestId('set-guide').boundingBox())!;
+    expect(seen.y + seen.height).toBeLessThanOrEqual(dock.y + 1);
+  }
   await expect(view.getByTestId('set-guide')).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });
