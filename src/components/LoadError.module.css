@@ -18,6 +18,15 @@
   line-height: 1.3;
 }
 
+/* As a page's heading (headingRef) it reads the same as the plain sentence, and focus put there by the app draws no ring. */
+h1.text {
+  font-family: inherit;
+  font-variant-numeric: inherit;
+  font-feature-settings: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
