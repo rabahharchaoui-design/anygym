@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import { Button } from '../ui/Button';
 import styles from './LoadError.module.css';
 
-type Props = { text: string; onRetry: () => void; /** The error is the whole screen: its sentence is the page's heading, and can take the focus. */ headingRef?: Ref<HTMLHeadingElement> };
+type Props = { text: string; onRetry: () => void; /** The error is the whole screen: its sentence is the page's heading, said by the focus the caller puts there (so it is no alert too, which would say it twice). */ headingRef?: Ref<HTMLHeadingElement> };
 
 /**
  * A read failed (PLAN 1.7f): say so in one sentence with one Try again, instead of a false empty
@@ -11,7 +11,7 @@ type Props = { text: string; onRetry: () => void; /** The error is the whole scr
  */
 export function LoadError({ text, onRetry, headingRef }: Props) {
   return (
-    <section className={styles.box} role="alert" data-testid="load-error">
+    <section className={styles.box} role={headingRef ? undefined : 'alert'} data-testid="load-error">
       {headingRef ? (
         <h1 ref={headingRef} tabIndex={-1} className={styles.text}>
           {text}

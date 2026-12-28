@@ -68,6 +68,8 @@ test('the read error is a heading with the focus on it, and each Try again that 
   const heading = page.getByRole('heading', { level: 1, name: 'Could not read your saved answers', exact: true });
   await expect(heading).toBeVisible();
   await expect(heading).toBeFocused();
+  // Said once: by the focus. No live region holds the words too.
+  await expect(page.locator('[role="alert"], [role="status"], [aria-live]').filter({ hasText: 'Could not read your saved answers' })).toHaveCount(0);
   // What a screen reader hears: text newly put into a live region that was already on the page.
   await page.evaluate(() => {
     const w = window as unknown as { __said: string[] };
