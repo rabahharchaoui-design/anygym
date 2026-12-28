@@ -2,7 +2,7 @@
 // optional photo (the circle). Screens use these; the saving is in db/profileName.ts and
 // db/profilePhoto.ts. Neither ever leaves the phone.
 import { setProfileName } from '../db/profileName';
-import { getPhoto, removePhoto, savePhoto } from '../db/profilePhoto';
+import { getPhoto, removePhoto, restorePhoto, savePhoto } from '../db/profilePhoto';
 import type { ProfilePhotoRow } from '../lib/profilePhoto';
 import { preparePhoto } from '../lib/profilePhotoEncode';
 export { useProfilePhoto, type ProfilePhoto } from './useProfilePhoto';
@@ -21,4 +21,5 @@ export async function dropPhoto(): Promise<ProfilePhotoRow | undefined> {
   return was;
 }
 
-export const putPhotoBack = (row: ProfilePhotoRow) => savePhoto(row, undefined, row.updatedAt);
+/** Undo of Remove. Never over a photo chosen since. */
+export const putPhotoBack = (row: ProfilePhotoRow) => restorePhoto(row);

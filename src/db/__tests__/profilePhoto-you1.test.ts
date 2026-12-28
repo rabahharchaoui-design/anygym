@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPhoto, removePhoto, savePhoto } from '../profilePhoto';
+import { getPhoto, removePhoto, restorePhoto, savePhoto } from '../profilePhoto';
 import { exportBackup, restoreMerge, restoreReplace } from '../backup';
 import { AnyGymDB, SCHEMA_V1, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_VERSION } from '../schema';
 import { DAMAGED, parseBackup } from '../../lib/backup';
@@ -64,6 +64,25 @@ describe('save, read and Remove', () => {
     expect(await getPhoto(db)).toEqual({ id: 'me', ...OTHER, updatedAt: 20 });
     await removePhoto(db);
     expect(await getPhoto(db)).toBeUndefined();
+  });
+  it('Undo of Remove puts the photo back exactly, but never over a newer one', async () => {
+    const was = await savePhoto(PHOTO, db, 10);
+    await removePhoto(db);
+    await restorePhoto(was, db);
+    expect(await getPhoto(db)).toEqual(was);
+    await removePhoto(db);
+    const newer = await savePhoto(OTHER, db, 20);
+    await restorePhoto(was, db);
+    expect(await getPhoto(db)).toEqual(newer);
+  });
+  it('an Undo tapped while a new photo is being saved keeps the new photo', async () => {
+    const was = await savePhoto(PHOTO, db, 10);
+    await removePhoto(db);
+    await Promise.all([restorePhoto(was, db), savePhoto(OTHER, db, 20)]);
+    expect((await getPhoto(db))!.jpeg).toBe(OTHER.jpeg);
+    await removePhoto(db);
+    await Promise.all([savePhoto(OTHER, db, 30), restorePhoto(was, db)]);
+    expect((await getPhoto(db))!.jpeg).toBe(OTHER.jpeg);
   });
   it('never stores what a backup would refuse (over the cap, not a JPEG)', async () => {
     await expect(savePhoto({ jpeg: jpegOf(PHOTO_MAX_BYTES + 3), bytes: PHOTO_MAX_BYTES + 3 }, db)).rejects.toThrow();

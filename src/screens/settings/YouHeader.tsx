@@ -18,15 +18,17 @@ import styles from './YouHeader.module.css';
 // The sheet's words look like the Auto level up sheet's (one copy of that style).
 import sheetStyles from './AutoLevelUp.module.css';
 
-type Props = { name: string; photo: ProfilePhoto; toast: (make: (id: number) => ToastMessage) => void };
+type Props = { name: string; photo: ProfilePhoto; toast: (make: (id: number) => ToastMessage) => void; /** Takes that toast away, if it is still the one showing. */ clearToast: (id: number) => void };
 
 const FULL = 'Your phone is full, so the photo was not saved. Free some space and try again.';
 const FAILED = 'Could not save the photo. Try again.';
 
-export function YouHeader({ name, photo, toast }: Props) {
+export function YouHeader({ name, photo, toast, clearToast }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The toast offering to undo the last Remove: it goes once a new photo is saved.
+  const undoOffer = useRef<number | null>(null);
   const letter = monogram(name);
   const round = photo.url || letter;
 
@@ -34,6 +36,7 @@ export function YouHeader({ name, photo, toast }: Props) {
     setBusy(true);
     try {
       await choosePhoto(file);
+      if (undoOffer.current !== null) clearToast(undoOffer.current);
     } catch (e) {
       toast((id) => ({ id, text: e instanceof PhotoError ? e.message : isStorageFull(e) ? FULL : FAILED }));
     } finally {
@@ -47,7 +50,10 @@ export function YouHeader({ name, photo, toast }: Props) {
       const was = await dropPhoto();
       if (!was) return;
       const undo = () => void putPhotoBack(was).catch(() => toast((id) => ({ id, text: FAILED })));
-      toast((id) => ({ id, text: 'Photo removed', action: { label: 'Undo', onPress: undo } }));
+      toast((id) => {
+        undoOffer.current = id;
+        return { id, text: 'Photo removed', action: { label: 'Undo', onPress: undo } };
+      });
     } catch {
       toast((id) => ({ id, text: 'Could not remove the photo. Try again.' }));
     }

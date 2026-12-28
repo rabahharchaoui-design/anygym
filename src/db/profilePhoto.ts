@@ -19,3 +19,12 @@ export async function savePhoto(photo: { jpeg: string; bytes: number }, db: AnyG
 
 /** Remove: the photo is gone from the phone. */
 export const removePhoto = (db: AnyGymDB = defaultDb): Promise<void> => db.profilePhoto.delete('me');
+
+/** Undo of Remove: `row` goes back exactly as it was, unless a newer photo was saved since (that one stays). */
+export async function restorePhoto(row: ProfilePhotoRow, db: AnyGymDB = defaultDb): Promise<void> {
+  await saveFreeingRoom(() =>
+    db.transaction('rw', db.profilePhoto, async () => {
+      if (!(await getPhoto(db))) await db.profilePhoto.put(row);
+    }),
+  );
+}
