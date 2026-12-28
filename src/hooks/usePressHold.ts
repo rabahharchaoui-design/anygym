@@ -70,6 +70,8 @@ export function usePressHold<T>({ ms, onTap, onHold, onEnd }: Press<T>) {
     onClick: (e: MouseEvent) => {
       end();
       const { slid, held } = press.current;
+      // Read once: a later click with no pointerdown of its own (iOS moves a near tap here) is not this press's.
+      press.current.slid = press.current.held = false;
       // A click no finger made (VoiceOver, a keyboard) is a press of its own.
       if (!assistClick(e.detail) && (held || (slid && !landedOn(e)))) return;
       onTap(what);
