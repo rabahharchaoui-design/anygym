@@ -10,7 +10,7 @@ import { DRAFTS_KEY as KEY, parseStore, storage, validDraft, type DraftsBlob, ty
 import { hydrated, isPhone, memoryOf, memoryValue, NO_STORAGE, read, sessionCopy, type Memory } from './draftState';
 import { withLineage } from './draftLineage';
 import { draftsSettled, noteDraftWrite, onlyInMemory } from './draftUnsaved';
-import { confirmReplaced, noteRefused, retryUnsaved, seeIdb, seeLocal, type IdbSeen } from './draftAutoRetry';
+import { confirmReplaced, noteRefused, noteSeen, retryUnsaved, seeIdb, seeLocal, type IdbSeen } from './draftAutoRetry';
 
 export type { Draft, Sent } from './draftTypes';
 import type { Draft } from './draftTypes';
@@ -113,8 +113,9 @@ function persistRows(m: Memory, s: StorageLike | null): void {
           local = false;
         }
       }
-      return { store, rows, local };
+      return { store, rows, local, seen: { value, at: row.at } };
     });
+    noteSeen(m, out.seen);
     if (out.local === 'later') {
       /* a newer run publishes */
     } else if (s && out.local) hydrated.delete(s);

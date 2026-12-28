@@ -67,6 +67,7 @@ export function SettingsScreen() {
     }
   };
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [restores, setRestores] = useState(0);
   const crashOn = useSyncExternalStore(crashReports.subscribe, crashReports.enabled, () => true);
   const [reporting, setReporting] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
@@ -121,7 +122,7 @@ export function SettingsScreen() {
 
   return (
     <>
-      <YouHeader name={name} photo={photo} toast={toastMaker} clearToast={(id) => setToast((now) => (now?.id === id ? null : now))} />
+      <YouHeader name={name} photo={photo} toast={toastMaker} clearToast={(id) => setToast((now) => (now?.id === id ? null : now))} restores={restores} />
       <section className={styles.group} aria-label="Gyms and units">
         <div className={styles.card}>
           <NameRow name={name} disabled={!profile.ready} onSave={onName} />
@@ -222,7 +223,7 @@ export function SettingsScreen() {
           </div>
         </div>
       </section>
-      <BackupRows canImport={!!gym} toast={toastMaker} setToast={setToast} />
+      <BackupRows canImport={!!gym} toast={toastMaker} setToast={setToast} onRestored={() => setRestores((n) => n + 1)} />
       <section className={styles.group} aria-labelledby="set-privacy">
         <h2 id="set-privacy" className={styles.groupTitle}>
           Privacy and help

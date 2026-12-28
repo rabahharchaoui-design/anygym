@@ -114,9 +114,9 @@ export function WorkoutScreen() {
   const { editing, setEditing, onSave, openEdit, unhide, onDelete } = useSetEdits({ w, sessionId, finishing, deletes, setHidden, setToast, notice });
   const { swapFor, setSwapFor, doSwap, moving } = useSwap({ w, sessionId, exerciseId, routeRef, finishing, justAdded, switchExercise, setToast, notice });
   const { menuFor: menuId, setMenuFor, menuAction } = useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice });
-  const { finishNow, finishBusy, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
+  const { finishNow, finishBusy, unsaved, setUnsaved, undoStuck, closeUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
   // PLAN M19a: Finish asks first when exercises are left or nothing is logged.
-  const { ask, finish, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice });
+  const { ask, finish, afterKeep, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice });
 
   const now = useNow(1000);
   // Finished in another tab: a Log still running here ends first, and Today says what is not in the workout.
@@ -235,7 +235,7 @@ export function WorkoutScreen() {
       )}
       <FinishAskSheet ask={ask} onClose={closeFinishAsk} onKeepGoing={keepGoing} onFinish={finishAnyway} onDiscard={discard} />
       <UnsavedSheet unsaved={unsaved} onClose={() => setUnsaved(null)} onRetry={() => void retryUnsaved()} onFinishWithout={() => void finishWithout()} />
-      <UndoStuckSheet sessionId={sessionId} undoStuck={undoStuck} onClose={() => setUndoStuck(null)} onRetry={() => void retryUndos()} onKeep={() => void keepDeleted()} />
+      <UndoStuckSheet sessionId={sessionId} undoStuck={undoStuck} onClose={closeUndoStuck} onRetry={() => void retryUndos()} onKeep={() => void keepDeleted(afterKeep)} />
       {time.sheet && <TimeBudgetSheet {...time.sheet} />}
       {w.ready && (
         <SwapSheet

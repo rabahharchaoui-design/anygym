@@ -49,7 +49,7 @@ export function FinishAskSheet({ ask, onClose, onKeepGoing, onFinish, onDiscard 
   );
 }
 
-type StuckProps = { sessionId: string; undoStuck: string[] | null; onClose: () => void; onRetry: () => void; onKeep: () => void };
+export type StuckProps = { sessionId: string; undoStuck: string[] | null; onClose: () => void; onRetry: () => void; onKeep: () => void };
 
 /** Finish was refused: an Undo did not land. Bring the sets back, or keep them deleted. */
 export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep }: StuckProps) {

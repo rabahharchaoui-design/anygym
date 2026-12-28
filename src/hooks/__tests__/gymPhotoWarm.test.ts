@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLiveRunProbe } from '../../lib/liveRunProbe';
 import { PHOTO_URL_PATTERN } from '../../lib/photoVersion';
-import { busyNow, pastTheWorker, WORKOUT_FIRST_MS } from '../gymPhotoWarm';
+import { busyNow, pastTheWorker, toFetch, WORKOUT_FIRST_MS } from '../gymPhotoWarm';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -53,4 +53,42 @@ it('its fetches stay out of the service worker\'s photo rule', () => {
     expect(PHOTO_URL_PATTERN.test(url)).toBe(true);
     expect(PHOTO_URL_PATTERN.test(pastTheWorker(url))).toBe(false);
   }
+});
+
+describe('toFetch: what a cache still needs', () => {
+  const page = () => new Response('<html>Sign in</html>', { headers: { 'content-type': 'text/html' } });
+  const photo = () => new Response('p', { headers: { 'content-type': 'image/webp' } });
+  const phone = (held: Record<string, Response>) => {
+    const looks: string[] = [];
+    vi.stubGlobal('window', { location: { href: 'https://app.test/' } });
+    const cache = {
+      keys: async () => Object.keys(held).map((u) => ({ url: new URL(u, 'https://app.test/').href })),
+      match: async (u: string) => (looks.push(u), held[u]),
+    };
+    vi.stubGlobal('caches', { open: async () => cache });
+    return looks;
+  };
+  const run = (name: string, urls: string[], signal = new AbortController().signal) => toFetch(name, urls, async () => undefined, signal);
+
+  it('a Wi-Fi sign-in page kept as a photo counts as missing, after the ones that are really missing; no body is read', async () => {
+    const held = { '/exc/a/0.webp': photo(), '/exc/b/0.webp': page() };
+    phone(held);
+    expect(await run('one', ['/exc/a/0.webp', '/exc/b/0.webp', '/exc/c/0.webp'])).toEqual(['/exc/c/0.webp', '/exc/b/0.webp']);
+    expect(Object.values(held).map((r) => r.bodyUsed)).toEqual([false, false]);
+  });
+
+  it('a photo found right is not looked at again in this visit; a wrong one is', async () => {
+    const looks = phone({ '/exc/a/0.webp': photo(), '/exc/b/0.webp': page() });
+    await run('two', ['/exc/a/0.webp', '/exc/b/0.webp']);
+    expect(await run('two', ['/exc/a/0.webp', '/exc/b/0.webp'])).toEqual(['/exc/b/0.webp']);
+    expect(looks).toEqual(['/exc/a/0.webp', '/exc/b/0.webp', '/exc/b/0.webp']);
+  });
+
+  it('cut short: looks no further', async () => {
+    const looks = phone({ '/exc/a/0.webp': page() });
+    const cut = new AbortController();
+    cut.abort();
+    await run('three', ['/exc/a/0.webp'], cut.signal);
+    expect(looks).toEqual([]);
+  });
 });

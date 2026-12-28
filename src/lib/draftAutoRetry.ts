@@ -33,11 +33,15 @@ export async function seeIdb(): Promise<IdbSeen> {
   return { value: row?.value ?? null, at: row?.at ?? 0 };
 }
 
+/** What this tab last saw IndexedDB hold: the base of a change refused while it cannot be read. Older than the change, so it can only call more rows touched. */
+const lastSeen = new WeakMap<Memory, IdbSeen>();
+export const noteSeen = (m: Memory, seen: IdbSeen): void => void lastSeen.set(m, seen);
+
 /** What the stores held when a row's write was refused, for as long as the row is not changed again. */
 const bases = new WeakMap<Memory, Map<string, { draft: Draft | null; seen: Seen }>>();
 
-/** Both stores refused the changed rows. A store that could not be read leaves them without a base: only the lifter's change writes them. */
-export function noteRefused(m: Memory, local: LocalSeen | null | undefined, idb: IdbSeen | undefined): void {
+/** Both stores refused the changed rows. A store never read leaves them without a base: only the lifter's change writes them. */
+export function noteRefused(m: Memory, local: LocalSeen | null | undefined, idb: IdbSeen | undefined = lastSeen.get(m)): void {
   if (local === undefined || !idb) return;
   const old = bases.get(m);
   const next: NonNullable<typeof old> = new Map();
@@ -89,7 +93,7 @@ function withRows(value: string | null, session: string, rows: ReadonlyMap<strin
   return store;
 }
 
-type Outcome = { done: Map<string, Draft | null>; idb: boolean; local: boolean; store?: Store };
+type Outcome = { done: Map<string, Draft | null>; idb: boolean; local: boolean; store?: Store; seen: IdbSeen };
 
 /** One try. Never rejects; a refusal leaves everything as it was for the next one. */
 export async function retryUnsaved(m: Memory, s: StorageLike | null): Promise<void> {
@@ -115,7 +119,7 @@ export async function retryUnsaved(m: Memory, s: StorageLike | null): Promise<vo
         if (rowIn(idb.value, session, k) === text && rowIn(newest(now), session, k) === text) done.set(k, mine);
         else if (base && base.draft === mine && untouched(base.seen, now, session, k)) send.set(k, mine);
       }
-      if (!send.size) return { done, idb: true, local: false };
+      if (!send.size) return { done, idb: true, local: false, seen: idb };
       const store = withRows(newest(now), session, send);
       const value = Object.keys(store).length ? JSON.stringify(store) : null;
       const row = durableRow(KEY, value);
@@ -136,12 +140,13 @@ export async function retryUnsaved(m: Memory, s: StorageLike | null): Promise<vo
       }
       if (!tookIdb && !tookLocal) return null;
       for (const [k, d] of send) done.set(k, d);
-      return { done, idb: tookIdb, local: tookLocal, store };
+      return { done, idb: tookIdb, local: tookLocal, store, seen: tookIdb ? { value, at: row.at } : idb };
     });
   } catch {
     return; // still refused, or not readable: the warning stays, the next try comes
   }
   if (out === 'over') return void (m.session === session && draftsSettled(m));
+  if (out) noteSeen(m, out.seen);
   if (!out?.done.size || m.session !== session) return;
   if (out.idb) {
     if (out.store && s && out.local) hydrated.delete(s);

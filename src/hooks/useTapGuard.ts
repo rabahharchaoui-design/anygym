@@ -25,3 +25,11 @@ export function useTapGuard<A extends unknown[]>(fn: (...args: A) => void, ms = 
   return useMemo(() => Object.assign(guarded, { release: () => void (last.current = -Infinity) }), [guarded]);
 }
 
+/**
+ * A question opened by a tap: `opened()` as it opens, then `early()` is true for the second tap of the
+ * double tap that opened it, which lands on the scrim and must never close it.
+ */
+export function useOpenGuard(ms = TAP_GUARD_MS): { opened: () => void; early: () => boolean } {
+  const at = useRef(-Infinity);
+  return useMemo(() => ({ opened: () => void (at.current = performance.now()), early: () => performance.now() - at.current < ms }), [ms]);
+}

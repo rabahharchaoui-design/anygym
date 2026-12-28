@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { freshApp, phone, settle } from './enginePhone';
-import { DEFAULT_RUN_SETUP, liveMovingSec } from '../../lib/run';
+import { DEFAULT_RUN_SETUP, liveMovingSec, readLive } from '../../lib/run';
 import { RUN_LIVE_KEY } from '../../db/runs';
 
 // A run with location off, its snapshot gone when the app opens again: the save right after the
@@ -58,4 +58,30 @@ it('the row keeps its time through the restore, the save after it, a second rest
     await again.engine.end();
     expect(await rowOf(again.db)).toMatchObject({ movingSec: 70, timeOnly: true, endedAt: Date.now() });
   }
+});
+
+it.each(['before GO', 'after GO'])('location refused %s: the row says time only at once, not at the next 5 s save', async (when) => {
+  const app = await freshApp();
+  app.engine.warmGps();
+  if (when === 'before GO') deny();
+  app.engine.start(DEFAULT_RUN_SETUP, 'km');
+  await written();
+  if (when === 'after GO') {
+    expect((await app.db.runs.toArray())[0]!.timeOnly).toBeUndefined();
+    vi.setSystemTime(T0 + 3000);
+    deny();
+    await written();
+  }
+  // No beat has run: the app is killed here.
+  const [row] = await app.db.runs.toArray();
+  expect(row).toMatchObject({ timeOnly: true, movingSec: 0, points: [] });
+  vi.clearAllTimers();
+  const again = await freshApp();
+  vi.setSystemTime(T0 + 500_000);
+  await again.engine.restore();
+  const live = again.engine.get().live!;
+  expect(readLive(live)).toMatchObject({ status: 'paused', timeOnly: true });
+  again.engine.resume();
+  vi.setSystemTime(T0 + 510_000);
+  expect(liveMovingSec(again.engine.get().live!.tracker, Date.now()), 'it goes on by itself, no answer about location needed').toBe(10);
 });

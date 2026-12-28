@@ -272,6 +272,61 @@ test.describe('YOU1 name and photo on the You tab @matrix', () => {
     await expect(error.getByRole('button')).toHaveCount(0);
   });
 
+  for (const mode of ['replace', 'merge'] as const) {
+    test(`a backup with no photo restored after Remove (${mode}): the removed photo is not offered again`, async ({ page }) => {
+      await page.addInitScript(() => {
+        for (const k of ['share', 'canShare']) Object.defineProperty(Navigator.prototype, k, { value: undefined, configurable: true });
+      });
+      await pastIntake(page);
+      await you(page);
+      await setName(page, 'Mira');
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup').tap()]);
+      const path = await download.path();
+      await setPhoto(page);
+      await page.getByTestId('you-circle').tap();
+      await page.getByTestId('you-photo-remove').tap();
+      await expect(page.getByTestId('you-monogram')).toHaveText('M');
+      await page.getByTestId('restore-file').setInputFiles(path);
+      const choice = page.getByTestId(`restore-${mode}`);
+      await choice.tap();
+      if (mode === 'replace') await choice.tap();
+      await expect(page.getByRole('dialog', { name: 'Restore backup' })).toHaveCount(0);
+      await page.getByTestId('you-photo-file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+      const error = page.getByRole('status').filter({ hasText: 'That file is not a picture this phone can open.' });
+      await expect(error).toBeVisible();
+      // Counted at once: waiting for none would also pass when the message leaves by itself.
+      expect(await error.getByRole('button').count()).toBe(0);
+      expect(await dbAll(page, 'profilePhoto')).toEqual([]);
+    });
+  }
+
+  test('Undo goes away once it has worked, and when another copy of the app saved a newer photo', async ({ page, context }) => {
+    await pastIntake(page);
+    await you(page);
+    await setName(page, 'Mira');
+    await setPhoto(page);
+    const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+    const remove = async () => {
+      await page.getByTestId('you-circle').tap();
+      await page.getByTestId('you-photo-remove').tap();
+      await expect(undo).toBeVisible();
+    };
+    const other = await context.newPage();
+    await you(other);
+    await expect(other.getByTestId('you-photo')).toBeVisible();
+    await page.bringToFront();
+    await remove();
+    await undo.tap();
+    // Well inside the 5 s an Undo stays up by itself.
+    await expect(undo).toHaveCount(0, { timeout: 1500 });
+    await expect(page.getByTestId('you-photo')).toBeVisible();
+    await remove();
+    await setPhoto(other, '#7a2f8f');
+    await expect(undo).toHaveCount(0, { timeout: 1500 });
+    await expect(page.getByTestId('you-photo')).toBeVisible();
+    await other.close();
+  });
+
   test('a file that is not a picture: one plain sentence, nothing saved', async ({ page }) => {
     await pastIntake(page);
     await you(page);
