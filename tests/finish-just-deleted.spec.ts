@@ -3,7 +3,7 @@
 import { expect, test, type Page } from './fixtures';
 import { UNDO_MS } from '../src/lib/undoQueue';
 import { waitOutCloseGuard } from './helpers/touch';
-import { dbAll, loggedRows, logSets, squat, watchErrors } from './workout-helpers';
+import { bar185, dbAll, exerciseView, loggedRows, logSets, quickWith, seedFinished, squat, watchErrors } from './workout-helpers';
 
 test.use({ finishAsk: 'ask' });
 const mySets = async (page: Page) => (await dbAll<{ id: string }>(page, 'sets')).filter((s) => !s.id.startsWith('seed-'));
@@ -66,21 +66,153 @@ test('the window running out behind "Finish anyway?" (its Undo cannot be tapped 
   expect(await mySets(page)).toHaveLength(2);
 });
 
-test('the question closed without an answer: the set waits, and the next Finish asks again', async ({ page }) => {
-  await justDeleted(page, 2, 1);
+const left = (page: Page) => page.getByRole('dialog', { name: 'Finish anyway?' });
+const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
+
+for (const how of ['Keep going', 'Finish anyway? closed', 'the question closed'] as const) {
+  /** Finish, then no: the workout goes on. */
+  const notNow = async (page: Page) => {
+    await finish(page).tap();
+    await expect(left(page)).toBeVisible();
+    await waitOutCloseGuard(page);
+    if (how === 'Keep going') await left(page).getByRole('button', { name: 'Keep going' }).tap();
+    else if (how === 'Finish anyway? closed') await page.keyboard.press('Escape');
+    else {
+      await anyway(page).tap();
+      await expect(question(page)).toBeVisible();
+      await waitOutCloseGuard(page);
+      await page.keyboard.press('Escape');
+    }
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+
+  test(`${how}: Undo is offered again and brings the set back`, async ({ page }) => {
+    await justDeleted(page, 2, 1);
+    await notNow(page);
+    await expect(page.getByText('Set deleted', { exact: true })).toBeVisible();
+    await waitOutCloseGuard(page);
+    await undo(page).tap();
+    await expect(loggedRows(page)).toHaveCount(2);
+    await expect.poll(async () => (await mySets(page)).length).toBe(2);
+    expect(await tombstones(page)).toBe(0);
+  });
+
+  test(`${how}: the offer over, the delete is over too: a later Finish asks nothing about it`, async ({ page }) => {
+    await justDeleted(page, 2, 1);
+    await notNow(page);
+    await expect(undo(page)).toBeVisible();
+    await expect.poll(() => tombstones(page), { timeout: UNDO_MS * 3 }).toBe(0);
+    await expect(undo(page)).toHaveCount(0);
+    await finish(page).tap();
+    await anyway(page).tap();
+    await expect(page).toHaveURL(/\/done$/);
+    expect(await mySets(page)).toHaveLength(1);
+  });
+}
+
+test('Keep going with two sets just deleted: one Undo offers both back', async ({ page }) => {
+  await justDeleted(page, 3, 2);
   await finish(page).tap();
-  await anyway(page).tap();
-  await expect(question(page)).toBeVisible();
+  await left(page).getByRole('button', { name: 'Keep going' }).tap();
+  await expect(page.getByText('2 sets deleted', { exact: true })).toBeVisible();
+  await waitOutCloseGuard(page);
+  await undo(page).tap();
+  await expect(loggedRows(page)).toHaveCount(3);
+  await expect.poll(async () => (await mySets(page)).length).toBe(3);
+});
+
+test('Keep going after an exercise was removed with its sets: its own Undo comes back, and puts the exercise back in its place', async ({ page }) => {
+  const sets = [{ reps: 10, load: bar185 }];
+  await page.goto('./');
+  await seedFinished(page, { 'barbell-back-squat': sets, 'barbell-incline-bench-press': sets });
+  await quickWith(page, [['back squat', 'Barbell Back Squat'], ['incline bench', 'Barbell Incline Bench Press']]);
+  const ids = () => dbAll<{ exerciseIds: string[]; endedAt?: number }>(page, 'sessions').then((l) => l.find((s) => s.endedAt === undefined)!.exerciseIds);
+  const before = await ids();
+  expect(before).toEqual(['barbell-back-squat', 'barbell-incline-bench-press']);
+  const workout = page.url().replace(/(#\/workout\/[^/]+).*/, '$1');
+  await page.goto(`${workout}/${before[1]}`);
+  await logSets(page, exerciseView(page, before[1]!), 1);
+  await page.goto(`${workout}/${before[0]}`);
+  const view = exerciseView(page, before[0]!);
+  await logSets(page, view, 2);
+  await expect(loggedRows(view)).toHaveCount(2);
+  await view.getByRole('button', { name: /^More for / }).tap();
+  await page.getByRole('dialog', { name: / options$/ }).getByRole('button', { name: /^Remove/ }).tap();
+  await expect(page.getByTestId('toast-text')).toContainText('· 2 sets');
+  await finish(page).tap();
+  await left(page).getByRole('button', { name: 'Keep going' }).tap();
+  await expect(page.getByTestId('toast-text')).toContainText('Removed ·');
+  await waitOutCloseGuard(page);
+  await undo(page).tap();
+  await expect.poll(async () => (await mySets(page)).length).toBe(3);
+  expect(await ids()).toEqual(before);
+});
+
+/** Every planned row done or swiped off: Finish has no "Finish anyway?" to ask first. */
+async function removeRow(page: Page, n: number) {
+  const view = exerciseView(page, 'barbell-back-squat');
+  await loggedRows(view).last().getByTestId('set-type').tap();
+  await page.getByRole('dialog', { name: 'Set type' }).getByTestId('remove-set').tap();
+  await expect(loggedRows(view)).toHaveCount(n);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+for (const a of ['left from before a reload', 'whose Undo failed'] as const) {
+  for (const answer of ['Keep them deleted', 'Bring them back'] as const) {
+    test(`a set ${a} and one just deleted are one question, however long it is read: ${answer}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: [unknown, IDBValidKey?]) {
+          if (window.name === 'idb-fails' && this.name === 'tombstones') throw new DOMException('boom', 'DataError');
+          return put.apply(this, args);
+        } as typeof put;
+      });
+      const view = await squat(page);
+      await logSets(page, view, 3);
+      await removeRow(page, 2);
+      await expect.poll(() => tombstones(page)).toBe(1);
+      if (a === 'whose Undo failed') {
+        await page.evaluate(() => void (window.name = 'idb-fails'));
+        await undo(page).tap();
+        await expect(page.getByText('Could not bring that set back')).toBeVisible();
+        await page.evaluate(() => void (window.name = ''));
+      } else {
+        await page.reload();
+        await expect(loggedRows(view)).toHaveCount(2);
+      }
+      await removeRow(page, 1);
+      await expect.poll(() => tombstones(page)).toBe(2);
+      await finish(page).tap();
+      await expect(question(page)).toContainText('Keep the 2 sets you deleted?');
+      // Neither sentence is true of both sets.
+      await expect(question(page)).not.toContainText('may have closed');
+      await expect(question(page)).not.toContainText('You tapped Undo');
+      await pastTheWindow(page);
+      expect(await tombstones(page)).toBe(2);
+      await question(page).getByRole('button', { name: answer }).tap();
+      await expect(page).toHaveURL(/\/done$/);
+      expect(await mySets(page)).toHaveLength(answer === 'Bring them back' ? 3 : 1);
+      expect(await tombstones(page)).toBe(0);
+    });
+  }
+}
+
+test('the question closed, then a second set deleted, then Finish: both are asked about', async ({ page }) => {
+  const view = await squat(page);
+  await logSets(page, view, 3);
+  await removeRow(page, 2);
+  await finish(page).tap();
+  await expect(question(page)).toContainText('Keep the set you deleted?');
   await waitOutCloseGuard(page);
   await page.keyboard.press('Escape');
-  await expect(question(page)).toHaveCount(0);
-  await pastTheWindow(page);
-  expect(await tombstones(page)).toBe(1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await removeRow(page, 1);
   await finish(page).tap();
-  await anyway(page).tap();
-  await question(page).getByRole('button', { name: 'Bring it back' }).tap();
+  await expect(question(page)).toContainText('Keep the 2 sets you deleted?');
+  await pastTheWindow(page);
+  await question(page).getByRole('button', { name: 'Keep them deleted' }).tap();
   await expect(page).toHaveURL(/\/done$/);
-  expect(await mySets(page)).toHaveLength(2);
+  expect(await mySets(page)).toHaveLength(1);
 });
 
 test('the window over before Finish: nothing is asked about the set', async ({ page }) => {

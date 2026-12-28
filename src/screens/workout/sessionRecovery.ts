@@ -20,6 +20,7 @@ import { SetHasPendingChangesError, WorkoutFinishedError, deleteSetToken } from 
 import { acceptUndo, cancelUndo, expireDelete, recoverDeletes, undoDelete, type Recovery } from '../../db/tombstones';
 import { dropUndoIntent, forgetUndoFallback, intentMatches, readUndoIntentList, rememberUndo } from '../../db/undoIntents';
 import { createDeleteUndo, type DeleteUndo } from '../../lib/deleteUndo';
+import { UNDO_MS } from '../../lib/undoQueue';
 
 const managers = new Map<string, DeleteUndo<WorkoutSet>>();
 const recoveries = new Map<string, { run: Promise<Recovery>; failed: boolean }>();
@@ -67,6 +68,18 @@ export async function holdJustDeleted(sessionId: string): Promise<string[]> {
   const ids = await deletesFor(sessionId).hold();
   if (ids.length) leftOver.set(sessionId, new Set([...(leftOver.get(sessionId) ?? []), ...ids]));
   return ids;
+}
+
+/**
+ * The person did not finish after all: the held sets are ordinary deletes again, their window a little longer
+ * than the toast that offers Undo again. Resolves with those that can still come back (not settled by another copy).
+ */
+export async function giveBackHeld(sessionId: string, db: AnyGymDB = defaultDb): Promise<string[]> {
+  const ids = deletesFor(sessionId).giveBack(UNDO_MS + 1000);
+  for (const id of ids) leftOver.get(sessionId)?.delete(id);
+  // Could not be read: Undo is offered for all of them, and says so itself if one can no longer come back.
+  const stored = await db.tombstones.bulkGet(ids).catch(() => null);
+  return !stored ? ids : ids.filter((id, i) => stored[i] !== undefined && stored[i].token === tokensOf(sessionId).get(id));
 }
 
 /** The workout's delete and Undo manager: the same one every time the screen mounts. */

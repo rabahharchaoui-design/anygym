@@ -29,9 +29,11 @@ type Deps = {
   /** Sets deleted and waiting for their Undo (hidden): Finish resolves them, as before. */
   deleting: number;
   notice: (text: string) => void;
+  /** Not finishing after all: sets deleted a moment ago get their Undo offered again (useOfferAgain). */
+  offerAgain: () => void;
 };
 
-export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting, notice }: Deps) {
+export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting, notice, offerAgain }: Deps) {
   const [ask, setAsk] = useState<FinishAsk | null>(null);
   /** An answer acts once: the second tap of a double tap finds it taken. */
   const answered = useRef(false);
@@ -103,8 +105,12 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     /** After "Keep it deleted": nothing left in the workout asks "Discard workout?"; with sets, Finish goes on as before. */
     afterKeep: () => (w.sets.length > 0 ? finishNow() : askOrFinish()),
     /** The scrim, the grabber or Escape: not the second tap of the double tap that opened it. Back always closes it. */
-    close: (by?: CloseBy) => void ((!by && guard.early()) || setAsk(null)),
-    keepGoing: answer(() => undefined),
+    close: (by?: CloseBy) => {
+      if (!by && guard.early()) return;
+      setAsk(null);
+      offerAgain();
+    },
+    keepGoing: answer(offerAgain),
     finishAnyway: answer(() => void finishNow()),
     discard: answer(() => void discard()),
   };

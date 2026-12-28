@@ -35,10 +35,12 @@ type Deps = {
   setToast: Dispatch<SetStateAction<ToastMessage | null>>;
   notice: (text: string, retry?: () => void) => void;
   unhide: (id: string) => void;
+  /** Not finishing after all: sets deleted a moment ago get their Undo offered again (useOfferAgain). */
+  offerAgain: () => void;
 };
 
 /** Finish: the counts and checks, and the two sheets that stop it (sets that did not save, an Undo that did not finish). */
-export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide }: Deps) {
+export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide, offerAgain }: Deps) {
   /**
    * Sets whose Log set write failed (PLAN 1.7h) and edits or set type changes whose write failed
    * (PLAN 2.0c), when Finish was refused because of them.
@@ -52,7 +54,11 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     setUndoStuck(ids);
   };
   /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. Back always closes it. */
-  const closeUndoStuck = (by?: CloseBy) => void ((!by && stuckGuard.early()) || setUndoStuck(null));
+  const closeUndoStuck = (by?: CloseBy) => {
+    if (!by && stuckGuard.early()) return;
+    setUndoStuck(null);
+    offerAgain();
+  };
 
   /**
    * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it
@@ -102,10 +108,12 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       // the manager as unresolved, so close() below sees it. A recovery that fails refuses Finish.
       await recoveryReady(sessionId);
       // No new delete or Undo from here; every write still running lands before the sets are counted.
+      if (wait.left) return;
+      // A set deleted a moment ago, its Undo still offered: asked about, never dropped with its toast. Held
+      // before close() refuses, so the question names every set that waits, and none runs out behind it.
+      await holdJustDeleted(sessionId);
+      if (wait.left) return offerAgain();
       await deletes.close();
-      // A set deleted a moment ago, its Undo still offered: asked about, never dropped with its toast.
-      const justDeleted = wait.left ? [] : await holdJustDeleted(sessionId);
-      if (justDeleted.length) throw new UndoUnresolvedError(justDeleted);
       // A set whose write failed is never dropped: Finish stops and asks (the drafts and the workout stay).
       const failed = await prepareFinish(sessionId);
       // An edit or set type change that failed is never dropped silently either (PLAN 2.0c), also

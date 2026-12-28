@@ -76,18 +76,18 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
     });
 
   /** Undo, and Try again after a failed Undo: writes back that exact record (same id and order). */
-  const restore = (set: WorkoutSet) => {
+  const restore = (id: string) => {
     if (finishing.current) return;
     setToast(null);
-    deletes.undo(set.id).then(
-      (item) => (item ? unhide(set.id) : notice('Too late to undo')),
+    deletes.undo(id).then(
+      (item) => (item ? unhide(id) : notice('Too late to undo')),
       (err: unknown) =>
         setToast(
           err instanceof WorkoutFinishedError
             ? toastOf('That workout is already finished')
             : toastOf('Could not bring that set back', {
                 label: 'Try again',
-                onPress: () => restore(set),
+                onPress: () => restore(id),
               }),
         ),
     );
@@ -106,7 +106,7 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
     const keepRecord = () => markDeleted(sessionId, set.id, before ?? null);
     markDeleted(sessionId, set.id, removeRow && countsToward(w.entryOf(set.exerciseId), set.kind) ? set.exerciseId : null);
     setHidden((h) => new Set(h).add(set.id));
-    const shown = toastOf('Set deleted', { label: 'Undo', onPress: () => restore(set) });
+    const shown = toastOf('Set deleted', { label: 'Undo', onPress: () => restore(set.id) });
     setToast(shown);
     await deletes
       .remove(set)
@@ -131,5 +131,5 @@ export function useSetEdits({ w, sessionId, finishing, deletes, setHidden, setTo
         );
       });
   };
-  return { editing, setEditing, onSave, openEdit, unhide, onDelete };
+  return { editing, setEditing, onSave, openEdit, unhide, restore, onDelete };
 }

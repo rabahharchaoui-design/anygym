@@ -161,4 +161,35 @@ describe('hold: Finish came inside the Undo window', () => {
     await d.cancel('b');
     expect(d.canUndo('b')).toBe(false);
   });
+
+  it('giveBack: a held item is an ordinary delete again, with a new window, and can be held again', async () => {
+    const expired: string[] = [];
+    const d = createDeleteUndo<Item>({ remove: async (i) => i, restore: async () => undefined, expire: async (i) => void expired.push(i.id) }, 20);
+    await d.remove(a);
+    await d.hold();
+    d.release(['a']); // a group's own window never starts under a question
+    await new Promise((r) => setTimeout(r, 40));
+    expect(d.unresolved()).toEqual(['a']);
+    expect(d.giveBack()).toEqual(['a']);
+    expect(d.giveBack()).toEqual([]);
+    expect(d.unresolved()).toEqual([]);
+    expect(await d.hold()).toEqual(['a']);
+    d.giveBack(5);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(expired).toEqual(['a']);
+    await d.close();
+  });
+
+  it('giveBack leaves an item whose Undo is running or failed: it still waits for an answer', async () => {
+    const gate = deferred();
+    const d = createDeleteUndo<Item>({ remove: async (i) => i, restore: () => gate.promise.then(() => Promise.reject(new Error('disk full'))) });
+    await d.remove(a);
+    await d.hold();
+    const undoing = d.undo('a').catch(() => 'failed');
+    expect(d.giveBack()).toEqual([]);
+    gate.resolve();
+    expect(await undoing).toBe('failed');
+    expect(d.giveBack()).toEqual([]);
+    expect(d.unresolved()).toEqual(['a']);
+  });
 });
