@@ -5,6 +5,7 @@
 // never refetches a kept photo, never throws (a photo that fails is tried again next launch).
 
 import { forgetFrames } from './photoCache';
+import { isRightKind } from './rightKind';
 import { isStorageFull } from './storageFull';
 
 /** The runtime cache of exercise photos. vite.config.ts names the same cache (a test checks it). */
@@ -50,8 +51,8 @@ export interface WarmDeps {
   /** Resolves when the phone is idle enough for the next batch. */
   idle: () => Promise<void>;
   online: () => boolean;
-  /** Only pictures are kept (the picture caches): a Wi-Fi sign-in page answers 200 too. */
-  pictures?: boolean;
+  /** Only files of the right kind are kept, or count as kept: a Wi-Fi sign-in page answers 200 too (rightKind.ts). */
+  rightKindOnly?: boolean;
 }
 
 /** `full`: stopped because the phone has no room (a save refused, or the pictures cleared to make room). */
@@ -81,13 +82,14 @@ export async function warmPhotos(urls: readonly string[], deps: WarmDeps, signal
   }
   const one = async (url: string) => {
     try {
-      if (await cache.match(url)) {
+      const held = await cache.match(url);
+      if (held && (!deps.rightKindOnly || (await isRightKind(url, held as Response)))) {
         result.kept++;
         return;
       }
       const res = await deps.fetch(url, signal);
-      // Only a whole, same origin picture is kept (never an error page or a partial answer).
-      const wrongKind = deps.pictures && !res.headers.get('content-type')?.startsWith('image/');
+      // Only a whole, same origin file is kept (never an error page or a partial answer).
+      const wrongKind = deps.rightKindOnly && !(await isRightKind(url, res));
       if (!res.ok || res.status !== 200 || res.type === 'opaque' || wrongKind) {
         result.failed++;
         return;
@@ -115,7 +117,7 @@ export function browserWarmDeps(cacheName: string = PHOTO_CACHE): WarmDeps | nul
   const ric = (globalThis as IdleWindow).requestIdleCallback;
   return {
     open: () => caches.open(cacheName),
-    pictures: PICTURE_CACHES.includes(cacheName),
+    rightKindOnly: true,
     fetch: (url, signal) => fetch(url, { credentials: 'same-origin', signal }),
     idle: () => new Promise<void>((done) => (ric ? ric(() => done(), { timeout: 2000 }) : setTimeout(done, 300))),
     online: () => navigator.onLine !== false,

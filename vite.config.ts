@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodePhotoHashes, PHOTO_FRAMES, PHOTO_URL_PATTERN } from './src/lib/photoVersion';
+import { KEEP_RIGHT_KIND } from './src/lib/rightKind';
 import { encodeSequences, parseDemoSequences } from './src/lib/demoSequence';
 // @ts-expect-error plain .mjs script, no types
 import { photoHashes } from './scripts/photo-hashes.mjs';
@@ -187,28 +188,29 @@ export default defineConfig({
         globIgnores: ['**/ex/**', '**/catalog-candidates-*.js', 'badges/**', 'stamps/**', 'og-card.png'],
         // PLAN 4.6c (6): the photo and voice caches may be emptied when the phone is out of room
         // (purgeOnQuotaError); they fill again as photos show and the Run tab saves the voice.
+        // Every rule keeps and uses only files of the right kind (KEEP_RIGHT_KIND, src/lib/rightKind.ts): a
+        // Wi-Fi sign-in page answers 200 too, and one kept as a clip or picture was never fetched again.
         runtimeCaching: [
           {
             // Badge pictures are kept when viewed, without increasing the first download. They
             // revalidate in the background: art replaced at the same path (M18d) reaches a phone that cached it.
             urlPattern: /\/badges\/badge-[^/]+\.png$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'badge-art', expiration: { maxEntries: 40, purgeOnQuotaError: true } },
+            options: { cacheName: 'badge-art', expiration: { maxEntries: 40, purgeOnQuotaError: true }, plugins: [KEEP_RIGHT_KIND] },
           },
           {
             // A RegExp, never a closure: the matcher is copied into sw.js as source text, where BASE
             // does not exist (gate s2: `${BASE}` threw there, so no photo was ever kept or served).
             // PLAN 4.4b (12), 4.6c (2): each photo URL carries its own file's hash (lib/photoVersion.ts), so a
             // changed photo is a new entry and the others keep theirs.
-            // Only a picture is kept (cacheWillUpdate, copied as text too): a Wi-Fi sign-in page answers 200.
             urlPattern: PHOTO_URL_PATTERN,
             handler: 'CacheFirst',
-            options: { cacheName: 'exercise-photos', expiration: { maxEntries: 600, purgeOnQuotaError: true }, plugins: [{ cacheWillUpdate: async ({ response }) => (response.status === 200 && (response.headers.get('content-type') ?? '').startsWith('image/') ? response : null) }] },
+            options: { cacheName: 'exercise-photos', expiration: { maxEntries: 600, purgeOnQuotaError: true }, plugins: [KEEP_RIGHT_KIND] },
           },
           {
             urlPattern: /\/assets\/catalog-candidates-[^/]+\.js$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'candidate-list', expiration: { maxEntries: 2 } },
+            options: { cacheName: 'candidate-list', expiration: { maxEntries: 2 }, plugins: [KEEP_RIGHT_KIND] },
           },
           {
             // PLAN 3.5e: candidate move photos (public/exc/), kept once seen (the review fetches each batch's).
@@ -216,7 +218,7 @@ export default defineConfig({
             // the cache (offline too) and refreshed behind it, so the new photo shows on the next view.
             urlPattern: /\/exc\/[^/]+\/[01]\.webp$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'candidate-photos', expiration: { maxEntries: 700 } },
+            options: { cacheName: 'candidate-photos', expiration: { maxEntries: 700 }, plugins: [KEEP_RIGHT_KIND] },
           },
           {
             // PLAN 4.4: the run coach's voice clips (public/voice/, about 1.1 MB in 220 small files).
@@ -224,7 +226,7 @@ export default defineConfig({
             // them in the background (hooks/voiceWarm.ts, the same cache) and each is kept once played.
             urlPattern: /\/voice\/[^/]+\.m4a(?:\?.*)?$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'run-voice', expiration: { maxEntries: 400, purgeOnQuotaError: true } },
+            options: { cacheName: 'run-voice', expiration: { maxEntries: 400, purgeOnQuotaError: true }, plugins: [KEEP_RIGHT_KIND] },
           },
         ],
         // HashRouter: every route is index.html, so any navigation falls back to it.
