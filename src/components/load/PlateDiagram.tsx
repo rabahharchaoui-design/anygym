@@ -295,7 +295,7 @@ type TrayProps = {
   colorMode: PlateColors;
 };
 
-/** Tray plate: tap adds one to each side, long press (400 ms) adds two; a finger that slides away adds nothing. */
+/** Tray plate: tap adds one to each side, long press (400 ms) adds two; a finger that lifts off the plate adds nothing. */
 function TrayPlate({ weight, unit, size, onAdd, once = false, colorMode }: TrayProps) {
   const press = usePressHold<number>({ ms: LONG_PRESS_MS, onTap: (w) => onAdd(w, 1), onHold: (w) => onAdd(w, 2) });
   // The tray keeps its numbers and wears the plate's colour as a stripe (PLAN 2.0d).
