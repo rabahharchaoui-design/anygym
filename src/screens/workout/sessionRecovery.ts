@@ -92,8 +92,9 @@ export function deletesFor(sessionId: string, db: AnyGymDB = defaultDb): DeleteU
       },
       expire: (s) => expireDelete(s.id, db, Infinity, own.get(s.id), true),
       // A failed Undo the user gives up on: the set stays deleted (PLAN 1.7i), for sure (1.7k).
+      // One left by an earlier app run and brought back in another open copy since stays: this rejects.
       cancel: async (s) => {
-        await cancelUndo(s.id, db, s.sessionId, own.get(s.id), true);
+        await cancelUndo(s.id, db, s.sessionId, own.get(s.id), true, isLeftOver(sessionId, s.id));
         leftOver.get(sessionId)?.delete(s.id);
       },
     });
@@ -197,4 +198,13 @@ export function disposeDeletes(sessionId: string): void {
   recoveries.delete(sessionId);
   tokens.delete(sessionId);
   leftOver.delete(sessionId);
+}
+
+/**
+ * The workout was discarded inside a delete's Undo window: this app run lets go of it, timer and all. If the
+ * discard is undone, its stored delete is one nobody was asked about, and waits for Bring it back or Keep it deleted.
+ */
+export function letGoDeletes(sessionId: string): void {
+  for (const id of tokensOf(sessionId).keys()) managers.get(sessionId)?.resolve(id);
+  disposeDeletes(sessionId);
 }

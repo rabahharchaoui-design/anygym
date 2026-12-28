@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
+import { useSetBack } from '../../hooks/useSetBack';
 import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
+import type { CloseBy } from '../../ui/closeSheet';
 import { leftTitle, type FinishAsk } from '../../lib/finishAsk';
 import { isLeftOver } from './sessionRecovery';
 import type { Unsaved } from './useFinish';
@@ -25,7 +28,7 @@ export function UnsavedSheet({ unsaved, onClose, onRetry, onFinishWithout }: Uns
   );
 }
 
-type AskProps = { ask: FinishAsk | null; onClose: () => void; onKeepGoing: () => void; onFinish: () => void; onDiscard: () => void };
+type AskProps = { ask: FinishAsk | null; onClose: (by?: CloseBy) => void; onKeepGoing: () => void; onFinish: () => void; onDiscard: () => void };
 
 /**
  * PLAN M19a: Finish asks first. Exercises left: "Finish anyway" or "Keep going". Nothing logged:
@@ -49,13 +52,19 @@ export function FinishAskSheet({ ask, onClose, onKeepGoing, onFinish, onDiscard 
   );
 }
 
-export type StuckProps = { sessionId: string; undoStuck: string[] | null; onClose: () => void; onRetry: () => void; onKeep: () => void };
+export type StuckProps = { sessionId: string; undoStuck: string[] | null; onClose: (by?: CloseBy) => void; onRetry: () => void; onKeep: () => void };
 
 /** Finish was refused: an Undo did not land. Bring the sets back, or keep them deleted. */
 export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep }: StuckProps) {
   // Deleted sets an earlier app run left without an Undo asked for (PLAN 2.0e): asked plainly. The app
   // cannot know whether it was closed, frozen or is open in another copy, so it says "may" (issue #4).
   const leftOver = !!undoStuck?.length && undoStuck.every((id) => isLeftOver(sessionId, id));
+  // One of them was brought back in another open copy of the app: this question is answered. (An Undo tapped
+  // here that a recovery finished keeps its sheet: there "Keep it deleted" is the later word, PLAN 1.7i.)
+  const answered = useSetBack(undoStuck) && leftOver;
+  useEffect(() => {
+    if (answered) onClose('settled');
+  }, [answered]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Sheet open={undoStuck !== null} onClose={onClose} label={leftOver ? 'Keep it deleted?' : 'Undo did not finish'}>
       <div className={styles.sheetBody} data-testid="undo-stuck-sheet">

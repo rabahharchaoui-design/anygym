@@ -118,6 +118,17 @@ export async function recoverDeletes(sessionId: string, db: AnyGymDB = defaultDb
   return out;
 }
 
+/** "Keep it deleted" for a set the person has brought back since: nothing was removed. */
+export class SetIsBackError extends Error {
+  constructor() {
+    super('That set is back in the workout');
+    this.name = 'SetIsBackError';
+  }
+}
+
+/** How many of these deleted sets are back in their workout. */
+export const setsBack = (ids: readonly string[], db: AnyGymDB = defaultDb): Promise<number> => db.sets.where('id').anyOf(ids).count();
+
 /**
  * The user cancelled an Undo that could not be written back (PLAN 1.7i): the set stays deleted and
  * its tombstone goes, accepted or not, so Finish does not put it back after all. One transaction
@@ -128,8 +139,10 @@ export async function recoverDeletes(sessionId: string, db: AnyGymDB = defaultDb
  * intent) is never touched, and a set is taken out again only when it was put back from that very
  * deletion (kv restoredKey), never a later restored copy, and never one changed since (PLAN SV3: the
  * newest action wins, so an older Keep deleted leaves a restored set that was then corrected).
+ * `keepBack`: nobody asked for this Undo here (a delete left by an earlier app run), so a set that is back
+ * was brought back by the person, in another open copy of the app: it stays, and this rejects (SetIsBackError).
  */
-export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId?: string, token?: string, exact = false): Promise<void> {
+export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId?: string, token?: string, exact = false, keepBack = false): Promise<void> {
   let sid = sessionId;
   // PLAN SV3: a change to the set held only in memory or the fallback (its journal write failed) is
   // newer than this Keep deleted too; journaled ones are checked in the transaction below.
@@ -144,6 +157,8 @@ export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId
       await db.tombstones.delete(id);
       if (sid) await dropUndoIntent(sid, id, db, token ?? t.token);
       if (!set) return;
+    } else if (keepBack && set) {
+      throw new SetIsBackError();
     } else if (exact || token !== undefined) {
       // No tombstone: only a copy put back from this very deletion is taken out again.
       // PLAN SV3 (saving audit 1126 #7): a change made to the restored copy since (an edit clears

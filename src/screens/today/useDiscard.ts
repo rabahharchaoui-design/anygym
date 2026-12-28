@@ -7,6 +7,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { discardRefusal, discardWorkout, type DiscardDeps } from '../../hooks/discardWorkout';
 import { useOpenGuard, useTapGuard } from '../../hooks/useTapGuard';
 import { STILL_SAVING } from '../../lib/logQueue';
+import type { CloseBy } from '../../ui/closeSheet';
 import { undoToast, type ToastMessage } from '../../ui/Toast';
 
 export const NOT_SAVED_YET = 'A set did not save. Open the workout to try again.';
@@ -57,7 +58,7 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
   }, [asked, current]);
 
   const run = async (sessionId: string, over?: DiscardDeps['over']): Promise<void> => {
-    const d = await discardWorkout(sessionId, { over });
+    const d = over ? await (await answers()).discardOver(sessionId, over) : await discardWorkout(sessionId);
     if (d) return setToast(discardedToast(d, setToast));
     const why = await discardRefusal(sessionId, { over });
     if (why !== 'deleted' || over) return say(refusedWords(why, NOT_SAVED_YET));
@@ -89,8 +90,8 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
       open: current !== null,
       sessionId: current?.sessionId ?? '',
       undoStuck: current?.ids ?? null,
-      /** Not the second tap of the double tap on Discard that opened it. */
-      onClose: () => void (guard.early() || setAsked(null)),
+      /** Not the second tap of the double tap on Discard that opened it. Back always closes it. */
+      onClose: (by?: CloseBy) => void ((!by && guard.early()) || setAsked(null)),
       onRetry: () => void answer(false),
       onKeep: () => void answer(true),
     },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { WorkoutSet } from '../../db/types';
 import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../../db/workouts';
+import { setsBack } from '../../db/tombstones';
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
 import { discardBlocker } from '../../hooks/discardWorkout';
 import { usePending } from '../../hooks/usePending';
@@ -12,6 +13,7 @@ import { snapshotPending } from '../../lib/finishPending';
 import { logQueue } from '../../lib/logQueue';
 import type { Rest } from '../../lib/rest';
 import type { ToastMessage } from '../../ui/Toast';
+import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
 import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
 import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
@@ -49,8 +51,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     stuckGuard.opened();
     setUndoStuck(ids);
   };
-  /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. */
-  const closeUndoStuck = () => void (stuckGuard.early() || setUndoStuck(null));
+  /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. Back always closes it. */
+  const closeUndoStuck = (by?: CloseBy) => void ((!by && stuckGuard.early()) || setUndoStuck(null));
 
   /**
    * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it
@@ -170,6 +172,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     const ids = undoStuck ?? [];
     setUndoStuck(null);
     if (await keepAllDeleted(deletes, ids)) await next();
+    // Brought back in another open copy of the app meanwhile: Try again would finish with it, not keep it deleted.
+    else if (await setsBack(ids).catch(() => 0)) notice(NOT_KEPT);
     else setToast(toastOf(NOT_KEPT, { label: 'Try again', onPress: () => void finishNow() }));
   };
 
