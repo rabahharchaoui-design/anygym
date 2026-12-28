@@ -1,0 +1,22 @@
+STATUS: HANDLED by Claude Dec 28: nothing new; the same four as hunt 1228-0803, all on the open list (reports/codex/open-bugs-1201.md): two-copy cases, one journal slot per row id (G: v1.1), machine settings per station (v1.1).
+
+1. **MAJOR — STILL OPEN, uncertain: Finish can miss a Log in another app context.** [useLogRow.ts:57](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:57), [workoutFinish.ts:122](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122)  
+   Log marks the row before registering its journal entry, which starts after a paint. If the IndexedDB draft-mirror write fails and another context finishes in that interval, Finish may see neither the submitted draft nor its journal entry. The delayed Log then encounters an ended workout, leaving the set out.  
+   **Fix:** Coordinate Log admission and Finish across contexts, including when Web Locks is unavailable. Under that coordination, verify the workout is active and durably register the submitted payload before admitting the Log. Retain and identify the unsaved values if registration fails. Add a test that pauses before journal registration, fails the mirror write, and finishes from another context.  
+   **Confidence:** Source-traced; this particular failure sequence has not been reproduced.
+
+2. **MAJOR — STILL OPEN, uncertain: Conflicting Logs share one journal slot.** [rowLog.ts:200](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:200), [workoutSets.ts:89](/Users/rabah/projects/anygym/src/db/workoutSets.ts:89)  
+   Two contexts can submit different values under the same draft ID. Each journal write uses that ID, and a successful Log deletes the entry by ID. One submission can replace the other’s journal entry, which the first Log can then delete. If the other values also fail to survive in a draft copy and its context is killed before conflict recovery, those values can be lost.  
+   **Fix:** Give each submission a distinct operation ID and journal record, retaining its row ID separately. Delete only the matching operation when its payload commits or the user explicitly discards it. Test conflicting submissions with failed draft persistence and interrupted recovery.  
+   **Confidence:** Source-traced; the complete failure sequence has not been reproduced. The earlier report records this stored-shape change as deferred to v1.1.
+
+3. **MAJOR — STILL OPEN, uncertain: Finish and Undo in another context can clear an unsaved warning.** [draftAutoRetry.ts:102](/Users/rabah/projects/anygym/src/lib/draftAutoRetry.ts:102)  
+   If both stores refuse typed draft values and another context finishes the workout, automatic retry treats the workout as over and clears the warning. If Finish is then undone, the first context can still hold those values only in memory without a warning; closing it could lose them.  
+   **Fix:** Keep the warning and values until they are durably stored or explicitly discarded. When the workout reopens, resume safe retry. Test failed storage followed by Finish, Undo and restart across two contexts.  
+   **Confidence:** Source-traced; not reproduced.
+
+4. **MAJOR — STILL OPEN: Machine settings can produce a wrong saved load.** [exerciseLoad.ts:63](/Users/rabah/projects/anygym/src/screens/workout/exerciseLoad.ts:63), [gyms.ts:60](/Users/rabah/projects/anygym/src/db/gyms.ts:60)  
+   Settings are keyed by exercise rather than physical station, and an unanswered cable exercise can inherit a shared cable answer. Two stations can have different starting resistance, loaded sides or stack increments, so the displayed and saved load can be wrong for the machine in use.  
+   **Fix:** Give each physical station a stable gym-specific ID, let the user select it, and associate its settings and logged loads with that ID. Ask for confirmation before applying a legacy shared cable answer. The earlier report records this as a v1.1 product decision.
+
+I reviewed the completed save, edit, delete, Undo, Finish, update and restart paths against the earlier reports. The previously reported crash-reload and conflicting-payload issues have corresponding safeguards in this checkout and are excluded. This was a read-only source review: I did not inject IndexedDB failures or terminate the app on a physical iPhone, so it does not prove every interruption ordering safe. No files were edited.
