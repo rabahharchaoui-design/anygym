@@ -21,6 +21,7 @@ import { db } from '../db/schema';
 import { startDb } from '../db/bootstrap';
 import { setNextDay } from '../db/planState';
 import { startPlanDay, startWorkout } from '../db/workouts';
+import { DeletedAskSheet } from './today/DeletedAskSheet';
 import { useDiscard } from './today/useDiscard';
 import { usePending } from '../hooks/usePending';
 import { useTapGuard } from '../hooks/useTapGuard';
@@ -65,7 +66,6 @@ import { useToastTimeout } from '../ui/useToastTimeout';
 
 /** Its own file (the workout's too), fetched once Today has loaded; its styles stay here, in their old place. */
 const TimeBudgetSheet = lazySheet(() => import('./workout/TimeBudgetSheet').then((m) => m.TimeBudgetSheet), 'How much time today?');
-
 const NO_LOGGED: Readonly<Record<string, number>> = {};
 
 export function TodayScreen() {
@@ -187,7 +187,7 @@ export function TodayScreen() {
   };
 
   // PLAN 3.5g: an empty workout in progress goes with one tap, with Undo (SPEC 13.1).
-  const discard = useDiscard(active?.id, setToast);
+  const { discard, deletedAsk } = useDiscard(active?.id, setToast);
 
   // PLAN POL2: Start shows its bar while the workout is being made (read only: the same promise).
   const starting = usePending();
@@ -274,7 +274,7 @@ export function TodayScreen() {
             onChangeDay={() => undefined}
           />
         ) : active ? (
-          <ResumeCard active={active} sets={data.value?.activeSets ?? 0} empty={!!data.value?.activeEmpty} onResume={() => void quick()} onDiscard={() => void discard()} />
+          <ResumeCard active={active} sets={data.value?.activeSets ?? 0} empty={!!data.value?.activeEmpty} onResume={() => void quick()} onDiscard={discard} />
         ) : blocked ? (
           <RecoveryCard plan={plan!} nextIndex={resolved?.anywayIndex} words={restingWords(resolved, Date.now())} onTrain={(i) => void pickDay(i)} />
         ) : plan && planState ? (
@@ -387,6 +387,7 @@ export function TodayScreen() {
         onClose={() => setSeeChanges(false)}
         changes={coach.today?.card?.kind === 'leveled_up' ? coach.today.card.changes : []}
       />
+      <DeletedAskSheet {...deletedAsk} />
       <Toast toast={toast} bottom={toastBottom} />
       {/* PLAN 3.5u: once, right after a first intake; never over a toast and its Undo. */}
       <WelcomeTour show={shouldShowTour(profile.data?.welcomeTour, { ready: data.ready && !schedule.data?.asksWeek && !failed && buildable !== null && !toast, activeWorkout: active !== null })} />

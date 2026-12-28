@@ -4,7 +4,7 @@ import { UnresolvedDeletesError, UnsavedWritesError, finishWorkout } from '../..
 import { changeCount, dropMutations, pendingMutations, retryMutations } from '../../db/mutations';
 import { discardBlocker } from '../../hooks/discardWorkout';
 import { usePending } from '../../hooks/usePending';
-import { useTapGuard } from '../../hooks/useTapGuard';
+import { useOpenGuard, useTapGuard } from '../../hooks/useTapGuard';
 import { UndoUnresolvedError, type DeleteUndo } from '../../lib/deleteUndo';
 import { clearSessionDrafts } from '../../lib/drafts';
 import { clearExtraSets } from '../../lib/extraSets';
@@ -13,7 +13,8 @@ import { logQueue } from '../../lib/logQueue';
 import type { Rest } from '../../lib/rest';
 import type { ToastMessage } from '../../ui/Toast';
 import type { useNav } from '../../ui/nav';
-import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
+import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
+import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
 import { discardFailed, failedRows, prepareFinish, retryFailed, shownRows, type ShownRow } from './rowLog';
 import type { Workout } from './useWorkout';
 import { toastOf } from './workoutToast';
@@ -43,6 +44,13 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
   /** Deleted sets whose Undo failed, when Finish was refused because of them (PLAN 1.7i). */
   const [undoStuck, setUndoStuck] = useState<string[] | null>(null);
+  const stuckGuard = useOpenGuard();
+  const askStuck = (ids: string[]) => {
+    stuckGuard.opened();
+    setUndoStuck(ids);
+  };
+  /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. */
+  const closeUndoStuck = () => void (stuckGuard.early() || setUndoStuck(null));
 
   /**
    * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it
@@ -127,12 +135,12 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     } catch (err) {
       reopen();
       // An Undo the user asked for never landed: Finish waits until it does or they cancel it.
-      if (err instanceof UndoUnresolvedError) setUndoStuck(err.ids);
+      if (err instanceof UndoUnresolvedError) askStuck(err.ids);
       else if (err instanceof UnresolvedDeletesError) {
         // A deletion this app run does not know (another tab's): brought in as unresolved, so the
         // same Restore or Keep deleted choice applies and Finish never discards it (PLAN 2.0f).
         await recoverSession(sessionId).catch(() => undefined);
-        setUndoStuck(err.ids);
+        askStuck(err.ids);
       } else if (err instanceof UnsavedWritesError) {
         // Journaled after the checks above (another tab, PLAN 2.0e): Finish refused in its own
         // transaction, nothing changed. The same choice as above.
@@ -140,7 +148,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
         const changes = await pendingMutations(sessionId).catch(() => []);
         // Settled meanwhile (the other tab's write ended): nothing to choose, so no sheet. Anything still
         // unresolved, also what cannot be listed, keeps the sheet.
-        const settled = !rows.length && !changes.length && (await discardBlocker(sessionId).catch(() => 'failed')) === null;
+        const why = await discardBlocker(sessionId).catch(() => 'failed' as const);
+        const settled = !rows.length && !changes.length && why !== 'saving' && why !== 'failed';
         if (settled) notice('Could not finish. Try again.');
         else setUnsaved({ rows: rows.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(rows) });
       } else notice('Could not finish. Try again.');
@@ -152,29 +161,16 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   const retryUndos = async () => {
     const ids = undoStuck ?? [];
     setUndoStuck(null);
-    const back = await Promise.all(
-      ids.map((id) =>
-        deletes.undo(id).then(
-          async (item) => {
-            if (item) unhide(id);
-            // Settled meanwhile by another open copy of the app (issue #4): said, never a silent finish without it.
-            return !item && (await undoEnded(id).catch(() => false)) ? 'late' : 'back';
-          },
-          () => 'failed',
-        ),
-      ),
-    );
-    if (back.every((x) => x === 'back')) await finishNow();
-    else if (!back.includes('failed')) notice('Too late to undo');
-    else notice('Could not bring that set back. Try again.');
+    const back = await bringBackDeleted(deletes, ids, unhide);
+    if (back === 'back') await finishNow();
+    else notice(back === 'late' ? TOO_LATE : NOT_BACK);
   };
-  const keepDeleted = async () => {
+  /** `next`: Finish goes on, or asks "Discard workout?" when nothing is left in it (useFinishAsk's afterKeep). */
+  const keepDeleted = async (next: () => Promise<void>) => {
     const ids = undoStuck ?? [];
     setUndoStuck(null);
-    // Finish only once every cancellation is stored, else it would put those sets back (PLAN 1.7i).
-    const done = await Promise.all(ids.map((id) => deletes.cancel(id).then(() => true, () => false)));
-    if (done.every(Boolean)) await finishNow();
-    else setToast(toastOf('Could not keep that set deleted', { label: 'Try again', onPress: () => void finishNow() }));
+    if (await keepAllDeleted(deletes, ids)) await next();
+    else setToast(toastOf(NOT_KEPT, { label: 'Try again', onPress: () => void finishNow() }));
   };
 
   /** The unsaved sets sheet: Try again writes them (then finishes), or finish without them. */
@@ -210,5 +206,5 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       unsavedBusy.current = false;
     }
   };
-  return { finish, finishNow, finishBusy: pending.busy, unsaved, setUnsaved, undoStuck, setUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
+  return { finish, finishNow, finishBusy: pending.busy, unsaved, setUnsaved, undoStuck, closeUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout };
 }
