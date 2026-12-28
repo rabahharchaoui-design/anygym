@@ -9,7 +9,6 @@ import {
   copyLoad,
   dumbbellLoad,
   enabledPlates,
-  formatWeight,
   heldAvailable,
   heldChoices,
   heldWeightOf,
@@ -23,6 +22,7 @@ import {
   type Horns,
   type LoadSetup,
 } from '../../lib/load';
+import { weightWords } from '../../lib/setWords';
 import { barForName, heldDumbbellName, heldPlateName } from '../../lib/loadTypeRule';
 import type { PromptKind } from '../../lib/equipmentPrompt';
 
@@ -297,13 +297,13 @@ export function loadSetupFor(gym: Gym, kind: Load['kind'], exerciseId: string, e
 
 /**
  * LAST TIME copy (PLAN 1.7j, SPEC 21.1): the earlier set's total on today's equipment (load.ts
- * copyLoad), or why it cannot be copied, in one plain sentence for the toast.
+ * copyLoad), or why it cannot be copied, in one plain sentence for the toast, the weight worded as
+ * every set's is ("30 lb each" for a pair of dumbbells, never the pair's total).
  */
 export function copyLastLoad(prev: Load, kind: Load['kind'], gym: Gym, exerciseId: string, exerciseName: string, bar?: BarId): { load: Load } | { load: null; why: string } {
   const barId = kind === 'barbell' ? barIdFor(exerciseName, bar) : undefined;
   const r = copyLoad(prev, kind, { unit: gym.unit, ...loadSetupFor(gym, kind, exerciseId, exerciseName, bar) }, barId);
   if (r.load) return r;
-  const weight = prev.kind === 'bodyweight' ? `+${formatWeight(prev.added ?? 0, prev.unit)}` : formatWeight(prev.total, prev.unit);
   switch (r.why) {
     case 'unit':
       return { load: null, why: `Last time was in ${prev.unit}, so the weight was not copied. Reps copied.` };
@@ -312,7 +312,7 @@ export function copyLastLoad(prev: Load, kind: Load['kind'], gym: Gym, exerciseI
     case 'base':
       return { load: null, why: kind === 'barbell' ? 'Set the bar weight first to copy the weight. Reps copied.' : 'Set the starting weight first to copy the weight. Reps copied.' };
     case 'inexact':
-      return { load: null, why: `${weight} cannot be made exactly with today's equipment. Reps copied.` };
+      return { load: null, why: `${weightWords(prev) ?? 'That weight'} cannot be made exactly with today's equipment. Reps copied.` };
     case 'horns':
       return { load: null, why: 'Last time the plates were counted another way, so the weight was not copied. Reps copied.' };
   }

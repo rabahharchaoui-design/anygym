@@ -134,6 +134,23 @@ describe('(6) LAST TIME copies the stored total on today\'s equipment', () => {
     expect(r.load).toBeNull();
     expect(!r.load && r.why).toBe("50 lb cannot be made exactly with today's equipment. Reps copied.");
   });
+
+  it('a refusal names the weight as the app shows it: a pair of dumbbells per hand, every other load its own weight', () => {
+    const at = (unit: 'lb' | 'kg'): Gym => ({ ...makeGym({ name: 'Club', type: 'full', unit }, 1), dumbbellRange: { min: 40, max: 50, step: 5 } });
+    const why = (load: Load, name: string) => {
+      const r = copyLastLoad(load, load.kind, at(load.unit), 'x', name);
+      return r.load ? 'copied' : r.why;
+    };
+    const refused = (w: string) => `${w} cannot be made exactly with today's equipment. Reps copied.`;
+    expect(why(dumbbellLoad(30, 'lb'), 'Dumbbell Bench Press')).toBe(refused('30 lb each'));
+    expect(why(dumbbellLoad(12.5, 'kg'), 'Dumbbell Bench Press')).toBe(refused('12.5 kg each'));
+    expect(why(dumbbellLoad(3.125, 'lb'), 'Dumbbell Lateral Raise')).toBe(refused('3.125 lb each'));
+    // One dumbbell: its own weight, no "each".
+    expect(why(singleLoad(30, 'lb'), 'Goblet Squat')).toBe(refused('30 lb'));
+    expect(why(singleLoad(3.125, 'lb'), 'Goblet Squat')).toBe(refused('3.125 lb'));
+    // A machine keeps its total, the added weight included.
+    expect(why(stackLoad(52.5, 'lb', 2.5), 'Lat Pulldown')).toBe(refused('55 lb'));
+  });
 });
 
 describe('(7) held plates pick from the enabled plates', () => {
