@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Sheet, SheetFooter } from '../../ui/Sheet';
+import { Button } from '../../ui/Button';
 import type { BarId, Gym, Load, Unit } from '../../db/types';
 import { SetLoadInput } from './SetLoadInput';
 import { BAR_PROMPTS, barIdFor, confirmablePick, currentLoad, machineQuestions } from './exerciseLoad';
@@ -145,9 +146,11 @@ function WeightBody({
         padInSheet
       />
       <SheetFooter>
-        <button type="button" className={`${styles.logButton} pressable`} disabled={!canDone} onClick={() => void confirm()}>
+        {/* The paired size, on one line: a held Done says a whole sentence, and at the big size it
+            wrapped and pushed the plates under the bar (PLAN FIT2). */}
+        <Button size="md" fit disabled={!canDone} onClick={() => void confirm()}>
           {held ?? 'Done'}
-        </button>
+        </Button>
       </SheetFooter>
     </div>
   );

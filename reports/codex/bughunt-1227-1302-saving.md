@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 27: all three are covered by the Dec 27 checkpoint bfe2ee01 (crash screen checks before it says saved; value comparison at Finish and the two-context tests); the review read the older checkout.
+
 I found one confirmed data-loss risk and two unresolved cross-context risks in the current checkout. All three appeared in earlier reports and are **STILL OPEN** here.
 
 1. **MAJOR — STILL OPEN: Crash recovery can erase a set or correction held only in memory.**  

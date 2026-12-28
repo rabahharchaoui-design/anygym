@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { TopBar } from '../../ui/TopBar';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/Button';
+import { FilePicker } from '../../ui/FilePicker';
 import type { ToastMessage } from '../../ui/Toast';
 import { cleanName, displayName, monogram } from '../../lib/profileName';
 import { PhotoError } from '../../lib/profilePhotoEncode';
@@ -14,7 +15,6 @@ import { isStorageFull } from '../../lib/storageFull';
 import { choosePhoto, dropPhoto, putPhotoBack, type ProfilePhoto } from '../../hooks/useYou';
 import { YouLevel } from './YouLevel';
 import styles from './YouHeader.module.css';
-import settingsStyles from '../Settings.module.css';
 // The sheet's words look like the Auto level up sheet's (one copy of that style).
 import sheetStyles from './AutoLevelUp.module.css';
 
@@ -30,8 +30,7 @@ export function YouHeader({ name, photo, toast }: Props) {
   const letter = monogram(name);
   const round = photo.url || letter;
 
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
+  const pick = async (file: File) => {
     setBusy(true);
     try {
       await choosePhoto(file);
@@ -81,20 +80,7 @@ export function YouHeader({ name, photo, toast }: Props) {
         {/* PLAN 5.2: the level and XP, one line under the name. */}
         <YouLevel />
       </TopBar>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        className={settingsStyles.file}
-        tabIndex={-1}
-        aria-hidden="true"
-        data-testid="you-photo-file"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          void pick(file);
-        }}
-      />
+      <FilePicker ref={fileRef} accept="image/*" onFile={(f) => void pick(f)} testId="you-photo-file" />
       <Sheet open={sheet} onClose={() => setSheet(false)} label="Your photo">
         <div className={sheetStyles.body} data-testid="you-photo-sheet">
           <h2 className={sheetStyles.title}>Your photo</h2>

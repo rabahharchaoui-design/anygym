@@ -16,6 +16,7 @@ import { effortOf } from '../../db/coach';
 import { useLive } from '../../hooks/useLive';
 import { UpNextCard, useUpNextState } from './UpNext';
 import { LoadError } from '../../components/LoadError';
+import { ScrollSpot } from '../../ui/ScrollSpot';
 import styles from './DayList.module.css';
 
 type Props = {
@@ -118,7 +119,7 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
     const rest = w.userRestOf(e.exerciseId) ?? e.statedRest;
     const name = w.nameOf(e.exerciseId);
     const swap = w.swapOf(e.exerciseId);
-    const line = swapLine(swap);
+    const line = swapLine(swap, w.gym);
     return (
       <li key={e.exerciseId} className={styles.rowItem}>
         <button
@@ -211,6 +212,8 @@ export function DayList({ w, heroId, onOpen, onAdd, effortFor = null, still = fa
 
   return (
     <main className={styles.main} ref={mainRef} aria-label={title} data-pill={(!still && !w.isQuick && !!nextEntry) || undefined}>
+      {/* PLAN POL1: back from an exercise (or under the edge swipe), the list is where it was left. */}
+      <ScrollSpot route={`workout/${w.session?.id ?? sessionId}`} restore save={!still} anchor="data-row" />
       <header className={styles.titleBlock}>
         <h1 className={styles.title} data-testid="workout-title">
           {title}

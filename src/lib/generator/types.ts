@@ -1,4 +1,5 @@
 // The generator's inputs, its dependencies, the shipped JSON shape, and the working model.
+import type { GymType } from '../../db/types';
 import type { CardioFavoriteId, CardioId, ExperienceId, FocusId, FocusPickId, ScheduleStyle, GoalId, PlaceAnswer, StyleId } from '../intake/options';
 import type { CardioMove } from '../cardio';
 import type { Muscle, Profile } from '../order';
@@ -29,6 +30,8 @@ export type GeneratorInput = {
   cardioFavorites?: readonly CardioFavoriteId[];
   gym: GymKit;
   place?: PlaceAnswer;
+  /** Issue 21: the gym's own kind, when the gym came from a backup and may not say its place. */
+  gymType?: GymType;
   /** Frozen curated plans: their own id, name, summary and gym type. */
   meta?: { id: string; name: string; summary: string; gymType: string };
   /**

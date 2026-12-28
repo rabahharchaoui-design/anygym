@@ -45,6 +45,37 @@ export async function locationOff(page: Page) {
   });
 }
 
+type HeldGps = { __geo: { ok: PositionCallback[]; fail: PositionErrorCallback[]; cleared: number[] } };
+
+/** Location allowed, and a watch that answers only when the test says so (failWatches, fixOnNewest). Call before goto. */
+export async function heldGps(page: Page) {
+  await page.addInitScript(() => {
+    const g: HeldGps['__geo'] = { ok: [], fail: [], cleared: [] };
+    (window as unknown as HeldGps).__geo = g;
+    const geolocation = {
+      watchPosition: (ok: PositionCallback, fail: PositionErrorCallback) => (g.ok.push(ok), g.fail.push(fail), g.ok.length),
+      clearWatch: (id: number) => void g.cleared.push(id),
+      getCurrentPosition: () => undefined,
+    };
+    Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => geolocation });
+    const status = { state: 'granted', addEventListener: () => undefined, removeEventListener: () => undefined };
+    Object.defineProperty(Navigator.prototype, 'permissions', { configurable: true, get: () => ({ query: () => Promise.resolve(status) }) });
+  });
+}
+export const watches = (page: Page) => page.evaluate(() => (window as unknown as HeldGps).__geo.ok.length);
+/** Every watch fails: 1 location refused, 2 no position, 3 timed out. */
+export const failWatches = (page: Page, code: 1 | 2 | 3) =>
+  page.evaluate((c) => (window as unknown as HeldGps).__geo.fail.forEach((f) => f({ code: c, message: 'test', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError)), code);
+/** The newest watch reports a position `north` meters up from PARK, now. */
+export const fixOnNewest = (page: Page, north = 0, accuracy = 8) =>
+  page.evaluate(
+    ([latitude, longitude, acc]) => {
+      const g = (window as unknown as HeldGps).__geo;
+      g.ok[g.ok.length - 1]!({ coords: { latitude, longitude, accuracy: acc }, timestamp: Date.now() } as GeolocationPosition);
+    },
+    [PARK.latitude + north / M_PER_DEG, PARK.longitude, accuracy] as const,
+  );
+
 /** Ends the live run with the one second hold and throws the (empty) run away: back on the start screen. */
 export async function endAndDiscard(page: Page) {
   await holdFor(page, page.getByTestId('live-end'), 1250);

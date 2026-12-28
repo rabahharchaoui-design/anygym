@@ -93,7 +93,7 @@ export function stepBody(step: Exclude<ScreenId, 'reveal' | 'noPlan'> | ScreenId
     case 'cardio':
       return <CardioStep cardio={answers.cardio} favorites={answers.cardioFavorites} onCardio={(id) => h.set('cardio', id)} onFavorites={(v) => h.set('cardioFavorites', v)} />;
     case 'units':
-      return <UnitsStep value={answers.units!} onChange={(v) => h.set('units', v)} />;
+      return <UnitsStep value={answers.units!} onChange={(v) => h.set('units', v)} weight={!answers.gymKept} />;
     case 'equipment':
       return (
         <EquipmentStep

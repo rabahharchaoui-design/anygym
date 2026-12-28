@@ -1,0 +1,9 @@
+1. **MAJOR — STILL OPEN, uncertain: Finish in another app context may omit a tapped set when the draft mirror fails.** [useLogRow.ts:57](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:57), [workoutFinish.ts:134](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:134)
+
+   Log marks the row before its journal registration, which starts after a paint. If the IndexedDB draft-mirror write fails and another context finishes during that interval, that context may see neither the submission nor its journal entry. The workout could finish without the set; the later Log then finds an ended workout. The logging context has a warning for a set that did not save, but the set is absent from the finished workout.
+
+   **Fix:** Coordinate Log admission and Finish across contexts. Under that coordination, verify that the workout is active and durably register the submission before treating it as admitted; retain and clearly identify the values if registration fails. Provide cross-context coordination when Web Locks is unavailable. Add a failure-injection test that pauses before journal registration, fails the mirror write, and finishes from a second context.
+
+   **Confidence:** Source-traced, not reproduced. The [earlier report](/Users/rabah/projects/anygym/reports/codex/bughunt-1227-1302-saving.md) was marked handled, with the cross-context case disputed based on transaction-ordering tests. I cannot establish from this review that those tests cover this specific failed-mirror interval, so I cannot call it confirmed or fixed.
+
+The earlier crash-reload and conflicting-journal findings have corresponding safeguards in the current source and are not repeated. I reviewed the built Log, Edit, Delete, Undo, Finish, update and restart paths, but did not run fault-injection tests or kill the app on a physical iPhone; this review cannot establish safety for every interruption ordering. No files were edited.

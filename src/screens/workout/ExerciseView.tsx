@@ -10,6 +10,7 @@ import { SetTypeSheet } from './SetTypeSheet';
 import { ExerciseHead } from './ExerciseHead';
 import { WeightHero } from './WeightHero';
 import { LogSetButton } from './LogSetButton';
+import { UnsavedNotice } from './UnsavedNotice';
 import { HowToSlot } from './HowToSlot';
 import type { Rest } from '../../lib/rest';
 import { WeightSheet, type WeightPick } from './WeightSheet';
@@ -45,6 +46,8 @@ type Props = {
   justDone?: boolean;
   /** The running rest, for the clock at the top right (board 02). */
   rest?: Rest | null;
+  /** Only a picture of it under an edge swipe (WorkoutUnder): a hold that reaches its target logs nothing here. */
+  still?: boolean;
 };
 
 /**
@@ -53,13 +56,13 @@ type Props = {
  * as short plain lines already filled with today's targets, and "Log set" over the ice blue line.
  * Logging a set is one tap (Log set, or a line's ✓). The demo is one tap away (the name).
  */
-export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false }: Props) {
+export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, onAskLoadType, onMenu, onSwipeNext, onNotice, onRemoveSet, onUndoable, position = null, rest = null, justDone = false, still = false }: Props) {
   const rx = useExerciseRows(w, sessionId, exerciseId);
   const { gym, name, entry, swappedFor, groupNext, kind, bar, progression, logged, timed, slots, slotOf, rows, current, sending, fresh, running, liveSeconds, blockedOf, testSet, idOf } = rx;
   // The rest tone's audio context, made while idle so the first ✓ stays light (PLAN 2.2d).
-  useEffect(() => warmAudio(), []);
+  useEffect(() => (still ? undefined : warmAudio()), [still]);
 
-  const { log, toggleWatch } = useLogRow({ rx, onLogged, onNotice });
+  const { log, toggleWatch } = useLogRow({ rx, onLogged, onNotice, still });
   const ed = useRowEditors({ rx, onNotice });
   const { picking, setPicking, editing, setEditing, nudge, editRow, latest, toggleEditor, applyWeight, copyLast, onBlocked } = ed;
   const { typing, setTyping, pickType, claimRow, removeRow, latestRemove, removeLogged, removeFromSheet } = useRowTypes({ rx, ed, onNotice, onRemoveSet, onUndoable });
@@ -81,9 +84,12 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
     if (dx < -80) onSwipeNext();
   };
 
+  const canLog = !!kind && !!progression && !!current && !groupNext;
+
   return (
     <main className={frame.exMain} data-testid={`exercise-${exerciseId}`} aria-label={name} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       <ExerciseHead exerciseId={exerciseId} justDone={justDone ? `${sessionId}:${exerciseId}` : null} name={name} info={info} note={note} targetText={targetText} entry={entry} position={position} rest={rest} onMenu={onMenu} />
+      {!canLog && <UnsavedNotice at="exercise" />}
 
       {kind && kind !== 'timed' && progression && current && (
         <WeightHero kind={kind} unit={gym.unit} row={current} label={rowName(current)} colorMode={gym.plateColors} onPick={(r) => setPicking({ id: idOf(r), row: r })} />
@@ -237,7 +243,7 @@ export function ExerciseView({ w, sessionId, exerciseId, onLogged, onEditSet, on
 
       {/* Board 02: "Log set" is the anchor of the screen, pinned at the bottom above the rest bar and
           the safe area; the set lines scroll under it. It logs the current line, as its square does. */}
-      {kind && progression && current && !groupNext && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} swipeTip={logged.length > 0 && !nudge && !allDone} />}
+      {canLog && <LogSetButton row={current} blocked={blockedOf(current) !== null} onLog={(r) => void log(r)} onBlocked={onBlocked} submitted={slots[slotOf(current)]?.submitted !== undefined} swipeTip={logged.length > 0 && !nudge && !allDone} />}
 
       {/* PLAN HT1: the How to section, after the whole logger (Log set included) and past the first
           screen: the logger is laid out exactly as without it. */}

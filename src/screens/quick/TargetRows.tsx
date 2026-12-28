@@ -7,6 +7,7 @@ import { countLine, shortLine, type Concept } from '../../lib/quick';
 import { TARGET_TITLE } from '../../lib/quickCards';
 import type { TargetRow } from '../../lib/quickTargets';
 import { Skeleton } from '../../ui/Skeleton';
+import { Reveal } from '../../ui/Reveal';
 import { TypeRow } from '../../ui/TypeRow';
 import styles from './Quick.module.css';
 
@@ -20,17 +21,28 @@ type Props = {
   plan: Concept | null;
   rows: readonly TargetRow[] | null;
   onPick: (key: string, concept: Concept) => void;
+  /** Opens the gym's equipment at the dumbbells (a row that only waits for them). */
+  onSetRack: () => void;
 };
 
-export function TargetRows({ plan, rows, onPick }: Props) {
-  if (!rows)
-    return (
-      <div className={styles.targets} data-testid="targets-loading">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} height={64} />
-        ))}
-      </div>
-    );
+const LOADING = (
+  <div className={styles.targets} data-testid="targets-loading">
+    {Array.from({ length: 8 }, (_, i) => (
+      <Skeleton key={i} height={64} />
+    ))}
+  </div>
+);
+
+/** PLAN POL1: on a first open the rows fade in over their skeleton (ui/Reveal). */
+export function TargetRows(props: Props) {
+  return (
+    <Reveal waiting={!props.rows} skeleton={LOADING}>
+      {props.rows && <Rows {...props} rows={props.rows} />}
+    </Reveal>
+  );
+}
+
+function Rows({ plan, rows, onPick, onSetRack }: Props & { rows: readonly TargetRow[] }) {
   return (
     <div className={styles.targets} data-testid="target-rows">
       {plan && (
@@ -48,7 +60,7 @@ export function TargetRows({ plan, rows, onPick }: Props) {
         const key = targetKey(entry.id);
         const data = { 'data-target': entry.id, 'data-key': key, 'data-available': String(build.ok), 'data-recommended': entry.recommended ? '' : undefined };
         if (!build.ok)
-          return <TypeRow key={key} title={entry.title} lines={[build.words]} testId={`target-${entry.id}`} data={data} titleTestId="concept-title" lineTestIds={['target-missing']} />;
+          return <TypeRow key={key} title={entry.title} lines={[build.words]} onPress={build.setRack ? onSetRack : null} testId={`target-${entry.id}`} data={data} titleTestId="concept-title" lineTestIds={['target-missing']} />;
         // Best for today names what it builds; the fact or the no history line is the hook's own.
         const builds = entry.id === 'best' ? TARGET_TITLE[entry.builds] : null;
         return (

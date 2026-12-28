@@ -1,7 +1,9 @@
 // Per gym, per machine weight answers (SPEC 5.3 first use prompt). Every write is transactional.
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { BarId, EquipmentWeight, Gym, PlateColors, Unit } from './types';
-import { defaultBars, defaultPlateInventory, defaultStackStep, equipmentPreset, sharedKey } from './gyms';
+import { sharedKey } from './gyms';
+import { oldSwitchFound } from './gymCheck';
+import { gymInUnit } from './gymUnitAnswers';
 import { preserveLegacyBars } from './history';
 
 /** Machines whose answer is also a bar weight in `gym.bars`, kept in sync in the same write. */
@@ -83,9 +85,10 @@ export async function setPlateColors(gymId: string, mode: PlateColors, db: AnyGy
 
 /**
  * lb or kg for a gym (SPEC 3: the unit is per gym). Every weight the gym stores is in its unit, so
- * switching starts its plates, bars, stack step and dumbbells over from that unit's defaults and
- * clears the answers given in the other unit (EZ, trap, Smith, starting weights): never a converted
- * guess. The plate color choice stays. The same unit again changes nothing.
+ * switching keeps its plates, bars, stack step, dumbbells and machine answers for that unit and brings
+ * back the ones given in the new unit before (gymUnitAnswers.ts). A unit never answered starts from its
+ * standards with no rack: never a converted guess, never a preset rack. The plate color choice stays.
+ * The same unit again changes nothing.
  * Before the gym changes, older sets logged here without a bar id get the bar their stored
  * evidence resolves to on the gym as it is (PLAN 2.0c, preserveLegacyBars), in the same
  * transaction: a legacy Smith set never turns into Olympic history after the switch.
@@ -97,16 +100,9 @@ export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defau
     if (!gym) throw new Error('Gym not found');
     if (gym.unit === unit) return gym;
     await preserveLegacyBars(db, gym);
-    const preset = equipmentPreset(gym.type, unit);
-    const next: Gym = {
-      ...gym,
-      unit,
-      bars: defaultBars(unit),
-      stackStep: defaultStackStep(unit),
-      plateInventory: defaultPlateInventory(unit),
-      equipmentWeights: {},
-      dumbbellRange: gym.dumbbellRange ? (preset.dumbbellRange ?? null) : null,
-    };
+    const next = gymInUnit(gym, unit);
+    // The rack it leaves may be one the old switch put there, not asked about yet: noted beside its confirmation, so it is asked once it is back.
+    if (next.otherUnit && (await oldSwitchFound({ ...gym, dumbbellRange: gym.dumbbellRange ?? gym.rackAside ?? null }, db))) next.otherUnit.rackDoubt = gym.equipmentCheckedAt!;
     await db.gyms.put(next);
     return next;
   });

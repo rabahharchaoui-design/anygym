@@ -13,7 +13,7 @@ import { logQueue } from '../../lib/logQueue';
 import type { Rest } from '../../lib/rest';
 import type { ToastMessage } from '../../ui/Toast';
 import type { useNav } from '../../ui/nav';
-import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
+import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
 import { discardFailed, failedRows, prepareFinish, retryFailed, shownRows, type ShownRow } from './rowLog';
 import type { Workout } from './useWorkout';
 import { toastOf } from './workoutToast';
@@ -155,15 +155,17 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     const back = await Promise.all(
       ids.map((id) =>
         deletes.undo(id).then(
-          (item) => {
+          async (item) => {
             if (item) unhide(id);
-            return true;
+            // Settled meanwhile by another open copy of the app (issue #4): said, never a silent finish without it.
+            return !item && (await undoEnded(id).catch(() => false)) ? 'late' : 'back';
           },
-          () => false,
+          () => 'failed',
         ),
       ),
     );
-    if (back.every(Boolean)) await finishNow();
+    if (back.every((x) => x === 'back')) await finishNow();
+    else if (!back.includes('failed')) notice('Too late to undo');
     else notice('Could not bring that set back. Try again.');
   };
   const keepDeleted = async () => {

@@ -13,6 +13,7 @@ import { GYM_TYPE_OF, goalsOf, type IntakeAnswers } from './funnel';
 import { EASY_ON, labelOf, WEEKDAYS, type GoalId, type PlaceAnswer } from './options';
 import { beginnerMatch, forThisPlace, offeredTo } from './beginnerPick';
 import { planFit, swappedLine, type PlanFit } from './planFit';
+import { saidPlace } from './keptGym';
 import { yourPlanWords } from './yourPlan';
 import type { Applied } from '../generator';
 import { cap } from '../words';
@@ -156,7 +157,7 @@ export function explainPick(plan: Plan, a: IntakeAnswers, swapped = 0, skipped =
 
   // The follow up to decision 9 (Dec 26): a no equipment plan is never "picked for your equipment" where there is gear.
   const elsewhere = a.experience === 'new' && !forThisPlace(plan, a);
-  const gym = plan.gymType === 'full' ? (a.place === 'mix' ? 'your full gym days' : 'your full gym') : 'your equipment';
+  const gym = plan.gymType === 'full' && (!a.gymKept || saidPlace(a)) ? (a.place === 'mix' ? 'your full gym days' : 'your full gym') : 'your equipment';
   const used = [gym];
   if (goalMatch) used.push(`your ${GOAL_WORD[main!]} goal`);
   if (alsoMatch) used.push(`your second goal (${GOAL_WORD[also!]})`);

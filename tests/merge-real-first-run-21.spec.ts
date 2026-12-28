@@ -1,9 +1,10 @@
 // Issue #21, still open: Restore, Merge on a new phone leaves two gyms named "My Gym". This walks the REAL
-// first run: a new phone is sent to /welcome (no tabs, no Restore there), the place question cannot be
-// skipped, and finishing the questions writes the place and equipment to the gym first start made. So by
-// the time Restore can be reached that gym is never untouched. A first fix looked for an untouched gym and
+// first run: a new phone is sent to /welcome (no tabs; since Dec 27 it offers Restore a backup, the owner's
+// answer to this issue, tests/welcome-restore-21.spec.ts), the place question cannot be skipped, and finishing the questions writes the place and equipment to the gym first start made. So by
+// the time You's Restore can be reached that gym is never untouched. A first fix looked for an untouched gym and
 // was taken out again: its spec used the fixtures' "intake done" flag, which skips all of this.
 import { expect, test, type Page } from './fixtures';
+import { newPhone } from './helpers/newPhone';
 import { bar185, dbAll, navIdle, seedFinished } from './workout-helpers';
 
 test.use({ intake: 'fresh' });
@@ -47,20 +48,6 @@ async function firstRunToYou(page: Page) {
   await page.getByTestId('welcome-tour').getByRole('button', { name: 'Skip' }).tap();
   await page.getByTestId('tab-you').tap();
   await expect(page.getByTestId('backup')).toBeVisible();
-}
-
-/** A new phone: nothing of the app left on it. */
-async function newPhone(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        localStorage.clear();
-        const req = indexedDB.deleteDatabase('anygym');
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      }),
-  );
-  await page.goto('about:blank');
 }
 
 test('issue 21: the real first run, then Restore and Merge of a one gym backup, leaves one My Gym', async ({ page }) => {

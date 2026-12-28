@@ -2,9 +2,9 @@
 // minutes really is shorter, else "Your plan" as the plan has it. Pure. Moved out of quick.ts (code organization).
 import type { Concept, PlanPart, QuickDeps, QuickItem } from './quick';
 import { type DayTrim, applyTrim } from './timeBudget';
-import { EQUIPMENT_LABEL } from './intake/options';
+import { gymLacks } from './missingGear';
 import type { GymKit } from './picker';
-import { JOINT_WORD, gearOf, hasGear, mainMuscles, quickAvoids } from './quickShow';
+import { JOINT_WORD, gearOf, mainMuscles, quickAvoids } from './quickShow';
 import { withNotes } from './quickNotes';
 import { type Plan, type PlanBlock, type PlanDay, blockRest, estimateDayMinutes, itemTarget } from './plans';
 import { type Profile, canPair, easyOnAvoids, isCompound, isHeavy } from './order';
@@ -197,9 +197,8 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
   const part: PlanPart = { planId: plan.id, dayIndex, weekIndex, day, trim };
   // 3.5b round 4 (M10): a plan move put in for the plan's own says why the plan's one is not here.
   const whyReplaced = (slot: string): string => {
-    const r = requiresOf(data, slot);
-    const missing = r?.find((g) => !g.some((x) => hasGear(x, gym)));
-    if (missing?.length) return `your gym has no ${EQUIPMENT_LABEL[missing[0]!].toLowerCase()}`;
+    const missing = gymLacks(requiresOf(data, slot), gym);
+    if (missing) return missing;
     if (neverKeys.has(data.sameAs(slot))) return 'you asked never to see it';
     const joints = (input.easyOn ?? []).filter((j) => JOINT_WORD[j] && quickAvoids([j], deps.profile(slot)));
     if (joints.length) return `easy on your ${wordList(joints.map((j) => JOINT_WORD[j]!), 2)}`;

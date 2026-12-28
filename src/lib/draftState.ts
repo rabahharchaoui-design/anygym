@@ -29,7 +29,7 @@ export function read(s: StorageLike): Store {
  * into what storage held: a draft only memory kept comes back after a reload once storage works
  * again, and a cleared draft stays cleared.
  */
-export type Memory = { session: string | null; drafts: Map<string, Draft>; failed: boolean; dirty: Set<string>; /** The latest persistRows run: only it publishes to localStorage. */ persist?: number; /** localStorage took the latest whole copy (TF1: then nothing is only in memory). */ local?: boolean };
+export type Memory = { session: string | null; drafts: Map<string, Draft>; /** Something typed is known to be in no store (draftUnsaved.ts). */ unsaved: boolean; dirty: Set<string>; /** The latest persistRows run: only it publishes to localStorage. */ persist?: number; /** localStorage took the latest whole copy (TF1: then nothing is only in memory). */ local?: boolean };
 const memories = new WeakMap<object, Memory>();
 export const NO_STORAGE = {};
 
@@ -37,7 +37,7 @@ export function memoryOf(s: StorageLike | null): Memory {
   const k = s ?? NO_STORAGE;
   let m = memories.get(k);
   if (!m) {
-    m = { session: null, drafts: new Map(), failed: false, dirty: new Set() };
+    m = { session: null, drafts: new Map(), unsaved: false, dirty: new Set() };
     memories.set(k, m);
   }
   return m;

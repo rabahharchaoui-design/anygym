@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { TabBar } from '../ui/TabBar';
 import { ResumeBar } from '../ui/ResumeBar';
@@ -10,12 +10,15 @@ import { useLive } from '../hooks/useLive';
 import { EdgeSwipe } from '../ui/EdgeSwipe';
 import { hasBackStep, runBackStep } from '../ui/backStep';
 import { backTo } from '../ui/backTrail';
-import { playTabArrival, takeEntering, useNav } from '../ui/nav';
+import { depthOf, lastNavMove, playTabArrival, takeEntering, useNav } from '../ui/nav';
+import { ArrivalSpot, ScrollSpot } from '../ui/ScrollSpot';
+import { arrivalRestores, recallSpot } from '../lib/scrollMemory';
 import { playEntranceWhenDrawn } from '../ui/entrance';
 import { TodayScreen } from '../screens/TodayScreen';
 import { PlansScreen } from '../screens/plans/PlansScreen';
 import { PlacePlans } from '../screens/plans/PlacePlans';
-import { HistoryScreen, SettingsScreen } from '../screens/lazyScreens';
+import { HistoryScreen, QuickScreen, SettingsScreen, WorkoutUnder } from '../screens/lazyScreens';
+import type { CameFrom } from '../ui/takeTo';
 import styles from './AppShell.module.css';
 
 /** The screen a pushed screen goes back to (null on a tab root). */
@@ -40,11 +43,13 @@ const UNDER: Record<string, () => ReactNode> = {
   '/plans': () => <PlansScreen />,
   '/history': () => <HistoryScreen />,
   '/settings': () => <SettingsScreen />,
+  '/quick': () => <QuickScreen />,
 };
 
 /** The screen drawn under an edge swipe back to `parent` (a place's plan list reads its own URL). */
 function underFor(parent: string): ReactNode {
   if (parent.startsWith('/plans/place/')) return <PlacePlans placeId={parent.slice('/plans/place/'.length)} />;
+  if (parent.startsWith('/workout/')) return <WorkoutUnder path={parent} />;
   return UNDER[parent]?.() ?? null;
 }
 
@@ -53,11 +58,24 @@ function underFor(parent: string): ReactNode {
  * floating tab bar never rubber-bands with it). Pushed screens get the interactive edge swipe back.
  */
 export function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const outlet = useOutlet();
   const go = useNav();
   const layerRef = useRef<HTMLElement>(null);
-  const parent = parentOf(pathname);
+  // A gym's equipment opened from a picker with no rack goes back to that picker's screen, as its Back button does.
+  const sentFrom = pathname.startsWith('/settings/gyms/') ? (state as CameFrom | null)?.back : undefined;
+  const parent = sentFrom ?? parentOf(pathname);
+  // PLAN POL1: Back and a tab switch show the screen where it was scrolled; a push starts at the top.
+  const lastPath = useRef<string | null>(null);
+  const back = useMemo(() => {
+    const move = lastNavMove();
+    const kind = move && move.from === lastPath.current ? move.kind : 'none';
+    return arrivalRestores(kind, lastPath.current === null ? null : depthOf(lastPath.current), depthOf(pathname));
+  }, [pathname]);
+  useEffect(() => {
+    lastPath.current = pathname;
+  }, [pathname]);
+  const arrival = back ? recallSpot(pathname) : null;
   // PLAN 3.5w: a tab switch moves only the arriving screen (never the tab bar), before its first paint.
   useLayoutEffect(() => {
     playTabArrival(layerRef.current);
@@ -89,9 +107,12 @@ export function AppShell() {
     <div className={styles.shell} data-shell data-resume={resuming || running || undefined}>
       <div className={styles.stage}>
         <main key={pathname} ref={layerRef} className={styles.page} data-scroller>
+          <ScrollSpot route={pathname} restore={back} />
           {/* Always a little taller than the screen, so a large title can hand over to the compact
               one on short pages too (iOS pages always scroll). */}
-          <div className={styles.content}>{outlet}</div>
+          <ArrivalSpot.Provider value={arrival}>
+            <div className={styles.content}>{outlet}</div>
+          </ArrivalSpot.Provider>
         </main>
         {parent && (
           <EdgeSwipe
@@ -101,7 +122,13 @@ export function AppShell() {
             onBack={() => runBackStep() || backTo(go, parent, 'none')}
             under={() => (
               <div className={styles.page} data-scroller>
-                {hasBackStep() ? null : underFor(parent)}
+                {hasBackStep() ? null : (
+                  <>
+                    {/* PLAN POL1: the screen under the finger is where Back will show it. */}
+                    <ScrollSpot route={parent} restore save={false} />
+                    <ArrivalSpot.Provider value={recallSpot(parent)}>{underFor(parent)}</ArrivalSpot.Provider>
+                  </>
+                )}
               </div>
             )}
           />

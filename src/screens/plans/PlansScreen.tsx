@@ -5,7 +5,7 @@ import { PLANS, basePlanOf, isGeneratedId, planById } from '../../data/plans';
 import { PLACE_TILES } from '../../data/places';
 import { getPlanState } from '../../db/planState';
 import { savedPlanRows, type SavedPlanRow } from '../../db/savedPlans';
-import { PLAN_READ_FAILED, savedPlanDetail } from '../../lib/plan/savedPlanWords';
+import { PLANS_LIST_FAILED, PLAN_READ_FAILED, savedPlanDetail } from '../../lib/plan/savedPlanWords';
 import { useProfile } from '../../hooks/useProfile';
 import { useLive } from '../../hooks/useLive';
 import { useSchedule } from '../../hooks/useSchedule';
@@ -49,6 +49,10 @@ export function PlansScreen() {
   const saved = useLive(() => savedPlanRows(), [], { key: 'savedPlanRows' });
   const activeBase = basePlanOf(activeId);
   const mine = yourPlans(saved.data ?? [], isGeneratedId(activeId) ? activeBase : undefined);
+  // Issue #49: this list's own read failed: said in its section. While a line above already offers Try
+  // again, that one retries this list too, so one failure of the phone's storage is one line.
+  const retryList = () => void (saved.error && saved.retry());
+  const listFailed = !!saved.error && !state.error && registry.state !== 'failed';
   const unread = !!activeId && !plan && registry.state !== 'ready';
   const sched = schedule.data;
   const flexible = sched?.style !== 'fixed';
@@ -63,20 +67,23 @@ export function PlansScreen() {
         </p>
       </TopBar>
       {/* Bug hunt Dec 24: the plan in use could not be read: a failed read with Try again, never "Pick one". */}
-      {state.error && <LoadError text={PLAN_READ_FAILED} onRetry={state.retry} />}
-      {registry.state === 'failed' && <LoadError text={registryWords(registry.missing)} onRetry={registry.retry} />}
+      {state.error && <LoadError text={PLAN_READ_FAILED} onRetry={() => [state.retry, retryList].forEach((again) => again())} />}
+      {registry.state === 'failed' && <LoadError text={registryWords(registry.missing)} onRetry={() => [registry.retry, retryList].forEach((again) => again())} />}
       {plan && rows && <PlanWeek rows={rows} next={nextWord(flexible, !!sched?.restDay)} to={viewer} label={plan.weeks ? `Week ${(state.data?.weekIndex ?? 0) + 1}` : flexible ? 'This rotation' : 'This week'} />}
-      {mine.length > 0 && (
+      {(mine.length > 0 || listFailed) && (
         <section className={styles.section}>
           {/* PLAN 3.5: the plans built from their answers. */}
-          <h2 className={styles.sectionTitle}>{mine.length === 1 ? 'Your plan' : 'Your plans'}</h2>
-          <ul className={styles.list}>
-            {mine.map(({ plan: p, createdAt }) => (
-              <li key={p.id}>
-                <PlanCard plan={p} detail={savedPlanDetail(p, createdAt)} to={planLink(`/plans/${p.id}`, activeBase?.id === p.id ? activeId : undefined)} active={activeBase?.id === p.id} />
-              </li>
-            ))}
-          </ul>
+          <h2 className={styles.sectionTitle}>{mine.length === 1 && !listFailed ? 'Your plan' : 'Your plans'}</h2>
+          {listFailed && <LoadError text={PLANS_LIST_FAILED} onRetry={saved.retry} />}
+          {mine.length > 0 && (
+            <ul className={styles.list}>
+              {mine.map(({ plan: p, createdAt }) => (
+                <li key={p.id}>
+                  <PlanCard plan={p} detail={savedPlanDetail(p, createdAt)} to={planLink(`/plans/${p.id}`, activeBase?.id === p.id ? activeId : undefined)} active={activeBase?.id === p.id} />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       {PLACE_TILES.length > 0 && (

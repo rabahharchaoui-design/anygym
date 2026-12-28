@@ -12,6 +12,7 @@
 // Memory: at most MAX_KEPT reads with no screen; the least recently shown goes first.
 import Dexie, { liveQuery } from 'dexie';
 import { readsFailing, type LiveState } from '../lib/liveState';
+import { clearSpots } from '../lib/scrollMemory';
 
 export type Warm = {
   /** One name per read and its inputs (`today.coach`, `history.list`); never shared by two different reads. */
@@ -74,6 +75,8 @@ function drop(key: string, e: Entry) {
 /** Drops every kept read (a restore, an import, a database replaced). */
 export function dropWarmLive(): void {
   for (const [key, e] of [...entries]) drop(key, e);
+  // PLAN POL1: nor shown where it was scrolled (the rows it was kept by may be other rows now).
+  clearSpots();
 }
 
 /** Drops one kept read (Try again reads afresh). */

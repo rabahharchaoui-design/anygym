@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { swInCharge } from './helpers/offline';
+import { onMobileData, swInCharge } from './helpers/offline';
 
 // PLAN 3.6k (audit A4, SPEC 0 rule 4): a fresh phone finishes the intake online, the current plan's
 // photos are saved in the background, then the first workout offline shows every picture.
@@ -35,6 +35,7 @@ async function photosLoaded(page: Page, selector: string): Promise<number> {
 
 test('fresh phone: intake online, then the first workout offline shows every exercise photo', async ({ page, context }) => {
   test.setTimeout(120_000);
+  await onMobileData(page); // the plan's save alone; the gym's other demos wait for Wi-Fi (offline-demos-tf1.spec.ts)
   await page.goto('./');
   await expect(intake(page)).toBeVisible();
   await page.waitForFunction(() => localStorage.getItem('anygym.intakeDraft') !== null);

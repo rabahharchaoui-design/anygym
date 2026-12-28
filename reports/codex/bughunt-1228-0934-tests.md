@@ -1,0 +1,33 @@
+STATUS: HANDLED by Claude Dec 28: (3) run summaries: open list, v1.1. (4) sliding off a tray plate and holding can still add plates: not reproduced, added to the open list today, a builder takes it after today's ship. (1) and (2) intake redo: added to the open list today next to the older redo lines.
+
+The review found four issues still present in the current source. All were reported previously and are marked **STILL OPEN** below. This is a static review; I did not run the test suites because their normal workflows create build, log, or test-result files. Given the size of the repository and its review history, this is a focused audit rather than an exhaustive reading of every source file and test.
+
+1. **MAJOR — STILL OPEN — Redoing intake can leave the plan and gym equipment in disagreement.** [intake.ts:124](/Users/rabah/projects/anygym/src/db/intake.ts:124)  
+   After logging a workout at a full gym, the user can answer the questions again and choose a home setup with no equipment. The plan is built from those answers, but the `!used` condition prevents the active gym’s equipment from being updated. Later choices can still treat the full-gym equipment as available.  
+   **Fix:** Apply explicitly changed equipment and place answers to the active gym while preserving its history, or require the user to select or create a matching gym before building the plan.  
+   **Test:** Complete intake at a full gym, log a workout, redo intake with no equipment, accept the plan, and assert that both the saved active gym and the generated plan use the new equipment.
+
+2. **MAJOR — STILL OPEN — Failed reads open a blank redo and can replace a saved draft.** [IntakeScreen.tsx:140](/Users/rabah/projects/anygym/src/screens/intake/IntakeScreen.tsx:140)  
+   If loading the profile, active gym, or redo draft fails, the catch opens a fresh funnel with empty answers instead of telling the user. Someone opening Focus areas or Schedule can continue without the information on which their existing plan depends.  
+   **Fix:** Keep the redo closed on read failure, show a retry action, and do not persist a fallback draft. Retry all required reads before opening the form.  
+   **Test:** Reject `redoStart` or the redo-draft read, assert an error and retry are shown and no draft is written, then restore the read and assert the saved answers appear.
+
+3. **MAJOR — STILL OPEN — History and workout awards load every archived GPS route.** [runs.ts:58](/Users/rabah/projects/anygym/src/db/runs.ts:58), [finishEarned.ts:47](/Users/rabah/projects/anygym/src/db/finishEarned.ts:47)  
+   Both reads materialize complete run records, including route points, even when they need only summary facts. A long archive can make opening History or finishing a workout slow and memory-heavy. The precise effect on an iPhone has not been measured in this review.  
+   **Fix:** Store and maintain lightweight run summaries separately; read route points only for features that need geometry. Migrate existing runs without discarding their routes.  
+   **Test:** Turn the two expected failures in [codex-tfa-run-summaries.test.ts:31](/Users/rabah/projects/anygym/src/db/__tests__/codex-tfa-run-summaries.test.ts:31) into passing tests, then add a device-level timing and memory check with a representative long archive.
+
+4. **MAJOR — STILL OPEN — Sliding off a plate can still add weight.** [PlateDiagram.tsx:306](/Users/rabah/projects/anygym/src/components/load/PlateDiagram.tsx:306)  
+   Touch a tray plate, move the finger away, and hold for 400 ms: touch pointer capture can keep events directed at the original button, while the timer has no movement check. The app can add two plates per side despite the canceled gesture. This follows from the event handling; I did not reproduce it on a phone.  
+   **Fix:** Record the pointer’s start position and cancel the long-press timer when movement exceeds a small threshold or leaves the button’s bounds. Suppress the resulting click after a canceled gesture.  
+   **Test:** On iPhone WebKit, touch a plate, slide outside its bounds, wait beyond 400 ms, release, and assert the displayed and saved loads remain unchanged. Keep the existing stationary long-press test.
+
+The test audit also found these blind spots:
+
+- **An assertion preserves the equipment mismatch.** [intake-3.3.test.ts:98](/Users/rabah/projects/anygym/src/db/__tests__/intake-3.3.test.ts:98) explicitly expects a used gym to retain full-gym equipment after the answers change to outdoors with none. That checks the current branch of the implementation, but never checks whether the accepted plan and gym agree. Add the end-to-end test in finding 1 and revise this expectation to match the chosen product behavior.
+
+- **A hook test mocks away React’s lifecycle.** [useGeo-retry.test.ts:8](/Users/rabah/projects/anygym/src/hooks/__tests__/useGeo-retry.test.ts:8) replaces `useEffect` with a no-op. Its retry assertions can pass even if backgrounding fails to stop a GPS watch, returning fails to restart it, or unmounting leaks it. Add a test mounting the real hook, simulate `visibilitychange` from visible to hidden and back, assert `clearWatch` and a fresh `watchPosition` call, then unmount and assert the active watch is cleared.
+
+- **The default Playwright run omits most UI tests on four matrix devices.** [playwright.config.ts:59](/Users/rabah/projects/anygym/playwright.config.ts:59) restricts Android and the 320-pixel floor to tests tagged `@matrix` unless `PW_FULL_MATRIX=1`; CI runs only the iPhone 15 golden suite ([deploy.yml:64](/Users/rabah/projects/anygym/.github/workflows/deploy.yml:64)). A bug confined to a non-tagged flow on a compact Android screen could therefore pass the ordinary run. Add a CI or merge-gate job with `PW_FULL_MATRIX=1`, and a configuration check that enumerates each UI test for all seven projects. SPEC 13.3 calls for every UI test on the matrix.
+
+- **The plate target test accepts less than SPEC 13’s 48 pt minimum.** [picture-2.0d.spec.ts:266](/Users/rabah/projects/anygym/tests/picture-2.0d.spec.ts:266) accepts widths of 40 pt at the 320 floor and 44 pt on wider devices; [PlateDiagram.module.css:317](/Users/rabah/projects/anygym/src/components/load/PlateDiagram.module.css:317) permits the seven buttons to shrink. A user can hit an adjacent weight on a narrow phone while the test passes. Add a 320-pixel test asserting every tray button is at least 48 × 48 pt and reachable; retain a single row by allowing the tray itself to scroll.

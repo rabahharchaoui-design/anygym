@@ -24,7 +24,7 @@ export { startSplits, addSplitStep, readSplits, splitPace } from './splits';
 export type { Split, SplitState, SplitStep } from './splits';
 export { startTracker, addPoint, clockStopped, countShown, flushStill, pauseRun, pauseTrack, pendingMs, resumeRun, readTracker } from './tracker';
 export type { TrackerOptions, TrackerState, TrackerEvent, TrackerReading, RunStatus } from './tracker';
-export { bankTimed, endTimed, startTimed } from './timed';
+export { addPointTimed, bankTimed, startTimed } from './timed';
 export { stepTracker, processTrack, processPoints } from './batch';
 export type { TrackInput, TrackResult } from './batch';
 export { toRunPoint, fromRunPoint, toRunGaps, toRunShifts, dashedGaps, toSegments, smoothPoints, smoothForDrawing } from './draw';

@@ -277,14 +277,14 @@
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 700;
-  text-align: center;
 }
 
 .sheetSub {
   margin: -6px 0 0;
   color: var(--text-2);
   font-size: var(--text-sm);
-  text-align: center;
+  /* PLAN 7.4: left, under the left aligned sheet title (ui/Sheet h2). */
+  text-align: left;
 }
 
 .undo {

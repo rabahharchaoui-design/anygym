@@ -46,6 +46,17 @@ Presets:
 - **Home:** dumbbells, bands, pull up bar off by default; user picks.
 - **No equipment:** nothing; floor and bodyweight only.
 
+What a gym has in each unit (Dec 28; every weight a gym stores is in its unit):
+- lb and kg each keep their own answers: the dumbbell rack, plates, bars, stack step, machine answers and when the equipment was confirmed. Switching the unit puts the ones in use aside and brings back exactly the ones given in the other unit before. Nothing is deleted by a switch, and logged sets keep their unit.
+- Rack numbers are never converted: a 50 lb dumbbell is not shown as a kg one.
+- A unit never answered has only the true standards of 5.3 and no rack: the picker says "No dumbbells set for this gym" with a link to the gym's equipment (Back returns to where it was opened), and Today asks "Check what <gym> has".
+- A preset nobody confirmed follows the unit: that kind of gym's preset in the new unit, still not confirmed, so Today still asks.
+- Dumbbells off is an answer: the gym has none, in both units. So nothing about dumbbells is asked while they are off, also in a unit never answered (Today stays quiet when the gym was confirmed in the other unit), and a changed workout says "no dumbbells here". The racks given are put aside and come back, each in its unit, when Dumbbells are on again; a rack cleared by hand does not. On again in a unit never answered, it is asked: its fields are right there on the equipment page, and Today asks.
+- A confirmation ("Looks right") is per unit and a switch never removes it: a unit confirmed before comes back confirmed, one never confirmed is asked.
+- Dumbbells on with no rack yet are "not set", never "missing": a changed plan day, the swap sheet and Quick say "Dumbbells not set in kg yet", not "no dumbbells here". A Quick target that only waits for them opens the equipment.
+- Before Dec 27 a switch could replace a confirmed rack with the preset. When a workout logged since the confirmation proves it, Today asks "Check what <gym> has" once, from the next visit; the gym stays confirmed. "Not now" ends that question for good on this phone, also after the unit is switched and back; "Looks right" or another rack typed ends it too. If the unit was switched before the question was answered, it waits and is asked once that unit is back. (A gym never confirmed is another matter: "Not now" there is for the day.)
+- Redoing the intake starts a gym's weights fresh only when the place really changed.
+
 ## 4. Exercise catalog
 
 ### 4.1 Source
@@ -409,6 +420,7 @@ Places it appears: the first use weight prompts (Smith machine, EZ bar, plate lo
 
 ## 14. Getting to know them: the intake funnel (G's rule: more options, all taps)
 Replaces the short onboarding in 7.1. Every screen is big tappable prompt chips (with icons), multi select where it makes sense, a "Skip" on anything personal, progress bar, back always works, about 2 minutes total. More options are better, but every screen asks one clear thing.
+The first (welcome) screen also offers a quiet "Restore a backup" (9.2; the owner, Dec 27, issue 21): on a phone with nothing on it yet the backup simply takes the place of the empty first gym, so there is never a second "My Gym", and the questions are skipped when the backup already answers them. A backup with a gym but no answers keeps that gym exactly as saved, and that gym is the place: the questions never ask about its place, equipment or kg / lb and never write to it, and the plan, its finisher and the reveal's words come from what it really has. A restore also brings back the muscle map body.
 1. Main goal (pick up to 2; G Nov 5: the first tap is tagged Main and leads the plan, the second is tagged Also and adds to it; a third tap swaps out the Also): Build muscle · Get stronger · Lose fat · Tone up · Stay healthy · Athletic performance · Train for a race · Get back into it
 2. Focus areas (pick any): Chest · Back · Shoulders · Arms · Abs and core · Glutes · Legs · Whole body balance
 3. What would make this a win? (pick any): Look better in clothes · Bigger arms · Stronger lifts · More energy · Better posture · Lose belly fat · Run farther · Feel less stiff

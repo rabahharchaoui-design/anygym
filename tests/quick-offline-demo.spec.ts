@@ -2,7 +2,7 @@
 // demo photo that was never kept shows the honest placeholder, never a broken picture or a console
 // error; back online the same card's demo loads. A photo kept before going offline shows from the cache.
 import { expect, test, type Page } from './fixtures';
-import { offlineReady } from './helpers/offline';
+import { offlineReady, onMobileData } from './helpers/offline';
 import { card, pastIntake, pickTarget, waitForTargets } from './helpers/quick';
 import { watchErrors } from './workout-helpers';
 
@@ -15,6 +15,7 @@ const pictures = (page: Page) =>
 test('Quick deck offline: a photo never kept shows the placeholder, no broken picture, and loads back online', async ({ page, context }) => {
   test.skip(!ON.includes(test.info().project.name), 'iPhone 15 and iPhone SE');
   const errors = watchErrors(page);
+  await onMobileData(page); // the gym's demos are not saved ahead: the deck's photo was never kept
   await pastIntake(page);
   await offlineReady(page);
   // Nothing kept: the photo cache is empty, as on a phone that never showed these moves.

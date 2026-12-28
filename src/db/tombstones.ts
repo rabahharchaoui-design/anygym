@@ -65,7 +65,8 @@ export async function undoDelete(id: string, db: AnyGymDB = defaultDb, token?: s
  * The Undo window of `id` is over in the running app: its tombstone goes, unless an Undo was
  * accepted meanwhile or the user asked for one whose acceptance only reached the durable intent
  * (PLAN 1.7k), checked in the same transaction: an unresolved Undo never expires, in this app run
- * or the next. With `token` (PLAN 2.0e) only that deletion, never a newer one of the same set.
+ * or the next. The app that ran the window passes `now` Infinity (issue #4): its own timer ended the
+ * window, and `expiresAt`, stored a moment after that timer started, must not veto it. With `token` (PLAN 2.0e) only that deletion, never a newer one of the same set.
  */
 export async function expireDelete(id: string, db: AnyGymDB = defaultDb, now = Date.now(), token?: string, exact = false): Promise<void> {
   await db.transaction('rw', db.tombstones, db.kv, async () => {

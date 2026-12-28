@@ -5,7 +5,8 @@ import { focusHeadline, focusWorkWord } from '../plan/focusPriority';
 import type { Applied, GeneratorInput } from '../generator';
 import type { Pattern } from '../swap';
 import { gymKitOf } from './planFit';
-import { goalsOf, type IntakeAnswers } from './funnel';
+import { saidPlace } from './keptGym';
+import { GYM_TYPE_OF, goalsOf, type IntakeAnswers } from './funnel';
 import { EASY_ON, labelOf, type GoalId, type PlaceAnswer } from './options';
 import { FINISHER_MINUTES } from '../generatorRules';
 import { cap } from '../words';
@@ -26,6 +27,7 @@ export function generatorInputOf(a: IntakeAnswers): GeneratorInput {
   if (a.cardio) input.cardio = a.cardio;
   if (a.cardioFavorites?.length) input.cardioFavorites = a.cardioFavorites;
   if (a.place) input.place = a.place;
+  if (a.gymKept && a.equipmentFor) input.gymType = GYM_TYPE_OF[a.equipmentFor];
   return input;
 }
 
@@ -103,7 +105,8 @@ export type YourPlanWords = {
 export function yourPlanWords(applied: Applied, a: IntakeAnswers, days: number): YourPlanWords {
   const avg = average(applied.minutes);
   const parts: string[] = [`${days} days`, `about ${aboutMinutes(avg, a.minutes)} min`];
-  if (a.place) parts.push(PLACE_WORD[a.place]);
+  const place = saidPlace(a);
+  if (place) parts.push(PLACE_WORD[place]);
   // The picks with the most extra, all of them (never the first two by rank, which may have got less).
   const headline = applied.focusReport ? focusHeadline(applied.focusReport) : null;
   if (headline) parts.push(headline);
