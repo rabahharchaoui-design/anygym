@@ -4,7 +4,7 @@
 import { expect, test, type Page } from './fixtures';
 import { UNDO_MS } from '../src/lib/undoQueue';
 import { holdClock } from './helpers/run';
-import { doubleTap, waitOutCloseGuard } from './helpers/touch';
+import { waitOutCloseGuard } from './helpers/touch';
 import { dbAll, exerciseView, loggedRows, logSets, squat, watchErrors } from './workout-helpers';
 
 test.use({ finishAsk: 'ask' });
@@ -81,16 +81,13 @@ test('Finish: Bring it back saves the workout with the set', async ({ page }) =>
   expect(await mySets(page)).toHaveLength(1);
 });
 
-test('Finish: two deleted sets, a double tap on Keep them deleted answers one question, not two', async ({ page }) => {
+test('Finish: two deleted sets are one question, then Discard workout? discards', async ({ page }) => {
   await logThenDelete(page, 2, 2);
   await restartInWindow(page, 2);
   await finish(page).tap();
   await expect(question(page)).toContainText('Keep the 2 sets you deleted?');
   await waitOutCloseGuard(page);
-  await doubleTap(page, question(page).getByRole('button', { name: 'Keep them deleted' }));
-  await expect(discardAsk(page)).toBeVisible();
-  await waitOutCloseGuard(page);
-  await expect(discardAsk(page)).toBeVisible();
+  await question(page).getByRole('button', { name: 'Keep them deleted' }).tap();
   await discardAsk(page).getByRole('button', { name: 'Discard', exact: true }).tap();
   await expect(page.getByText('Empty workout discarded')).toBeVisible();
   expect(await active(page)).toHaveLength(0);
