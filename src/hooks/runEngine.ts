@@ -8,11 +8,10 @@ import { readRunSetup } from '../db/runSetup';
 import { newId } from '../db/ids';
 import type { Run } from '../db/types';
 import type { DistanceUnit } from '../lib/intake/answers';
-import { unitMeters } from '../lib/gps';
 import { freePhotoCache } from '../lib/photoWarm';
 import { saveFreeingRoom } from '../lib/storageFull';
 import {
-  DEFAULT_VOICE, finishRun, fixFate, fixTime, isReplay, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, rowPace, replayGuard, runCues, runVerdict, startLive, toSnapshot,
+  DEFAULT_VOICE, finishedCue, finishRun, fixFate, fixTime, isReplay, liveMovingMs, liveRow, rewatchDue, liveStep, parseSnapshot, restoreLive, replayGuard, runCues, startLive, toSnapshot,
   type LiveAction, type ReplayGuard, type RunSetup, type VoiceSettings,
 } from '../lib/run';
 import { runDiagLog } from './runDiagLog';
@@ -364,9 +363,7 @@ export const runEngine = {
       set({ live: null, finished: { run, unit: live.unit }, saveFailed: false, autosaveFailed: false, ending: false });
       // PLAN 5.3: the run badges, stored on the save (the summary's read awards them again if this fails).
       void awardRunOnSave(run.id);
-      const pace = rowPace(run);
-      // A run with nothing to show gets no numbers, spoken or printed.
-      say({ type: 'finished', summary: runVerdict(run) === 'ok' ? { meters: run.distanceM, unit: live.unit, movingSec: run.movingSec, paceSec: pace === null ? null : pace * unitMeters(live.unit) } : null }, voice);
+      say(finishedCue(run, live.unit), voice);
     } catch {
       // Not saved: the run stays, paused, and can be ended again.
       dirty = true;
