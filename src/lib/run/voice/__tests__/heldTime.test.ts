@@ -1,6 +1,7 @@
 // What the coach says on a run whose clock holds time from before its track (location off, then on), next
 // to the same run without it and with a real GPS gap: the words of one cue are true together, and match the
-// screen. Every km here is run at 5:33.
+// screen. Every km here is run at 5:33. A cue that says the clock's time says no pace once the clock holds
+// time the pace leaves out: "One kilometer. Six minutes, three seconds. Pace five thirty three" is no sum.
 import { describe, expect, it } from 'vitest';
 import { script } from '../../__tests__/runScript';
 import { DEFAULT_RUN_SETUP, type RunSetup } from '../../goal';
@@ -86,11 +87,11 @@ describe('location off for the first 30 s, then on', () => {
           "5:33",
         ],
         "words": [
-          "One kilometer. Six minutes, Three seconds. Pace Five Thirty three",
+          "One kilometer. Six minutes, Three seconds.",
           "Halfway. Six minutes, Four seconds.",
-          "Two kilometers. Eleven minutes, Thirty six seconds. Pace Five Thirty three",
+          "Two kilometers. Eleven minutes, Thirty six seconds.",
           "Goal reached. Eleven minutes, Thirty seven seconds.",
-          "Run finished. Two point One kilometers. Twelve minutes, Ten seconds. Pace Five Thirty three per kilometer.",
+          "Run finished. Two point One kilometers. Twelve minutes, Ten seconds.",
         ],
       }
     `);
@@ -105,10 +106,10 @@ describe('location off for the first 30 s, then on', () => {
         ],
         "words": [
           "Halfway. Zero point Eight kilometers.",
-          "One kilometer. Six minutes, Three seconds. Pace Five Thirty three",
+          "One kilometer. Six minutes, Three seconds.",
           "Goal reached. One point Seven kilometers.",
-          "Two kilometers. Eleven minutes, Thirty six seconds. Pace Five Thirty three",
-          "Run finished. Two point One kilometers. Twelve minutes, Ten seconds. Pace Five Thirty three per kilometer.",
+          "Two kilometers. Eleven minutes, Thirty six seconds.",
+          "Run finished. Two point One kilometers. Twelve minutes, Ten seconds.",
         ],
       }
     `);
@@ -124,9 +125,9 @@ describe('location off for the first 30 s, then on', () => {
         "words": [
           "One kilometer.",
           "Halfway. Five minutes, Twenty four seconds.",
-          "Two kilometers. Ten minutes, Fifty six seconds. Pace Five Thirty three",
+          "Two kilometers. Ten minutes, Fifty six seconds.",
           "Goal reached. Ten minutes, Fifty seven seconds.",
-          "Run finished. Two point One kilometers. Eleven minutes, Thirty seconds. Pace Five Thirty three per kilometer.",
+          "Run finished. Two point One kilometers. Eleven minutes, Thirty seconds.",
         ],
       }
     `);
@@ -140,10 +141,14 @@ describe('location off for the first 30 s, then on', () => {
           "5:33",
         ],
         "words": [
-          "One kilometer. Six minutes, Three seconds. Pace Five Thirty three",
-          "Run finished. One kilometer. Six minutes, Four seconds. Pace Five Thirty three per kilometer.",
+          "One kilometer. Six minutes, Three seconds.",
+          "Run finished. One kilometer. Six minutes, Four seconds.",
         ],
       }
     `);
+  });
+  it('held time too short for the note on the finish screen changes nothing', () => {
+    const { words } = told(DEFAULT_RUN_SETUP, (s) => (s.deny(29.7), s.go(30, 364), 364));
+    expect(words.filter((w) => w.includes('Pace Five Thirty three'))).toHaveLength(2);
   });
 });

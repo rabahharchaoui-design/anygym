@@ -29,11 +29,11 @@ describe('location off for the first 30 s, then on', () => {
     const { full, partial } = readLive(s.run).splits;
     expect(30 + [...full, partial!].reduce((t, x) => t + x.sec, 0)).toBeCloseTo(730, 3);
 
-    // The voice: the clock at that moment (as the face shows it), and the kilometre's own pace.
+    // The voice: the clock at that moment (as the face shows it), so no pace: the 30 s are not in it.
     const [one, two] = splitsSaid(s.cues);
     expect(one).toMatchObject({ count: 1 });
     expect(one!.movingSec).toBeCloseTo(30 + row.splits[0]!, 3);
-    expect(one!.paceSec).toBeCloseTo(row.splits[0]!, 3);
+    expect(one!.paceSec).toBeNull();
     expect(two!.movingSec).toBeCloseTo(30 + row.splits[0]! + row.splits[1]!, 3);
   });
 
