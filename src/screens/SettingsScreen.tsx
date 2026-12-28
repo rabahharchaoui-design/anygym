@@ -121,7 +121,7 @@ export function SettingsScreen() {
 
   return (
     <>
-      <YouHeader name={name} photo={photo} toast={toastMaker} />
+      <YouHeader name={name} photo={photo} toast={toastMaker} clearToast={(id) => setToast((now) => (now?.id === id ? null : now))} />
       <section className={styles.group} aria-label="Gyms and units">
         <div className={styles.card}>
           <NameRow name={name} disabled={!profile.ready} onSave={onName} />

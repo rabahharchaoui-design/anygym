@@ -33,18 +33,18 @@ const dbAll = (page: Page, store: string) =>
   );
 
 /** A generated picture: 640 x 480, left half one flat colour, right half another (never a real photo). */
-const testPicture = (page: Page) =>
-  page.evaluate(async () => {
+const testPicture = (page: Page, left = '#2f6f5e') =>
+  page.evaluate(async (colour) => {
     const c = document.createElement('canvas');
     c.width = 640;
     c.height = 480;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#2f6f5e';
+    ctx.fillStyle = colour;
     ctx.fillRect(0, 0, 320, 480);
     ctx.fillStyle = '#c9a227';
     ctx.fillRect(320, 0, 320, 480);
     return c.toDataURL('image/png').split(',')[1]!;
-  });
+  }, left);
 
 const you = async (page: Page) => {
   await page.goto('./#/settings');
@@ -61,8 +61,8 @@ async function setName(page: Page, name: string) {
   await expect(page.getByTestId('profile-name')).toBeVisible();
 }
 
-async function setPhoto(page: Page) {
-  const png = Buffer.from(await testPicture(page), 'base64');
+async function setPhoto(page: Page, left?: string) {
+  const png = Buffer.from(await testPicture(page, left), 'base64');
   await page.getByTestId('you-photo-file').setInputFiles({ name: 'test-colour.png', mimeType: 'image/png', buffer: png });
   await expect(page.getByTestId('you-photo')).toBeVisible();
 }
@@ -229,6 +229,47 @@ test.describe('YOU1 name and photo on the You tab @matrix', () => {
     await page.reload();
     await expect(page.getByTestId('you-photo')).toHaveCount(0);
     expect(await dbAll(page, 'profilePhoto')).toEqual([]);
+  });
+
+  test('a new photo picked after Remove: the removal can no longer be undone over it', async ({ page }) => {
+    await pastIntake(page);
+    await you(page);
+    await setName(page, 'Mira');
+    await setPhoto(page);
+    const [first] = await dbAll(page, 'profilePhoto');
+    await page.getByTestId('you-circle').tap();
+    await page.getByTestId('you-photo-remove').tap();
+    const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+    await expect(undo).toBeVisible();
+    await setPhoto(page, '#7a2f8f');
+    // Well inside the 5 s an Undo stays up by itself: the offer went because of the new photo.
+    await expect(undo).toHaveCount(0, { timeout: 1500 });
+    const [second] = await dbAll(page, 'profilePhoto');
+    expect(second!.jpeg).not.toBe(first!.jpeg);
+    await page.reload();
+    await expect(page.getByTestId('you-photo')).toBeVisible();
+    expect(await dbAll(page, 'profilePhoto')).toEqual([second]);
+  });
+
+  test('a file that is not a picture, picked after Remove: the removed photo can still be brought back', async ({ page }) => {
+    await pastIntake(page);
+    await you(page);
+    await setName(page, 'Mira');
+    await setPhoto(page);
+    const before = await dbAll(page, 'profilePhoto');
+    await page.getByTestId('you-circle').tap();
+    await page.getByTestId('you-photo-remove').tap();
+    await expect(page.getByTestId('you-monogram')).toHaveText('M');
+    await page.getByTestId('you-photo-file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    const error = page.getByRole('status').filter({ hasText: 'That file is not a picture this phone can open.' });
+    await expect(error).toBeVisible();
+    await error.getByRole('button', { name: 'Undo' }).tap();
+    await expect(page.getByTestId('you-photo')).toBeVisible();
+    expect(await dbAll(page, 'profilePhoto')).toEqual(before);
+    // Brought back: a later error has nothing to undo.
+    await page.getByTestId('you-photo-file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    await expect(error).toBeVisible();
+    await expect(error.getByRole('button')).toHaveCount(0);
   });
 
   test('a file that is not a picture: one plain sentence, nothing saved', async ({ page }) => {

@@ -61,6 +61,33 @@ for (const store of ['profile', 'gyms']) {
   });
 }
 
+test('the read error is a heading with the focus on it, and each Try again that fails is said again', async ({ page }) => {
+  await atSettings(page);
+  await failReads(page, ['profile']);
+  await page.getByTestId('redo-intake').tap();
+  const heading = page.getByRole('heading', { level: 1, name: 'Could not read your saved answers', exact: true });
+  await expect(heading).toBeVisible();
+  await expect(heading).toBeFocused();
+  // Said once: by the focus. No live region holds the words too.
+  await expect(page.locator('[role="alert"], [role="status"], [aria-live]').filter({ hasText: 'Could not read your saved answers' })).toHaveCount(0);
+  // What a screen reader hears: text newly put into a live region that was already on the page.
+  await page.evaluate(() => {
+    const w = window as unknown as { __said: string[] };
+    w.__said = [];
+    new MutationObserver((all) => {
+      for (const m of all) for (const n of m.addedNodes) if (n.textContent && (m.target as Element).closest?.('[role="status"], [aria-live="polite"]')) w.__said.push(n.textContent);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said);
+  for (const times of [1, 2]) {
+    await retry(page);
+    await expect.poll(said).toEqual(Array<string>(times).fill('Could not read your saved answers'));
+    // The page itself stays as it was: one heading, one Try again.
+    await expect(heading).toHaveCount(1);
+    await expect(readError(page)).toBeVisible();
+  }
+});
+
 test('a draft only the database has is not lost when its read fails', async ({ page }) => {
   await atSettings(page, 'muscle', 'kv');
   const before = await stored(page);
