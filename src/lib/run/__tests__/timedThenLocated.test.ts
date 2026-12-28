@@ -1,45 +1,9 @@
 // Location is off at the start of a run and comes on later (gps/timed.ts). The time before the track
 // is in the clock and in no pace and no split; time-only mode ends only when a point is recorded.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_RUN_SETUP } from '../goal';
-import { bestSplitIndexes, finishRun, liveMovingSec, liveNote, liveStep, parseSnapshot, readLive, restoreLive, rowPace, runCues, runVerdict, startLive, summaryOf, toSnapshot, liveRow, type LiveAction, type LiveRun, type VoiceEvent } from '..';
+import { bestSplitIndexes, liveNote, liveRow, parseSnapshot, readLive, restoreLive, rowPace, runVerdict, summaryOf, toSnapshot, type VoiceEvent } from '..';
+import { ms, script } from './runScript';
 
-const T0 = 1_700_000_000_000;
-const ms = (sec: number) => T0 + sec * 1000;
-const at = (sec: number, m: number, accuracy = 5) => ({ lat: 48 + m / 111_194.93, lng: 2, t: ms(sec), accuracy });
-
-/** A run with what the voice said on the way. */
-function script() {
-  const cues: VoiceEvent[] = [];
-  let run: LiveRun = startLive({ id: 't', now: T0, setup: DEFAULT_RUN_SETUP, unit: 'km', autoPause: true });
-  const step = (action: LiveAction) => {
-    const next = liveStep(run, action);
-    cues.push(...runCues(run, next));
-    run = next;
-  };
-  return {
-    cues,
-    get run() {
-      return run;
-    },
-    set run(r: LiveRun) {
-      run = r;
-    },
-    step,
-    deny: (sec: number) => step({ type: 'gps', trouble: 'denied', now: ms(sec) }),
-    /** The engine's 5 s beat. */
-    beats: (from: number, to: number) => {
-      for (let s = from; s <= to; s += 5) step({ type: 'tick', now: ms(s) });
-    },
-    fix: (sec: number, m: number, accuracy?: number) => step({ type: 'fix', point: at(sec, m, accuracy), now: ms(sec) }),
-    /** North at 3 m/s (5:33 a km), one position a second. */
-    go: (from: number, to: number, m0 = 0) => {
-      for (let s = from; s <= to; s++) step({ type: 'fix', point: at(s, m0 + 3 * (s - from)), now: ms(s) });
-    },
-    clock: (sec: number) => liveMovingSec(run.tracker, ms(sec)),
-    end: (sec: number) => finishRun(liveStep(run, { type: 'pause', now: ms(sec) }), ms(sec)),
-  };
-}
 const splitsSaid = (cues: VoiceEvent[]) => cues.filter((c) => c.type === 'split');
 
 describe('location off for the first 30 s, then on', () => {

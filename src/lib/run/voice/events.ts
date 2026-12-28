@@ -2,9 +2,12 @@
 // the run after it, compared. Pure. Nothing is remembered: a run that comes back after the app
 // closed is simply the new "before", so an old cue is never said twice, and a switch that happens
 // in any step is always seen.
+import type { Run } from '../../../db/types';
 import { splitPace, unitMeters } from '../../gps';
+import type { DistanceUnit } from '../../intake/answers';
 import { readIntervals } from '../intervals';
 import { readLive, type LiveRun } from '../live';
+import { rowPace, runVerdict } from '../summary';
 import type { VoiceEvent } from './compose';
 
 const fraction = (run: LiveRun, r: { distanceM: number; movingSec: number }): number => {
@@ -58,4 +61,11 @@ export function runCues(before: LiveRun, after: LiveRun): VoiceEvent[] {
     else if (!ib.done && ib.index !== ia.index && ib.block) out.push({ type: 'interval', name: ib.block.name, last: ib.lastRound && ib.index % after.intervals.plan.blocks.length === 0 });
   }
   return out;
+}
+
+/** The end of a saved run, as the finish screen shows it. A run with nothing to show gets no numbers. */
+export function finishedCue(run: Run, unit: DistanceUnit): VoiceEvent {
+  if (runVerdict(run) !== 'ok') return { type: 'finished', summary: null };
+  const pace = rowPace(run);
+  return { type: 'finished', summary: { meters: run.distanceM, unit, movingSec: run.movingSec, paceSec: pace === null ? null : pace * unitMeters(unit) } };
 }
