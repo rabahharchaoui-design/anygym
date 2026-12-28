@@ -17,9 +17,10 @@ type Load = () => Promise<ComponentType>;
 
 /**
  * PLAN PB2: a pushed screen (no tab bar under it) keeps its own bar on the load error, so there is
- * always a way back: its title and the Back it would have had.
+ * always a way back: its title and the Back it would have had. `bare`: the screen opens outside the
+ * shell, so its load error pads its own sides.
  */
-type Bar = { title: string; back: { to: string; label: string } };
+type Bar = { title: string; back: { to: string; label: string }; bare?: boolean };
 
 /**
  * PLAN PB1: a screen kept out of the first download. Its chunk is fetched when the screen opens
@@ -213,7 +214,7 @@ class LoadBoundary extends Component<BoundaryProps, { error: unknown }> {
     const failed = <LoadError text="Could not open this screen. Check your signal." onRetry={onRetry} />;
     if (!bar) return <div className={styles.failed}>{failed}</div>;
     return (
-      <div className={styles.failedPushed}>
+      <div className={styles.failedPushed} data-bare={bar.bare || undefined}>
         <TopBar title={bar.title} leading={<BackButton to={bar.back.to} label={bar.back.label} />} />
         {failed}
       </div>

@@ -16,3 +16,11 @@
   gap: var(--space-4);
   min-height: 100dvh;
 }
+
+/* The workout opens outside the shell, so no page pads it: the same sides as .failed. The bar spans
+   back over them and keeps its Back where the shell's pages have it (ui/TopBar). */
+.failedPushed[data-bare] {
+  --page-pad-l: calc(var(--space-5) + var(--safe-left));
+  --page-pad-r: calc(var(--space-5) + var(--safe-right));
+  padding: 0 var(--page-pad-r) 0 var(--page-pad-l);
+}
