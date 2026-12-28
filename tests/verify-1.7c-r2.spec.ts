@@ -41,9 +41,10 @@ test('H1. real hit areas', async ({ page }) => {
   await page.waitForTimeout(500);
   await navIdle(page);
   await hit(page.getByRole('button', { name: 'Finish' }), 'finish-list', bad);
-  // The floating Start pill sits over the 3rd row on a 568 high screen (the list scrolls under it), so only rows 1 and 2 are probed.
-  await hit(page.locator('[data-testid^="row-"]').first(), 'row', bad);
-  await hit(page.locator('[data-testid^="row-"]').nth(1), 'row2', bad);
+  // The floating Start (two lines since Dec 26: the whole exercise name) sits over the 2nd row on a 568 high
+  // screen; the list scrolls under it, so each row is probed where a thumb would scroll it.
+  await hit(page.locator('[data-testid^="row-"]').first(), 'row', bad, false, true);
+  await hit(page.locator('[data-testid^="row-"]').nth(1), 'row2', bad, false, true);
   await page.getByTestId('row-barbell-back-squat').tap();
   const view = page.getByTestId('exercise-barbell-back-squat');
   await page.waitForTimeout(600);
