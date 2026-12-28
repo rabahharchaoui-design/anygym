@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { animate } from 'motion/react';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { tick } from '../../ui/haptics';
@@ -9,6 +9,7 @@ import { barSpec, plateSpec } from '../../lib/plates';
 import { barLayout, hornLayout, outermost, withPlates, withoutOutermost } from '../../lib/plateLayout';
 import { Hint } from '../hint/Hint';
 import { hints } from '../../lib/hints';
+import { usePressHold } from '../../hooks/usePressHold';
 import { paintOf, plateColor } from '../../lib/plateColors';
 import { BarSvg } from './BarSvg';
 import { PlateChips } from './PlateChips';
@@ -294,26 +295,12 @@ type TrayProps = {
   colorMode: PlateColors;
 };
 
-/** Tray plate: tap adds one to each side, long press (400 ms) adds two to each side. */
+/** Tray plate: tap adds one to each side, long press (400 ms) adds two; a finger that lifts off the plate adds nothing. */
 function TrayPlate({ weight, unit, size, onAdd, once = false, colorMode }: TrayProps) {
-  const timer = useRef<number>(undefined);
-  const longPressed = useRef(false);
+  const press = usePressHold<number>({ ms: LONG_PRESS_MS, onTap: (w) => onAdd(w, 1), onHold: (w) => onAdd(w, 2) });
   // The tray keeps its numbers and wears the plate's colour as a stripe (PLAN 2.0d).
   const color = plateColor(weight, unit);
   const label = formatWeight(weight, unit);
-
-  const cancel = () => window.clearTimeout(timer.current);
-  const down = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    longPressed.current = false;
-    cancel();
-    timer.current = window.setTimeout(() => {
-      longPressed.current = true;
-      onAdd(weight, 2);
-    }, LONG_PRESS_MS);
-  };
-
-  useLayoutEffect(() => cancel, []);
 
   return (
     <button
@@ -322,18 +309,7 @@ function TrayPlate({ weight, unit, size, onAdd, once = false, colorMode }: TrayP
       aria-label={once ? `Add ${label} plate` : `Add ${label} plate to each side`}
       data-weight={weight}
       data-color={color}
-      onPointerDown={down}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      onContextMenu={(e) => e.preventDefault()}
-      onClick={() => {
-        if (longPressed.current) {
-          longPressed.current = false;
-          return;
-        }
-        onAdd(weight, 1);
-      }}
+      {...press(weight)}
     >
       <span
         className={styles.swatch}
