@@ -1,5 +1,6 @@
 import { Odometer } from '../../ui/Odometer';
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useRef } from 'react';
+import { usePressHold } from '../../hooks/usePressHold';
 import styles from './RepsStepper.module.css';
 
 type Props = {
@@ -18,19 +19,11 @@ type Props = {
 const HOLD_DELAY_MS = 400;
 const REPEAT_MS = 90;
 
-/** Big − number + stepper. A tap steps once; holding repeats. */
+/** Big − number + stepper. A tap steps once; holding repeats, until the finger lifts or slides away. */
 export function RepsStepper({ value, onChange, label = 'Reps', unit, min = 1, max = 999, compact = false, step: by = 1 }: Props) {
   const valueRef = useRef(value);
   valueRef.current = value;
-  const timers = useRef<{ delay?: number; repeat?: number }>({});
-  const repeated = useRef(false);
-
-  const stop = () => {
-    window.clearTimeout(timers.current.delay);
-    window.clearInterval(timers.current.repeat);
-    timers.current = {};
-  };
-  useEffect(() => stop, []);
+  const repeat = useRef<number>(undefined);
 
   const step = (d: number) => {
     const next = Math.min(max, Math.max(min, valueRef.current + d * by));
@@ -40,26 +33,15 @@ export function RepsStepper({ value, onChange, label = 'Reps', unit, min = 1, ma
     }
   };
 
-  const startHold = (d: number) => (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    stop();
-    repeated.current = false;
-    timers.current.delay = window.setTimeout(() => {
-      repeated.current = true;
+  const press = usePressHold<number>({
+    ms: HOLD_DELAY_MS,
+    onTap: step,
+    onHold: (d) => {
       step(d);
-      timers.current.repeat = window.setInterval(() => step(d), REPEAT_MS);
-    }, HOLD_DELAY_MS);
-  };
-
-  // The click does the single step; after a hold it is swallowed so the hold does not add one more.
-  const click = (d: number) => () => {
-    stop();
-    if (repeated.current) {
-      repeated.current = false;
-      return;
-    }
-    step(d);
-  };
+      repeat.current = window.setInterval(() => step(d), REPEAT_MS);
+    },
+    onEnd: () => window.clearInterval(repeat.current),
+  });
 
   const button = (d: number, text: string, name: string, disabled: boolean) => (
     <button
@@ -67,12 +49,7 @@ export function RepsStepper({ value, onChange, label = 'Reps', unit, min = 1, ma
       className={`${styles.step} pressable`}
       aria-label={name}
       disabled={disabled}
-      onPointerDown={startHold(d)}
-      onPointerUp={() => window.clearInterval(timers.current.repeat)}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-      onClick={click(d)}
-      onContextMenu={(e) => e.preventDefault()}
+      {...press(d)}
     >
       {text}
     </button>
