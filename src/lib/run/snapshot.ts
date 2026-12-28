@@ -7,7 +7,7 @@ import type { DistanceUnit } from '../intake/answers';
 import { fromRunPoint, pauseTrack, processTrack, readTracker, toRunGaps, toRunPoint, toRunShifts, unitMeters, type TrackBreak, type TrackInput, type TrackerState } from '../gps';
 import { INTERVAL_PRESETS, RUN_TYPES, type RunType } from './goal';
 import { PRESET_PLANS, sanitizePlan, startIntervals, type IntervalChoice, type IntervalState } from './intervals';
-import type { LiveRun, RunGoal } from './live';
+import { TIMED_LIVE_MS, type LiveRun, type RunGoal } from './live';
 
 export const SNAPSHOT_VERSION = 1;
 
@@ -111,6 +111,13 @@ export function parseSnapshot(text: string | null | undefined, runId: string): R
 }
 
 /**
+ * The time a run with location off had counted before its track began: the row says so itself
+ * (heldSec, saved with the points in one write), and no replay of the points can know it. Only for a
+ * run since such runs exist: older held seconds were part of a GPS gap, and come back as they did.
+ */
+const heldBeforeTrack = (row: Run): number => (num(row.heldSec) && row.heldSec > 0 && row.points.length > 0 && row.startedAt >= TIMED_LIVE_MS ? row.heldSec * 1000 : 0);
+
+/**
  * The track alone, replayed (no snapshot to go by): every stored break becomes a pause, so no
  * distance is ever added across one. Less exact than the snapshot (time spent standing between two
  * recorded points counts), which is why it is only the fallback.
@@ -122,7 +129,7 @@ function replay(row: Run, unit: DistanceUnit, autoPause: boolean): { tracker: Tr
     if (after.has(p[2])) inputs.push({ type: 'pause' }, { type: 'resume' });
     inputs.push({ type: 'point', point: fromRunPoint(p) });
   }
-  const out = processTrack(inputs, { splitM: unitMeters(unit), autoPause });
+  const out = processTrack(inputs, { splitM: unitMeters(unit), autoPause, heldMs: heldBeforeTrack(row) });
   return { tracker: out.state, breaks: out.breaks };
 }
 

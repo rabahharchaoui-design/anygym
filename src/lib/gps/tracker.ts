@@ -38,6 +38,8 @@ export type TrackerOptions = {
   splitM: number;
   /** SPEC 12.3: optional, on by default. Off: the moving clock keeps counting while standing. */
   autoPause?: boolean;
+  /** A replay of a run whose clock ran before its track (location was off, timed.ts): that time, as endTimed leaves it. */
+  heldMs?: number;
 };
 
 export type TrackerState = {
@@ -122,8 +124,8 @@ export function startTracker(options: TrackerOptions): TrackerState {
     lastRecorded: null,
     distanceM: 0,
     timedM: 0,
-    movingMs: 0,
-    heldMs: 0,
+    movingMs: options.heldMs ?? 0,
+    heldMs: options.heldMs ?? 0,
     recent: [],
     est: null,
     pace: [],
@@ -314,7 +316,6 @@ export function pendingMs(state: TrackerState, now: number): number {
   const since = now - state.lastGood.t;
   return since > 0 && since <= GAP_SEC * 1000 ? since : 0;
 }
-
 
 /**
  * Moving time the clock on the screen had already shown that the engine would take back (PLAN

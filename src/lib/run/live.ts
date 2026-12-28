@@ -6,6 +6,12 @@ import { addPointTimed, bankTimed, clockStopped, countShown, pauseTrack, pending
 import { distanceLabel, goalMeters, goalSeconds, timeLabel, type RunSetup, type RunType } from './goal';
 import { planFor, startIntervals, tickIntervals, type IntervalChoice, type IntervalState } from './intervals';
 
+/**
+ * When location-off timing first went live: checkpoint bfe2ee01, its deploy done Dec 27 2026 08:10:44
+ * UTC. No run that started before it was timed that way, also one finished later on a newer build.
+ */
+export const TIMED_LIVE_MS = Date.UTC(2026, 11, 27, 8, 10, 44);
+
 /** What a Distance or Time run aims at, in meters or seconds, with the words it was picked as ("5 km"). */
 export type RunGoal = { kind: 'distance'; meters: number; label: string } | { kind: 'time'; seconds: number; label: string };
 
