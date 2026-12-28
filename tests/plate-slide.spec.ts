@@ -2,9 +2,10 @@
 // pointer with the plate it went down on (implicit capture), so the plate never hears a pointerleave: its long
 // press ran on under the abandoned finger and put two plates on each side.
 import { expect, test, type Page } from './fixtures';
+import { captureMouse, mouseDrag, otherFinger, wobbleTap } from './helpers/pressHold';
 import { stillBox } from './helpers/touch';
 import { touchSwipe } from './helpers/touchSwipe';
-import { checkNext, dbAll, exerciseView, loggedRows, quickWith } from './workout-helpers';
+import { checkNext, dbAll, exerciseView, loggedRows, pagePast, quickWith } from './workout-helpers';
 
 const LONG = 600; // the long press is 400 ms
 const plate = (page: Page, w: string) => page.getByRole('button', { name: `Add ${w} lb plate to each side`, exact: true });
@@ -18,10 +19,6 @@ const openTray = async (page: Page) => {
   const b = await stillBox(plate(page, '45'));
   return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
 };
-
-/** The mouse, held to what it pressed as a touch is: the browser's own moves and its own click. */
-const captureMouse = (page: Page) =>
-  page.evaluate(() => window.addEventListener('pointerdown', (e) => (e.target as Element).setPointerCapture(e.pointerId), true));
 
 for (const [way, dx, dy] of [['down', 0, 1.2], ['up', 0, -1.2], ['sideways', 1.6, 0]] as const) {
   test(`a finger that slides ${way} off a plate and rests there adds nothing @matrix`, async ({ page }) => {
@@ -37,18 +34,13 @@ for (const [way, dx, dy] of [['down', 0, 1.2], ['up', 0, -1.2], ['sideways', 1.6
 test('a quick drag that starts on a plate adds nothing, and its own click neither', async ({ page }) => {
   const b = await openTray(page);
   await touchSwipe(page, { x: b.cx, y: b.cy, dx: 0, dy: -b.height * 2, captured: true });
-  await page.waitForTimeout(LONG);
+  await pagePast(page, LONG);
   await expect(math(page)).toHaveAttribute('data-math', EMPTY);
-  // The click a captured drag brings goes to the plate it began on, wherever it ended: off the plate, or still on it.
+  // The click a captured drag brings goes to the plate it began on, though it ended off it.
   await captureMouse(page);
-  for (const dy of [b.height * 1.2, b.height * 0.4]) {
-    await page.mouse.move(b.cx, b.cy);
-    await page.mouse.down();
-    await page.mouse.move(b.cx, b.cy + dy, { steps: 4 });
-    await page.mouse.up();
-    await page.waitForTimeout(LONG);
-    await expect(math(page)).toHaveAttribute('data-math', EMPTY);
-  }
+  await mouseDrag(page, b.cx, b.cy, [0, b.height * 1.2]);
+  await pagePast(page, LONG);
+  await expect(math(page)).toHaveAttribute('data-math', EMPTY);
   // A click with no finger behind it (VoiceOver, a keyboard) right after is a new press.
   await plate(page, '45').focus();
   await page.keyboard.press('Enter');
@@ -67,11 +59,59 @@ test('a still finger: a tap adds one a side, also when it wobbles, and a hold ad
   await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × (45 + 45 + 45) = 315 lb');
 });
 
+for (const dx of [11, 13]) {
+  test(`a tap that wobbles ${dx} px inside the plate counts once @matrix`, async ({ page }) => {
+    const b = await openTray(page);
+    await captureMouse(page);
+    await wobbleTap(page, b.cx, b.cy, dx);
+    await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
+    await pagePast(page, LONG);
+    await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
+  });
+}
+
+test('a finger that leaves the plate, rests and comes back counts once: never the two of a hold @matrix', async ({ page }) => {
+  const b = await openTray(page);
+  await captureMouse(page);
+  await page.mouse.move(b.cx, b.cy);
+  await page.mouse.down();
+  await page.mouse.move(b.cx, b.cy + b.height * 1.2, { steps: 3 });
+  await page.mouse.move(b.cx, b.cy, { steps: 3 });
+  await pagePast(page, LONG);
+  await expect(math(page)).toHaveAttribute('data-math', EMPTY);
+  await page.mouse.up();
+  await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
+});
+
+test('after the hold added its two, sliding inside the plate and lifting adds nothing more @matrix', async ({ page }) => {
+  const b = await openTray(page);
+  await captureMouse(page);
+  await page.mouse.move(b.cx, b.cy);
+  await page.mouse.down();
+  await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × (45 + 45) = 225 lb');
+  await page.mouse.move(b.cx + 13, b.cy, { steps: 3 });
+  await page.mouse.up();
+  await pagePast(page, LONG);
+  await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × (45 + 45) = 225 lb');
+});
+
+test('another finger moving or lifting on the plate changes nothing for the one that holds it @matrix', async ({ page }) => {
+  const b = await openTray(page);
+  await captureMouse(page);
+  await otherFinger(plate(page, '45'), 'pointerdown');
+  await page.mouse.move(b.cx, b.cy);
+  await page.mouse.down();
+  await otherFinger(plate(page, '45'), 'pointermove', 60);
+  await otherFinger(plate(page, '45'), 'pointerup', 60);
+  await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × (45 + 45) = 225 lb');
+  await page.mouse.up();
+});
+
 test('one tap on the very edge of a plate never adds two a side', async ({ page }) => {
   // WebKit sends the lift of such a tap to the element beside the plate, which never hears of it.
   const b = await openTray(page);
   await page.touchscreen.tap(b.cx, b.y + b.height - 0.5);
-  await page.waitForTimeout(LONG);
+  await pagePast(page, LONG);
   await expect(math(page)).toHaveAttribute('data-math', '45 bar + 2 × 45 = 135 lb');
 });
 

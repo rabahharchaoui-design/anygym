@@ -1,9 +1,10 @@
 // A finger that holds + or − and slides off has let go of it: the repeat stops there. A touch stays captured by
 // the button it went down on, so no pointerleave said so, and the reps ran on (8 to 17 in a second).
 import { expect, test, type Page } from './fixtures';
+import { captureMouse, mouseDrag, otherFinger, wobbleTap } from './helpers/pressHold';
 import { stillBox } from './helpers/touch';
 import { touchSwipe } from './helpers/touchSwipe';
-import { checkNext, dbAll, exerciseView, loggedRows, quickWith } from './workout-helpers';
+import { checkNext, dbAll, exerciseView, loggedRows, pagePast, quickWith } from './workout-helpers';
 
 const LONG = 1000; // the repeat starts after 400 ms, then every 90 ms
 
@@ -39,24 +40,20 @@ test('slide off + and rest there: the reps stay, on screen and in the saved set'
 
 test('slide off after the repeat began: it stops where the finger left, and the click adds nothing', async ({ page }) => {
   const { cell, more, b, x, y } = await openReps(page);
-  // The mouse, held to what it pressed as a touch is: the browser's own moves and its own click.
-  await page.evaluate(() => window.addEventListener('pointerdown', (e) => (e.target as Element).setPointerCapture(e.pointerId), true));
+  await captureMouse(page);
   await page.mouse.move(x, y);
   await page.mouse.down();
   await expect.poll(() => reps(cell)).toBeGreaterThan(9);
   await page.mouse.move(x - b.width * 1.5, y, { steps: 3 });
   const left = await reps(cell);
-  await page.waitForTimeout(LONG);
+  await pagePast(page, LONG);
   expect(await reps(cell)).toBe(left);
   await page.mouse.up();
-  await page.waitForTimeout(100);
+  await pagePast(page, 100);
   expect(await reps(cell)).toBe(left);
   // A quick drag brings a click of its own: nothing either.
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - b.width * 1.5, y, { steps: 3 });
-  await page.mouse.up();
-  await page.waitForTimeout(100);
+  await mouseDrag(page, x, y, [-b.width * 1.5, 0]);
+  await pagePast(page, 100);
   expect(await reps(cell)).toBe(left);
   // A keyboard (or VoiceOver) press right after is a new one.
   await more.focus();
@@ -74,11 +71,55 @@ test('a still finger: a tap steps once, a wobble too, a hold repeats until it li
   await page.mouse.up();
   await expect.poll(() => reps(cell)).toBe(10);
   await page.touchscreen.tap(x, b.y + b.height - 0.5); // WebKit may send this lift to the element beside it
-  await page.waitForTimeout(LONG);
+  await pagePast(page, LONG);
   expect(await reps(cell)).toBe(11);
   await touchSwipe(page, { x, y, dx: 3, dy: 3, steps: 2, restMs: LONG, captured: true });
   const held = await reps(cell);
   expect(held).toBeGreaterThan(13);
-  await page.waitForTimeout(500);
+  await pagePast(page, 500);
   expect(await reps(cell)).toBe(held);
+});
+
+test('a tap that wobbles 11 or 13 px inside + counts once each @matrix', async ({ page }) => {
+  const { cell, x, y } = await openReps(page);
+  await captureMouse(page);
+  for (const [dx, want] of [[11, 9], [-13, 10]] as const) {
+    await wobbleTap(page, x, y, dx);
+    await expect.poll(() => reps(cell)).toBe(want);
+    await pagePast(page, LONG);
+    expect(await reps(cell)).toBe(want);
+  }
+});
+
+test('a finger that leaves + and comes back counts once; a repeat that already stepped adds nothing on release @matrix', async ({ page }) => {
+  const { cell, b, x, y } = await openReps(page);
+  await captureMouse(page);
+  await mouseDrag(page, x, y, [-b.width * 1.5, 0], [0, 0]);
+  await expect.poll(() => reps(cell)).toBe(9);
+  await page.mouse.down();
+  await expect.poll(() => reps(cell)).toBeGreaterThan(10);
+  await page.mouse.move(x + 13, y, { steps: 3 });
+  const left = await reps(cell);
+  await page.mouse.up();
+  await pagePast(page, LONG);
+  expect(await reps(cell)).toBe(left);
+});
+
+test('a finger resting on − never spoils a tap or a hold on + @matrix', async ({ page }) => {
+  const { cell, x, y } = await openReps(page);
+  await captureMouse(page);
+  const less = page.getByRole('button', { name: 'Fewer reps' });
+  await otherFinger(less, 'pointerdown');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await otherFinger(less, 'pointermove', 30);
+  await page.mouse.up();
+  await expect.poll(() => reps(cell)).toBe(9);
+  await page.mouse.down();
+  await expect.poll(() => reps(cell)).toBeGreaterThan(10);
+  await otherFinger(less, 'pointermove', 60);
+  await otherFinger(less, 'pointerup', 60);
+  const then = await reps(cell);
+  await expect.poll(() => reps(cell)).toBeGreaterThan(then + 1);
+  await page.mouse.up();
 });
