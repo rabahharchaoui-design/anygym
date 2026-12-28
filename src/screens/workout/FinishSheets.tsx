@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { setsBack } from '../../db/tombstones';
-import { useLive } from '../../hooks/useLive';
+import { useSetBack } from '../../hooks/useSetBack';
 import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import type { CloseBy } from '../../ui/closeSheet';
@@ -62,8 +61,7 @@ export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep 
   const leftOver = !!undoStuck?.length && undoStuck.every((id) => isLeftOver(sessionId, id));
   // One of them was brought back in another open copy of the app: this question is answered. (An Undo tapped
   // here that a recovery finished keeps its sheet: there "Keep it deleted" is the later word, PLAN 1.7i.)
-  const back = useLive(async () => ({ ids: undoStuck, n: undoStuck ? await setsBack(undoStuck) : 0 }), [undoStuck]).data;
-  const answered = leftOver && back?.ids === undoStuck && back.n > 0;
+  const answered = useSetBack(undoStuck) && leftOver;
   useEffect(() => {
     if (answered) onClose('settled');
   }, [answered]); // eslint-disable-line react-hooks/exhaustive-deps
