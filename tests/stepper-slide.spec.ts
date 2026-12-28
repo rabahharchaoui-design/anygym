@@ -25,6 +25,11 @@ const openReps = async (page: Page) => {
   return { view, cell, more, b, x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 const reps = (cell: Awaited<ReturnType<typeof openReps>>['cell']) => cell.textContent().then((t) => Number(t!.match(/\d+/)![0]));
+/** The reps once the finger is gone: a step made just before that shows a frame or two later (the next step would come after 90 ms). */
+const repsAfter = async (page: Page, cell: Parameters<typeof reps>[0]) => {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+  return reps(cell);
+};
 
 test('slide off + and rest there: the reps stay, on screen and in the saved set', async ({ page }) => {
   const { view, cell, b, x, y } = await openReps(page);
@@ -45,7 +50,7 @@ test('slide off after the repeat began: it stops where the finger left, and the 
   await page.mouse.down();
   await expect.poll(() => reps(cell)).toBeGreaterThan(9);
   await page.mouse.move(x - b.width * 1.5, y, { steps: 3 });
-  const left = await reps(cell);
+  const left = await repsAfter(page, cell);
   await pagePast(page, LONG);
   expect(await reps(cell)).toBe(left);
   await page.mouse.up();
@@ -71,7 +76,7 @@ test('a still finger: a tap steps once, a wobble too, a hold repeats until it li
   await pagePast(page, LONG);
   expect(await reps(cell)).toBe(11);
   await touchSwipe(page, { x, y, dx: 3, dy: 3, steps: 2, restMs: LONG, captured: true });
-  const held = await reps(cell);
+  const held = await repsAfter(page, cell);
   expect(held).toBeGreaterThan(13);
   await pagePast(page, 500);
   expect(await reps(cell)).toBe(held);
@@ -105,7 +110,7 @@ test('a finger that leaves + and comes back counts once; a repeat that already s
   await page.mouse.down();
   await expect.poll(() => reps(cell)).toBeGreaterThan(10);
   await page.mouse.move(x + 13, y, { steps: 3 });
-  const left = await reps(cell);
+  const left = await repsAfter(page, cell);
   await page.mouse.up();
   await pagePast(page, LONG);
   expect(await reps(cell)).toBe(left);

@@ -19,7 +19,7 @@ test('Run saves the voice pack after opening offline, and does not save it twice
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       if (url.includes('/voice/')) {
         state.asks.push(url);
-        return Promise.resolve(new Response('clip', { status: 200 }));
+        return Promise.resolve(new Response('clip', { status: 200, headers: { 'Content-Type': 'audio/mp4' } }));
       }
       return fetchOriginal(input, init);
     };
