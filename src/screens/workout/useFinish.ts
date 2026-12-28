@@ -16,7 +16,7 @@ import type { ToastMessage } from '../../ui/Toast';
 import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
 import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
-import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
+import { disposeDeletes, holdJustDeleted, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
 import { discardFailed, failedRows, prepareFinish, retryFailed, shownRows, type ShownRow } from './rowLog';
 import type { Workout } from './useWorkout';
 import { toastOf } from './workoutToast';
@@ -44,7 +44,7 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
    * (PLAN 2.0c), when Finish was refused because of them.
    */
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
-  /** Deleted sets whose Undo failed, when Finish was refused because of them (PLAN 1.7i). */
+  /** Deleted sets whose Undo failed or that wait for an answer, when Finish was refused because of them (PLAN 1.7i). */
   const [undoStuck, setUndoStuck] = useState<string[] | null>(null);
   const stuckGuard = useOpenGuard();
   const askStuck = (ids: string[]) => {
@@ -103,6 +103,9 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       await recoveryReady(sessionId);
       // No new delete or Undo from here; every write still running lands before the sets are counted.
       await deletes.close();
+      // A set deleted a moment ago, its Undo still offered: asked about, never dropped with its toast.
+      const justDeleted = wait.left ? [] : await holdJustDeleted(sessionId);
+      if (justDeleted.length) throw new UndoUnresolvedError(justDeleted);
       // A set whose write failed is never dropped: Finish stops and asks (the drafts and the workout stay).
       const failed = await prepareFinish(sessionId);
       // An edit or set type change that failed is never dropped silently either (PLAN 2.0c), also

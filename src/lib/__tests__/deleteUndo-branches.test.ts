@@ -122,3 +122,43 @@ describe('recoverDeletes with nothing stored', () => {
     expect(await recoverDeletes('none', db)).toEqual({ restored: [], expired: [], failed: [] });
   });
 });
+
+describe('hold: Finish came inside the Undo window', () => {
+  it('waits for the delete to land, then every item in its window waits for an answer and never expires', async () => {
+    const gate = deferred();
+    const expired: string[] = [];
+    const d = createDeleteUndo<Item>({ remove: async (i) => (await gate.promise, i), restore: async () => undefined, expire: async (i) => void expired.push(i.id) }, 20);
+    const removing = d.remove(a);
+    let held: string[] | undefined;
+    const holding = d.hold().then((ids) => (held = ids));
+    await Promise.resolve();
+    expect(held).toBeUndefined();
+    gate.resolve();
+    await removing;
+    await holding;
+    expect(held).toEqual(['a']);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(expired).toEqual([]);
+    expect(d.unresolved()).toEqual(['a']);
+    await expect(d.close()).rejects.toMatchObject({ ids: ['a'] });
+    d.reopen();
+    expect(await d.undo('a')).toEqual(a);
+    await d.close();
+  });
+
+  it('holds nothing when the delete failed or its window is over, and an item once', async () => {
+    const failing = createDeleteUndo<Item>({ remove: async () => Promise.reject(new Error('disk full')), restore: async () => undefined });
+    const removing = failing.remove(a).catch(() => undefined);
+    expect(await failing.hold()).toEqual([]);
+    await removing;
+    const d = createDeleteUndo<Item>({ remove: async (i) => i, restore: async () => undefined }, 5);
+    await d.remove(a);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await d.hold()).toEqual([]);
+    await d.remove(b);
+    expect(await d.hold()).toEqual(['b']);
+    expect(await d.hold()).toEqual([]);
+    await d.cancel('b');
+    expect(d.canUndo('b')).toBe(false);
+  });
+});

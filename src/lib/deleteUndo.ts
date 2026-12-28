@@ -59,7 +59,12 @@ export type DeleteUndo<T> = {
   reopen: () => void;
   /** Writes still running. */
   pending: () => number;
-  /** Ids whose Undo was asked for and failed: not put back, not cancelled. */
+  /**
+   * Finish came inside their Undo window: every item still in it now waits for an answer (unresolved, its
+   * window no longer runs), once the writes still running have landed. Resolves with those ids.
+   */
+  hold: () => Promise<string[]>;
+  /** Ids whose Undo was asked for and failed, or held for an answer (hold): not put back, not cancelled. */
   unresolved: () => string[];
   /**
    * The user gives up on a failed Undo: the item stays deleted. The stored record's removal is a
@@ -292,6 +297,15 @@ export function createDeleteUndo<T extends { id: string }>(
     },
     pending: () => running.size,
     unresolved: () => [...records].filter(([, r]) => r.unresolved).map(([id]) => id),
+    async hold() {
+      await settle().catch(() => undefined);
+      const held = [...records].filter(([, r]) => !r.unresolved && !r.restoring && !r.grouped);
+      for (const [, r] of held) {
+        r.unresolved = true;
+        clearTimeout(r.timer);
+      }
+      return held.map(([id]) => id);
+    },
     hydrate(item) {
       const rec = records.get(item.id);
       if (rec) {

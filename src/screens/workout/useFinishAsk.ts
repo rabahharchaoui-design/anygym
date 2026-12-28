@@ -13,6 +13,7 @@ import { handDiscard } from '../today/discardHandover';
 import { DISCARDED, NOT_DISCARDED, refusedWords } from '../today/useDiscard';
 import { deletedToAsk, discardOver } from './deletedAnswers';
 import { returnedExercises } from './rowConflicts';
+import { holdJustDeleted } from './sessionRecovery';
 import type { Workout } from './useWorkout';
 
 /** On the workout itself: a Log that did not save is on its row (Try again there). */
@@ -55,6 +56,8 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     // offers Try again, or Bring it back / Keep it deleted. A set deleted a moment ago is only waiting out
     // its window: "Discard workout?" as with nothing logged, never thrown away with no Undo.
     if (q.kind === 'empty' && (deleting > 0 || (await discardBlocker(sessionId).catch(() => 'failed' as const))) && !(await onlyJustDeleted().catch(() => false))) return void finishNow();
+    // Its Undo cannot be tapped behind this question: a set still in its window waits for Finish's own question.
+    if (q.kind === 'left' && deleting > 0) await holdJustDeleted(sessionId);
     answered.current = false;
     guard.opened();
     setAsk(q);

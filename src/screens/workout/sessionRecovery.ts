@@ -25,7 +25,7 @@ const managers = new Map<string, DeleteUndo<WorkoutSet>>();
 const recoveries = new Map<string, { run: Promise<Recovery>; failed: boolean }>();
 /** Per workout: the token of each set's latest deletion in this app run (PLAN 2.0e). */
 const tokens = new Map<string, Map<string, string>>();
-/** Per workout: deleted sets left by an earlier app run with no Undo asked for (only the wording differs). */
+/** Per workout: deleted sets waiting for an answer with no Undo asked for: left by an earlier app run, or still in their window at Finish. */
 const leftOver = new Map<string, Set<string>>();
 
 const tokensOf = (sessionId: string) => {
@@ -34,7 +34,7 @@ const tokensOf = (sessionId: string) => {
   return t;
 };
 
-/** True when this deleted set came back from an earlier app run without an Undo asked for (PLAN 2.0e). */
+/** True when this deleted set waits for an answer without an Undo asked for: from an earlier app run (PLAN 2.0e), or held at Finish. */
 export function isLeftOver(sessionId: string, setId: string): boolean {
   return leftOver.get(sessionId)?.has(setId) ?? false;
 }
@@ -48,6 +48,16 @@ async function dropIntent(s: WorkoutSet, db: AnyGymDB, token?: string): Promise<
 /** The deletions of this workout the running app holds (set id -> token), for Finish (PLAN 2.0f). */
 export function ownedDeletes(sessionId: string): ReadonlyMap<string, string> {
   return tokensOf(sessionId);
+}
+
+/**
+ * Finish tapped inside a delete's Undo window: Finish drops the stored delete and the toast goes with the
+ * screen, so each set still in its window is asked about first, exactly as one an earlier app run left.
+ */
+export async function holdJustDeleted(sessionId: string): Promise<string[]> {
+  const ids = await deletesFor(sessionId).hold();
+  if (ids.length) leftOver.set(sessionId, new Set([...(leftOver.get(sessionId) ?? []), ...ids]));
+  return ids;
 }
 
 /** The workout's delete and Undo manager: the same one every time the screen mounts. */
