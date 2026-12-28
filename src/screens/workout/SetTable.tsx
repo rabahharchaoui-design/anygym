@@ -5,7 +5,7 @@ import { SETTLE_MS, doneWarmUps, foldWords } from '../../lib/warmUpFold';
 import { useSameSpotTap } from '../../hooks/useSameSpotTap';
 import type { PastSet, SetLine } from '../../lib/progression';
 import { Hint } from '../../components/hint/Hint';
-import { hints } from '../../lib/hints';
+import { HINT_TEXT, hints } from '../../lib/hints';
 import type { SetRecord } from '../../lib/records';
 import { LoggedRow, TodoRow, type Api, type Shared } from './SetRows';
 import { keepInView, settleEdge } from './keepInView';
@@ -220,6 +220,7 @@ export function SetTable(props: Props) {
         {!timed && <span>{weightHeader(kind, unit)}</span>}
         <span>{timed ? 'Hold' : 'Reps'}</span>
         <span className={styles.headCheck}>Done</span>
+        {band && <span className={styles.bandTip} data-tip={HINT_TEXT.setCard} />}
       </div>
       {/* Over the column header (never over a row's text), its arrow down on the first row's ✓ (gate
           s2: under the rows it pointed at the last row's ✓). Absolute, so nothing moves when it goes. */}

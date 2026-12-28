@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { pickExercises } from './workout-helpers';
-import { rootAtRest } from './helpers/layout';
+import { rootAtRest, sheetAtRest } from './helpers/layout';
 
 // PLAN 1.7 verify, adapted to the 1.7c flow (day list → exercise view → set table).
 
@@ -53,7 +53,7 @@ test('1.7 verify: plate machine unknown type, single arm, tap targets, rest bar'
   await expect(ask).toHaveCount(0);
   await page.getByRole('button', { name: 'More for Leg Press' }).tap();
   await page.getByRole('dialog', { name: 'Leg Press options' }).getByRole('button', { name: /Loaded with: Plates on a machine/ }).tap();
-  await expect(ask).toBeVisible();
+  await sheetAtRest(ask); // it scales in: a row measured on the way is under its real size
   for (const b of await ask.getByRole('button').all()) await big(b, 'load type choice');
   await shot(page, 'loadtype');
   await page.waitForTimeout(700);

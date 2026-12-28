@@ -60,7 +60,7 @@ export const IntakeScreen = lazyScreen(() => import('./intake/IntakeScreen').the
 // settled (preloadTabs), so Start draws it in the same tap.
 // If its file cannot load, the error keeps a way back to Today, and Try again reloads (the
 // workout is saved; lazyScreen's reloadsUnderWorkout).
-const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen), { title: 'Workout', back: { to: '/', label: 'Back to Today' } }, { reloadsUnderWorkout: true });
+const workout = lazyScreen(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutScreen), { title: 'Workout', back: { to: '/', label: 'Back to Today' }, bare: true }, { reloadsUnderWorkout: true });
 export const WorkoutScreen = workout.Screen;
 /** The still workout under an edge swipe back to it (left out if its file is not here). */
 export const WorkoutUnder = lazyPart<{ path: string }>(() => import('./workout/WorkoutScreen').then((m) => m.WorkoutUnder), null);
