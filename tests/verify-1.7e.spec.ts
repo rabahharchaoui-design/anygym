@@ -90,6 +90,17 @@ test('V2 SE one screen with 4 rows, single bottom inset on the dock and the tab 
   const dock = await page.locator('[class*="dockWrap"]').evaluate((el) => el.getBoundingClientRect().bottom);
   expect(dock).toBe(await page.evaluate(() => innerHeight));
   const h = await page.evaluate(() => innerHeight);
+  // The current line and its ✓ are really seen and really take the tap: above the pinned Log set, which would
+  // cover them without taking them out of the viewport.
+  const now = view.getByTestId('set-todo').first();
+  const dockEdge = (await view.locator('[data-log-dock]').boundingBox())!.y;
+  const nowBox = (await now.boundingBox())!;
+  expect(nowBox.y + nowBox.height, 'the current line is above Log set').toBeLessThanOrEqual(dockEdge + 1);
+  // Polled: while the screen still slides in, nothing under a finger is the page's own.
+  await expect.poll(() => view.getByTestId('check-current').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((f) => el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * f)));
+  }), 'nothing covers its ✓').toBe(true);
   const bottoms = () => view.getByTestId('set-todo').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
   if (h >= 667) {
     // everything of the exercise view is on screen without scrolling (4 rows, ✓ reachable)
@@ -126,12 +137,9 @@ async function small(page: Page, label: string): Promise<string[]> {
       // switch inputs are drawn by their row label
       if (el instanceof HTMLInputElement && el.closest('label')) r = el.closest('label')!.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      if (r.width >= 47.5 && r.height >= 47.5) continue;
-      // A control drawn smaller whose hit area still reaches 48 around its middle (the calendar's days at
-      // 320 wide, where seven 48 pt columns cannot fit: HistoryCalendar's button.day::before).
-      const mid = { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
-      const reached = [[0, 0], [-23.5, 0], [23.5, 0], [0, -23.5], [0, 23.5]].every(([dx, dy]) => el.contains(document.elementFromPoint(mid.x + dx!, mid.y + dy!)));
-      if (!reached) out.push(`${lab}: <${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30)}> ${Math.round(r.width)}x${Math.round(r.height)}`);
+      // Seven 48 pt columns cannot fit 320 wide: a calendar day is at least 44 (SPEC 23.2) by 48 there, 48 from 360 up.
+      const least = innerWidth < 360 && el.matches('[data-testid="cal-grid"] button') ? 44 : 47.5;
+      if (r.width < least || r.height < 47.5) out.push(`${lab}: <${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30)}> ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     return out;
   }, label);
