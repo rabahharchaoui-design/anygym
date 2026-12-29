@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 29: real (a tester reproduced it: 16 to 33 untimed metres per stop without phone speed, a false Best split). A fix that gives those metres their time is being built on branch fix-resume-leg and waits for the owner's yes (PLAN question 20).
 Grok Build honesty audit, written Dec 29 14:27 at 16619ccc. A second opinion, not orders: SPEC.md wins.
 
 I'll audit AnyGym for numbers, muscles, demos, and coach lines the app shows without evidence. First I'll read the spec, the plan, and the newest reports so I don't repeat findings already listed.
