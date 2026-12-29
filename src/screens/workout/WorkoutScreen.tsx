@@ -41,6 +41,7 @@ import { useFinish } from './useFinish';
 import { useFinishAsk } from './useFinishAsk';
 import { useLoadTypeAsk } from './useLoadTypeAsk';
 import { useNiceChip } from './useNiceChip';
+import { useOfferAgain } from './useOfferAgain';
 import { useRest } from './useRest';
 import { useSetEdits } from './useSetEdits';
 import { useSwap } from './useSwap';
@@ -111,12 +112,13 @@ export function WorkoutScreen() {
   const askAdd = (useLocation().state as { addOpen?: boolean } | null)?.addOpen === true;
   const { picking, setPicking, autoOpen, closePicker, justAdded, add, addSuggestion } = useAddExercise({ w, sessionId, exerciseId, notice, openExercise, askAdd });
   const { setAsking, askingNow, closeAsk, answer } = useLoadTypeAsk(w, exerciseId, order, notice);
-  const { editing, setEditing, onSave, openEdit, unhide, onDelete } = useSetEdits({ w, sessionId, finishing, deletes, setHidden, setToast, notice });
+  const { editing, setEditing, onSave, openEdit, unhide, restore, onDelete } = useSetEdits({ w, sessionId, finishing, deletes, setHidden, setToast, notice });
+  const { offered, offerAgain } = useOfferAgain({ sessionId, deletes, restore, toast, setToast });
   const { swapFor, setSwapFor, doSwap, moving } = useSwap({ w, sessionId, exerciseId, routeRef, finishing, justAdded, switchExercise, setToast, notice });
-  const { menuFor: menuId, setMenuFor, menuAction } = useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice });
-  const { finishNow, finishBusy, unsaved, setUnsaved, undoStuck, closeUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide });
+  const { menuFor: menuId, setMenuFor, menuAction } = useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice, offered });
+  const { finishNow, finishBusy, unsaved, setUnsaved, undoStuck, closeUndoStuck, retryUndos, keepDeleted, retryUnsaved, finishWithout } = useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide, offerAgain });
   // PLAN M19a: Finish asks first when exercises are left or nothing is logged.
-  const { ask, finish, afterKeep, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice });
+  const { ask, finish, afterKeep, close: closeFinishAsk, keepGoing, finishAnyway, discard } = useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting: hidden.size, notice, offerAgain });
 
   const now = useNow(1000);
   // Finished in another tab: a Log still running here ends first, and Today says what is not in the workout.

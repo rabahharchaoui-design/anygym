@@ -18,6 +18,7 @@ import { installKeepTop } from './ui/keepTop';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/transitions.css';
+import './screens/lazyScreenStyles';
 
 // iOS Safari only applies :active styles when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });

@@ -16,7 +16,7 @@ import type { ToastMessage } from '../../ui/Toast';
 import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
 import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
-import { disposeDeletes, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
+import { disposeDeletes, giveBackHeld, holdJustDeleted, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
 import { discardFailed, failedRows, prepareFinish, retryFailed, shownRows, type ShownRow } from './rowLog';
 import type { Workout } from './useWorkout';
 import { toastOf } from './workoutToast';
@@ -35,10 +35,12 @@ type Deps = {
   setToast: Dispatch<SetStateAction<ToastMessage | null>>;
   notice: (text: string, retry?: () => void) => void;
   unhide: (id: string) => void;
+  /** Not finishing after all: sets deleted a moment ago get their Undo offered again (useOfferAgain). */
+  offerAgain: (given?: readonly string[]) => void;
 };
 
 /** Finish: the counts and checks, and the two sheets that stop it (sets that did not save, an Undo that did not finish). */
-export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide }: Deps) {
+export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, setRest, setToast, notice, unhide, offerAgain }: Deps) {
   /**
    * Sets whose Log set write failed (PLAN 1.7h) and edits or set type changes whose write failed
    * (PLAN 2.0c), when Finish was refused because of them.
@@ -47,12 +49,18 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   /** Deleted sets whose Undo failed, when Finish was refused because of them (PLAN 1.7i). */
   const [undoStuck, setUndoStuck] = useState<string[] | null>(null);
   const stuckGuard = useOpenGuard();
-  const askStuck = (ids: string[]) => {
+  const askStuck = async (ids: string[]) => {
+    // Other sets, deleted a moment ago, never run out behind the question.
+    await holdJustDeleted(sessionId);
     stuckGuard.opened();
     setUndoStuck(ids);
   };
   /** The scrim, the grabber or Escape: not the second tap of the double tap on Finish that opened it. Back always closes it. */
-  const closeUndoStuck = (by?: CloseBy) => void ((!by && stuckGuard.early()) || setUndoStuck(null));
+  const closeUndoStuck = (by?: CloseBy) => {
+    if (!by && stuckGuard.early()) return;
+    setUndoStuck(null);
+    offerAgain();
+  };
 
   /**
    * A Finish waiting for a set still saving (PLAN SV1): `left` once the lifter leaves the screen it
@@ -137,12 +145,12 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     } catch (err) {
       reopen();
       // An Undo the user asked for never landed: Finish waits until it does or they cancel it.
-      if (err instanceof UndoUnresolvedError) askStuck(err.ids);
+      if (err instanceof UndoUnresolvedError) await askStuck(err.ids);
       else if (err instanceof UnresolvedDeletesError) {
         // A deletion this app run does not know (another tab's): brought in as unresolved, so the
         // same Restore or Keep deleted choice applies and Finish never discards it (PLAN 2.0f).
         await recoverSession(sessionId).catch(() => undefined);
-        askStuck(err.ids);
+        await askStuck(err.ids);
       } else if (err instanceof UnsavedWritesError) {
         // Journaled after the checks above (another tab, PLAN 2.0e): Finish refused in its own
         // transaction, nothing changed. The same choice as above.
@@ -163,18 +171,24 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   const retryUndos = async () => {
     const ids = undoStuck ?? [];
     setUndoStuck(null);
+    const given = await giveBackHeld(sessionId);
     const back = await bringBackDeleted(deletes, ids, unhide);
     if (back === 'back') await finishNow();
-    else notice(back === 'late' ? TOO_LATE : NOT_BACK);
+    else {
+      notice(back === 'late' ? TOO_LATE : NOT_BACK);
+      offerAgain(given);
+    }
   };
   /** `next`: Finish goes on, or asks "Discard workout?" when nothing is left in it (useFinishAsk's afterKeep). */
   const keepDeleted = async (next: () => Promise<void>) => {
     const ids = undoStuck ?? [];
     setUndoStuck(null);
-    if (await keepAllDeleted(deletes, ids)) await next();
+    const given = await giveBackHeld(sessionId);
+    if (await keepAllDeleted(deletes, ids)) return next();
     // Brought back in another open copy of the app meanwhile: Try again would finish with it, not keep it deleted.
-    else if (await setsBack(ids).catch(() => 0)) notice(NOT_KEPT);
+    if (await setsBack(ids).catch(() => 0)) notice(NOT_KEPT);
     else setToast(toastOf(NOT_KEPT, { label: 'Try again', onPress: () => void finishNow() }));
+    offerAgain(given);
   };
 
   /** The unsaved sets sheet: Try again writes them (then finishes), or finish without them. */

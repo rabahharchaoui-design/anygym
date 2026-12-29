@@ -1,5 +1,6 @@
 // Deleting a set and putting it back (Undo), with the order counter they share (split from workouts.ts, PLAN 3.6x).
 import { UNDO_MS } from '../lib/undoQueue';
+import { saveFreeingRoom } from '../lib/storageFull';
 import { newId } from './ids';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { WorkoutSet } from './types';
@@ -12,6 +13,8 @@ import { restoredKey } from './workoutKeys';
  * the same transaction its tombstone keeps the record until the Undo window ends (PLAN 1.7h), so
  * an Undo survives an app kill (db/tombstones.ts). A finished (or missing) workout is never
  * changed (PLAN 2.0e): WorkoutFinishedError, with no counter or tombstone written.
+ * A full phone (as R6 7, R8): the cached pictures go once and the whole transaction, rolled back by the
+ * failure, runs once more; restoreSet, "Keep it deleted" and the reopen after Finish do the same.
  */
 export async function deleteSet(id: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<WorkoutSet | undefined> {
   return (await deleteSetToken(id, db, now))?.set;
@@ -23,7 +26,7 @@ export async function deleteSet(id: string, db: AnyGymDB = defaultDb, now = Date
  * deletion of the same set (db/tombstones.ts).
  */
 export async function deleteSetToken(id: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<{ set: WorkoutSet; token: string } | undefined> {
-  return db.transaction('rw', [db.sessions, db.sets, db.orderCounters, db.tombstones, db.journal], async () => {
+  return saveFreeingRoom(() => db.transaction('rw', [db.sessions, db.sets, db.orderCounters, db.tombstones, db.journal], async () => {
     const set = await db.sets.get(id);
     if (!set) return undefined;
     const session = await db.sessions.get(set.sessionId);
@@ -34,7 +37,7 @@ export async function deleteSetToken(id: string, db: AnyGymDB = defaultDb, now =
     const token = newId();
     await db.tombstones.put({ id, sessionId: set.sessionId, set, expiresAt: now + UNDO_MS, token });
     return { set, token };
-  });
+  }));
 }
 
 /**
@@ -62,7 +65,7 @@ export async function seedCounter(sessionId: string, db: AnyGymDB, atLeast = 0):
  * The stored Undo intent (db/undoIntents.ts) is used up in the same transaction.
  */
 export async function restoreSet(set: WorkoutSet, db: AnyGymDB = defaultDb, opts: { ifTombstone?: boolean; token?: string } = {}): Promise<boolean> {
-  return db.transaction('rw', [db.sessions, db.sets, db.orderCounters, db.tombstones, db.kv], async () => {
+  return saveFreeingRoom(() => db.transaction('rw', [db.sessions, db.sets, db.orderCounters, db.tombstones, db.kv], async () => {
     const session = await db.sessions.get(set.sessionId);
     if (!session || session.endedAt != null) throw new WorkoutFinishedError();
     let record = set;
@@ -87,5 +90,5 @@ export async function restoreSet(set: WorkoutSet, db: AnyGymDB = defaultDb, opts
     // deletion may take the copy out again, one for any other never does.
     if (deletion !== undefined) await db.kv.put({ key: restoredKey(record.sessionId, record.id), value: deletion, at: Date.now() });
     return true;
-  });
+  }));
 }

@@ -9,6 +9,7 @@ import { countsForPlan, finishPlanPosition, movesOn } from '../lib/finishPlan';
 import type { DayProgress } from '../lib/planWorkout';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState, Session } from './types';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 export async function getPlanState(db: AnyGymDB = defaultDb): Promise<PlanState | undefined> {
   return db.planState.get('active');
@@ -38,7 +39,7 @@ const startState = (planId: string, previous: PlanState | undefined, now: number
  */
 export async function choosePlan(planId: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<PlanState> {
   if (!planById(planId)) throw new Error('Plan not found');
-  return db.transaction('rw', db.planState, async () => {
+  return writeFreeingRoom(db, [db.planState], async () => {
     const current = await db.planState.get('active');
     if (current?.planId === planId) return current;
     const state = startState(planId, current, now);
@@ -54,7 +55,7 @@ export async function choosePlan(planId: string, db: AnyGymDB = defaultDb, now =
  */
 export async function choosePlanUndoable(planId: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<{ state: PlanState; previous: PlanState | undefined; changed: boolean }> {
   if (!planById(planId)) throw new Error('Plan not found');
-  return db.transaction('rw', db.planState, async () => {
+  return writeFreeingRoom(db, [db.planState], async () => {
     const previous = await db.planState.get('active');
     if (previous?.planId === planId) return { state: previous, previous, changed: false };
     const state = startState(planId, previous, now);
@@ -69,7 +70,7 @@ export async function choosePlanUndoable(planId: string, db: AnyGymDB = defaultD
  * Returns false when anything changed meanwhile: then nothing is touched (saved data is sacred).
  */
 export async function undoChoosePlan(chosen: PlanState, previous: PlanState | undefined, db: AnyGymDB = defaultDb): Promise<boolean> {
-  return db.transaction('rw', db.planState, async () => {
+  return writeFreeingRoom(db, [db.planState], async () => {
     const now = await db.planState.get('active');
     if (!now || JSON.stringify(now) !== JSON.stringify(chosen)) return false;
     if (previous) await db.planState.put(previous);
@@ -80,7 +81,7 @@ export async function undoChoosePlan(chosen: PlanState, previous: PlanState | un
 
 /** "Change day": the day the Start button opens next. */
 export async function setNextDay(dayIndex: number, db: AnyGymDB = defaultDb): Promise<PlanState | undefined> {
-  return db.transaction('rw', db.planState, async () => {
+  return writeFreeingRoom(db, [db.planState], async () => {
     const state = await db.planState.get('active');
     const plan = planById(state?.planId);
     if (!state || !plan) return state;
@@ -100,7 +101,7 @@ export async function setNextDay(dayIndex: number, db: AnyGymDB = defaultDb): Pr
  * or undefined with no plan in use.
  */
 export async function rebuildWeek(db: AnyGymDB = defaultDb): Promise<{ before: PlanState; after: PlanState } | undefined> {
-  return db.transaction('rw', db.planState, async () => {
+  return writeFreeingRoom(db, [db.planState], async () => {
     const before = await db.planState.get('active');
     if (!before || !planById(before.planId)) return undefined;
     const after: PlanState = { ...before, nextDayIndex: 0, doneDays: [] };
@@ -114,7 +115,7 @@ export async function rebuildWeek(db: AnyGymDB = defaultDb): Promise<{ before: P
 
 /** Undo of rebuildWeek: puts the pointer back, only while it is still exactly as rebuilt (else false). */
 export async function undoRebuildWeek(r: { before: PlanState; after: PlanState }, db: AnyGymDB = defaultDb): Promise<boolean> {
-  return db.transaction('rw', db.planState, async () => {
+  return writeFreeingRoom(db, [db.planState], async () => {
     const now = await db.planState.get('active');
     if (!now || JSON.stringify(now) !== JSON.stringify(r.after)) return false;
     await db.planState.put(r.before);
@@ -160,7 +161,7 @@ export class NextDayRefusedError extends Error {
  * of that plan; the week stays as Finish left it. Otherwise NextDayRefusedError and nothing changes.
  */
 export async function setFinishNextDay(sessionId: string, dayIndex: number, db: AnyGymDB = defaultDb): Promise<PlanState> {
-  return db.transaction('rw', db.sessions, db.planState, async () => {
+  return writeFreeingRoom(db, [db.sessions, db.planState], async () => {
     const session = await db.sessions.get(sessionId);
     if (!session || session.endedAt === undefined || session.imported) throw new NextDayRefusedError();
     const active = await db.sessions.filter((s) => s.endedAt === undefined && !s.imported).first();

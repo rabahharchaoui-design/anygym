@@ -24,10 +24,12 @@ type Deps = {
   setHidden: Dispatch<SetStateAction<ReadonlySet<string>>>;
   setToast: Dispatch<SetStateAction<ToastMessage | null>>;
   notice: (text: string, retry?: () => void) => void;
+  /** Remembers this Undo, to show it again when a Finish that hid it is called off (useOfferAgain). */
+  offered: (ids: readonly string[], toast: ToastMessage) => void;
 };
 
 /** The ⋯ menu's actions: move up or down, replace, change the load type, and remove (with its sets, with Undo). */
-export function useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice }: Deps) {
+export function useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, justAdded, goList, setAsking, setSwapFor, setHidden, setToast, notice, offered }: Deps) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
   const menuAction = async (id: string, a: MenuAction) => {
@@ -126,6 +128,7 @@ export function useExerciseMenu({ w, sessionId, routeRef, finishing, deletes, ju
         },
       }, w.nameOf(id), 'Removed ·');
       setToast(shown);
+      offered(goneIds, shown);
       // One shared window from the moment Undo is offered, outlasting the toast (5 s).
       deletes.release(goneIds, UNDO_MS + 1000);
     } catch (err) {

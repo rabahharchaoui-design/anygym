@@ -614,6 +614,20 @@ test.describe('round 2: past the intake', () => {
     const ideaBox = (await first.boundingBox())!;
     const idle = await idleFrames(page);
     const frames = await everyFrame(page, 800, read);
+    // Where the deck's card starts, read in the same task that puts it on the page, before any frame is drawn: the first
+    // frame the sampler gets can come 20 to 40 ms into the grow (a third to half of the way), so it cannot say.
+    await page.evaluate(() => {
+      const w = window as unknown as { __deckStart: number[] | null };
+      w.__deckStart = null;
+      const mo = new MutationObserver(() => {
+        const card = document.querySelector('[data-stage="deck"] [data-testid="deck-card"]');
+        if (!card) return;
+        mo.disconnect();
+        const b = card.getBoundingClientRect();
+        w.__deckStart = [b.x, b.y, b.width, b.height];
+      });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-stage'] });
+    });
     // A finger rests on the card a moment: a scripted tap lifts in the same frame, so :active would never be drawn in Chromium.
     const pick = (await first.boundingBox())!;
     await page.mouse.move(pick.x + pick.width / 2, pick.y + pick.height / 2);
@@ -631,9 +645,13 @@ test.describe('round 2: past the intake', () => {
     expect(deck.filter((f) => f.v.fade < 1).length).toBeGreaterThanOrEqual(framesFloor(6, 240, idle));
     if (!reduced) {
       // ...while its top card starts where the idea card was and grows into place, only ever growing.
-      const start = deck[0]!.v.top!;
+      const start = (await page.evaluate(() => (window as unknown as { __deckStart: number[] | null }).__deckStart))!;
+      expect(start, 'the deck card was seen arriving').not.toBeNull();
       expect(Math.abs(start[1]! - ideaBox.y)).toBeLessThan(24);
       expect(start[3]!).toBeLessThan(rest.height * 0.75);
+      // The grow is really drawn, not only set up: several frames show the card on its way, none smaller than the one before.
+      expect(deck.filter((f) => f.v.top![3]! < rest.height - 1).length).toBeGreaterThanOrEqual(framesFloor(3, 240, idle));
+      expect(deck[0]!.v.top![3]!).toBeGreaterThanOrEqual(start[3]! - 0.5);
       for (let i = 1; i < deck.length; i++) expect(deck[i]!.v.top![3]!).toBeGreaterThanOrEqual(deck[i - 1]!.v.top![3]! - 0.5);
     }
     // At rest inside 350 ms of the deck appearing: full size, fully shown, nothing left on the card.

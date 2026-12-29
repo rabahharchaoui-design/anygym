@@ -14,6 +14,7 @@ import { countsForPlan, keptDayOf, QUICK_PLAN_STYLE } from '../lib/finishPlan';
 import { familyDayIndex, samePlanFamily } from '../data/planFamily';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState, Profile } from './types';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 export async function resolveSchedule(state: PlanState, profile: Profile | undefined, now: number, db: AnyGymDB, gymId?: string) {
   const plan = planById(state.planId);
@@ -89,7 +90,7 @@ async function readScheduleTx(now: number, db: AnyGymDB) {
 }
 /** TF1: the automatic weekly question was closed this week (no days saved); the row on Today still opens it. */
 export async function dismissWeeklySchedule(week: string, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', db.profile, async () => {
+  await writeFreeingRoom(db, [db.profile], async () => {
     const profile = await getProfile(db);
     if (!profile) throw new Error('Profile not found');
     await db.profile.put({ ...profile, weeklyScheduleClosedWeek: week });
@@ -97,7 +98,7 @@ export async function dismissWeeklySchedule(week: string, db: AnyGymDB = default
 }
 export async function saveWeeklySchedule(days: readonly WeekdayId[], now = Date.now(), db: AnyGymDB = defaultDb): Promise<WeeklySchedule> {
   if (!days.every((id) => WEEKDAYS.some((d) => d.id === id))) throw new Error('Choose valid weekdays');
-  return db.transaction('rw', db.profile, async () => {
+  return writeFreeingRoom(db, [db.profile], async () => {
     const profile = await getProfile(db);
     if (!profile) throw new Error('Profile not found');
     // Only today and the days after it can be picked; days already past stay as they were saved.
@@ -110,7 +111,7 @@ export async function saveWeeklySchedule(days: readonly WeekdayId[], now = Date.
 
 /** "Same days each week": the weekdays, exactly one for each day of the plan in use (lib/plan/weekdays.ts). */
 export async function saveFixedWeekdays(days: readonly WeekdayId[], db: AnyGymDB = defaultDb): Promise<WeekdayId[]> {
-  return db.transaction('rw', db.profile, db.planState, async () => {
+  return writeFreeingRoom(db, [db.profile, db.planState], async () => {
     const profile = await getProfile(db);
     const planDays = planById((await db.planState.get('active'))?.planId)?.days.length ?? 0;
     const weekdays = cleanWeekdays(days);

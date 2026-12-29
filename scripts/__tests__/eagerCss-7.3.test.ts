@@ -53,3 +53,17 @@ describe('what the startup file may not import', () => {
     expect(starts(path)).toBe(false);
   });
 });
+
+// A lazy screen with styles in a file of its own can be drawn without them (Safari holds a loaded
+// stylesheet back while another is on its way; one that failed is never asked for again).
+describe('every lazy screen ships its styles in the first CSS file', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../src/${path}`, import.meta.url)), 'utf8');
+  const eager = [...`${read('App.tsx')}\n${read('screens/lazyScreenStyles.ts')}`.matchAll(/^import 'virtual:eager-css\/screens\/([^']+)';/gm)].map((m) => m[1]);
+  const screens = [...new Set([...read('screens/lazyScreens.ts').matchAll(/import\('\.\/([^']+)'\)/g)].map((m) => m[1]))];
+  it('finds the lazy screens', () => expect(screens.length).toBeGreaterThan(20));
+  it.each(screens)('%s', (screen) => expect(eager).toContain(screen));
+  it('after the base styles, which the screens override', () => {
+    const main = read('main.tsx');
+    expect(main.indexOf('./screens/lazyScreenStyles')).toBeGreaterThan(main.indexOf('./styles/transitions.css'));
+  });
+});

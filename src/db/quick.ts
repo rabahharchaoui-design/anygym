@@ -17,6 +17,7 @@ import { swapExercise } from './swaps';
 import { type QuickTarget, type Session } from './types';
 import { getActiveSession, startPlanDayInTransaction } from './workouts';
 import { saveFreeingRoom } from '../lib/storageFull';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 export async function getDislikes(db: AnyGymDB = defaultDb): Promise<Dislikes> {
   return (await getProfile(db))?.dislikes ?? {};
@@ -24,7 +25,7 @@ export async function getDislikes(db: AnyGymDB = defaultDb): Promise<Dislikes> {
 
 /** Changes the learned dislikes on the profile (no profile yet: nothing is learned). */
 async function updateDislikes(fn: (d: Dislikes) => Dislikes, db: AnyGymDB): Promise<Dislikes> {
-  return db.transaction('rw', db.profile, async () => {
+  return writeFreeingRoom(db, [db.profile], async () => {
     const p = await getProfile(db);
     if (!p) return {};
     const dislikes = fn(p.dislikes ?? {});

@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; every item is a repeat on the open list (reports/codex/open-bugs-1201.md) or already fixed (the unit change keeps the dumbbell rack, live Dec 28).
+
 The review found six previously reported product issues that remain visible in the current source, plus four test blind spots. The product findings are source-traced; I did not reproduce them on a device. One possible data-loss case is explicitly uncertain.
 
 1. **MAJOR — STILL OPEN: Machine settings can describe the wrong physical station.** [exerciseLoad.ts:63](/Users/rabah/projects/anygym/src/screens/workout/exerciseLoad.ts:63), [gyms.ts:60](/Users/rabah/projects/anygym/src/db/gyms.ts:60)  

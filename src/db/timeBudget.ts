@@ -8,6 +8,7 @@ import { idsForTrim, type DayTrim } from '../lib/timeBudget';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Session } from './types';
 import { WorkoutFinishedError } from './workouts';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** A set landed on an exercise the trim would cut (or one is still saving). Nothing changed. */
 export class TrimStaleError extends Error {
@@ -50,7 +51,7 @@ async function rememberAtGym(db: AnyGymDB, gymId: string, minutes: number | unde
  * workout ended, or when an exercise it cuts has a set (logged, saving, or deleted with Undo open).
  */
 export async function setWorkoutTrim(sessionId: string, minutes: number, trim: DayTrim | null, db: AnyGymDB = defaultDb): Promise<TrimReceipt> {
-  return db.transaction('rw', [db.sessions, db.sets, db.journal, db.tombstones, db.gyms], async () => {
+  return writeFreeingRoom(db, [db.sessions, db.sets, db.journal, db.tombstones, db.gyms], async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt !== undefined) throw new WorkoutFinishedError();
     const plan = planById(s.planId);
@@ -83,7 +84,7 @@ export async function setWorkoutTrim(sessionId: string, minutes: number, trim: D
  * places; anything changed since (an exercise added or removed by hand) stays changed.
  */
 export async function undoWorkoutTrim(sessionId: string, r: TrimReceipt, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.sessions, db.gyms], async () => {
+  await writeFreeingRoom(db, [db.sessions, db.gyms], async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt !== undefined) throw new WorkoutFinishedError();
     const now = s.exerciseIds ?? [];
@@ -97,5 +98,5 @@ export async function undoWorkoutTrim(sessionId: string, r: TrimReceipt, db: Any
 
 /** "75+ min" (or any pick that changes nothing) on a workout with no trim: only remembered per gym. */
 export async function rememberBudget(gymId: string, minutes: number, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', db.gyms, () => rememberAtGym(db, gymId, minutes));
+  await writeFreeingRoom(db, [db.gyms], () => rememberAtGym(db, gymId, minutes));
 }
