@@ -48,7 +48,7 @@ describe('matchCached while the page is away', () => {
     g.window = new EventTarget();
     g.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
     const calls: string[] = [];
-    g.caches = { match: async (u: string) => (calls.push(u), 'hit') };
+    g.caches = { match: async (u: string) => (calls.push(u), new Response('x', { headers: { 'Content-Type': 'image/webp' } })) };
     try {
       vi.resetModules();
       const { cachedFrames } = await import('../photoCache');
