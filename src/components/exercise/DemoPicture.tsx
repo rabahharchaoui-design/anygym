@@ -26,8 +26,8 @@ export function Picture({ demo, i, photos, className, alt, lazy = true, fill = f
   if (!url) return i === 0 ? <span className={className} data-frame={frame} data-hero-fill={fill || undefined} aria-hidden="true" /> : null;
   return (
     <picture className={className} data-frame={frame} data-hero-fill={fill || undefined} aria-hidden={alt ? undefined : true}>
-      {/* Open bug Dec 8: the kept copy is gone (cache cleared): hide it at once and ask the cache again. */}
-      <img src={url} alt={alt} decoding={decoding} width={640} height={427} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; photoCacheLost(); }} />
+      {/* Open bug Dec 8: the kept copy is gone (cache cleared) or no picture: hide it at once and ask the cache again. */}
+      <img src={url} alt={alt} decoding={decoding} width={640} height={427} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; photoCacheLost(url); }} />
     </picture>
   );
 }

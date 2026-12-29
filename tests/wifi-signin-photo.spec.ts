@@ -55,8 +55,10 @@ async function offlineWithBadSquat(page: Page, body: string, type: string) {
   for (const f of ['Barbell_Squat/0.webp', 'Barbell_Squat/1.webp', 'Leg_Press/0.webp', 'Barbell_Incline_Bench_Press_-_Medium_Grip/0.webp']) await expect.poll(() => keptKinds(page, `/ex/${f}`)).toEqual(['image/webp']);
   await page.evaluate(async ([b, t]) => {
     const cache = await caches.open('exercise-photos');
-    const { url } = (await cache.keys()).find((r) => r.url.includes('/ex/Barbell_Squat/0.webp'))!;
-    await cache.delete(url, { ignoreVary: true });
+    // The JPG twin goes: a kept twin would rightly be drawn instead.
+    const mine = (await cache.keys()).map((r) => r.url).filter((u) => u.includes('/ex/Barbell_Squat/0.'));
+    for (const u of mine) await cache.delete(u, { ignoreVary: true });
+    const url = mine.find((u) => u.includes('0.webp'))!;
     await cache.put(url, new Response(b, { headers: { 'Content-Type': t! } }));
   }, [body, type]);
   await page.context().setOffline(true);
@@ -76,7 +78,6 @@ for (const { what, body, type, fails } of KEPT) {
       const thumb = (id: string) => page.getByTestId(`row-${id}`).getByTestId('thumb');
       await expect(page.locator('[data-testid="thumb"][data-photo] img').first()).toBeVisible();
       const list = await whileLeftAlone(page);
-      console.log(`${what}, the list: ${JSON.stringify(list)}`);
       expect(list.after, 'the list stays as it is').toEqual(list.before);
       expect(list.after.failed['Barbell_Squat/0.webp'] ?? 0).toBe(fails);
       expect(Object.keys(list.after.failed).filter((f) => !f.startsWith('Barbell_Squat/0'))).toEqual([]);
@@ -88,7 +89,6 @@ for (const { what, body, type, fails } of KEPT) {
       await exerciseView(page, SQUAT).getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
       await expect(page.getByTestId('exercise-info').getByText('Photos show when you are back online')).toBeVisible();
       const info = await whileLeftAlone(page);
-      console.log(`${what}, the exercise: ${JSON.stringify(info)}`);
       expect(info.after, 'the exercise stays as it is').toEqual(info.before);
       expect(info.after.failed['Barbell_Squat/0.webp'] ?? 0).toBe(fails);
     } finally {
