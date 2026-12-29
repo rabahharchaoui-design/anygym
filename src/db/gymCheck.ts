@@ -3,10 +3,11 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Gym } from './types';
 import { lastWorkoutByGym } from '../lib/gymCheck';
 import { wasSwitchedAfterCheck } from '../lib/oldUnitSwitch';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** "Looks right": the gym's equipment is confirmed now. Only that changes (and a doubt about the rack is answered). */
 export async function confirmGymEquipment(gymId: string, now = Date.now(), db: AnyGymDB = defaultDb): Promise<Gym> {
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym, equipmentCheckedAt: now };

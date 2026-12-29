@@ -6,6 +6,7 @@ import { saveIntake } from './intake';
 import { choosePlanUndoable } from './planState';
 import { saveGeneratedPlan } from './savedPlans';
 import { db as defaultDb, type AnyGymDB } from './schema';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 export type RedoCommit = {
   answers: IntakeAnswers;
@@ -18,7 +19,7 @@ export type RedoCommit = {
 };
 
 export async function commitRedo({ answers, start, planId, generated }: RedoCommit, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Awaited<ReturnType<typeof choosePlanUndoable>> | null> {
-  return db.transaction('rw', [db.profile, db.gyms, db.sessions, db.sets, db.tombstones, db.plans, db.planState], async () => {
+  return writeFreeingRoom(db, [db.profile, db.gyms, db.sessions, db.sets, db.tombstones, db.plans, db.planState], async () => {
     await saveIntake(answers, db, now, start ? { start } : {});
     if (!planId) return null;
     if (generated) await saveGeneratedPlan(generated, db, now);
