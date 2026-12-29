@@ -137,7 +137,7 @@ export async function readRotation(now = Date.now(), db: AnyGymDB = defaultDb): 
 
 /** Remembers the cards shown now, the memory they were chosen with and when (no profile yet: nothing is remembered). */
 export async function recordShown(ids: readonly ConceptId[], db: AnyGymDB = defaultDb, memory?: { prev: readonly string[]; at: number }): Promise<void> {
-  await writeFreeingRoom(db, [db.profile], async () => {
+  await db.transaction('rw', db.profile, async () => {
     const p = await getProfile(db);
     if (!p) return;
     const { prev: _prev, at: _at, ...rest } = p.quickIdeas ?? {};
@@ -150,7 +150,7 @@ export async function recordShown(ids: readonly ConceptId[], db: AnyGymDB = defa
  * nothing is remembered). Read back through the profile (`quickIdeas.minutes`, lib/quick lastChip).
  */
 export async function recordQuickMinutes(minutes: number, db: AnyGymDB = defaultDb): Promise<void> {
-  await writeFreeingRoom(db, [db.profile], async () => {
+  await db.transaction('rw', db.profile, async () => {
     const p = await getProfile(db);
     if (!p || p.quickIdeas?.minutes === minutes) return;
     await db.profile.put({ ...p, quickIdeas: { ...p.quickIdeas, minutes } });
