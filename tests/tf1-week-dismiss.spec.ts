@@ -35,9 +35,11 @@ test('a failed close write still closes the sheet, says so, and asks again next 
   const sheet = page.getByRole('dialog', { name: 'Which days this week?' });
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
+    // The save and its one retry after the cached pictures went (db/writeFreeingRoom.ts) both find no room.
+    let left = 2;
     IDBObjectStore.prototype.put = function (...args: Parameters<IDBObjectStore['put']>) {
       if (this.name === 'profile') {
-        IDBObjectStore.prototype.put = original;
+        if (--left === 0) IDBObjectStore.prototype.put = original;
         throw new DOMException('Test write failure', 'QuotaExceededError');
       }
       return original.apply(this, args);
