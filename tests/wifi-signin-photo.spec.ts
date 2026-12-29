@@ -1,0 +1,102 @@
+// A hotel Wi-Fi's sign-in page kept as a demo photo (200, text/html) by a build from before
+// src/lib/rightKind.ts. That cache outlives an app update. Offline, with the real service worker: that
+// move shows its honest empty state and stays so, the other moves' demos stay put, and nothing is asked
+// for again and again. Back online the photo is fetched again.
+import { expect, test, type Page } from './fixtures';
+import { offlineReady, onMobileData } from './helpers/offline';
+import { exerciseView, quickWith } from './workout-helpers';
+
+test.use({ serviceWorkers: 'allow' });
+test.skip(() => test.info().project.name !== 'iPhone 15', 'one WebKit phone: the service worker, not layout');
+
+const SQUAT = 'barbell-back-squat';
+const PICKS: Array<[string, string]> = [['back squat', 'Barbell Back Squat'], ['leg press', 'Leg Press'], ['bench press', 'Barbell Incline Bench Press']];
+const WATCH_MS = 3_000;
+
+type Seen = { drawn: Record<string, number>; failed: Record<string, number> };
+
+/** From the first line of the page on: how often each demo photo was put on the page, and failed to load. */
+const watchPhotos = (page: Page) =>
+  page.addInitScript(() => {
+    const seen: Seen = { drawn: {}, failed: {} };
+    (window as unknown as { __photos: Seen }).__photos = seen;
+    const note = (to: Record<string, number>, img: HTMLImageElement) => {
+      const name = /\/ex\/([^?]+)/.exec(img.src)?.[1];
+      if (name) to[name] = (to[name] ?? 0) + 1;
+    };
+    document.addEventListener('error', (e) => e.target instanceof HTMLImageElement && note(seen.failed, e.target), true);
+    new MutationObserver((all) => {
+      for (const m of all) for (const n of m.addedNodes) if (n instanceof Element) for (const i of [n, ...n.querySelectorAll('img')]) if (i instanceof HTMLImageElement) note(seen.drawn, i);
+    }).observe(document, { childList: true, subtree: true });
+  });
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { __photos: Seen }).__photos);
+/** What happened to the photos while the screen was left alone. */
+const whileLeftAlone = async (page: Page) => {
+  const before = await seen(page);
+  await page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), WATCH_MS);
+  return { before, after: await seen(page) };
+};
+
+/** Every kept squat photo named by `file`, by the kind it is kept as. */
+const keptKinds = (page: Page, file: string) =>
+  page.evaluate(async (f) => {
+    const cache = await caches.open('exercise-photos');
+    const mine = (await cache.keys()).filter((r) => r.url.includes(f));
+    return Promise.all(mine.map(async (r) => (await cache.match(r))?.headers.get('content-type') ?? null));
+  }, file);
+
+/** A workout of three moves with every demo kept, the squat's first photo then replaced, no signal, the app opened again. */
+async function offlineWithBadSquat(page: Page, body: string, type: string) {
+  await onMobileData(page); // no background save: only what the screens showed is kept
+  await watchPhotos(page);
+  await quickWith(page, PICKS);
+  await offlineReady(page);
+  await expect(page.locator('[data-testid="thumb"][data-photo]')).toHaveCount(PICKS.length);
+  for (const f of ['Barbell_Squat/0.webp', 'Barbell_Squat/1.webp', 'Leg_Press/0.webp', 'Barbell_Incline_Bench_Press_-_Medium_Grip/0.webp']) await expect.poll(() => keptKinds(page, `/ex/${f}`)).toEqual(['image/webp']);
+  await page.evaluate(async ([b, t]) => {
+    const cache = await caches.open('exercise-photos');
+    const { url } = (await cache.keys()).find((r) => r.url.includes('/ex/Barbell_Squat/0.webp'))!;
+    await cache.delete(url, { ignoreVary: true });
+    await cache.put(url, new Response(b, { headers: { 'Content-Type': t! } }));
+  }, [body, type]);
+  await page.context().setOffline(true);
+  await page.reload();
+}
+
+const KEPT = [
+  { what: 'a sign-in page', body: '<html>Sign in</html>', type: 'text/html', fails: 0 },
+  // Named a picture but not one: only drawing it tells. It may fail once, never again in the visit.
+  { what: 'a broken picture', body: 'not a picture', type: 'image/webp', fails: 1 },
+];
+
+for (const { what, body, type, fails } of KEPT) {
+  test(`${what} kept as a demo photo: offline that move alone shows no photo, and nothing loads in a loop`, async ({ page, context }) => {
+    await offlineWithBadSquat(page, body, type);
+    try {
+      const thumb = (id: string) => page.getByTestId(`row-${id}`).getByTestId('thumb');
+      await expect(page.locator('[data-testid="thumb"][data-photo] img').first()).toBeVisible();
+      const list = await whileLeftAlone(page);
+      console.log(`${what}, the list: ${JSON.stringify(list)}`);
+      expect(list.after, 'the list stays as it is').toEqual(list.before);
+      expect(list.after.failed['Barbell_Squat/0.webp'] ?? 0).toBe(fails);
+      expect(Object.keys(list.after.failed).filter((f) => !f.startsWith('Barbell_Squat/0'))).toEqual([]);
+      expect(list.after.drawn['Leg_Press/0.webp']).toBe(1);
+      await expect(thumb(SQUAT)).not.toHaveAttribute('data-photo');
+      await expect(page.locator('[data-testid="thumb"][data-photo]')).toHaveCount(PICKS.length - 1);
+
+      await page.getByTestId(`row-${SQUAT}`).tap();
+      await exerciseView(page, SQUAT).getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+      await expect(page.getByTestId('exercise-info').getByText('Photos show when you are back online')).toBeVisible();
+      const info = await whileLeftAlone(page);
+      console.log(`${what}, the exercise: ${JSON.stringify(info)}`);
+      expect(info.after, 'the exercise stays as it is').toEqual(info.before);
+      expect(info.after.failed['Barbell_Squat/0.webp'] ?? 0).toBe(fails);
+    } finally {
+      await context.setOffline(false);
+    }
+    if (type !== 'text/html') return;
+    // Back online: the photo is there again, and what is kept is a photo.
+    await expect(page.getByTestId('exercise-info').locator('img[alt$="position"]')).toHaveCount(2);
+    await expect.poll(() => keptKinds(page, '/ex/Barbell_Squat/0.webp')).toEqual(['image/webp']);
+  });
+}
