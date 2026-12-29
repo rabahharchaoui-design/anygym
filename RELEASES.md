@@ -5,6 +5,10 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-30: workouts: a set you deleted just before the "Discard workout?" question stays recoverable however long the question stays open (68ca778c, live in checkpoint b381f658)
+2026-12-30: storage: on a full phone, deleting a set, Undo, Discard and adding an exercise now make room and work instead of failing each time (68ca778c, live in checkpoint b381f658)
+2026-12-30: storage: on a full phone, swapping an exercise, bar and effort answers, gym and plan changes now make room and save (68ca778c, live in checkpoint b381f658)
+2026-12-30: screens: a screen no longer shows unstyled for a moment on a first visit or slow connection, or stays unstyled after one failed download (68ca778c, live in checkpoint b381f658)
 2026-12-29: workouts: tapping Finish right after deleting your only set now asks "Discard workout?" first, and Undo brings the workout back with the set still recoverable (eef78497, live in checkpoint 159c91bd)
 2026-12-29: sheets: Back always closes a sheet, also in the first moment after it opens (eef78497, live in checkpoint 159c91bd)
 2026-12-29: offline: one wrongly saved or broken photo no longer makes every demo on the list blank and reload; that one move shows its other picture or an empty frame (eef78497, live in checkpoint 159c91bd)

@@ -22,6 +22,7 @@ import { getActiveSession, WorkoutFinishedError } from './workouts';
 import { getProfile } from './intake';
 import { SwapPendingError } from './swaps';
 import { trimmedPlan } from '../lib/timeBudget';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** The workout changed since the preview: nothing was written; preview again. */
 export class SwitchStaleError extends Error {
@@ -146,7 +147,7 @@ async function activate(gymId: string, now: number, db: AnyGymDB): Promise<{ fro
  * the workout's rows change exactly as previewed or nothing is written (SwitchStaleError).
  */
 export async function switchGym(gymId: string, expect: string | null, db: AnyGymDB = defaultDb, now = Date.now()): Promise<SwitchReceipt> {
-  return db.transaction('rw', [db.gyms, db.sessions, db.sets, db.journal, db.submissions, db.tombstones, db.profile], async () => {
+  return writeFreeingRoom(db, [db.gyms, db.sessions, db.sets, db.journal, db.submissions, db.tombstones, db.profile], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new GymMissingError();
     const session = await getActiveSession(db);
@@ -192,7 +193,7 @@ export async function switchGym(gymId: string, expect: string | null, db: AnyGym
 
 /** Undo of switchGym: the gym before is active again and the workout is exactly as it was. */
 export async function undoGymSwitch(r: SwitchReceipt, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.gyms, db.sessions, db.sets, db.tombstones], async () => {
+  await writeFreeingRoom(db, [db.gyms, db.sessions, db.sets, db.tombstones], async () => {
     if (r.workout) {
       const w = r.workout;
       const s = await db.sessions.get(w.sessionId);

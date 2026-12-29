@@ -8,6 +8,7 @@ import { durableRow } from '../lib/durable';
 import { DRAFTS_KEY, parseStore } from '../lib/draftStore';
 import type { Draft } from '../lib/draftTypes';
 import { draftFp } from '../lib/reconcileRows';
+import { saveFreeingRoom } from '../lib/storageFull';
 import { cancelKey } from './rowReceipts';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { JournalEntry, OrderCounter, Session, Submission, Tombstone } from './types';
@@ -66,7 +67,7 @@ export async function unsentLogs(sessionId: string, db: AnyGymDB = defaultDb): P
  * by another copy of the app is in `sets`, and one it deleted and may still undo in `tombstones`.
  */
 export async function discardEmptyWorkout(sessionId: string, db: AnyGymDB = defaultDb, over: Over = NONE): Promise<Discarded | null> {
-  return db.transaction('rw', [db.sessions, db.sets, db.tombstones, db.journal, db.submissions, db.orderCounters, db.kv], async () => {
+  return saveFreeingRoom(() => db.transaction('rw', [db.sessions, db.sets, db.tombstones, db.journal, db.submissions, db.orderCounters, db.kv], async () => {
     const session = await db.sessions.get(sessionId);
     if (!session || session.endedAt !== undefined || session.imported) return null;
     if (await db.sets.where('sessionId').equals(sessionId).count()) return null;
@@ -81,7 +82,7 @@ export async function discardEmptyWorkout(sessionId: string, db: AnyGymDB = defa
     const deletes = await db.tombstones.where('sessionId').equals(sessionId).toArray();
     for (const t of [db.submissions, db.tombstones, db.journal]) await t.where('sessionId').equals(sessionId).delete();
     return { session, counter, ...(receipts.length ? { receipts } : {}), ...(deletes.length ? { deletes } : {}), ...(journal.length ? { journal } : {}) };
-  });
+  }));
 }
 
 /**
@@ -91,7 +92,7 @@ export async function discardEmptyWorkout(sessionId: string, db: AnyGymDB = defa
  * transaction failed; then nothing of it was written.
  */
 export async function undoDiscard(d: Discarded, db: AnyGymDB = defaultDb, drafts?: ReadonlyMap<string, Draft>): Promise<boolean> {
-  return db.transaction('rw', [db.sessions, db.orderCounters, db.submissions, db.tombstones, db.journal, db.kv], async () => {
+  return saveFreeingRoom(() => db.transaction('rw', [db.sessions, db.orderCounters, db.submissions, db.tombstones, db.journal, db.kv], async () => {
     const other = await db.sessions.filter((s) => s.endedAt === undefined && !s.imported).count();
     if (other > 0) return false;
     await db.sessions.put(d.session);
@@ -105,5 +106,5 @@ export async function undoDiscard(d: Discarded, db: AnyGymDB = defaultDb, drafts
       await db.kv.put(durableRow(DRAFTS_KEY, JSON.stringify(store)));
     }
     return true;
-  });
+  }));
 }

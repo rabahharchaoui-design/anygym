@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; every item is a repeat that is on the open list (reports/codex/open-bugs-1201.md) or already fixed.
+
 I found five user-facing issues and four test blind spots in the completed features I reviewed. All were reported earlier and are **STILL OPEN** in this checkout. I excluded previously reported issues whose fixes are present, including the edge-swipe classification and crash-screen safeguard.
 
 This was a targeted, read-only source and test review, not an exhaustive audit of every file or historical report. I did not run the app or test suites or reproduce these scenarios on a physical iPhone. The repository’s status command ran, but its attempt to write a log was denied by the read-only environment.

@@ -3,6 +3,7 @@ import { preserveLegacyBars } from './history';
 import { sameExerciseIds } from '../lib/picker';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type BarId, type ExerciseSetting, type Load } from './types';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Machines differ per gym (SPEC 6); free weights are the same everywhere. */
 export function isPerGym(loadType: Load['kind']): boolean {
@@ -17,7 +18,7 @@ export async function saveLoadType(
   db: AnyGymDB = defaultDb,
 ): Promise<ExerciseSetting> {
   const key: [string, string] = [exerciseId, isPerGym(loadType) ? gymId : ANY_GYM];
-  return db.transaction('rw', db.exerciseSettings, async () => {
+  return writeFreeingRoom(db, [db.exerciseSettings], async () => {
     // A bar choice saved on the same record is kept.
     const setting: ExerciseSetting = { ...(await db.exerciseSettings.get(key)), exerciseId, gymId: key[1], loadType };
     await db.exerciseSettings.put(setting);
@@ -50,7 +51,7 @@ export function pickLoadType(settings: ExerciseSetting[], exerciseId: string, gy
  * setting can never move them between histories later. Ambiguous ones get the unresolved mark.
  */
 export async function saveBarChoice(exerciseId: string, gymId: string, barId: BarId, db: AnyGymDB = defaultDb, exerciseBar?: BarId): Promise<ExerciseSetting> {
-  return db.transaction('rw', [db.exerciseSettings, db.sets, db.sessions, db.gyms, db.tombstones], async () => {
+  return writeFreeingRoom(db, [db.exerciseSettings, db.sets, db.sessions, db.gyms, db.tombstones], async () => {
     if (exerciseBar) {
       const gym = await db.gyms.get(gymId);
       // Same resolver and marks as a unit or bar change (PLAN 2.0c); aliases of the exercise too.
@@ -77,7 +78,7 @@ export async function loadTypeFor(exerciseId: string, gymId: string, db: AnyGymD
  * load type or bar choice on the same record is kept. Schema unchanged: neither field is indexed.
  */
 async function savePreference(exerciseId: string, patch: Pick<ExerciseSetting, 'restSec' | 'note' | 'restOff'>, db: AnyGymDB): Promise<ExerciseSetting> {
-  return db.transaction('rw', db.exerciseSettings, async () => {
+  return writeFreeingRoom(db, [db.exerciseSettings], async () => {
     const setting: ExerciseSetting = { ...(await db.exerciseSettings.get([exerciseId, ANY_GYM])), exerciseId, gymId: ANY_GYM, ...patch };
     if (setting.note !== undefined && !setting.note.trim()) delete setting.note;
     if (!setting.restOff) delete setting.restOff;

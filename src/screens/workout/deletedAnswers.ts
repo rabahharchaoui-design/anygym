@@ -3,9 +3,9 @@
 import type { WorkoutSet } from '../../db/types';
 import { discardWorkout } from '../../hooks/discardWorkout';
 import type { DeleteUndo } from '../../lib/deleteUndo';
-import { deletesFor, letGoDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
+import { deletesFor, giveBackHeld, holdJustDeleted, letGoDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
 
-export { deletesFor };
+export { deletesFor, giveBackHeld, holdJustDeleted };
 export const TOO_LATE = 'Too late to undo';
 export const NOT_BACK = 'Could not bring that set back. Try again.';
 export const NOT_KEPT = 'Could not keep that set deleted';

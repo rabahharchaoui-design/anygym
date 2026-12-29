@@ -345,7 +345,7 @@ export async function discardFailed(sessionId: string, deps: Deps = {}, shown?: 
   const all = await failedRows(sessionId, deps);
   const wanted = shown ? all.filter((f) => shown.some((x) => x.id === f.draft.id && x.submitted === f.draft.submitted && x.op === f.draft.op && (x.body === undefined || x.body === payloadOf(f.draft)))) : all;
   // Inside one transaction: a journal entry stored since at another revision is never discarded.
-  const failed = await db.transaction('rw', db.journal, db.kv, async () => {
+  const failed = await saveFreeingRoom(() => db.transaction('rw', db.journal, db.kv, async () => {
     const out: FailedRow[] = [];
     for (const f of wanted) {
       const j = await db.journal.get(f.draft.id);
@@ -362,7 +362,7 @@ export async function discardFailed(sessionId: string, deps: Deps = {}, shown?: 
       out.push(f);
     }
     return out;
-  });
+  }));
   for (const f of failed) landedIds.add(`${sessionId}:${f.draft.id}`);
   const changes = new Map<string, Draft | null>();
   for (const f of failed) {

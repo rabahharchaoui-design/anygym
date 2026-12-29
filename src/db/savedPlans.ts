@@ -8,12 +8,13 @@ import type { Plan as PlanDefinition } from '../lib/plans';
 import { savedNameOf } from '../lib/intake/easePlan';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { loadPlanRegistry } from './planRegistry';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Saves a generated plan (once: the same id is the same plan, with the name it was saved under) and makes it known. Throws for a definition the app cannot run. */
 export async function saveGeneratedPlan(raw: Record<string, unknown>, db: AnyGymDB = defaultDb, now = Date.now()): Promise<PlanDefinition> {
   const plan = definitionPlan(raw);
   if (!plan) throw new Error('Not a plan this app can run');
-  const definition = await db.transaction('rw', db.plans, async () => {
+  const definition = await writeFreeingRoom(db, [db.plans], async () => {
     const saved = await db.plans.get(plan.id);
     if (saved) return saved.definition ?? raw;
     const name = savedNameOf(raw, plan, await db.plans.filter((p) => p.source === 'generated').toArray());

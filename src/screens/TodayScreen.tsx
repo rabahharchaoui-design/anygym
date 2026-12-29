@@ -38,7 +38,6 @@ import { reminderReason, shouldRemind, SNOOZE_MS } from '../lib/backupReminder';
 import 'virtual:eager-css/screens/workout/TimeBudgetSheet';
 import { lazySheet } from '../components/LazySheet';
 import { applyNextStart, localDay, NOT_SHORTENED, pickFor, readNextStart, trimFor, writeNextStart } from './today/startBudget';
-import { saveFreeingRoom } from '../lib/storageFull';
 import { useActiveGymRead } from '../db/useActiveGym';
 import { useProfile } from '../hooks/useProfile';
 import { rememberBudget } from '../db/timeBudget';
@@ -202,7 +201,7 @@ export function TodayScreen() {
       // The time picked on Today for this day trims the workout now (never anything not picked).
       // PLAN SV5 (C): a full phone frees cached pictures and tries once more; a failure still opens the
       // workout (in full) and says so there.
-      const shortened = await saveFreeingRoom(async () => applyNextStart(session, (await db.sets.where('sessionId').equals(session.id).count()) > 0)).then(() => true, () => false);
+      const shortened = await db.sets.where('sessionId').equals(session.id).count().then((n) => applyNextStart(session, n > 0)).then(() => true, () => false);
       // The day card expands into the workout and Start becomes its header (SPEC 13.2).
       go(`/workout/${session.id}`, { kind: 'expand', state: { expand: true, ...(shortened ? {} : { notice: NOT_SHORTENED }) } });
     } catch {

@@ -20,12 +20,13 @@ import { SetHasPendingChangesError, WorkoutFinishedError, deleteSetToken } from 
 import { acceptUndo, cancelUndo, expireDelete, recoverDeletes, undoDelete, type Recovery } from '../../db/tombstones';
 import { dropUndoIntent, forgetUndoFallback, intentMatches, readUndoIntentList, rememberUndo } from '../../db/undoIntents';
 import { createDeleteUndo, type DeleteUndo } from '../../lib/deleteUndo';
+import { UNDO_MS } from '../../lib/undoQueue';
 
 const managers = new Map<string, DeleteUndo<WorkoutSet>>();
 const recoveries = new Map<string, { run: Promise<Recovery>; failed: boolean }>();
 /** Per workout: the token of each set's latest deletion in this app run (PLAN 2.0e). */
 const tokens = new Map<string, Map<string, string>>();
-/** Per workout: deleted sets left by an earlier app run with no Undo asked for (only the wording differs). */
+/** Per workout: deleted sets waiting for an answer with no Undo asked for: left by an earlier app run, or held while a question is open. */
 const leftOver = new Map<string, Set<string>>();
 
 const tokensOf = (sessionId: string) => {
@@ -34,7 +35,7 @@ const tokensOf = (sessionId: string) => {
   return t;
 };
 
-/** True when this deleted set came back from an earlier app run without an Undo asked for (PLAN 2.0e). */
+/** True when this deleted set waits for an answer without an Undo asked for: from an earlier app run (PLAN 2.0e), or held. */
 export function isLeftOver(sessionId: string, setId: string): boolean {
   return leftOver.get(sessionId)?.has(setId) ?? false;
 }
@@ -48,6 +49,28 @@ async function dropIntent(s: WorkoutSet, db: AnyGymDB, token?: string): Promise<
 /** The deletions of this workout the running app holds (set id -> token), for Finish (PLAN 2.0f). */
 export function ownedDeletes(sessionId: string): ReadonlyMap<string, string> {
   return tokensOf(sessionId);
+}
+
+/**
+ * A question about the workout opens inside a delete's Undo window: each set still in its window is held, so
+ * its stored delete cannot run out behind the question and be missing from the discard and its Undo.
+ */
+export async function holdJustDeleted(sessionId: string): Promise<string[]> {
+  const ids = await deletesFor(sessionId).hold();
+  if (ids.length) leftOver.set(sessionId, new Set([...(leftOver.get(sessionId) ?? []), ...ids]));
+  return ids;
+}
+
+/**
+ * The question was answered or closed: the held sets are ordinary deletes again, their window a little longer
+ * than the toast that offers Undo again. Resolves with those that can still come back (not settled by another copy).
+ */
+export async function giveBackHeld(sessionId: string, db: AnyGymDB = defaultDb): Promise<string[]> {
+  const ids = deletesFor(sessionId).giveBack(UNDO_MS + 1000);
+  for (const id of ids) leftOver.get(sessionId)?.delete(id);
+  // Could not be read: Undo is offered for all of them, and says so itself if one can no longer come back.
+  const stored = await db.tombstones.bulkGet(ids).catch(() => null);
+  return !stored ? ids : ids.filter((id, i) => stored[i] !== undefined && stored[i].token === tokensOf(sessionId).get(id));
 }
 
 /** The workout's delete and Undo manager: the same one every time the screen mounts. */

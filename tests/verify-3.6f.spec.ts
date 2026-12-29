@@ -260,8 +260,10 @@ test('fixed weekdays label the reveal; weekly asks once and keeps the saved days
   await expect(sheet.getByTestId('week-plan-days')).toHaveText('Your plan has 4 days. You picked 1: the rest wait for next week.');
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
+    // The save and its one retry after the cached pictures went (db/writeFreeingRoom.ts) both find no room.
+    let left = 2;
     IDBObjectStore.prototype.put = function (...args: Parameters<IDBObjectStore['put']>) {
-      if (this.name === 'profile') { IDBObjectStore.prototype.put = original; throw new DOMException('Test write failure', 'QuotaExceededError'); }
+      if (this.name === 'profile') { if (--left === 0) IDBObjectStore.prototype.put = original; throw new DOMException('Test write failure', 'QuotaExceededError'); }
       return original.apply(this, args);
     };
   });
