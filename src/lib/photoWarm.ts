@@ -40,6 +40,13 @@ export async function freePhotoCache(): Promise<boolean> {
   return gone.some(Boolean);
 }
 
+/**
+ * The address a photo is fetched from by the app's own saves: one the service worker's photo rules do not match, so it
+ * stays out of it. A fetch cut by a lost signal then fails quietly here, not as an error in the worker,
+ * and a full phone refuses this save only, without the worker emptying the plan's photos (purgeOnQuotaError).
+ */
+export const pastTheWorker = (url: string) => `${url}${url.includes('?') ? '&' : '?'}save`;
+
 export interface CacheLike {
   match(url: string): Promise<unknown>;
   put(url: string, res: Response): Promise<void>;

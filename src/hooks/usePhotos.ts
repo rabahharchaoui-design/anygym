@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { assetUrl } from '../data/exerciseInfo';
 import type { DemoImages } from '../lib/exerciseInfo';
-import { forgetFrames, framesKey, knownFrames, lookUpFrames, photoBroken, type Frame } from '../lib/photoCache';
+import { framesKey, knownFrames, lookUpFrames, photoBroken, type Frame } from '../lib/photoCache';
+import { replaceBrokenPhoto } from './replaceBrokenPhoto';
 
 /**
  * How a set of photos can be drawn right now (gate s2 finding 1):
@@ -19,6 +20,8 @@ const fromAnswer = (urls: (string | null)[]): Photos => (urls[0] ? { kind: 'cach
  * They read as offline from then on (the kept copies, else the honest note) until the phone is back online.
  */
 const unreachable = new Set<string>();
+// Whether or not a demo is on the screen then (as lib/photoCache does for its own answers).
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('online', () => unreachable.clear());
 /** Told of each failed photo: the kept copy's URL, or none when it failed to load from the network. */
 const failures = new Set<(keptUrl?: string) => void>();
 
@@ -38,6 +41,7 @@ export function photoLoadFailed(demo: DemoImages): void {
  */
 export function photoCacheLost(url: string): void {
   photoBroken(url);
+  replaceBrokenPhoto(url);
   for (const f of failures) f(url);
 }
 
@@ -60,12 +64,8 @@ export function usePhotos(frames: readonly Frame[] | null): Photos {
     // Grok PWA audit Dec 21: a lookup cut short by the page being away is not "no photo": it stays
     // checking and is asked again when the page is back (lib/photoCache lookUpFrames).
     const stopLookUp = kind === 'checking' && frames ? lookUpFrames(frames, key, (urls) => setSt({ key, p: fromAnswer(urls) })) : () => {};
-    // Back online: photos can load (and be kept) again.
-    const onOnline = () => {
-      forgetFrames();
-      unreachable.clear();
-      setSt({ key, p: now(frames, key) });
-    };
+    // Back online: photos can load (and be kept) again (the old answers are already forgotten, above).
+    const onOnline = () => setSt({ key, p: now(frames, key) });
     const drawsKept = (url?: string) => url !== undefined && !!frames?.some((f) => f.includes(url));
     const onFailed = (keptUrl?: string) => (kind === 'net' ? unreachable.has(key) : kind === 'cache' && drawsKept(keptUrl)) && setSt({ key, p: now(frames, key) });
     window.addEventListener('online', onOnline);

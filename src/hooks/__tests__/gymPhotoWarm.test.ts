@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLiveRunProbe } from '../../lib/liveRunProbe';
 import { PHOTO_URL_PATTERN } from '../../lib/photoVersion';
-import { busyNow, pastTheWorker, toFetch, WORKOUT_FIRST_MS } from '../gymPhotoWarm';
+import { pastTheWorker } from '../../lib/photoWarm';
+import { busyNow, toFetch, WORKOUT_FIRST_MS } from '../gymPhotoWarm';
 
 afterEach(() => {
   vi.unstubAllGlobals();

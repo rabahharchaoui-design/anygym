@@ -109,3 +109,6 @@ export const photoBroken = (url: string) => {
   broken.add(url);
   dropAnswers();
 };
+// One listener for the whole app: the signal may come back while no demo is on the screen. It is added
+// before any view's own, so a view asking on the same event already finds the old answers gone.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('online', forgetFrames);

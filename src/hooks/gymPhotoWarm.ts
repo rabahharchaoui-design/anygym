@@ -14,7 +14,7 @@ import { getActiveGym } from '../db/bootstrap';
 import { framesFirst, gymExerciseIds } from '../lib/gymPhotos';
 import { liveRunInMemory } from '../lib/liveRunProbe';
 import { LIVE_START, subscribeLive, type LiveState } from '../lib/liveState';
-import { browserWarmDeps, PHOTO_CACHE, picturesFreed, warmPhotos, type WarmResult } from '../lib/photoWarm';
+import { browserWarmDeps, pastTheWorker, PHOTO_CACHE, picturesFreed, warmPhotos, type WarmResult } from '../lib/photoWarm';
 import { isRightKind } from '../lib/rightKind';
 import { warmRounds } from '../lib/warmRounds';
 import { transitionRunning } from '../ui/nav';
@@ -112,13 +112,6 @@ export async function toFetch(cacheName: string, urls: readonly string[], idle: 
   }
   return [...missing, ...wrong];
 }
-
-/**
- * The address a photo is fetched from here: one the service worker's photo rules do not match, so it
- * stays out of it. A fetch cut by a lost signal then fails quietly here, not as an error in the worker,
- * and a full phone refuses this save only, without the worker emptying the plan's photos (purgeOnQuotaError).
- */
-export const pastTheWorker = (url: string) => `${url}${url.includes('?') ? '&' : '?'}save`;
 
 /** One quiet pass over the photos one cache still misses, then a look at whether they really are there. */
 async function saveInto(cacheName: string, urls: readonly string[], busy: () => boolean, signal: AbortSignal): Promise<WarmResult> {
