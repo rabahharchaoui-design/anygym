@@ -7,12 +7,13 @@ import { definitionPlan, registerSavedPlan } from '../data/plans';
 import type { Plan as PlanDefinition } from '../lib/plans';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { loadPlanRegistry } from './planRegistry';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Saves a generated plan (once: the same id is the same plan) and makes it known. Throws for a definition the app cannot run. */
 export async function saveGeneratedPlan(raw: Record<string, unknown>, db: AnyGymDB = defaultDb, now = Date.now()): Promise<PlanDefinition> {
   const plan = definitionPlan(raw);
   if (!plan) throw new Error('Not a plan this app can run');
-  await db.transaction('rw', db.plans, async () => {
+  await writeFreeingRoom(db, [db.plans], async () => {
     if (await db.plans.get(plan.id)) return;
     await db.plans.add({ id: plan.id, name: plan.name, source: 'generated', createdAt: now, definition: raw });
   });
