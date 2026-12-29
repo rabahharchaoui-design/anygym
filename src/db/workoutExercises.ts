@@ -3,6 +3,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import { saveFreeingRoom } from '../lib/storageFull';
 import type { Session } from './types';
 import { WorkoutFinishedError } from './workoutErrors';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Adds an exercise to the workout once; adding it again is a no op. */
 export async function addExercise(sessionId: string, exerciseId: string, db: AnyGymDB = defaultDb): Promise<Session> {
@@ -38,7 +39,7 @@ export async function addSuggested(sessionId: string, exerciseId: string, restSe
 
 /** Writes the workout's exercise order (Reorder in the exercise menu). Must be the same exercises. */
 export async function setExerciseOrder(sessionId: string, exerciseIds: string[], db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', db.sessions, async () => {
+  await writeFreeingRoom(db, [db.sessions], async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt !== undefined) throw new Error('Workout not active');
     const now = s.exerciseIds ?? [];
@@ -52,7 +53,7 @@ export async function setExerciseOrder(sessionId: string, exerciseIds: string[],
  * Returns its position for Undo. An exercise with sets is never removed (its sets would go too).
  */
 export async function removeExercise(sessionId: string, exerciseId: string, db: AnyGymDB = defaultDb): Promise<number> {
-  return db.transaction('rw', db.sessions, db.sets, async () => {
+  return writeFreeingRoom(db, [db.sessions, db.sets], async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt !== undefined) throw new Error('Workout not active');
     const has = await db.sets.where('[sessionId+order]').between([sessionId, -Infinity], [sessionId, Infinity]).filter((x) => x.exerciseId === exerciseId).count();
