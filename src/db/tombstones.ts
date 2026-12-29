@@ -19,6 +19,7 @@
 // Every deletion has its own token (PLAN 2.0e): accepting, restoring and expiring check it in their
 // transaction, so a delayed operation that read an older deletion never touches a newer one.
 import { db as defaultDb, type AnyGymDB } from './schema';
+import { saveFreeingRoom } from '../lib/storageFull';
 import type { WorkoutSet } from './types';
 import { pendingMutations } from './mutations';
 import { dropUndoIntent, forgetUndoFallback, hasUndoIntent } from './undoIntents';
@@ -36,12 +37,12 @@ export async function acceptUndo(id: string, db: AnyGymDB = defaultDb, token?: s
  * caller that holds no token cannot accept another tab's or a newer deletion.
  */
 async function acceptToken(id: string, db: AnyGymDB, token?: string, exact = false): Promise<{ token: string | undefined; set: WorkoutSet } | false> {
-  return db.transaction('rw', db.tombstones, async () => {
+  return saveFreeingRoom(() => db.transaction('rw', db.tombstones, async () => {
     const t = await db.tombstones.get(id);
     if (!t || ((exact || token !== undefined) && t.token !== token)) return false;
     if (!t.undo) await db.tombstones.put({ ...t, undo: true });
     return { token: t.token, set: t.set };
-  });
+  }));
 }
 
 /**
@@ -147,7 +148,7 @@ export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId
   // PLAN SV3: a change to the set held only in memory or the fallback (its journal write failed) is
   // newer than this Keep deleted too; journaled ones are checked in the transaction below.
   const heldChange = sid ? (await pendingMutations(sid, db).catch(() => [])).some((j) => j.mutation?.setId === id) : false;
-  await db.transaction('rw', [db.tombstones, db.sets, db.sessions, db.orderCounters, db.kv, db.journal], async () => {
+  await saveFreeingRoom(() => db.transaction('rw', [db.tombstones, db.sets, db.sessions, db.orderCounters, db.kv, db.journal], async () => {
     const t = await db.tombstones.get(id);
     const set = await db.sets.get(id);
     sid = sid ?? t?.sessionId ?? set?.sessionId;
@@ -178,6 +179,6 @@ export async function cancelUndo(id: string, db: AnyGymDB = defaultDb, sessionId
         if (sid) await db.kv.delete(restoredKey(sid, id));
       }
     }
-  });
+  }));
   if (sid) forgetUndoFallback(sid, id, undefined, token);
 }
