@@ -59,7 +59,14 @@ export type DeleteUndo<T> = {
   reopen: () => void;
   /** Writes still running. */
   pending: () => number;
-  /** Ids whose Undo was asked for and failed: not put back, not cancelled. */
+  /**
+   * Finish came inside their Undo window: every item still in it now waits for an answer (unresolved, its
+   * window no longer runs), once the writes still running have landed. Resolves with the ids held by this call.
+   */
+  hold: () => Promise<string[]>;
+  /** Not finishing after all: every held item is an ordinary delete again, with a new Undo window of `window` ms. Their ids. */
+  giveBack: (window?: number) => string[];
+  /** Ids whose Undo was asked for and failed, or held for an answer (hold): not put back, not cancelled. */
   unresolved: () => string[];
   /**
    * The user gives up on a failed Undo: the item stays deleted. The stored record's removal is a
@@ -104,9 +111,10 @@ export function createDeleteUndo<T extends { id: string }>(
   },
   ms = UNDO_MS,
 ): DeleteUndo<T> {
-  type Record = { item: T; timer?: ReturnType<typeof setTimeout>; restoring: Promise<T | undefined> | null; unresolved?: boolean; /** In an admitted group Undo (PLAN 2.0l): never expires. */ grouped?: boolean };
+  type Record = { item: T; timer?: ReturnType<typeof setTimeout>; restoring: Promise<T | undefined> | null; unresolved?: boolean; /** Waits for an answer at Finish (hold), its Undo never asked for. */ held?: boolean; /** In an admitted group Undo (PLAN 2.0l): never expires. */ grouped?: boolean };
   const records = new Map<string, Record>();
   const running = new Set<Promise<unknown>>();
+  const waits = (r: Record) => !!(r.unresolved || r.held);
   const lastWrite = new Map<string, Promise<unknown>>();
   let closed = false;
 
@@ -139,7 +147,7 @@ export function createDeleteUndo<T extends { id: string }>(
   const arm = (rec: Record, id: string, window = ms) => {
     clearTimeout(rec.timer);
     rec.timer = setTimeout(() => {
-      if (rec.restoring || rec.unresolved || rec.grouped || records.get(id) !== rec) return;
+      if (rec.restoring || waits(rec) || rec.grouped || records.get(id) !== rec) return;
       records.delete(id);
       expire(rec, id);
     }, window);
@@ -234,7 +242,7 @@ export function createDeleteUndo<T extends { id: string }>(
     release(ids, window = ms) {
       for (const id of ids) {
         const rec = records.get(id);
-        if (rec && !rec.restoring && !rec.unresolved) arm(rec, id, window);
+        if (rec && !rec.restoring && !waits(rec)) arm(rec, id, window);
       }
     },
     canUndoAll: (ids) => !closed && ids.every((id) => records.has(id)),
@@ -284,14 +292,31 @@ export function createDeleteUndo<T extends { id: string }>(
     async close() {
       closed = true;
       await settle();
-      const open = [...records].filter(([, r]) => r.unresolved).map(([id]) => id);
+      const open = [...records].filter(([, r]) => waits(r)).map(([id]) => id);
       if (open.length) throw new UndoUnresolvedError(open);
     },
     reopen() {
       closed = false;
     },
     pending: () => running.size,
-    unresolved: () => [...records].filter(([, r]) => r.unresolved).map(([id]) => id),
+    unresolved: () => [...records].filter(([, r]) => waits(r)).map(([id]) => id),
+    async hold() {
+      await settle().catch(() => undefined);
+      const held = [...records].filter(([, r]) => !waits(r) && !r.restoring && !r.grouped);
+      for (const [, r] of held) {
+        r.held = true;
+        clearTimeout(r.timer);
+      }
+      return held.map(([id]) => id);
+    },
+    giveBack(window = ms) {
+      const back = [...records].filter(([, r]) => r.held && !r.unresolved && !r.restoring);
+      for (const [id, r] of back) {
+        delete r.held;
+        arm(r, id, window);
+      }
+      return back.map(([id]) => id);
+    },
     hydrate(item) {
       const rec = records.get(item.id);
       if (rec) {

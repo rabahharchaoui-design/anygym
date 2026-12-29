@@ -45,6 +45,9 @@ const answers = () => import('../workout/deletedAnswers');
 /** The question before the workout goes: about these deleted sets, of this workout and no other. */
 type Asked = { sessionId: string; ids: string[] };
 
+/** The question is over: sets it held (deleted a moment ago, not asked about) have their Undo window again. */
+const giveBack = async (sessionId: string) => void (await (await answers()).giveBackHeld(sessionId));
+
 /** `activeId`: the workout on the card now. Everything after a tap is about the workout tapped (or asked about), never this one read again. */
 export function useDiscard(activeId: string | undefined, setToast: SetToast) {
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -64,6 +67,8 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
     if (why !== 'deleted' || over) return say(refusedWords(why, NOT_SAVED_YET));
     const found = await (await answers()).deletedToAsk(sessionId);
     if (!found.ask.length) return run(sessionId, found.over);
+    // Other sets, deleted a moment ago, never run out behind the question: the discard takes them too.
+    await (await answers()).holdJustDeleted(sessionId);
     guard.opened();
     setAsked({ sessionId, ids: found.ask });
   };
@@ -74,6 +79,7 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
     if (!current) return;
     const { sessionId, ids } = current;
     setAsked(null);
+    await giveBack(sessionId).catch(() => undefined);
     try {
       const { bringBackDeleted, keepAllDeleted, deletesFor, NOT_BACK, NOT_KEPT, TOO_LATE } = await answers();
       const deletes = deletesFor(sessionId);
@@ -91,7 +97,11 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
       sessionId: current?.sessionId ?? '',
       undoStuck: current?.ids ?? null,
       /** Not the second tap of the double tap on Discard that opened it. Back always closes it. */
-      onClose: (by?: CloseBy) => void ((!by && guard.early()) || setAsked(null)),
+      onClose: (by?: CloseBy) => {
+        if (!by && guard.early()) return;
+        setAsked(null);
+        if (current) void giveBack(current.sessionId).catch(() => undefined);
+      },
       onRetry: () => void answer(false),
       onKeep: () => void answer(true),
     },
