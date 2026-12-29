@@ -1,4 +1,5 @@
 // Per gym, per machine weight answers (SPEC 5.3 first use prompt). Every write is transactional.
+import { saveFreeingRoom } from '../lib/storageFull';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { BarId, EquipmentWeight, Gym, PlateColors, Unit } from './types';
 import { sharedKey } from './gyms';
@@ -36,7 +37,7 @@ export async function setEquipmentWeight(
   unit?: Unit,
 ): Promise<Gym> {
   if (!machineId || !valid(entry)) throw new Error('Invalid equipment weight');
-  return db.transaction('rw', [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
+  return saveFreeingRoom(() => db.transaction('rw', [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     if (unit !== undefined && unit !== gym.unit) throw new UnitChangedError();
@@ -52,7 +53,7 @@ export async function setEquipmentWeight(
     }
     await db.gyms.put(next);
     return next;
-  });
+  }));
 }
 
 /**
@@ -62,13 +63,13 @@ export async function setEquipmentWeight(
  */
 export async function setMachineHorns(gymId: string, machineId: string, horns: 1 | 2, db: AnyGymDB = defaultDb): Promise<Gym> {
   if (!machineId || (horns !== 1 && horns !== 2)) throw new Error('Invalid machine sides');
-  return db.transaction('rw', db.gyms, async () => {
+  return saveFreeingRoom(() => db.transaction('rw', db.gyms, async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym, machineHorns: { ...gym.machineHorns, [machineId]: horns } };
     await db.gyms.put(next);
     return next;
-  });
+  }));
 }
 
 /** Colored (IWF) plates or plain black plates in the plate drawings, per gym (Settings). */

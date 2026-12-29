@@ -1,6 +1,7 @@
 // Undo for Finish: reopening a finished workout with its plan and pending rows (split from workouts.ts, PLAN 3.6x).
 import { durableRow } from '../lib/durable';
 import { DRAFTS_KEY } from '../lib/draftStore';
+import { saveFreeingRoom } from '../lib/storageFull';
 import { samePlanFamily } from '../data/planFamily';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { PlanState } from './types';
@@ -28,7 +29,7 @@ export async function reopenWorkout(sessionId: string, given?: PlanState, db: An
  * the caller puts them into the runtime stores (lib/finishPending.ts restorePending).
  */
 export async function reopenWorkoutWithPending(sessionId: string, given?: PlanState, db: AnyGymDB = defaultDb): Promise<{ ok: boolean; pending: FinishPending | null }> {
-  return db.transaction('rw', db.sessions, db.planState, db.kv, async () => {
+  return saveFreeingRoom(() => db.transaction('rw', db.sessions, db.planState, db.kv, async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt === undefined || s.imported) return { ok: false, pending: null };
     if (await getActiveSession(db)) return { ok: false, pending: null };
@@ -50,7 +51,7 @@ export async function reopenWorkoutWithPending(sessionId: string, given?: PlanSt
       if (pending.rest) await db.kv.put(durableRow(REST_KEY, pending.rest));
     }
     return { ok: true, pending };
-  });
+  }));
 }
 
 function parsePending(value: string | null): FinishPending | null {
