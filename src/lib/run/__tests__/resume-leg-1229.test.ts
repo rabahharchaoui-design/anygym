@@ -72,32 +72,38 @@ describe('the way off an auto pause has its time', () => {
   }
 });
 
-describe('the moment of leaving cannot be told', () => {
-  // Standing from 8:20 to 8:50; no fix from 8:46 to 8:56, so nobody knows when the runner left.
-  const plan: StopPlan = { meters: 3200, stops: [1500], lost: (sec) => sec > 525 && sec < 537 };
-
-  it('the leg adds distance but no time; its kilometer shows no time, is not Best and is said by its count', () => {
-    const { row, untimedM, said } = told(plan);
-    expect(untimedM).toBeGreaterThan(15);
-    expect(row.splitGaps).toEqual([2]);
-    expect(row.splits[1]!).toBeLessThan(KM_SEC);
-    expect(bestSplitIndexes(row)).not.toContain(1);
-    expect(summaryOf(row, 'km').splits[1]).toEqual({ n: 2, time: null });
-    expect(said[1]).toEqual({ clock: null, pace: null });
-    expect(rowPace(row)).toBeCloseTo(row.movingSec / row.timedM!, 9);
+describe('no fix shows the moment of leaving', () => {
+  it('fixes lost for 12 s (no GPS gap): the leg is timed by the runner\'s own speed, nothing is flagged', () => {
+    // Standing from 8:20 to 8:50; no fix from 8:46 to 8:56, so none says when the runner left.
+    const { row, untimedM, said, stoodSec } = told({ meters: 3200, stops: [1500], lost: (sec) => sec > 525 && sec < 537 });
+    expect(untimedM).toBeCloseTo(0, 6);
+    expect(row.splitGaps).toEqual([]);
+    expect(summaryOf(row, 'km').anyGap).toBe(false);
+    expect(row.splits[1]!).toBeGreaterThan(KM_SEC + 3);
+    expect(Math.abs(said[1]!.clock! - (2 * KM_SEC + stoodSec))).toBeLessThan(2);
   });
 
-  it('a run saved by an older build without its last fixes: no time is made up', () => {
+  it('a run saved by an older build, without its last fixes or where its clock stood: the way at the run\'s speed', () => {
     const { fixes } = stopFixes({ meters: 1200, stops: [600] });
     let live = startLive({ id: 'old', now: T0, setup: DEFAULT_RUN_SETUP, unit: 'km', autoPause: true });
     for (const point of fixes.slice(0, 225)) live = liveStep(live, { type: 'fix', point });
-    expect(readLive(live).status).toBe('auto-paused');
-    const before = readLive(live).movingSec;
-    // The runner is gone already at the first fix: nothing older is known.
-    const { trail: _t, ...tracker } = live.tracker;
+    const before = readLive(live);
+    expect(before.status).toBe('auto-paused');
+    const { trail: _t, clockTo: _c, ...tracker } = live.tracker;
     const next = liveStep({ ...live, tracker }, { type: 'fix', point: { ...at(606, 0, 232), speed: 3 } });
-    expect(readLive(next)).toMatchObject({ status: 'running', movingSec: before });
-    expect(next.tracker.splits.open.gap).toBe(true);
+    const [m, sec] = [readLive(next).distanceM - before.distanceM, readLive(next).movingSec - before.movingSec];
+    expect(readLive(next).status).toBe('running');
+    expect(sec).toBeCloseTo(m * (before.movingSec / before.distanceM), 6);
+    expect(next.tracker.splits.open.gap).toBe(false);
+  });
+
+  it('a stop in the first 50 m, before the run has an average: the leg still has its time', () => {
+    for (const kind of KINDS) {
+      const { row, untimedM, runSec } = told({ meters: 300, stops: [40], ...kind });
+      expect(untimedM).toBeCloseTo(0, 6);
+      expect(row.movingSec).toBeGreaterThan(runSec);
+      expect(row.movingSec).toBeLessThan(runSec + AUTO_PAUSE_SEC + 2 * kind.every);
+    }
   });
 });
 

@@ -9,6 +9,13 @@ import { averagePace } from './pace';
 import { RESUME_LOOKBACK_SEC, SPEED_MOVING_MPS, type GpsPoint } from './types';
 import type { TrackerState } from './tracker';
 
+/**
+ * The trail began on a stand when the way since then fills at most this share of its time (at least
+ * 2.4 of 8 s stood). Higher, a slow walk at poor accuracy that only looked like a stand lost seconds
+ * and read too fast (over the 35 % of the 4.6a test); lower, more of the drift is timed as running.
+ */
+const STOOD_SHARE = 0.7;
+
 /** The runner's speed, m/s: the run's average so far; before it has one, the speed they move off with. */
 function runnerSpeed(state: TrackerState, trail: readonly GpsPoint[], p: GpsPoint): number {
   const pace = averagePace((state.movingMs - state.heldMs) / 1000, state.timedM);
@@ -21,8 +28,8 @@ function runnerSpeed(state: TrackerState, trail: readonly GpsPoint[], p: GpsPoin
  * Milliseconds the `restM` meters from the standing spot to `p` (the fix that ends the auto pause)
  * took. With the phone's own speed the last fix still said standing, so it is the time since then.
  * Without it, the way since the trail began (at least 8 s back), where a runner still stood: that
- * leaves out what the spot drifted before. When that way fills the whole trail (a slow walk), they
- * were off before it began and the whole leg counts. Never more than since the clock stood.
+ * leaves out what the spot drifted before. When that way fills the trail (a slow walk, STOOD_SHARE),
+ * they were off before it began and the whole leg counts. Never more than since the clock stood.
  */
 export function leavingMs(state: TrackerState, p: GpsPoint, restM: number): number {
   const trail = state.trail ?? [];
@@ -30,7 +37,7 @@ export function leavingMs(state: TrackerState, p: GpsPoint, restM: number): numb
   const mps = runnerSpeed(state, trail, p);
   const wholeMs = (restM / mps) * 1000;
   const lately = first ? (haversineM(first, p) / mps) * 1000 : Infinity;
-  const seen = p.speed !== undefined && last?.speed !== undefined ? p.t - last.t : first && lately < p.t - first.t ? lately : Infinity;
+  const seen = p.speed !== undefined && last?.speed !== undefined ? p.t - last.t : first && lately <= STOOD_SHARE * (p.t - first.t) ? lately : Infinity;
   const stoodMs = p.t - (state.clockTo ?? state.lastRecorded?.t ?? p.t);
   return Math.max(0, Math.min(seen, wholeMs, stoodMs));
 }
