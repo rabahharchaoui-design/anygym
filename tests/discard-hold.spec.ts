@@ -263,8 +263,10 @@ for (const where of ['workout', 'Today'] as const) {
       await pagePast(page, PAST_UNDO_MS);
       expect(await tombstones(page)).toBe(2);
     }
+    await page.evaluate(() => void ((window as unknown as { __same?: boolean }).__same = true));
     await page.goto(where === 'workout' ? './#/' : './#/progress');
-    // Only the older one, which never ends without an answer, is left.
-    await expect.poll(() => tombstones(page), { timeout: PAST_UNDO_MS * 2 }).toBe(where === 'workout' ? 0 : 1);
+    expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same), 'the same app run').toBe(true);
+    // Only the older one, which never ends without an answer, is left. (Leaving is "keep going": up to two toasts' time.)
+    await expect.poll(() => tombstones(page), { timeout: PAST_UNDO_MS * 4 }).toBe(where === 'workout' ? 0 : 1);
   });
 }
