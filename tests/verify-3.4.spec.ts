@@ -348,8 +348,9 @@ test('V5 hotel gym: auto swap line, Change and Restore, nothing fits, 70% of the
   await sheet.getByTestId('swap-restore').tap();
   await expect(page.getByTestId('row-barbell-back-squat')).toBeVisible();
   await expect(page.getByTestId('swap-line-barbell-back-squat')).toHaveCount(0);
-  // On the 320 floor the row lies under the spot of the Restore tap that closed the sheet: a tap there within a
-  // double tap of it is dropped by design (SPEC 13.3, lib/tapGuard), so the row is tapped once, after that window.
+  // The rows are still moving here, and Playwright's own retries scroll the row about: on the 320 floor one retry puts it
+  // under the spot of the Restore tap that closed the sheet. A tap there within a double tap of it is dropped by design
+  // (SPEC 13.3, lib/tapGuard), so the row is tapped once, after that window.
   await pastDoubleTap(page);
   await page.getByTestId('row-barbell-back-squat').tap();
   const s2 = await openReplace(page, 'Barbell Back Squat');
