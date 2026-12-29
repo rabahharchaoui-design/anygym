@@ -1,7 +1,7 @@
 // The "Show me 6" tiles offline: a photo the cache named that then does not load (its file is gone) says
 // "No photo", as the deck card's own demo does, never a broken picture.
 import { allowConsoleErrors, expect, test } from './fixtures';
-import { offlineReady, onMobileData } from './helpers/offline';
+import { onMobileData, swInCharge } from './helpers/offline';
 import { pastIntake, pickTarget } from './helpers/quick';
 
 test.use({ serviceWorkers: 'allow' });
@@ -10,8 +10,11 @@ test.skip(() => !['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 
 test('Show me 6 offline: a kept photo that does not load says "No photo", never a broken picture', async ({ page, context }) => {
   test.setTimeout(90_000);
   await onMobileData(page); // the gym's demos are not saved ahead
+  // The worker first: pastIntake reloads, and a reload during the worker's install can leave WebKit waiting for it for good.
+  await page.goto('./');
+  await swInCharge(page);
   await pastIntake(page);
-  await offlineReady(page);
+  await swInCharge(page);
   await page.getByTestId('build-card').tap();
   await page.getByTestId('min-45').tap();
   await pickTarget(page, 'chest');
