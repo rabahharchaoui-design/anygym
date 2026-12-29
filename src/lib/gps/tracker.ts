@@ -10,9 +10,8 @@
 //   can look like wander for a while, and keeps its time; its distance counts once it leaves the spot,
 //   or, when the run stops there first (pause, end, a gap), right then (flushStill, PLAN 4.6b).
 // - Moving again: the leg from the standing spot to the new point counts (it was really covered).
-//   With auto pause on the clock stood: the leg gets the seconds since the last fix still on the spot
-//   (leaving.ts). When that moment cannot be told it adds distance but no time, stays out of every
-//   pace and flags its split, the same way a bridged gap does.
+//   After an auto pause it gets the seconds since the last fix still on the spot (leaving.ts); when
+//   that moment cannot be told, no time: out of every pace, its split flagged, like a bridged gap.
 // - A gap (no good point for more than GAP_SEC): none of it is moving time (SPEC 12.2; RUN15, the
 //   owner, Dec 20: from the last good point on). GAP_SEC is only how long it takes to know it is a
 //   gap; a point that comes sooner counts the time since the last one in full. The straight line
@@ -257,8 +256,7 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
   // a recent reading of the phone's speed that said standing holds, positions alone never end it.
   const goingAgain = p.speed !== undefined ? p.speed >= SPEED_MOVING_MPS : !calmNow(state, p) && leftStill(from, p) && movedLately(state.trail ?? [], p) && walkingLately(state.trail ?? [], p);
   if (state.still && !goingAgain) {
-    // Standing: no distance. Auto paused, the clock stands. Otherwise it counts, and the window goes
-    // on so the 4 m rule can still stop it (a walk at poor accuracy that then stops at a light).
+    // Standing: no distance. Auto paused, the clock stands. Otherwise it counts until the 4 m rule stops it.
     if (clockStopped(state)) return { state: { ...state, lastGood: p, est, trail }, event: { type: 'held', reason: 'still' } };
     const recent = state.stopped ? state.recent : pushRecent(state.recent, p);
     const held = advance(state, { distanceM: 0, ms, timed: true, gap: false }).state;
@@ -288,8 +286,7 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
   if (state.still) est = reopenSpeed(est);
   let next: { state: TrackerState; completed: Split[] };
   if (clockStopped(state)) {
-    // Leaving the spot after the clock stood: the part walked before it stood has its seconds
-    // already; the rest gets those since the runner left (null: unknown). The pace window starts again.
+    // The part walked before the clock stood has its seconds; the rest gets those since the runner left.
     const timedM = state.stopAt ? Math.min(legM, haversineM(from, state.stopAt)) : 0;
     const took = leavingMs(state, p, legM - timedM);
     const first = advance(state, { distanceM: timedM, ms: 0, timed: true, gap: false });
