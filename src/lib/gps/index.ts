@@ -9,6 +9,7 @@
 //   splits.ts     splits per mile or km, boundaries interpolated
 //   tracker.ts    the run state, one position at a time (estimate.ts: where the runner most likely is;
 //                 standing.ts: rules on the phone's speed and the first fixes; reading.ts: what screens read)
+//   leaving.ts    the end of an auto pause: how long the way off the spot took
 //   timed.ts      a run with location off: the clock alone
 //   batch.ts      the same tracker over a whole list
 //   draw.ts       solid pieces, dashed breaks and smoothing, for drawing only
@@ -24,6 +25,7 @@ export { startSplits, addSplitStep, readSplits, splitPace } from './splits';
 export type { Split, SplitState, SplitStep } from './splits';
 export { startTracker, addPoint, clockStopped, countShown, flushStill, pauseRun, pauseTrack, pendingMs, resumeRun, readTracker } from './tracker';
 export type { TrackerOptions, TrackerState, TrackerEvent, TrackerReading, RunStatus } from './tracker';
+export { setAutoPause } from './leaving';
 export { addPointTimed, bankTimed, startTimed } from './timed';
 export { stepTracker, processTrack, processPoints } from './batch';
 export type { TrackInput, TrackResult } from './batch';
