@@ -59,6 +59,8 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
   useEffect(() => {
     if (asked && !current) setAsked(null);
   }, [asked, current]);
+  // However the question goes (closed, that workout gone, Today left), nothing stays held behind it.
+  useEffect(() => (asked ? () => void giveBack(asked.sessionId).catch(() => undefined) : undefined), [asked]);
 
   const run = async (sessionId: string, over?: DiscardDeps['over']): Promise<void> => {
     const d = over ? await (await answers()).discardOver(sessionId, over) : await discardWorkout(sessionId);
@@ -97,11 +99,7 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
       sessionId: current?.sessionId ?? '',
       undoStuck: current?.ids ?? null,
       /** Not the second tap of the double tap on Discard that opened it. Back always closes it. */
-      onClose: (by?: CloseBy) => {
-        if (!by && guard.early()) return;
-        setAsked(null);
-        if (current) void giveBack(current.sessionId).catch(() => undefined);
-      },
+      onClose: (by?: CloseBy) => void ((!by && guard.early()) || setAsked(null)),
       onRetry: () => void answer(false),
       onKeep: () => void answer(true),
     },

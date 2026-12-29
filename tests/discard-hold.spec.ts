@@ -1,9 +1,10 @@
 // "Discard workout?" left open longer than a deleted set's 5 s Undo: the set's stored delete waits with it,
-// so an undone discard, or Keep going, never loses the set. The same behind Today's "Keep the set you deleted?".
+// so an undone discard, or Keep going, never loses the set. The same behind "Keep the set you deleted?", on
+// the workout and on Today. Undo offered again never takes the place of another toast.
 import { expect, test, type Page } from './fixtures';
 import { waitOutCloseGuard } from './helpers/touch';
 import { PAST_UNDO_MS } from './helpers/undo';
-import { dbAll, exerciseView, loggedRows, logSets, pagePast, squat, watchErrors } from './workout-helpers';
+import { dbAll, exerciseView, loggedRows, logSets, pagePast, pickExercises, squat, watchErrors } from './workout-helpers';
 
 test.use({ finishAsk: 'ask' });
 const LIFT = 'barbell-back-squat';
@@ -117,11 +118,7 @@ test("an exercise removed with its set: Keep going after the window offers that 
 
 test("Today's question about an older delete: a set deleted a moment ago waits behind it too", async ({ page }) => {
   const errors = watchErrors(page);
-  await squat(page);
-  await logAndDelete(page, 1);
-  await page.reload(); // the first delete is now one from an earlier app run
-  await expect(exerciseView(page, LIFT).getByTestId('set-todo').first()).toBeVisible();
-  await logAndDelete(page, 2);
+  await olderAndNewer(page);
   await page.goto('./#/');
   await card(page).tap();
   await expect(question(page)).toContainText('Keep the set you deleted?');
@@ -134,3 +131,140 @@ test("Today's question about an older delete: a set deleted a moment ago waits b
   expect(await mySets(page)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+const toastText = (page: Page) => page.locator('[role="status"]:not([data-leaving])').getByTestId('toast-text');
+const keepGoing = (page: Page) => discardAsk(page).getByRole('button', { name: 'Keep going' });
+
+test("another exercise removed after the set: Keep going leaves that Undo up, and the set's Undo follows it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await squat(page);
+  const lift = page.url();
+  const list = lift.slice(0, lift.lastIndexOf('/'));
+  await page.goto(list);
+  await pickExercises(page, [['leg press', 'Leg Press']]);
+  await page.goto(lift);
+  await logAndDelete(page, 1);
+  await page.goto(`${list}/leg-press`);
+  await exerciseView(page, 'leg-press').getByRole('button', { name: 'More for Leg Press' }).tap();
+  await page.getByRole('dialog', { name: 'Leg Press options' }).getByRole('button', { name: /^Remove/ }).tap();
+  await expect(toastText(page)).toHaveText(/Leg Press/);
+  await finish(page).tap();
+  await keepGoing(page).tap();
+  await expect(discardAsk(page)).toHaveCount(0);
+  await expect(toastText(page)).toHaveText(/Leg Press/);
+  await undo(page).tap();
+  await expect(page.getByTestId('row-leg-press')).toBeVisible();
+  await expect(toastText(page)).toHaveText('Set deleted');
+  await undo(page).tap();
+  await expect.poll(() => mySets(page)).toBe(1);
+  expect(await tombstones(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("a row removed after the set: Keep going leaves its Undo up, the set's Undo follows it, and then the delete is over", async ({ page }) => {
+  await squat(page);
+  await logAndDelete(page, 1);
+  await exerciseView(page, LIFT).getByTestId('set-todo').last().getByTestId('set-type').tap();
+  await page.getByRole('dialog', { name: 'Set type' }).getByTestId('remove-set').tap();
+  await expect(toastText(page)).toHaveText('Set removed');
+  await finish(page).tap();
+  await keepGoing(page).tap();
+  await expect(discardAsk(page)).toHaveCount(0);
+  await expect(toastText(page)).toHaveText('Set removed');
+  await expect(toastText(page)).toHaveText('Set deleted', { timeout: PAST_UNDO_MS * 2 });
+  expect(await tombstones(page)).toBe(1);
+  await expect.poll(() => tombstones(page), { timeout: PAST_UNDO_MS * 2 }).toBe(0);
+  await expect(undo(page)).toHaveCount(0);
+});
+
+test("a Discard refused after the window: it says why, then the set's Undo is offered", async ({ page }) => {
+  await askedPastTheWindow(page);
+  // Another copy logs a set in this workout, unannounced to this one.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('anygym');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction(['sets', 'tombstones'], 'readwrite');
+          const all = tx.objectStore('tombstones').getAll();
+          all.onsuccess = () => void tx.objectStore('sets').put({ ...all.result[0].set, id: 'theirs', order: 9 });
+          tx.oncomplete = () => (req.result.close(), resolve());
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+  );
+  await discardAsk(page).getByRole('button', { name: 'Discard', exact: true }).tap();
+  await expect(toastText(page)).toHaveText('Could not discard it. It has sets now.');
+  expect(await active(page)).toBe(1);
+  await expect(toastText(page)).toHaveText('Set deleted', { timeout: PAST_UNDO_MS });
+  await undo(page).tap();
+  await expect.poll(() => mySets(page)).toBe(2);
+  expect(await tombstones(page)).toBe(0);
+});
+
+/** One set deleted in an earlier app run and one deleted a moment ago, on the workout. */
+async function olderAndNewer(page: Page) {
+  await squat(page);
+  await logAndDelete(page, 1);
+  await page.reload();
+  await expect(exerciseView(page, LIFT).getByTestId('set-todo').first()).toBeVisible();
+  await logAndDelete(page, 2);
+}
+
+for (const how of ['Back', 'Keep it deleted'] as const) {
+  test(`the workout's question about an older delete, ${how} after the window: the newer deleted set can still come back`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await olderAndNewer(page);
+    await finish(page).tap();
+    await expect(question(page)).toContainText('Keep the set you deleted?');
+    await pagePast(page, PAST_UNDO_MS);
+    expect(await tombstones(page)).toBe(2);
+    if (how === 'Back') {
+      await page.evaluate(() => history.back());
+      await expect(question(page)).toHaveCount(0);
+      await expect(toastText(page)).toHaveText('Set deleted');
+      await undo(page).tap();
+    } else {
+      await question(page).getByRole('button', { name: 'Keep it deleted' }).tap();
+      await expect(discardAsk(page)).toBeVisible();
+      await pagePast(page, PAST_UNDO_MS);
+      expect(await tombstones(page)).toBe(1);
+      await keepGoing(page).tap();
+      await undo(page).tap();
+    }
+    await expect(loggedRows(exerciseView(page, LIFT))).toHaveCount(1);
+    expect(await mySets(page)).toBe(1);
+    expect(await tombstones(page)).toBe(how === 'Back' ? 1 : 0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the app closed with "Discard workout?" still open: the deleted set is asked about, as after any restart before its Undo was over', async ({ page }) => {
+  await askedPastTheWindow(page);
+  await page.reload();
+  await expect(exerciseView(page, LIFT).getByTestId('set-todo').first()).toBeVisible();
+  await finish(page).tap();
+  await expect(question(page)).toContainText('Keep the set you deleted?');
+  await waitOutCloseGuard(page);
+  await question(page).getByRole('button', { name: 'Bring it back' }).tap();
+  await expect(page).toHaveURL(/\/done$/);
+  expect(await mySets(page)).toBe(1);
+});
+
+for (const where of ['workout', 'Today'] as const) {
+  test(`the ${where} screen left with its question open: the held delete still ends`, async ({ page }) => {
+    if (where === 'workout') await askedPastTheWindow(page);
+    else {
+      await olderAndNewer(page);
+      await page.goto('./#/');
+      await card(page).tap();
+      await expect(question(page)).toBeVisible();
+      await pagePast(page, PAST_UNDO_MS);
+      expect(await tombstones(page)).toBe(2);
+    }
+    await page.goto(where === 'workout' ? './#/' : './#/progress');
+    // Only the older one, which never ends without an answer, is left.
+    await expect.poll(() => tombstones(page), { timeout: PAST_UNDO_MS * 2 }).toBe(where === 'workout' ? 0 : 1);
+  });
+}

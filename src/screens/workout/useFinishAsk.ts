@@ -30,7 +30,7 @@ type Deps = {
   deleting: number;
   notice: (text: string) => void;
   /** Not finishing after all: sets deleted a moment ago get their Undo offered again (useOfferAgain). */
-  offerAgain: () => void;
+  offerAgain: (given?: readonly string[]) => void;
 };
 
 export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting, notice, offerAgain }: Deps) {
@@ -76,19 +76,22 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
   const discard = async () => {
     if (finishing.current || w.sessionMissing) return;
     finishing.current = true;
+    let given: readonly string[] = [];
     try {
-      await giveBackHeld(sessionId); // answered: ordinary deletes again, which discardOver takes
+      given = await giveBackHeld(sessionId); // answered: ordinary deletes again, which discardOver takes
       let d = await discardWorkout(sessionId);
+      let over: ReadonlyMap<string, string> | undefined;
       if (!d && (await discardBlocker(sessionId)) === 'deleted') {
-        const { ask: toAsk, over } = await deletedToAsk(sessionId);
-        if (!toAsk.length) d = await discardOver(sessionId, over);
+        const found = await deletedToAsk(sessionId);
+        if (!found.ask.length) d = await discardOver(sessionId, (over = found.over));
       }
       if (!d) {
         finishing.current = false;
-        const why = await discardRefusal(sessionId);
+        const why = await discardRefusal(sessionId, { over });
         // Deleted meanwhile in another open copy of the app: its question comes first, as on Finish.
         if (why === 'deleted') return void finishNow();
         notice(refusedWords(why, NOT_SAVED_HERE));
+        offerAgain(given); // after those words
         return;
       }
       // Exactly Today's Discard: nothing else is cleared, so its Undo brings the workout back as it was.
@@ -97,6 +100,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     } catch {
       finishing.current = false;
       notice(NOT_DISCARDED);
+      offerAgain(given);
     }
   };
 
@@ -111,7 +115,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
       setAsk(null);
       offerAgain();
     },
-    keepGoing: answer(offerAgain),
+    keepGoing: answer(() => offerAgain()),
     finishAnyway: answer(() => void finishNow()),
     discard: answer(() => void discard()),
   };
