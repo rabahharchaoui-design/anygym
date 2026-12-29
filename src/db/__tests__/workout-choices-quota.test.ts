@@ -15,7 +15,7 @@ import { freedPictures, fullPhoneCases, watchPictures } from './fullPhone';
 const PLAN = 'five-day-split';
 const SQUAT = 'barbell-back-squat';
 const bar: Load = { kind: 'barbell', unit: 'lb', total: 185, barWeight: 45, perSide: [45, 25] };
-const change: PlannedChange = { key: `${SQUAT}|barbell|lb`, exerciseId: SQUAT, name: 'Barbell Back Squat', loadKind: 'barbell', reason: 'All sets done', unit: 'lb', from: 185, to: 190, fromText: '185 lb', toText: '190 lb', source: 'level_up' };
+const change: PlannedChange = { key: `${SQUAT}|barbell|lb`, exerciseId: SQUAT, name: 'Barbell Back Squat', loadKind: 'barbell', reason: 'All sets done', unit: 'lb', from: 185, to: 190, source: 'level_up' };
 let n = 0;
 let db: AnyGymDB;
 let gymId: string;

@@ -6,6 +6,7 @@ import { sharedKey } from './gyms';
 import { oldSwitchFound } from './gymCheck';
 import { gymInUnit } from './gymUnitAnswers';
 import { preserveLegacyBars } from './history';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Machines whose answer is also a bar weight in `gym.bars`, kept in sync in the same write. */
 const BAR_OF: Record<string, BarId> = { smith_machine: 'smith', ez_curl_bar: 'ez_curl', trap_bar: 'trap' };
@@ -75,7 +76,7 @@ export async function setMachineHorns(gymId: string, machineId: string, horns: 1
 /** Colored (IWF) plates or plain black plates in the plate drawings, per gym (Settings). */
 export async function setPlateColors(gymId: string, mode: PlateColors, db: AnyGymDB = defaultDb): Promise<Gym> {
   if (mode !== 'black' && mode !== 'color') throw new Error('Invalid plate colors');
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym, plateColors: mode };
@@ -96,7 +97,7 @@ export async function setPlateColors(gymId: string, mode: PlateColors, db: AnyGy
  */
 export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defaultDb): Promise<Gym> {
   if (unit !== 'lb' && unit !== 'kg') throw new Error('Invalid unit');
-  return db.transaction('rw', [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
+  return writeFreeingRoom(db, [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     if (gym.unit === unit) return gym;
@@ -116,7 +117,7 @@ export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defau
  * switch wrote onto older sets stay: they name the same bars on the gym as it was.
  */
 export async function undoGymUnit(previous: Gym, db: AnyGymDB = defaultDb): Promise<Gym> {
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(previous.id);
     if (!gym) throw new Error('Gym not found');
     if (gym.unit === previous.unit) return gym;
