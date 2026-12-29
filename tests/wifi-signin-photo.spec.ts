@@ -2,12 +2,13 @@
 // src/lib/rightKind.ts. That cache outlives an app update. Offline, with the real service worker: that
 // move shows its honest empty state and stays so, the other moves' demos stay put, and nothing is asked
 // for again and again. Back online the photo is fetched again.
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { offlineReady, onMobileData } from './helpers/offline';
 import { exerciseView, quickWith } from './workout-helpers';
 
 test.use({ serviceWorkers: 'allow' });
-test.skip(() => test.info().project.name !== 'iPhone 15', 'one WebKit phone: the service worker, not layout');
+test.skip(() => !['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'two WebKit phones: the service worker, not layout');
 
 const SQUAT = 'barbell-back-squat';
 const PICKS: Array<[string, string]> = [['back squat', 'Barbell Back Squat'], ['leg press', 'Leg Press'], ['bench press', 'Barbell Incline Bench Press']];
@@ -45,6 +46,23 @@ const keptKinds = (page: Page, file: string) =>
     return Promise.all(mine.map(async (r) => (await cache.match(r))?.headers.get('content-type') ?? null));
   }, file);
 
+/** The app's own squat photo, and whether those are the bytes kept for it now. */
+const REAL_SQUAT = [...readFileSync('public/ex/Barbell_Squat/0.webp')];
+const realSquatKept = (page: Page) =>
+  page.evaluate(async (real) => {
+    const cache = await caches.open('exercise-photos');
+    const key = (await cache.keys()).find((r) => r.url.includes('/ex/Barbell_Squat/0.webp'));
+    return !!key && [...new Uint8Array(await (await cache.match(key))!.arrayBuffer())].join() === real;
+  }, REAL_SQUAT.join());
+/** Keeps these bytes as the squat's first photo. The JPG twin goes: a kept twin would rightly be drawn instead. */
+const putSquat = (page: Page, bytes: number[], type: string) =>
+  page.evaluate(async ({ bytes: b, type: t }) => {
+    const cache = await caches.open('exercise-photos');
+    const mine = (await cache.keys()).map((r) => r.url).filter((u) => u.includes('/ex/Barbell_Squat/0.'));
+    for (const u of mine) await cache.delete(u, { ignoreVary: true });
+    await cache.put(mine.find((u) => u.includes('0.webp'))!, new Response(new Uint8Array(b), { headers: { 'Content-Type': t } }));
+  }, { bytes, type });
+
 /** A workout of three moves with every demo kept, the squat's first photo then replaced, no signal, the app opened again. */
 async function offlineWithBadSquat(page: Page, body: string, type: string) {
   await onMobileData(page); // no background save: only what the screens showed is kept
@@ -53,14 +71,7 @@ async function offlineWithBadSquat(page: Page, body: string, type: string) {
   await offlineReady(page);
   await expect(page.locator('[data-testid="thumb"][data-photo]')).toHaveCount(PICKS.length);
   for (const f of ['Barbell_Squat/0.webp', 'Barbell_Squat/1.webp', 'Leg_Press/0.webp', 'Barbell_Incline_Bench_Press_-_Medium_Grip/0.webp']) await expect.poll(() => keptKinds(page, `/ex/${f}`)).toEqual(['image/webp']);
-  await page.evaluate(async ([b, t]) => {
-    const cache = await caches.open('exercise-photos');
-    // The JPG twin goes: a kept twin would rightly be drawn instead.
-    const mine = (await cache.keys()).map((r) => r.url).filter((u) => u.includes('/ex/Barbell_Squat/0.'));
-    for (const u of mine) await cache.delete(u, { ignoreVary: true });
-    const url = mine.find((u) => u.includes('0.webp'))!;
-    await cache.put(url, new Response(b, { headers: { 'Content-Type': t! } }));
-  }, [body, type]);
+  await putSquat(page, [...Buffer.from(body)], type);
   await page.context().setOffline(true);
   await page.reload();
 }
@@ -94,9 +105,36 @@ for (const { what, body, type, fails } of KEPT) {
     } finally {
       await context.setOffline(false);
     }
-    if (type !== 'text/html') return;
-    // Back online: the photo is there again, and what is kept is a photo.
-    await expect(page.getByTestId('exercise-info').locator('img[alt$="position"]')).toHaveCount(2);
-    await expect.poll(() => keptKinds(page, '/ex/Barbell_Squat/0.webp')).toEqual(['image/webp']);
+    // Back online: what is kept is the real photo again, and the exercise opened again shows it.
+    await expect.poll(() => realSquatKept(page)).toBe(true);
+    await page.reload();
+    if (!(await page.getByTestId('exercise-info').isVisible())) await exerciseView(page, SQUAT).getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
+    const frames = page.getByTestId('exercise-info').locator('img[alt$="position"]');
+    await expect(frames).toHaveCount(2);
+    await expect.poll(() => frames.first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   });
 }
+
+test('a photo that failed once offline shows again after the signal was back while another screen was open', async ({ page, context }) => {
+  await offlineWithBadSquat(page, 'not a picture', 'image/webp');
+  const thumb = page.getByTestId(`row-${SQUAT}`).getByTestId('thumb');
+  try {
+    await expect.poll(async () => (await seen(page)).failed['Barbell_Squat/0.webp']).toBe(1);
+    await expect(thumb).not.toHaveAttribute('data-photo');
+    // The file was good after all: a failure of the moment.
+    await putSquat(page, REAL_SQUAT, 'image/webp');
+    const workout = new URL(page.url()).hash;
+    await page.evaluate(() => void (location.hash = '#/history'));
+    await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
+    await expect(page.getByTestId('thumb')).toHaveCount(0);
+    for (const off of [false, true]) {
+      await context.setOffline(off);
+      await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(!off);
+    }
+    await page.evaluate((h) => void (location.hash = h), workout);
+    await expect(thumb).toHaveAttribute('data-photo', '');
+    await expect.poll(() => thumb.locator('img').first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  } finally {
+    await context.setOffline(false);
+  }
+});
