@@ -7,6 +7,8 @@
 //
 // main.tsx imports this after styles/base.css and styles/transitions.css: a lazy screen's styles always
 // came after those and override them (.num). The Workout and Intake screens keep their older place (App.tsx).
+// A shared style these screens compose (DataField's number) lands here too, after base.css: the look it
+// already had once the warm-up was done.
 import 'virtual:eager-css/screens/run/RunScreen';
 import 'virtual:eager-css/screens/quick/QuickScreen';
 import 'virtual:eager-css/screens/SettingsScreen';
