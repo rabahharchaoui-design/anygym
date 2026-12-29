@@ -14,7 +14,7 @@ import { undoImport, writeImport } from '../importHistory';
 import { saveIntake, setProfileUnits } from '../intake';
 import { NextDayRefusedError, choosePlan, choosePlanUndoable, rebuildWeek, setFinishNextDay, setNextDay, undoChoosePlan, undoRebuildWeek } from '../planState';
 import { setProfileName } from '../profileName';
-import { recordLeft, recordNever } from '../quick';
+import { recordLeft, recordNever, recordQuickMinutes, recordShown } from '../quick';
 import { commitRedo } from '../redoCommit';
 import { setRestDefault } from '../restDefault';
 import { saveGeneratedPlan } from '../savedPlans';
@@ -203,6 +203,8 @@ fullPhoneCases(() => db, [
     saved: async () => expect([await db.sessions.count(), await db.sets.count(), await db.exerciseSettings.count()]).toEqual([0, 0, 0]),
   },
   { what: 'Never show it', ready: async () => () => recordNever('row', db), full: (d) => d.profile, on: 'updating', saved: async () => expect((await profile()).dislikes).toEqual({ never: ['row'] }) },
+  { what: "Quick's cards shown", ready: async () => () => recordShown(['plan'], db, { prev: ['focus'], at: 7 }), full: (d) => d.profile, on: 'updating', saved: async () => expect((await profile()).quickIdeas).toEqual({ shown: ['plan'], prev: ['focus'], at: 7 }) },
+  { what: "Quick's minutes", ready: async () => () => recordQuickMinutes(15, db), full: (d) => d.profile, on: 'updating', saved: async () => expect((await profile()).quickIdeas).toEqual({ minutes: 15 }) },
   { what: 'A left swipe', ready: async () => () => recordLeft('row', 'w1', db), full: (d) => d.profile, on: 'updating', saved: async () => expect((await profile()).dislikes).toEqual({ soft: { row: 1 }, lefts: { row: ['w1'] } }) },
 ]);
 
