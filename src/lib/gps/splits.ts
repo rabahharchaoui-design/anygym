@@ -5,11 +5,11 @@ import { PACE_MIN_M } from './types';
 /**
  * One split. `distanceM` is the split length for a full split and what was covered so far for the
  * last partial one. `sec` is moving time. `timedM` is the part of the distance that has time (all
- * of it unless a gap was bridged or nobody could tell when an auto pause ended inside). `gap` says
- * the split holds such meters without time (a bridged GPS gap, an auto pause's end with no fix to
- * time it by, leaving.ts), or the held first seconds of a gap (old runs): its `sec` is then not what
- * the split really took, so its time and pace must not be shown as a normal split and it is no
- * candidate for "best split". The usual end of an auto pause has its time and flags nothing.
+ * of it unless a gap was bridged). `gap` says the split holds a real
+ * GPS gap (a bridged one, or the held first seconds of one): its `sec` is then not what the split
+ * really took, so its time and pace must not be shown as a normal split and it is no candidate for
+ * "best split". PLAN 4.4b (14): the leg that ends an auto pause is no gap: the signal never dropped,
+ * and it has its own seconds (leaving.ts).
  */
 export type Split = { index: number; distanceM: number; sec: number; timedM: number; gap: boolean };
 
@@ -42,7 +42,7 @@ export function addSplitStep(state: SplitState, step: SplitStep): { state: Split
   let open = state.open;
   let leftM = step.distanceM;
   let leftMs = step.ms;
-  // Only distance or time carried without its other half flags a split.
+  // Only a real GPS gap flags a split; any distance or time it brings counts.
   const gapIn = (m: number, ms: number) => step.gap && (m > 0 || ms > 0);
   while (leftM >= state.unitM - open.distanceM - EPS_M) {
     const takeM = Math.min(leftM, state.unitM - open.distanceM);

@@ -51,8 +51,8 @@ export const routeOf = (run: Pick<Run, 'points' | 'gaps'>): Segment[] => toSegme
 
 /**
  * Average pace in seconds per meter from the row: moving time over the distance that has time
- * (`timedM`, the tracker's own figure). Distance bridged across a GPS gap, and the end of an
- * auto pause nobody could time, stay out of the pace, the same rule as lib/gps averagePace.
+ * (`timedM`, the tracker's own figure). Distance bridged across a GPS gap (and, in runs saved
+ * before Dec 29, the leg that ends an auto pause) carries no time, so it stays out, as in lib/gps averagePace.
  * A row without `timedM` falls back to the length of the solid pieces (no dashed join counted).
  */
 export function rowPace(run: Pick<Run, 'points' | 'gaps' | 'movingSec' | 'distanceM' | 'timedM' | 'heldSec'>): number | null {

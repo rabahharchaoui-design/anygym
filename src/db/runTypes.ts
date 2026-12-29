@@ -18,7 +18,7 @@ export type Run = {
   splits: number[];
   /**
    * PLAN 4.3, additive: the splits (1 based) that hold distance carried without time (a bridged GPS
-   * gap, the end of an auto pause nobody could time). Their seconds are too short to be shown as a split time.
+   * gap, the leg that ends an auto pause). Their seconds are too short to be shown as a split time.
    */
   splitGaps?: number[];
   /** PLAN 4.3, additive: the unit the splits were cut in. Rows without it (none shipped) read as the profile's unit. */
