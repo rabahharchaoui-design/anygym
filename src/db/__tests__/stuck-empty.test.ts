@@ -112,6 +112,57 @@ describe('a stored delete', () => {
     }
   });
 
+  /** A set deleted a moment ago, held by a question that stays open a minute, then answered or closed. */
+  async function heldAMinute() {
+    const s = await m.startWorkout('g', m.db, 1000);
+    await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+    expect(await m.holdJustDeleted(s.id)).toEqual(['set-0']);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await m.db.tombstones.count()).toBe(1);
+    expect(await m.giveBackHeld(s.id)).toEqual(['set-0']);
+    return s;
+  }
+
+  it('held while the question is open: the discard takes its stored delete and its Undo puts it back', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const s = await heldAMinute();
+      const before = await dump();
+      const { ask, over } = await m.deletedToAsk(s.id);
+      expect(ask).toEqual([]);
+      const d = (await m.discardOver(s.id, over))!;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await d.undo()).toBe(true);
+      expect(await dump()).toEqual(before);
+      expect((await m.deletedToAsk(s.id)).ask).toEqual(['set-0']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('held, then not discarded: it can be undone for a new window, and is over after it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const s = await heldAMinute();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(m.deletesFor(s.id).canUndo('set-0')).toBe(true);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(m.deletesFor(s.id).canUndo('set-0')).toBe(false);
+      await vi.waitFor(async () => expect(await m.db.tombstones.count()).toBe(0));
+      expect(await m.db.sets.count()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('held, but settled by another copy of the app meanwhile: not offered again', async () => {
+    const s = await m.startWorkout('g', m.db, 1000);
+    await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+    await m.holdJustDeleted(s.id);
+    await m.db.tombstones.clear();
+    expect(await m.giveBackHeld(s.id)).toEqual([]);
+  });
+
   it('only that very delete is over: an Undo asked for, or another copy\'s delete, still refuses', async () => {
     const s = await m.startWorkout('g', m.db, 1000);
     await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
