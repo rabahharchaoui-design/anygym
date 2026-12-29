@@ -80,10 +80,12 @@ describe('useSheetLayer', () => {
     const { close } = setup();
     onBack!();
     expect(close).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenLastCalledWith('back'); // an opening guard never holds it
     const stop = vi.fn();
     keydown!({ key: 'Escape', stopPropagation: stop });
     expect(close).toHaveBeenCalledTimes(2);
     expect(stop).toHaveBeenCalled();
+    expect(close).toHaveBeenLastCalledWith();
     keydown!({ key: 'Enter', stopPropagation: stop });
     expect(close).toHaveBeenCalledTimes(2);
     top = {};

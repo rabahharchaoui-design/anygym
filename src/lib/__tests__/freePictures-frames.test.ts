@@ -19,7 +19,7 @@ describe('cleared picture caches forget the offline answers', () => {
 
   it('a kept photo that failed to load forgets the answers too', () => {
     rememberFrames('b.webp|b.jpg', ['b.webp']);
-    photoCacheLost();
+    photoCacheLost('b.webp');
     expect(knownFrames('b.webp|b.jpg')).toBeUndefined();
   });
 });

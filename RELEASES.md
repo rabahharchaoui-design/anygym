@@ -5,13 +5,16 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
-2026-12-29: hotel or airport Wi-Fi: a sign-in page is no longer saved in place of a coach voice clip, a badge or a photo, and one saved by mistake is replaced the next time you are online (fbf1f614)
-2026-12-29: runs: if the app is closed mid-run and has to rebuild the run, a run that started with Location off keeps its first seconds, and a run with Location off the whole time keeps its clock instead of going back to 0:00 (fbf1f614)
-2026-12-29: You: Undo after removing your photo no longer puts the old photo over a newer one, and it is still offered if the next file you pick is not a picture (fbf1f614)
-2026-12-29: accessibility: with Reduce Motion on, the other rows in Your priorities change place at once while you drag; the "Could not read your saved answers" screen is a heading VoiceOver says once (fbf1f614)
-2026-12-29: small fixes: a photo saved wrongly on bad Wi-Fi is fetched again in the background; a run whose Location was refused is saved at once; after restoring a backup the old photo's Undo is gone (fbf1f614)
-2026-12-29: workouts: if you deleted your only set and the app closed before you could tap Undo, Finish and Discard no longer answer "It has sets now"; the app asks whether to keep the set deleted, then lets you end the workout (fbf1f614)
-2026-12-29: sheets: touching a sheet while it is still sliding up no longer leaves it stuck part way (fbf1f614)
+2026-12-29: workouts: tapping Finish right after deleting your only set now asks "Discard workout?" first, and Undo brings the workout back with the set still recoverable (eef78497)
+2026-12-29: sheets: Back always closes a sheet, also in the first moment after it opens (eef78497)
+2026-12-29: offline: one wrongly saved or broken photo no longer makes every demo on the list blank and reload; that one move shows its other picture or an empty frame (eef78497)
+2026-12-29: hotel or airport Wi-Fi: a sign-in page is no longer saved in place of a coach voice clip, a badge or a photo, and one saved by mistake is replaced the next time you are online (fbf1f614, live in checkpoint ae11cbcb)
+2026-12-29: runs: if the app is closed mid-run and has to rebuild the run, a run that started with Location off keeps its first seconds, and a run with Location off the whole time keeps its clock instead of going back to 0:00 (fbf1f614, live in checkpoint ae11cbcb)
+2026-12-29: You: Undo after removing your photo no longer puts the old photo over a newer one, and it is still offered if the next file you pick is not a picture (fbf1f614, live in checkpoint ae11cbcb)
+2026-12-29: accessibility: with Reduce Motion on, the other rows in Your priorities change place at once while you drag; the "Could not read your saved answers" screen is a heading VoiceOver says once (fbf1f614, live in checkpoint ae11cbcb)
+2026-12-29: small fixes: a photo saved wrongly on bad Wi-Fi is fetched again in the background; a run whose Location was refused is saved at once; after restoring a backup the old photo's Undo is gone (fbf1f614, live in checkpoint ae11cbcb)
+2026-12-29: workouts: if you deleted your only set and the app closed before you could tap Undo, Finish and Discard no longer answer "It has sets now"; the app asks whether to keep the set deleted, then lets you end the workout (fbf1f614, live in checkpoint ae11cbcb)
+2026-12-29: sheets: touching a sheet while it is still sliding up no longer leaves it stuck part way (fbf1f614, live in checkpoint ae11cbcb)
 2026-12-28: weights and reps: a finger that slides off a plate or off + and − no longer adds plates or reps; holding still works, a wobbly tap still counts once, and a hold stops when the app goes to the background (bd377af8, live in checkpoint ba84a1ff)
 2026-12-28: Last time with dumbbells your gym cannot make today now says "30 lb each cannot be made exactly", not the pair's total (bd377af8, live in checkpoint ba84a1ff)
 2026-12-28: Settings, redoing your answers: if the phone cannot read what you saved, the app says "Could not read your saved answers" with Try again, and no longer opens an empty set of questions over your saved draft (bd377af8, live in checkpoint ba84a1ff)

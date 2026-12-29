@@ -13,6 +13,7 @@ async function modules() {
     ...(await import('../workouts')),
     ...(await import('../discard')),
     ...(await import('../undoIntents')),
+    ...(await import('../tombstones')),
     ...(await import('../../hooks/discardWorkout')),
     ...(await import('../../screens/workout/sessionRecovery')),
     ...(await import('../../screens/workout/deletedAnswers')),
@@ -92,6 +93,25 @@ describe('a stored delete', () => {
     expect(await dump()).toEqual(before);
   });
 
+  it('discarded inside its Undo window, then undone: its timer is let go, and the set is a question that brings it back', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const s = await m.startWorkout('g', m.db, 1000);
+      await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
+      const { over } = await m.deletedToAsk(s.id);
+      const d = (await m.discardOver(s.id, over))!;
+      expect(await d.undo()).toBe(true);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await m.db.tombstones.count()).toBe(1);
+      const { ask } = await m.deletedToAsk(s.id);
+      expect(ask).toEqual(['set-0']);
+      expect(await m.bringBackDeleted(m.deletesFor(s.id), ask)).toBe('back');
+      expect(await m.db.sets.get('set-0')).toMatchObject({ reps: 10 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('only that very delete is over: an Undo asked for, or another copy\'s delete, still refuses', async () => {
     const s = await m.startWorkout('g', m.db, 1000);
     await m.deletesFor(s.id).remove(await log(s.id, 'set-0'));
@@ -128,6 +148,33 @@ describe('another copy ended the workout while this one asked', () => {
       if (how !== 'logs a set in') expect(await dump()).toEqual(before);
     });
   }
+});
+
+describe('brought back in another copy while this one asked', () => {
+  it('Keep it deleted removes nothing, says it could not, and the workout goes on with the set', async () => {
+    const s = await deletedThenRestart(1);
+    const { ask } = await m.deletedToAsk(s.id);
+    const mine = m.deletesFor(s.id);
+    // The other copy's Bring it back: the same stored delete, through the database alone.
+    await m.undoDelete('set-0', m.db, (await m.db.tombstones.get('set-0'))!.token, true);
+    const before = await dump();
+    expect(await m.setsBack(ask)).toBe(1);
+    expect(await m.keepAllDeleted(mine, ask)).toBe(false);
+    expect(await dump()).toEqual(before);
+    expect(await m.discardWorkout(s.id)).toBeNull();
+    // Nothing is left to ask: Finish and Discard find the set, not the question.
+    expect((await m.deletedToAsk(s.id)).ask).toEqual([]);
+    await expect(mine.close()).resolves.toBeUndefined();
+  });
+
+  it('one of two brought back: the other is still kept deleted, the one back stays', async () => {
+    const s = await deletedThenRestart(2);
+    const { ask } = await m.deletedToAsk(s.id);
+    await m.undoDelete('set-1', m.db, (await m.db.tombstones.get('set-1'))!.token, true);
+    expect(await m.keepAllDeleted(m.deletesFor(s.id), ask)).toBe(false);
+    expect((await m.db.sets.toArray()).map((x) => x.id)).toEqual(['set-1']);
+    expect(await m.db.tombstones.count()).toBe(0);
+  });
 });
 
 describe('a Log receipt whose set was deleted for good', () => {
