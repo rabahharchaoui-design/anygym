@@ -5,6 +5,9 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
+2026-12-29: workouts: tapping Finish right after deleting your only set now asks "Discard workout?" first, and Undo brings the workout back with the set still recoverable (eef78497, live in checkpoint 159c91bd)
+2026-12-29: sheets: Back always closes a sheet, also in the first moment after it opens (eef78497, live in checkpoint 159c91bd)
+2026-12-29: offline: one wrongly saved or broken photo no longer makes every demo on the list blank and reload; that one move shows its other picture or an empty frame (eef78497, live in checkpoint 159c91bd)
 2026-12-29: hotel or airport Wi-Fi: a sign-in page is no longer saved in place of a coach voice clip, a badge or a photo, and one saved by mistake is replaced the next time you are online (fbf1f614, live in checkpoint ae11cbcb)
 2026-12-29: runs: if the app is closed mid-run and has to rebuild the run, a run that started with Location off keeps its first seconds, and a run with Location off the whole time keeps its clock instead of going back to 0:00 (fbf1f614, live in checkpoint ae11cbcb)
 2026-12-29: You: Undo after removing your photo no longer puts the old photo over a newer one, and it is still offered if the next file you pick is not a picture (fbf1f614, live in checkpoint ae11cbcb)

@@ -17,6 +17,7 @@ vi.mock('../../ui/pageLeaving', () => ({
     }),
 }));
 
+const photo = () => new Response('x', { headers: { 'Content-Type': 'image/webp' } });
 const g = globalThis as unknown as { caches?: unknown };
 afterEach(() => {
   page.leaving = false;
@@ -28,7 +29,7 @@ afterEach(() => {
 describe('photo lookups while the page is away', () => {
   it('a lookup while away is no answer at all (null), never "not kept"; asked again once back', async () => {
     const calls: string[] = [];
-    g.caches = { match: async (u: string) => (calls.push(u), 'hit') };
+    g.caches = { match: async (u: string) => (calls.push(u), photo()) };
     const { cachedFrames } = await import('../photoCache');
     page.leaving = true;
     expect(await cachedFrames([['/ex/A/0.webp']])).toBeNull();
@@ -56,7 +57,7 @@ describe('photo lookups while the page is away', () => {
 
 describe('lookUpFrames (what usePhotos and useCachedArt use)', () => {
   it('cut short while away: no answer kept, asked again once back, then found and remembered', async () => {
-    g.caches = { match: async () => 'hit' };
+    g.caches = { match: async () => photo() };
     const { lookUpFrames, knownFrames } = await import('../photoCache');
     const done = vi.fn();
     page.leaving = true;

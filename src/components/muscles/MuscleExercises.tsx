@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { usePhotos } from '../../hooks/usePhotos';
+import { photoCacheLost, usePhotos } from '../../hooks/usePhotos';
 import { REGION_NAMES, type Region } from '../../lib/bodyArt';
 import { cap } from '../../lib/words';
 import { exercisesLinkText } from '../../lib/muscleExercises';
@@ -51,7 +51,7 @@ function Thumb({ row }: { row: MuscleExerciseRow }) {
     const url = photos.kind === 'cache' ? photos.urls[0] : null;
     return url ? (
       <picture className={styles.thumb} aria-hidden="true">
-        <img src={url} alt="" width={56} height={56} decoding="async" draggable={false} />
+        <img src={url} alt="" width={56} height={56} decoding="async" draggable={false} onError={() => photoCacheLost(url)} />
       </picture>
     ) : (
       <span className={styles.tileWrap}>{tile}</span>

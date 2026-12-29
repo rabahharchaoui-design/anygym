@@ -2,7 +2,8 @@
 // belongs to the workout it was asked about: an answer never touches another one, and it goes away
 // when that workout does (never "You tapped Undo" when nobody did, never a button that does nothing).
 import { expect, test, type Page } from './fixtures';
-import { waitOutCloseGuard } from './helpers/touch';
+import { TAP_GUARD_MS } from '../src/hooks/useTapGuard';
+import { asDoubleTap, doubleTap, pageDoubleTap, waitOutCloseGuard } from './helpers/touch';
 import { dbAll, exerciseView, loggedRows, logSets, squat, watchErrors } from './workout-helpers';
 
 test.use({ finishAsk: 'ask' });
@@ -112,18 +113,20 @@ for (const where of ['Today', 'Finish'] as const) {
     await setup(page);
     if (where === 'Today') await today(page);
     const button = where === 'Today' ? card(page) : finish(page);
-    for (const gap of [80, 200, 320]) {
-      const box = (await button.boundingBox())!;
-      const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await tap();
-      await page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), gap);
-      await tap();
+    const close = async () => {
+      await waitOutCloseGuard(page);
+      if (await question(page).count()) await page.keyboard.press('Escape');
+      await expect(question(page)).toHaveCount(0);
+      await waitOutCloseGuard(page);
+    };
+    // A real finger's quick double tap, then slower ones up to the edge of the guard on the page's own clock.
+    // Taps the page saw further apart than the guard are two taps, not a double tap: that try is done again.
+    for (const [taps, gap] of [[doubleTap, 80], [pageDoubleTap, 200], [pageDoubleTap, TAP_GUARD_MS - 30]] as const) {
+      await asDoubleTap(() => taps(page, button, gap), close);
       await expect(question(page)).toHaveAttribute('data-state', 'open');
       await waitOutCloseGuard(page);
       await expect(question(page), `gap ${gap}`).toHaveCount(1);
-      await page.keyboard.press('Escape');
-      await expect(question(page)).toHaveCount(0);
-      await waitOutCloseGuard(page);
+      await close();
     }
     expect(await active(page)).toHaveLength(1);
     expect(errors).toEqual([]);

@@ -248,9 +248,14 @@ export async function doubleTap(page: Page, l: Locator, gap = 60): Promise<numbe
 /**
  * The same double tap where the page itself makes both taps in WebKit, `gap` ms apart on its own clock:
  * Playwright's WebKit sends each touch as its own round trip, and on a busy machine the second lands after
- * the guard window (two taps). For a test of the guard itself. Fails, naming the gap, if even the page
- * could not keep the two inside DOUBLE_TAP_MS.
+ * the guard window (two taps). For a test of the guard itself. Resolves to the gap the page saw: a gap close
+ * to the guard can still come late on a busy machine (use it in asDoubleTap).
  */
+export async function pageDoubleTap(page: Page, l: Locator, gap = 60): Promise<number> {
+  return doubleTapTimed(page, l, gap);
+}
+
+/** pageDoubleTap that fails, naming the gap, if even the page could not keep the two inside DOUBLE_TAP_MS. */
 export async function doubleTapInPage(page: Page, l: Locator, gap = 60): Promise<number> {
   const seen = await doubleTapTimed(page, l, gap);
   expect(seen, 'the two taps are one double tap by the page clock').toBeLessThanOrEqual(DOUBLE_TAP_MS);

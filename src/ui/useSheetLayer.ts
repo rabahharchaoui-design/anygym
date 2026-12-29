@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, type RefObject } from 'react';
 import { isTopSheet, pushSheet } from './sheetStack';
 import { sheetHistory } from './sheetHistory';
+import type { CloseBy } from './closeSheet';
 
 /**
  * What every layer over the screen (a sheet, the full screen demo) does while it is present: it
@@ -24,7 +25,7 @@ function keepScroll(fn: () => void): void {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(back);
 }
 
-export function useSheetLayer(present: boolean, rootRef: RefObject<HTMLElement | null>, closeRef: { readonly current: () => void }, focusIn: (root: HTMLElement) => void): void {
+export function useSheetLayer(present: boolean, rootRef: RefObject<HTMLElement | null>, closeRef: { readonly current: (by?: CloseBy) => void }, focusIn: (root: HTMLElement) => void): void {
   useLayoutEffect(() => {
     if (!present) return;
     const root = rootRef.current!;
@@ -33,7 +34,7 @@ export function useSheetLayer(present: boolean, rootRef: RefObject<HTMLElement |
     let release = () => {};
     keepScroll(() => {
       unregister = pushSheet(root);
-      release = sheetHistory().open(() => closeRef.current());
+      release = sheetHistory().open(() => closeRef.current('back'));
       focusIn(root);
     });
     return () => {

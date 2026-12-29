@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { DemoImages } from '../../lib/exerciseInfo';
-import { assetUrl } from '../../data/exerciseInfo';
 import { useDemoPhotos } from '../../hooks/usePhotos';
 import { CheckIcon, InfoIcon, SwapIcon } from '../../ui/icons';
+import { Picture } from '../exercise/DemoPicture';
 import { DeckCues, DeckPhoto } from './DeckFace';
 import styles from './Deck.module.css';
 import own from './Curate.module.css';
@@ -64,6 +64,6 @@ export function ExerciseFace({ demo, name, sets, why, fact, position, under, onI
 /** The start photo of a demo, still (the "Show me 6" tiles); the honest gap when there is none to show. */
 export function DemoStill({ demo }: { demo: DemoImages | null }) {
   const photos = useDemoPhotos(demo);
-  const src = !demo ? null : photos.kind === 'net' ? assetUrl(demo.webp[0]!) : photos.kind === 'cache' ? photos.urls[0] : null;
-  return <span className={own.still}>{src ? <img src={src} alt="" decoding="async" draggable={false} /> : <span className={own.stillOff}>No photo</span>}</span>;
+  const shown = photos.kind === 'net' || (photos.kind === 'cache' && !!photos.urls[0]);
+  return <span className={own.still}>{demo && shown ? <Picture demo={demo} i={0} photos={photos} alt="" lazy={false} className={own.stillPhoto ?? ''} /> : <span className={own.stillOff}>No photo</span>}</span>;
 }
