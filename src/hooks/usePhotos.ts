@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { assetUrl } from '../data/exerciseInfo';
 import type { DemoImages } from '../lib/exerciseInfo';
 import { framesKey, knownFrames, lookUpFrames, photoBroken, type Frame } from '../lib/photoCache';
-import { replaceBrokenPhoto } from './replaceBrokenPhoto';
 
 /**
  * How a set of photos can be drawn right now (gate s2 finding 1):
@@ -41,7 +40,6 @@ export function photoLoadFailed(demo: DemoImages): void {
  */
 export function photoCacheLost(url: string): void {
   photoBroken(url);
-  replaceBrokenPhoto(url);
   for (const f of failures) f(url);
 }
 

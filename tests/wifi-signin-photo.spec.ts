@@ -46,14 +46,14 @@ const keptKinds = (page: Page, file: string) =>
     return Promise.all(mine.map(async (r) => (await cache.match(r))?.headers.get('content-type') ?? null));
   }, file);
 
-/** The app's own squat photo, and whether those are the bytes kept for it now. */
+/** The app's own squat photo, and whether these are the bytes kept for it now. */
 const REAL_SQUAT = [...readFileSync('public/ex/Barbell_Squat/0.webp')];
-const realSquatKept = (page: Page) =>
-  page.evaluate(async (real) => {
+const squatKept = (page: Page, bytes: number[]) =>
+  page.evaluate(async (want) => {
     const cache = await caches.open('exercise-photos');
     const key = (await cache.keys()).find((r) => r.url.includes('/ex/Barbell_Squat/0.webp'));
-    return !!key && [...new Uint8Array(await (await cache.match(key))!.arrayBuffer())].join() === real;
-  }, REAL_SQUAT.join());
+    return !!key && [...new Uint8Array(await (await cache.match(key))!.arrayBuffer())].join() === want;
+  }, bytes.join());
 /** Keeps these bytes as the squat's first photo. The JPG twin goes: a kept twin would rightly be drawn instead. */
 const putSquat = (page: Page, bytes: number[], type: string) =>
   page.evaluate(async ({ bytes: b, type: t }) => {
@@ -105,8 +105,10 @@ for (const { what, body, type, fails } of KEPT) {
     } finally {
       await context.setOffline(false);
     }
+    // A failed drawing never touches what is kept: not deleted, not written over.
+    if (type !== 'text/html') return expect(await squatKept(page, [...Buffer.from(body)])).toBe(true);
     // Back online: what is kept is the real photo again, and the exercise opened again shows it.
-    await expect.poll(() => realSquatKept(page)).toBe(true);
+    await expect.poll(() => squatKept(page, REAL_SQUAT)).toBe(true);
     await page.reload();
     if (!(await page.getByTestId('exercise-info').isVisible())) await exerciseView(page, SQUAT).getByRole('button', { name: 'How to do Barbell Back Squat' }).tap();
     const frames = page.getByTestId('exercise-info').locator('img[alt$="position"]');
