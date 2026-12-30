@@ -4,6 +4,7 @@
 // nothing the second time, and a badge already stored keeps its first date.
 import { BADGE_IDS, newBadges, type BadgeId, type EarnedBadge } from '../lib/badges';
 import { db as defaultDb, type AnyGymDB } from './schema';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Every badge earned, oldest first. */
 export async function listBadges(db: AnyGymDB = defaultDb): Promise<EarnedBadge[]> {
@@ -12,11 +13,12 @@ export async function listBadges(db: AnyGymDB = defaultDb): Promise<EarnedBadge[
 
 /**
  * Stores the badges of `earned` that are not stored yet, earned at `now` by `sessionId`, and returns
- * only those (in the order given). Already owned ones are left exactly as they are.
+ * only those (in the order given). Already owned ones are left exactly as they are. On a full phone
+ * the cached pictures make room once (writeFreeingRoom).
  */
 export async function awardBadges(earned: readonly BadgeId[], sessionId: string, now: number, db: AnyGymDB = defaultDb): Promise<EarnedBadge[]> {
   if (!earned.length) return [];
-  return db.transaction('rw', db.badges, async () => {
+  return writeFreeingRoom(db, [db.badges], async () => {
     const owned = (await db.badges.bulkGet([...earned])).filter((b): b is EarnedBadge => !!b).map((b) => b.id);
     const rows = newBadges(earned, owned).map((id) => ({ id, earnedAt: now, sessionId }));
     if (rows.length) await db.badges.bulkAdd(rows);
