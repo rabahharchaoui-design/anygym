@@ -1,7 +1,7 @@
 // The MapLibre map itself (SPEC 12.10). This file and everything it imports is one lazy chunk:
 // it loads only when the Run tab opens (RunMap.tsx), never with the app.
 import { useEffect, useRef } from 'react';
-import { getGlobalDispatcher, Map as GlMap, Marker, setWorkerUrl, type VectorTileSource } from 'maplibre-gl';
+import { getGlobalDispatcher, Map as GlMap, Marker, setWorkerUrl } from 'maplibre-gl';
 // The worker is a file of our own origin (no blob: worker), so the CSP keeps worker-src 'self'.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -12,6 +12,7 @@ import type { RouteGeo } from '../../lib/run/routeGeo';
 import { DUR } from '../../ui/motion';
 import { mapPadding } from '../../lib/mapInset';
 import { addRouteLayers, drawRouteOn, startMarker } from './mapRoute';
+import { mapTiles, OVERSCALE, type EventTile } from './mapTiles';
 import styles from './RunMap.module.css';
 
 setWorkerUrl(workerUrl);
@@ -91,6 +92,7 @@ export default function RunMapGl({ here, recentre, reduceMotion, inset, onReady,
         touchPitch: false,
         rollEnabled: false,
         maxPitch: 0,
+        zoomLevelsToOverscale: OVERSCALE,
         keyboard: false,
         interactive: !still,
         fadeDuration: reduceMotion ? 0 : DUR.base,
@@ -103,21 +105,19 @@ export default function RunMapGl({ here, recentre, reduceMotion, inset, onReady,
     }
     map.current = gl;
     gl.touchZoomRotate.disableRotation();
-    // Asks for the tile list again, and with it the tiles. Not setStyle: the style is the same, so
-    // MapLibre finds nothing changed in it and asks for nothing.
+    const tiles = mapTiles(gl, SOURCE);
     const retry = mapRetry(() => {
-      const source = gl.getSource<VectorTileSource>(SOURCE);
-      if (!source) return;
       step({ type: 'retry' });
-      source.setUrl(source.serialize().url!);
+      if (!tiles.ask()) retry.failed();
     });
     // Any failed request of the map (tile list, a tile, glyphs) or a lost WebGL context.
     // PLAN 4.4b (15): one failed tile is not the map gone (mapHealth): only that holds the chip.
-    const onError = (e: { error?: { message?: string }; tile?: unknown }) => {
+    const onError = (e: { error?: { message?: string }; tile?: EventTile }) => {
       // What failed, for tests and problem reports; the screen only ever says "Map offline".
       if (box.current) box.current.dataset.mapError = String(e.error?.message ?? 'error').slice(0, 120);
       step({ type: 'error', tile: !!e.tile });
-      if (health.latched) retry.failed();
+      if (e.tile) tiles.tileFailed(e.tile);
+      retry.failed();
       cb.current.onReady();
     };
     gl.on('error', onError);
@@ -133,23 +133,29 @@ export default function RunMapGl({ here, recentre, reduceMotion, inset, onReady,
       addRouteLayers(gl, palette.accent, palette.bg);
       if (routeRef.current) drawRouteOn(gl, routeRef.current);
     });
-    gl.on('sourcedata', (e: { sourceId?: string; tile?: unknown }) => {
-      if (e.sourceId !== SOURCE || !e.tile) return;
-      const held = health.latched;
+    gl.on('sourcedata', (e: { sourceId?: string; sourceDataType?: string; tile?: EventTile }) => {
+      if (e.sourceId !== SOURCE) return;
+      if (e.sourceDataType === 'metadata') tiles.listArrived();
+      if (!e.tile) return;
+      tiles.tileArrived(e.tile);
       step({ type: 'tile-ok' });
-      if (held && !health.latched) retry.worked();
+      // Asking goes on until a tile arrived and none in view is missing.
+      if (!mapOffline(health) && tiles.whole()) retry.worked();
     });
     gl.on('dragstart', () => {
       following.current = false;
       if (hereRef.current) cb.current.onMoved(true);
     });
-    // Signal is back: ask for the tile list and the tiles again at once.
-    const onOnline = () => {
-      if (health.latched) retry.now();
+    const onVisible = () => {
+      if (document.visibilityState !== 'hidden') retry.shown();
     };
-    window.addEventListener('online', onOnline);
+    window.addEventListener('online', retry.now);
+    window.addEventListener('offline', retry.lost);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.removeEventListener('online', onOnline);
+      window.removeEventListener('online', retry.now);
+      window.removeEventListener('offline', retry.lost);
+      document.removeEventListener('visibilitychange', onVisible);
       retry.stop();
       for (const d of dispatchers) d.off('error', onError);
       dot.current?.remove();

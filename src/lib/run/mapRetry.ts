@@ -1,52 +1,101 @@
-// When the run map asks for its tile list again after it failed (SPEC 12.10). With Wi-Fi up and the
-// internet down the phone says it is online, so no `online` event ever comes: the map asks by itself.
-// Capped, so a run far from any signal spends next to nothing on it: 7 tries, after 20 s and then
-// twice as long each time (about 42 minutes in all), each one small request.
+// When the run map asks again for what failed, its tile list or its tiles (SPEC 12.10). With Wi-Fi up
+// and the internet down the phone says it is online, so no `online` event ever comes: the map asks by
+// itself. Capped, so a run far from any signal spends next to nothing on it: 7 tries, after 20 s and
+// then twice as long each time (about 42 minutes in all). Only a real change from offline to online
+// starts the count over. Nothing is asked for while the page is hidden.
 import { backoff } from '../reporting/transport';
 
 export const MAP_TRIES = 7;
+/** An `online` event this soon after a try, or while its answer is still awaited, asks for nothing more. */
+const GUARD_MS = 5_000;
+const ANSWER_MS = 60_000;
 
 /** The wait before try `n` (0 is the first): the reports' own backoff from its third step, 20 s. */
 const gap = (n: number) => backoff(n + 2);
 
 export type MapRetry = {
-  /** The map failed and still is: one more try is planned, if none is and some are left. */
+  /** Something failed: one more try is planned, if none is and some are left. */
   failed: () => void;
-  /** The phone says the signal is back: asks at once, and the tries start over. */
-  now: () => void;
-  /** The map is whole again. */
+  /** Everything the map shows has arrived. */
   worked: () => void;
+  /** The phone says the signal is gone. */
+  lost: () => void;
+  /** The phone says the signal is back. */
+  now: () => void;
+  /** The page shows again: the try that came due while it was hidden. */
+  shown: () => void;
   /** The map is gone. */
   stop: () => void;
 };
 
-export function mapRetry(ask: () => void, online: () => boolean = () => navigator.onLine !== false): MapRetry {
+type Phone = { online: () => boolean; hidden: () => boolean };
+const PHONE: Phone = { online: () => navigator.onLine !== false, hidden: () => document.visibilityState === 'hidden' };
+
+export function mapRetry(ask: () => void, phone: Phone = PHONE): MapRetry {
   let tries = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let broken = false;
+  /** A try came due while the page was hidden. */
+  let waiting = false;
+  let offline = !phone.online();
+  let asking = false;
+  let askedAt = -Infinity;
+
   const stop = () => {
     clearTimeout(timer);
     timer = undefined;
+    waiting = false;
   };
-  const reset = () => {
+  const attempt = () => {
     stop();
-    tries = 0;
+    if (tries >= MAP_TRIES) return;
+    if (!phone.online()) {
+      // The `online` event asks again (now), nothing to spend before it.
+      offline = true;
+      return;
+    }
+    if (phone.hidden()) {
+      waiting = true;
+      return;
+    }
+    tries++;
+    asking = true;
+    askedAt = Date.now();
+    ask();
+  };
+  const plan = () => {
+    if (timer === undefined && !waiting && tries < MAP_TRIES) timer = setTimeout(attempt, gap(tries));
   };
   return {
     failed: () => {
-      if (timer !== undefined || tries >= MAP_TRIES) return;
-      timer = setTimeout(() => {
-        timer = undefined;
-        // Offline for sure: the `online` event asks again (now), nothing to spend before it.
-        if (!online()) return;
-        tries++;
-        ask();
-      }, gap(tries));
+      broken = true;
+      asking = false;
+      plan();
+    },
+    worked: () => {
+      stop();
+      tries = 0;
+      broken = false;
+      asking = false;
+    },
+    lost: () => {
+      offline = true;
     },
     now: () => {
-      reset();
-      ask();
+      const changed = offline;
+      offline = false;
+      if (!broken) return;
+      if (changed) tries = 0;
+      if (Date.now() - askedAt >= (asking ? ANSWER_MS : GUARD_MS)) attempt();
+      else if (changed) {
+        // Just asked: the next try is planned from the new count, not from the old, longer gap.
+        stop();
+        plan();
+      }
     },
-    worked: reset,
+    shown: () => {
+      if (waiting) attempt();
+    },
     stop,
   };
 }

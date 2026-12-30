@@ -1,8 +1,8 @@
 // Whether the run map says "Map offline" (SPEC 12.10, PLAN 4.4b 15). Pure. A style or WebGL failure
-// (the tile list, the worker, the map itself) holds until the tile list was asked for again and a tile
+// (the tile list, the worker, the map itself) holds until the map asked again and a tile
 // arrived after that; one failed tile only says so until a tile loads again.
 
-/** `asked`: the tile list was asked for again since the failure that holds. */
+/** `asked`: the map asked again since the failure that holds. */
 export type MapHealth = { latched: boolean; tileFailed: boolean; asked: boolean };
 
 export type MapHealthEvent =
@@ -10,7 +10,7 @@ export type MapHealthEvent =
   | { type: 'error'; tile: boolean }
   /** A tile of the map's source arrived. */
   | { type: 'tile-ok' }
-  /** The tile list is asked for again (mapRetry.ts). Only its answer says whether the map is back. */
+  /** The map asks again for what failed (mapRetry.ts). Only its answer says whether the map is back. */
   | { type: 'retry' };
 
 export const HEALTHY: MapHealth = { latched: false, tileFailed: false, asked: false };
