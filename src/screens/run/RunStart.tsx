@@ -6,12 +6,13 @@ import { LoadError } from '../../components/LoadError';
 import { observeSizeNextFrame } from '../../ui/observeSize';
 import { coverInset, sameInset, type MapInset } from '../../lib/mapInset';
 import { MusicLinks } from '../../components/MusicLinks';
+import { LiveNote } from './LiveNote';
 import { LocationCard } from './LocationCard';
 import { useGeo } from '../../hooks/useGeo';
 import { useNow } from '../../hooks/useNow';
 import { useRunSetup } from '../../hooks/useRunSetup';
 import { useTapGuard } from '../../hooks/useTapGuard';
-import { DEFAULT_RUN_SETUP, RUN_TYPES, goalLine, gpsStatus, gpsWords, hereDot, platformOf, type RunType } from '../../lib/run';
+import { DEFAULT_RUN_SETUP, RUN_TYPES, goalLine, gpsStatus, gpsWords, hereDot, platformOf, type LiveNoteWords, type RunType } from '../../lib/run';
 import { tick } from '../../ui/haptics';
 import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
@@ -28,8 +29,8 @@ import styles from './Run.module.css';
 type Phase = 'setup' | 'countdown';
 
 type Props = {
-  /** A run is going on behind this screen (hidden, not ended): its numbers in one line, or null. */
-  going: { readout: string; paused: boolean } | null;
+  /** A run is going on behind this screen (hidden, not ended): its numbers in one line and why its clock holds, or null. */
+  going: { readout: string; paused: boolean; note: LiveNoteWords } | null;
   /** Back to the live run. */
   onOpen: () => void;
   reduceMotion: boolean;
@@ -168,9 +169,12 @@ export function RunStart({ going, onOpen, reduceMotion, readFailed = false, chec
         {going ? (
           <div className={styles.going} data-testid="run-going">
             <p className={styles.goingTitle}>{going.paused ? 'Run paused' : 'Run in progress'}</p>
-            <p className={`${styles.goingLine} num`} data-testid="run-going-readout">
-              {going.readout}
-            </p>
+            <div className={styles.goingNumbers}>
+              <LiveNote note={going.note} testId="run-going-note" fold />
+              <p className={`${styles.goingLine} num`} data-testid="run-going-readout">
+                {going.readout}
+              </p>
+            </div>
             <Button size="lg" onClick={onOpen} data-testid="run-going-open">
               Back to the run
             </Button>

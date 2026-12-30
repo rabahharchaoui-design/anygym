@@ -111,10 +111,11 @@ export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
   switch (action.type) {
     case 'fix': {
       const { state: added, event } = addPointTimed(run.tracker, action.point);
-      // A dropped fix changes nothing on the screen; the estimate may remember it (a jump, PLAN 4.4d).
-      if (event.type === 'rejected') return added === run.tracker ? run : { ...run, tracker: added };
-      const tracker = action.now === undefined ? added : countShown(added, shownMs(run.tracker, action.now) - shownMs(added, action.now));
+      // A position arrived, usable or not: location is on, so the line never goes on saying it is off.
       const gps = null;
+      // A dropped fix changes nothing else on the screen; the estimate may remember it (a jump, PLAN 4.4d).
+      if (event.type === 'rejected') return added === run.tracker && run.gps === gps ? run : { ...run, tracker: added, gps };
+      const tracker = action.now === undefined ? added : countShown(added, shownMs(run.tracker, action.now) - shownMs(added, action.now));
       if (event.type === 'held') {
         // A good position that is not recorded (paused, or standing): the dot still follows it. Where
         // the estimate took it (standing, a short step: lastGood is that fix's estimate) the dot is the

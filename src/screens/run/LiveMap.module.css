@@ -16,21 +16,24 @@
 }
 
 /* One row of heavy numbers on graphite, over the page marks: distance, time, pace, each with its
-   small unit. A hairline above it ends the map. */
+   small unit; over them the line of state when there is one. A hairline above it ends the map. */
 .readout {
   position: absolute;
   left: 0;
   right: 0;
+  padding: var(--space-4) var(--live-pad-r) var(--space-1) var(--live-pad-l);
+  background: var(--bg);
+  border-top: var(--divider);
+  pointer-events: none;
+}
+
+.stats {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
   margin: 0;
-  padding: var(--space-4) var(--live-pad-r) var(--space-1) var(--live-pad-l);
-  background: var(--bg);
-  border-top: var(--divider);
-  pointer-events: none;
 }
 
 .stat {
