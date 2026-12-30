@@ -2,7 +2,7 @@
 // paint and the size steps down until two hold it, never under --text-mono-body. When even that is too big the
 // second line ends in an ellipsis (TitleFit.module.css); the full text stays in the page for VoiceOver.
 import { useLayoutEffect, type RefObject } from 'react';
-import { observeSizeNextFrame } from './observeSize';
+import { observeSizeNextFrame, onFontsBeforePaint } from './observeSize';
 import { biggestFit, isLongTitle } from './titleFit';
 import styles from './TitleFit.module.css';
 
@@ -45,9 +45,15 @@ export function useTitleFit(ref: RefObject<HTMLElement | null>, title: string) {
       seen = box();
     };
     fit();
-    const stop = observeSizeNextFrame(el, fit);
+    const stopSize = observeSizeNextFrame(el, fit);
+    // A name measured in the stand-in font can need a third line in Inter: it is fitted again before that is drawn.
+    const stopFonts = onFontsBeforePaint((done) => {
+      if (done) seen = '';
+      fit();
+    });
     return () => {
-      stop();
+      stopSize();
+      stopFonts();
       clear();
     };
   }, [ref, title]);

@@ -63,9 +63,14 @@ test('the names are as long as they say', () => {
 
 test('plan page: a name of any length takes two lines at most when long @matrix', async ({ page }) => {
   await seedPlans(page);
+  const last = (await measure(await planPage(page, '28'))).size;
   for (const key of LONG) {
     const title = await planPage(page, key);
     const got = await measure(title);
+    if (key === '29') {
+      expect(got.size, '29 characters never bigger than 28').toBeLessThanOrEqual(last);
+      expect(got.size / last, '28 to 29 characters is a small step').toBeGreaterThan(0.75);
+    }
     holds(got, `plan page, ${key}`);
     // Cut only at the smallest size, and never the plan names the app itself makes (48 characters at most).
     if (got.cut) expect(got.size, `${key}: cut only at 18 px`).toBe(18);
@@ -75,6 +80,40 @@ test('plan page: a name of any length takes two lines at most when long @matrix'
   const title = await planPage(page, '45');
   await largestTextExact(page);
   holds(await measure(title), 'plan page, 45 at 130%');
+});
+
+test.describe('a cold load', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('the font arriving late never shows a third line @matrix', async ({ page }) => {
+    let hold = false;
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/*.woff2', async (route) => {
+      if (hold) await held;
+      await route.continue();
+    });
+    await seedPlans(page);
+    const key = '29';
+    await planPage(page, key);
+    hold = true;
+    await page.reload({ waitUntil: 'commit' });
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText(NAMES[key]!);
+    expect(await page.evaluate(() => document.fonts.status), 'Inter is still on its way').toBe('loading');
+    const before = await measure(title);
+    holds(before, `${key}, stand-in font`);
+    // A size observer reports each new height after layout and before that frame is drawn: what is painted.
+    await title.evaluate((el) => {
+      const seen: number[] = ((window as unknown as { titleLines: number[] }).titleLines = []);
+      new ResizeObserver(() => seen.push(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).observe(el);
+    });
+    release();
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(async () => (await measure(title)).size, 'fitted again in Inter').not.toBe(before.size);
+    const painted = await page.evaluate(() => new Promise<number[]>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r((window as unknown as { titleLines: number[] }).titleLines)))));
+    expect(Math.max(...painted), `lines drawn: ${painted.join(', ')}`).toBeLessThanOrEqual(2.1);
+    holds(await measure(title), `${key}, Inter`);
+  });
 });
 
 // Measured before long names were sized to two lines: a short name must never change by a pixel.
