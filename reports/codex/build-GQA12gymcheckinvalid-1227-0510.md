@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 30 10:42 PM: SUPERSEDED, not merged: tests only, and tf1-gym-check-rack-unfinished and codex-week-gym-check-rack already cover it.
 # Codex backup build of PLAN item GQA12gymcheckinvalid
 Branch: codex-build-GQA12gymcheckinvalid-1227-0510 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA12gymcheckinvalid-1227-0510
 Changes:  1 file changed, 35 insertions(+)

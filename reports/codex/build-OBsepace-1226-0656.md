@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 30 10:42 PM: TAKE TEST ONLY, not merged yet: no app code; the layout checks add coverage, but the 82.5 px height check is not in SPEC or PLAN and must go first.
 # Codex backup build of PLAN item OBsepace
 Branch: codex-build-OBsepace-1226-0656 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-OBsepace-1226-0656
 Changes:  1 file changed, 73 insertions(+), 1 deletion(-)

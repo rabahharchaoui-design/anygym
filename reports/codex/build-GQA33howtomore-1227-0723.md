@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 30 10:42 PM: SUPERSEDED, not merged: tests only; how-to-ht1 already has the issue 33 test.
 # Codex backup build of PLAN item GQA33howtomore
 Branch: codex-build-GQA33howtomore-1227-0723 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA33howtomore-1227-0723
 Changes:  1 file changed, 27 insertions(+)
