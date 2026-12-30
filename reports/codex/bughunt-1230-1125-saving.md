@@ -1,0 +1,25 @@
+STATUS: HANDLED by Claude Dec 30 1:12 PM: five repeats, none new. 1 is PLAN question 19 (fix built, waits for the owner's yes). 2 was checked by a tester at the database level: real but by design (the newest answer wins), already open-bugs-1201.md:217, MEDIUM, very unlikely (two copies plus a failed save). 3, 4 and 5 are already on the open list, not reproduced.
+
+Reviewed the completed saving features at commit `0cd078d3`. I found five still-open risks, ordered by severity. This was a **static review**; I did not reproduce the races or run tests. No files were edited.
+
+1. **MAJOR — STILL OPEN: Finish can end the delete Undo window early.**  
+   [useFinishAsk.ts](/Users/rabah/projects/anygym/src/screens/workout/useFinishAsk.ts:54), [workoutFinish.ts](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:157). If other sets remain, a user can delete a set and finish within its five-second Undo window. Finish removes the tombstone, and the finish screen offers no Undo for that deletion. The set is permanently absent even though its Undo window had not expired.  
+   **Fix:** Hold active deletions while Finish is being decided. Ask whether to keep each deletion or restore it before committing Finish; if the user returns to the workout, restore the remaining Undo offer. The earlier report notes a reviewed fix is held for a product decision.
+
+2. **MAJOR — STILL OPEN: A stale “Keep it deleted” can remove a set restored in another copy.**  
+   [tombstones.ts](/Users/rabah/projects/anygym/src/db/tombstones.ts:163), [sessionRecovery.ts](/Users/rabah/projects/anygym/src/screens/workout/sessionRecovery.ts:94). In copy A, an Undo fails and remains unresolved. Copy B then restores that set. If the user chooses “Keep it deleted” in A’s stale question, the matching restore marker allows A to delete the restored set again. The user in B can have seen the set successfully return.  
+   **Fix:** Persist enough information to distinguish automatic recovery of A’s own failed Undo from a later explicit restore in B. In the cancellation transaction, reject a stale answer after the latter and refresh or close A’s question.
+
+3. **MAJOR — STILL OPEN, not reproduced: A checked set can miss a concurrent Finish when storage fails.**  
+   [useLogRow.ts](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:57), [workoutFinish.ts](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122). Log marks the row before its journal transaction starts. If the draft cannot be persisted and another copy finishes during that gap, Finish cannot see the submission; the late Log meets an ended workout. The app attempts to warn that the set was omitted, but a kill before recovery can lose the memory-only values.  
+   **Fix:** Establish a durable submission or shared, transactional reservation before allowing another context to finish. If no durable store accepts it, keep the action visibly unsaved and prevent a successful Finish from claiming that submission was included. Add a two-context test with failed draft writes and a paused journal write.
+
+4. **MAJOR — STILL OPEN, not reproduced: A pending draft can be overwritten across two copies before a kill.**  
+   [drafts.ts](/Users/rabah/projects/anygym/src/lib/drafts.ts:89), [drafts.ts](/Users/rabah/projects/anygym/src/lib/drafts.ts:160). Copy B can put newly typed values in localStorage while its IndexedDB transaction is waiting. Copy A can then publish an older merged database snapshot over that localStorage value. If iOS kills B before its transaction commits, the newer input can be absent from both stores.  
+   **Fix:** Serialize publication across contexts and conditionally publish only if the localStorage version still matches what the transaction observed. Preserve competing dirty rows rather than replacing them with the older snapshot. Test the kill between publication and B’s commit.
+
+5. **MINOR — STILL OPEN: An old saved set can return as an extra pending row.**  
+   [reconcileRows.ts](/Users/rabah/projects/anygym/src/lib/reconcileRows.ts:47). For a set logged before receipts included fingerprints, then edited afterward, a stale submitted draft cannot be proven to match the current saved values. Recovery retains it as a new row. The original set is not lost, but the user may log the returned row and duplicate the work.  
+   **Fix:** Preserve immutable original submission evidence for legacy sets when it can be established. Where it cannot, label the recovered row as potentially already logged and require the user to resolve it before another Log, rather than treating it as an ordinary next set.
+
+The review also traced correction journaling, failed writes, delete recovery, Finish Undo, and update takeover. The previously reported receipt, set-order, full-phone retry, and update-takeover fixes are present in this checkout, so I have not repeated those fixed findings. The remaining two-copy and failure-window findings above need targeted execution tests before their frequency can be assessed.
