@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
 import type { CloseBy } from '../../ui/closeSheet';
 import { leftTitle, type FinishAsk } from '../../lib/finishAsk';
-import { isLeftOver } from './sessionRecovery';
+import { isLeftOver, maybeClosedSince } from './sessionRecovery';
 import type { Unsaved } from './useFinish';
 import styles from './Sheets.module.css';
 
@@ -58,6 +58,8 @@ export type StuckProps = { sessionId: string; undoStuck: string[] | null; onClos
 export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep }: StuckProps) {
   // Deleted sets an earlier app run left without an Undo asked for (PLAN 2.0e): asked plainly. The app
   // cannot know whether it was closed, frozen or is open in another copy, so it says "may" (issue #4).
+  // Deleted in this app run (Finish inside the window, or a discard that was undone): it was not closed, so nothing is said.
+  // Sets that wait for different reasons share the plain question: a sentence is said only when it is true of every one.
   const leftOver = !!undoStuck?.length && undoStuck.every((id) => isLeftOver(sessionId, id));
   // One of them was brought back in another open copy of the app: this question is answered. (An Undo tapped
   // here that a recovery finished keeps its sheet: there "Keep it deleted" is the later word, PLAN 1.7i.)
@@ -65,13 +67,16 @@ export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep 
   useEffect(() => {
     if (answered) onClose('settled');
   }, [answered]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plain = !!undoStuck?.some((id) => isLeftOver(sessionId, id));
+  const mayHaveClosed = leftOver && undoStuck.every((id) => maybeClosedSince(sessionId, id));
+  const why = !plain ? 'You tapped Undo, but it did not save.' : mayHaveClosed ? 'The app may have closed before you could tap Undo.' : '';
   return (
-    <Sheet open={undoStuck !== null} onClose={onClose} label={leftOver ? 'Keep it deleted?' : 'Undo did not finish'}>
+    <Sheet open={undoStuck !== null} onClose={onClose} label={plain ? 'Keep it deleted?' : 'Undo did not finish'}>
       <div className={styles.sheetBody} data-testid="undo-stuck-sheet">
-        <h2 className={styles.sheetTitle}>{undoStuckTitle(undoStuck, leftOver)}</h2>
-        <p className={styles.sheetSub}>{leftOver ? 'The app may have closed before you could tap Undo.' : 'You tapped Undo, but it did not save.'}</p>
+        <h2 className={styles.sheetTitle}>{undoStuckTitle(undoStuck, plain)}</h2>
+        {why && <p className={styles.sheetSub}>{why}</p>}
         <Button onClick={onRetry}>
-          {leftOver ? ((undoStuck?.length ?? 1) === 1 ? 'Bring it back' : 'Bring them back') : 'Try again'}
+          {plain ? ((undoStuck?.length ?? 1) === 1 ? 'Bring it back' : 'Bring them back') : 'Try again'}
         </Button>
         <Button variant="secondary" onClick={onKeep} data-commit>
           {(undoStuck?.length ?? 1) === 1 ? 'Keep it deleted' : 'Keep them deleted'}
@@ -81,9 +86,9 @@ export function UndoStuckSheet({ sessionId, undoStuck, onClose, onRetry, onKeep 
   );
 }
 
-function undoStuckTitle(ids: string[] | null, leftOver: boolean): string {
+function undoStuckTitle(ids: string[] | null, plain: boolean): string {
   const n = ids?.length ?? 1;
-  if (leftOver) return n === 1 ? 'Keep the set you deleted?' : `Keep the ${n} sets you deleted?`;
+  if (plain) return n === 1 ? 'Keep the set you deleted?' : `Keep the ${n} sets you deleted?`;
   return n === 1 ? 'A deleted set did not come back' : `${n} deleted sets did not come back`;
 }
 

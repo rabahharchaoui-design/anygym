@@ -29,6 +29,9 @@ const tokens = new Map<string, Map<string, string>>();
 /** Per workout: deleted sets waiting for an answer with no Undo asked for: left by an earlier app run, or held while a question is open. */
 const leftOver = new Map<string, Set<string>>();
 
+/** Tokens of the deletions made in this app run: kept when the workout lets go of them (a discard and its Undo). */
+const madeHere = new Set<string>();
+
 const tokensOf = (sessionId: string) => {
   let t = tokens.get(sessionId);
   if (!t) tokens.set(sessionId, (t = new Map()));
@@ -49,6 +52,12 @@ async function dropIntent(s: WorkoutSet, db: AnyGymDB, token?: string): Promise<
 /** The deletions of this workout the running app holds (set id -> token), for Finish (PLAN 2.0f). */
 export function ownedDeletes(sessionId: string): ReadonlyMap<string, string> {
   return tokensOf(sessionId);
+}
+
+/** False when this app run deleted the set itself, so the app was not closed since. */
+export function maybeClosedSince(sessionId: string, setId: string): boolean {
+  const token = tokensOf(sessionId).get(setId);
+  return token === undefined || !madeHere.has(token);
 }
 
 /**
@@ -87,6 +96,7 @@ export function deletesFor(sessionId: string, db: AnyGymDB = defaultDb): DeleteU
         // Nothing was deleted (another tab did, PLAN 2.0i): null, so no Undo record is kept for it.
         if (!gone) return null;
         own.set(s.id, gone.token);
+        madeHere.add(gone.token);
         return gone.set;
       },
       // The intent is stored first (PLAN 1.7k), then the Undo is stored as accepted before the set

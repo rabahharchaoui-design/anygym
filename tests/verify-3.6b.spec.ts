@@ -103,6 +103,8 @@ test('edit down and delete before Finish: no celebration for it', async ({ page 
   const skip = page.getByRole('button', { name: 'Skip' });
   if (await skip.isVisible()) await skip.tap({ timeout: 2000 }).catch(() => undefined);
   await page.getByRole('button', { name: 'Finish' }).tap();
+  // Inside the Undo window Finish asks about the deleted set first.
+  await page.getByRole('dialog', { name: 'Keep it deleted?' }).getByRole('button', { name: 'Keep it deleted' }).tap();
   await expect(page).toHaveURL(/\/done$/);
   await page.waitForTimeout(1200);
   await expect(big(page)).toHaveCount(0);

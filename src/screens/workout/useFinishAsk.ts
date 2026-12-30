@@ -58,8 +58,9 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     // offers Try again, or Bring it back / Keep it deleted. A set deleted a moment ago is only waiting out
     // its window: "Discard workout?" as with nothing logged, never thrown away with no Undo.
     if (q.kind === 'empty' && (deleting > 0 || (await discardBlocker(sessionId).catch(() => 'failed' as const))) && !(await onlyJustDeleted().catch(() => false))) return void finishNow();
-    // A set still in its window never runs out behind this question: the discard then takes it, and its Undo brings it back.
-    if (q.kind === 'empty') await holdJustDeleted(sessionId);
+    // A set still in its window never runs out behind this question: the discard then takes it, and its Undo brings it
+    // back. With sets left to do, it waits for Finish's own question about it.
+    await holdJustDeleted(sessionId);
     answered.current = false;
     guard.opened();
     setAsk(q);

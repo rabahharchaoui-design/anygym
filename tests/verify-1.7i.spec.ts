@@ -174,6 +174,8 @@ test('(i) Finish then Undo on Today: a set logged then deleted before Finish is 
   await editSheet(page).getByRole('button', { name: 'Delete set' }).tap();
   await expect(loggedRows(view)).toHaveCount(1);
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+  // Inside its Undo window Finish asks about it first; the answer is final: nothing asks again below.
+  await page.getByRole('dialog', { name: 'Keep it deleted?' }).getByRole('button', { name: 'Keep it deleted' }).tap();
   await expect(page).toHaveURL(/\/done$/);
   expect(await sets(page)).toHaveLength(1);
   await page.getByRole('button', { name: 'Done', exact: true }).tap();

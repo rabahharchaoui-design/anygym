@@ -3,12 +3,15 @@
 import type { WorkoutSet } from '../../db/types';
 import { discardWorkout } from '../../hooks/discardWorkout';
 import type { DeleteUndo } from '../../lib/deleteUndo';
+import { plural } from '../../lib/words';
 import { deletesFor, giveBackHeld, holdJustDeleted, letGoDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
 
 export { deletesFor, giveBackHeld, holdJustDeleted };
 export const TOO_LATE = 'Too late to undo';
 export const NOT_BACK = 'Could not bring that set back. Try again.';
-export const NOT_KEPT = 'Could not keep that set deleted';
+/** After keepAllDeleted said false: how many of the sets asked about are not kept deleted (a cancelled one is no longer held). */
+export const notKept = (deletes: Pick<DeleteUndo<WorkoutSet>, 'canUndo'>, ids: readonly string[]) =>
+  `Could not keep ${ids.length === 1 ? 'that set' : plural(ids.filter(deletes.canUndo).length, 'set', 'sets')} deleted`;
 
 /**
  * Before an empty workout is discarded: the deleted sets the user must be asked about (left by an earlier

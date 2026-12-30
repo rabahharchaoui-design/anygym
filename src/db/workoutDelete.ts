@@ -1,6 +1,7 @@
 // Deleting a set and putting it back (Undo), with the order counter they share (split from workouts.ts, PLAN 3.6x).
 import { UNDO_MS } from '../lib/undoQueue';
 import { saveFreeingRoom } from '../lib/storageFull';
+import { putBackInPlace } from './exercisePlace';
 import { newId } from './ids';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { WorkoutSet } from './types';
@@ -62,9 +63,10 @@ export async function seedCounter(sessionId: string, db: AnyGymDB, atLeast = 0):
  * and deleted again since has a new token, and the older restore changes nothing (the newer
  * deletion and its Undo intent stay). The tombstone's own record is what is written back.
  * Resolves true when the set is back (or already was), false when nothing was restored.
+ * `inPlace` (the person asked for it): an exercise removed meanwhile is back in its place, else last (recovery).
  * The stored Undo intent (db/undoIntents.ts) is used up in the same transaction.
  */
-export async function restoreSet(set: WorkoutSet, db: AnyGymDB = defaultDb, opts: { ifTombstone?: boolean; token?: string } = {}): Promise<boolean> {
+export async function restoreSet(set: WorkoutSet, db: AnyGymDB = defaultDb, opts: { ifTombstone?: boolean; token?: string; inPlace?: boolean } = {}): Promise<boolean> {
   return saveFreeingRoom(() => db.transaction('rw', [db.sessions, db.sets, db.orderCounters, db.tombstones, db.kv], async () => {
     const session = await db.sessions.get(set.sessionId);
     if (!session || session.endedAt != null) throw new WorkoutFinishedError();
@@ -81,7 +83,8 @@ export async function restoreSet(set: WorkoutSet, db: AnyGymDB = defaultDb, opts
     await seedCounter(record.sessionId, db, record.order + 1);
     await db.sets.put({ ...record });
     // The exercise is a member of the workout again if it was removed while this Undo was waiting (PLAN 2.0j).
-    if (!(session.exerciseIds ?? []).includes(record.exerciseId)) await db.sessions.put({ ...session, exerciseIds: [...(session.exerciseIds ?? []), record.exerciseId] });
+    const list = session.exerciseIds ?? [];
+    if (!list.includes(record.exerciseId)) await db.sessions.put({ ...session, exerciseIds: opts.inPlace ? putBackInPlace(session.id, list, record.exerciseId, Infinity) : [...list, record.exerciseId] });
     // Restored: its tombstone and Undo intent are used up in the same transaction.
     const deletion = opts.ifTombstone ? (await db.tombstones.get(record.id))?.token : undefined;
     await db.tombstones.delete(record.id);
