@@ -99,8 +99,11 @@ export function gymSwitchUndone(gym: Gym, previous: Gym): Gym {
   const untouched = gymInUnit(switched, previous.unit);
   const now = gymInUnit(gym, previous.unit);
   const changed = (key: string) => !sameJson(now[key as keyof Gym], untouched[key as keyof Gym]);
-  return Object.fromEntries([
+  const back = Object.fromEntries([
     ...Object.entries(previous).filter(([key]) => !changed(key)),
     ...Object.entries(now).filter(([key]) => changed(key)),
   ]) as Gym;
+  // With answers kept for the other unit the workouts no longer raise that doubt (mayBeOldSwitch), so it stays noted, as after switching back by hand.
+  if (back.otherUnit && now.rackDoubt !== undefined) back.rackDoubt = now.rackDoubt;
+  return back;
 }

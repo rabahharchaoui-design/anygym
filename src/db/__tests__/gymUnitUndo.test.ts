@@ -3,11 +3,12 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setEquipmentWeight, setGymUnit, setMachineHorns, setPlateColors, undoGymUnit } from '../equipment';
-import { confirmGymEquipment } from '../gymCheck';
+import { confirmGymEquipment, oldSwitchFound } from '../gymCheck';
 import { setGymDetails, setGymEquipment } from '../gymList';
-import { makeGym } from '../gyms';
+import { equipmentPreset, makeGym } from '../gyms';
 import { AnyGymDB } from '../schema';
-import type { EquipmentId, Gym } from '../types';
+import type { EquipmentId, Gym, Session, WorkoutSet } from '../types';
+import { asksOldSwitch } from '../../lib/oldUnitSwitch';
 
 let db: AnyGymDB;
 let before: Gym;
@@ -81,5 +82,56 @@ describe('Undo of a unit switch', () => {
     expect(back.equipment).toContain('dumbbells');
     expect(back.dumbbellRange).toEqual(ODD);
     expect(back.rackAside).toBeUndefined();
+  });
+});
+
+describe('Undo at a gym whose lb rack an old switch may have put there', () => {
+  beforeEach(async () => {
+    before = { ...makeGym({ name: 'Old', type: 'full', unit: 'lb' }, 1), equipmentCheckedAt: 100 };
+    expect(before.dumbbellRange).toEqual(equipmentPreset('full', 'lb').dumbbellRange);
+    await db.gyms.add(before);
+    await db.sessions.add({ id: 's', gymId: before.id, startedAt: 150, finishedAt: 160, imported: false } as Session);
+    await db.sets.add({ id: 'x', sessionId: 's', exerciseId: 'dumbbell-bench-press', order: 0, reps: 8, load: { kind: 'dumbbell_each', unit: 'kg', total: 20 } } as WorkoutSet);
+    expect(await oldSwitchFound(before, db)).toBe(true);
+    await setGymUnit(before.id, 'kg', db);
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['kg confirmed', () => confirmGymEquipment(before.id, 200, db)],
+    ['a kg rack typed', () => setGymEquipment(before.id, before.equipment, KG, db, 'kg')],
+    ['a kg machine answer given', () => setEquipmentWeight(before.id, 'leg_press', { kind: 'starting_resistance', value: 50 }, db, 'kg')],
+    ['a kg plate turned off', () => db.gyms.where('id').equals(before.id).modify((g) => void (g.plateInventory[0]!.enabled = false))],
+    ['the kg stack step changed', () => db.gyms.update(before.id, { stackStep: 5 })],
+  ])('%s since: the lb rack is still asked about, as after switching back by hand', async (_what, change) => {
+    await change();
+    const kg = (await db.gyms.get(before.id))!;
+    const back = await undo();
+    expect(back.otherUnit).toBeDefined();
+    expect(asksOldSwitch(back)).toBe(100);
+    await db.gyms.put(kg);
+    expect(asksOldSwitch(await setGymUnit(before.id, 'lb', db))).toBe(100);
+  });
+
+  it('nothing changed since: exactly the gym from before, and the workouts still raise the doubt', async () => {
+    const back = await undo();
+    expect(back).toEqual(before);
+    expect(await oldSwitchFound(back, db)).toBe(true);
+  });
+
+  it('dumbbells turned off since: on again, the lb rack is still in doubt', async () => {
+    await setGymEquipment(before.id, without('dumbbells'), undefined, db);
+    await undo();
+    const on = await setGymEquipment(before.id, before.equipment, undefined, db);
+    expect(on.dumbbellRange).toEqual(before.dumbbellRange);
+    expect(asksOldSwitch(on) !== undefined || (await oldSwitchFound(on, db))).toBe(true);
+  });
+
+  it('the lb rack confirmed since: the doubt is answered and does not return', async () => {
+    await setGymUnit(before.id, 'lb', db);
+    await confirmGymEquipment(before.id, 300, db);
+    await setGymUnit(before.id, 'kg', db);
+    const back = await undo();
+    expect(back.equipmentCheckedAt).toBe(300);
+    expect(asksOldSwitch(back)).toBeUndefined();
   });
 });
