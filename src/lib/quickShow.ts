@@ -138,21 +138,15 @@ export function roundsOf(items: readonly Pick<QuickItem, 'group' | 'sets'>[]): n
   return Math.max(0, ...items.filter((it) => it.group !== undefined && (size.get(it.group) ?? 0) >= 3).map((it) => it.sets));
 }
 
-export const JOINT_WORD: Record<string, string> = { lower_back: 'lower back', knees: 'knees', shoulders: 'shoulders', wrists: 'wrists', neck: 'neck', hips: 'hips' };
+export { JOINT_WORD } from './gapWords';
 
 /**
- * 3.5b round 4 (B2, SPEC 15): what Quick leaves out for a joint on the Go easy on list, on every card,
- * on top of the generator's own rule (order.ts easyOnAvoids). Knees: nothing that bends the knee under
- * load (no squat of any kind, the leg press included, no leg extension, no lunge); lower back: no
- * loaded hinge, no bent over row, no barbell squat (easyOnAvoids), and no back extension either;
- * shoulders: no overhead pressing (easyOnAvoids).
+ * 3.5b round 4 (B2, SPEC 15): what Quick leaves out for a joint on the Go easy on list, on every card:
+ * the plans' own rule (order.ts easyOnAvoids), so Quick never drops what a plan gives sore knees (issue
+ * 19). One thing on top, for the lower back only: no back extension either.
  */
 export function quickAvoids(easyOn: readonly string[] | undefined, p: Profile): boolean {
-  if (easyOnAvoids(easyOn, p)) return true;
-  const on = new Set(easyOn ?? []);
-  if (on.has('knees') && (p.pattern === 'squat' || p.pattern === 'quads isolation' || p.pattern === 'lunge')) return true;
-  if (on.has('lower_back') && p.pattern === 'hinge') return true;
-  return false;
+  return easyOnAvoids(easyOn, p) || (!!easyOn?.includes('lower_back') && p.pattern === 'hinge');
 }
 
 /**

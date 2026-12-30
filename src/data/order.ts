@@ -119,16 +119,16 @@ export function easyRule(easyOn: readonly string[] | undefined): ((id: string) =
 /**
  * What Up next may suggest at this gym: every ladder candidate the gym can surely do (its gear is
  * known and there), by the id its sets log under, best first within each pattern. Never anything
- * whose gear is not known for sure.
+ * whose gear is not known for sure, nor on their never list (data/neverList.ts neverRuleOf).
  */
-export function upNextPool(gym: GymKit): Profile[] {
+export function upNextPool(gym: GymKit, never: (id: string) => boolean = () => false): Profile[] {
   const out: Profile[] = [];
   const seen = new Set<string>();
   for (const pattern of PATTERNS) {
     for (const c of SWAP_DATA.patterns[pattern].candidates as Candidate[]) {
       const id = workoutIdOf(c);
       const key = SWAP_DATA.sameAs(id);
-      if (seen.has(key) || !supports(c.requires, gym)) continue;
+      if (seen.has(key) || never(id) || !supports(c.requires, gym)) continue;
       seen.add(key);
       out.push(profileFor(id));
     }

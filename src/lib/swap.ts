@@ -60,7 +60,14 @@ export type PatternLadder = {
 };
 
 /** A plan exercise: null pattern = no ladder holds it; null requires = its gear is not known for sure. */
-export type PlanRow = { pattern: Pattern | null; requires: Requires | null };
+export type PlanRow = {
+  pattern: Pattern | null;
+  requires: Requires | null;
+  /** The catalog exercise it is, where the exercise map cannot say so because the bare name does not name its gear and `requires` does. */
+  is?: string;
+  /** Moves its name covers without being one of them: what a never list with it leaves out too (lib/neverList.ts). */
+  covers?: string[];
+};
 
 export type PatternFile = {
   patterns: Record<Pattern, PatternLadder>;

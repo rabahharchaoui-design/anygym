@@ -145,7 +145,7 @@ export const SCENARIOS: Scenario[] = [
     order: ['leg-press', 'machine-lying-leg-curl'],
     upNext: 'Barbell_Bench_Press_-_Medium_Grip',
   },
-  // Go easy on the knees: no lunges. After three big lifts, isolation that builds on them.
+  // Go easy on the knees: no lunges, no leg extension. After three big lifts, isolation that builds on them.
   {
     name: 'knees go easy',
     gym: FULL_GYM,
@@ -153,7 +153,7 @@ export const SCENARIOS: Scenario[] = [
     day: ['Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row'],
     order: ['Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row'],
     done: ['Barbell_Bench_Press_-_Medium_Grip', 'barbell-bent-over-row', 'leg-press'],
-    upNext: 'leg-extension',
+    upNext: 'machine-lying-leg-curl',
   },
   // SPEC 22 flag 1: squat, then the RDL, then the leg curl, then the rest.
   {

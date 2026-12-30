@@ -1,0 +1,18 @@
+/* A long title at its measured size (useTitleFit.ts). Important: a text size override must not push it onto a
+   third line. The element names only outrank the title's own size rule. */
+:is(h1, p).fit[data-title-fit] {
+  font-size: var(--title-fit) !important;
+  overflow-wrap: normal;
+}
+
+/* Too long even at the smallest size: a word may break, and the second line ends in an ellipsis. */
+:is(h1, p).fit[data-title-fit='cut'] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
+  /* Room for the tails of g and y inside the clipped box. */
+  line-height: 1.2;
+}

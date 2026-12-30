@@ -170,6 +170,7 @@ export function GymSheet({ open, onClose, active, onToast, inWorkout = false, ch
                     disabled={sw.busy}
                     onClick={() => pick(g)}
                     data-testid={`gym-${g.id}`}
+                    data-start-waits
                   >
                     <span className={styles.tile} aria-hidden="true">
                       <Icon width={22} height={22} strokeWidth={2} />

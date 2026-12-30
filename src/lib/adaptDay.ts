@@ -4,7 +4,8 @@ import type { SessionSwap } from '../db/types';
 import { missingHere } from './missingGear';
 import type { GymKit } from './picker';
 import type { WorkoutEntry } from './planWorkout';
-import { requiresOf, supports, swapCandidates, workoutIdOf, type SwapData, type SwapOptions, type SwapState } from './swap';
+import { nothingFits, standIn } from './standIn';
+import { requiresOf, supports, type SwapData, type SwapOptions, type SwapState } from './swap';
 
 export type AdaptEntry = Pick<WorkoutEntry, 'exerciseId' | 'seconds' | 'finisher'>;
 
@@ -12,9 +13,10 @@ export type AdaptEntry = Pick<WorkoutEntry, 'exerciseId' | 'seconds' | 'finisher
  * What a plan day does at this gym (SPEC 7.5). "Always use this" first, while this gym can do it. Then
  * only an exercise whose gear is known and missing changes: to its best candidate, or marked as
  * nothing fits. A gear that is not known for sure leaves the plan's exercise alone, and a
- * supported exercise is never replaced by something "better". `avoid` (Go easy on): never the stand in.
+ * supported exercise is never replaced by something "better".  `avoid` (Go easy on) and
+ * `never` (their never list): never the stand in. An "Always use this" pick is their own later word, so it stays.
  */
-export function adaptDay(data: SwapData, entries: readonly AdaptEntry[], gym: GymKit, always: Readonly<Record<string, string>> = {}, avoid?: SwapOptions['avoid']): SwapState {
+export function adaptDay(data: SwapData, entries: readonly AdaptEntry[], gym: GymKit, always: Readonly<Record<string, string>> = {}, avoid?: SwapOptions['avoid'], never?: (id: string) => boolean): SwapState {
   const exerciseIds = entries.map((e) => e.exerciseId);
   const swaps: SessionSwap[] = [];
   const replace = (id: string, to: string) => {
@@ -37,13 +39,12 @@ export function adaptDay(data: SwapData, entries: readonly AdaptEntry[], gym: Gy
     const needs = requiresOf(data, id);
     if (!needs || supports(needs, gym)) continue;
     const reason = missingHere(needs, gym)!;
-    const best = swapCandidates(data, id, gym, { mode: e.seconds !== undefined ? 'seconds' : 'reps', exclude: others(), avoid })[0];
-    if (best) {
-      const to = workoutIdOf(best);
-      replace(id, to);
-      swaps.push({ slot: id, current: to, auto: true, reason });
+    const next = standIn(data, id, gym, { mode: e.seconds !== undefined ? 'seconds' : 'reps', exclude: others(), avoid }, never);
+    if (next.to) {
+      replace(id, next.to);
+      swaps.push({ slot: id, current: next.to, auto: true, reason });
     } else {
-      swaps.push({ slot: id, current: id, noFit: true, reason });
+      swaps.push({ slot: id, current: id, noFit: true, reason: nothingFits(reason, next) });
     }
   }
   return { exerciseIds, swaps };
