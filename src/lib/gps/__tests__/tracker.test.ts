@@ -152,7 +152,9 @@ describe('auto pause and resume', () => {
     expect(statusAt(95)).toMatchObject({ status: 'auto-paused', movingSec: 67 });
     expect(statusAt(95).distanceM).toBeCloseTo(180, 2);
     const back = statusAt(96);
-    expect(back).toMatchObject({ status: 'running', standing: false, movingSec: 67 });
+    // The clock takes the 6 s the walk off took, by its way and the run's own speed (leaving.ts), never the stand.
+    expect(back).toMatchObject({ status: 'running', standing: false });
+    expect(Math.abs(back.movingSec - (67 + 6))).toBeLessThan(0.5);
     // The way from the spot counts at once (18 m in 6 s, the estimate trails by under 3 m).
     expect(Math.abs(back.distanceM - 198)).toBeLessThan(3);
   });
@@ -160,16 +162,16 @@ describe('auto pause and resume', () => {
   it('counts all the distance, and as moving time everything but the pause', () => {
     const r = processPoints(points, KM);
     expect(r.reading.distanceM).toBeCloseTo(360, 2);
-    expect(r.reading.movingSec).toBe(67 + (150 - 96));
+    expect(Math.abs(r.reading.movingSec - (67 + 6 + (150 - 96)))).toBeLessThan(0.5);
     expect(r.reading.elapsedSec).toBe(150);
     // 28 standing + short steps while the estimate slows to the spot (PLAN 4.4d, was 26).
     expect(r.heldCount).toBe(33);
     expect(r.breaks).toEqual([]);
-    // Pace leaves out the leg that ended the pause (nobody timed it): about 18 m since 4.4d (the
-    // walk off is seen after 6 s, was 12 m), so 121 s over about 342 m.
-    const timedM = r.reading.splits.partial!.timedM;
-    expect(Math.abs(timedM - 342)).toBeLessThan(3);
-    expect(r.reading.averagePace).toBeCloseTo(121 / timedM, 6);
+    // The leg that ended the pause has its seconds (leaving.ts), so the pace is the time over the
+    // whole distance: 127 s over 360 m. Before, its 16 m were left out: 121 s over 344 m.
+    expect(r.reading.splits.partial).toMatchObject({ gap: false });
+    expect(r.reading.splits.partial!.timedM).toBeCloseTo(360, 2);
+    expect(r.reading.averagePace).toBeCloseTo(r.reading.movingSec / r.reading.distanceM, 9);
     expect(r.reading.currentPace).toBeCloseTo(1 / 3, 4);
   });
 
@@ -198,13 +200,15 @@ describe('auto pause and resume', () => {
     expect(r.breaks).toEqual([]);
     expect(r.state.heldMs).toBe(0);
     expect(r.reading.splits.partial).toMatchObject({ gap: false });
-    // Moving again afterwards behaves as any end of an auto pause: the leg from the spot counts, no time.
+    // Moving again afterwards behaves as any end of an auto pause: the leg from the spot counts, with
+    // the seconds its 24 m take at the run's own speed (8 s), never the hole before it.
     // PLAN 4.4d: standing, a fix that surprises waits for the next to confirm it (one wild fix is no
-    // walk off), so it takes two fixes off the spot; the leg counts once, with no time.
+    // walk off), so it takes two fixes off the spot; the leg counts once.
     // Without the phone's speed it also needs 8 s of moving like a walk (PLAN 4.4d): five fixes.
     const on = processPoints([...holed, at(192, 0, 125), at(195, 0, 126), at(198, 0, 127), at(201, 0, 128), at(204, 0, 129)], KM);
     expect(on.reading).toMatchObject({ status: 'running' });
     expect(Math.abs(on.reading.distanceM - 204)).toBeLessThan(3);
+    expect(Math.abs(on.reading.movingSec - (67 + 8))).toBeLessThan(0.5);
   });
 
   it('a GPS hole while auto paused that ends away from the spot is a gap as before', () => {

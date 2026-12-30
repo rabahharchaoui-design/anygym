@@ -10,8 +10,7 @@
 //   can look like wander for a while, and keeps its time; its distance counts once it leaves the spot,
 //   or, when the run stops there first (pause, end, a gap), right then (flushStill, PLAN 4.6b).
 // - Moving again: the leg from the standing spot to the new point counts (it was really covered).
-//   With auto pause on nobody knows how long that leg took (the clock was stopped), so it adds
-//   distance but no time and stays out of every pace, the same way a bridged gap does.
+//   After an auto pause the clock stood, so the leg gets the seconds it took from leaving.ts.
 // - A gap (no good point for more than GAP_SEC): none of it is moving time (SPEC 12.2; RUN15, the
 //   owner, Dec 20: from the last good point on). GAP_SEC is only how long it takes to know it is a
 //   gap; a point that comes sooner counts the time since the last one in full. The straight line
@@ -27,6 +26,7 @@ import { JUMP_RESET, estimatePoint, estimateSpeed, reopenSpeed, startEstimate, s
 import { judgePoint } from './filter';
 import { calmNow, fixesWalking, pushRaw, settleWith, speedKnown, standsAt, stillBySpeed } from './standing';
 import { haversineM } from './geo';
+import { leavingMs } from './leaving';
 import { pushPace, pushSpeed, type PaceSample } from './pace';
 import { addSplitStep, startSplits, type Split, type SplitState } from './splits';
 import { clockStill, leftStill, minStepM, movedLately, pushRecent, walkingLately, type Recent } from './stillness';
@@ -60,6 +60,8 @@ export type TrackerState = {
    * counted, so leaving the spot times that part. Absent (older snapshots) or null: none.
    */
   stopAt?: GpsPoint | null;
+  /** The clock had counted up to here when it last stood (leaving.ts). Absent in older snapshots. */
+  clockTo?: number;
   /** The next good point is the first after a pause by hand. */
   afterPause: boolean;
   firstT: number | null;
@@ -68,7 +70,7 @@ export type TrackerState = {
   /** The last point on the track: where the next leg is measured from (the standing spot while still). */
   lastRecorded: GpsPoint | null;
   distanceM: number;
-  /** Distance covered while time counted (everything but bridged gaps and the leg that ends an auto pause). */
+  /** Distance covered while time counted (everything but bridged gaps). */
   timedM: number;
   movingMs: number;
   /**
@@ -162,7 +164,9 @@ export function addPoint(state: TrackerState, raw: RawPoint): { state: TrackerSt
   // The phone's own speeds of the last seconds (PLAN 4.4d): current pace and moving again read them.
   const p = out.state.lastGood!;
   const calm = p.speed === undefined ? (out.state.calm ?? null) : p.speed < STILL_SPEED_MPS ? { since: out.state.calm?.since ?? p.t, last: p.t } : null;
-  return { ...out, state: { ...out.state, raws, calm, speeds: p.speed === undefined ? [] : pushSpeed(out.state.speeds ?? [], p, e.type === 'recorded' && e.brk !== null) } };
+  // The clock stands from this fix on.
+  const clockTo = clockStopped(out.state) && !clockStopped(state) ? p.t : out.state.clockTo;
+  return { ...out, state: { ...out.state, clockTo, raws, calm, speeds: p.speed === undefined ? [] : pushSpeed(out.state.speeds ?? [], p, e.type === 'recorded' && e.brk !== null) } };
 }
 
 function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; event: TrackerEvent } {
@@ -235,13 +239,11 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
     const onSpot = state.still && !leftStill(from, p);
     // Auto paused and back on the same spot: the runner never left, so nothing moved and the run stays still.
     if (onSpot && clockStopped(state)) return { state: { ...state, lastGood: p, est, trail: [p] }, event: { type: 'held', reason: 'still' } };
-    // The way walked on the clock before the gap counts first; the gap starts where it ends.
     const flushed = flushStill(state);
     const start = flushed.state.lastRecorded!;
     // Back on the standing spot: whatever lies across is wander, not distance, so it is not bridged.
     const bridged = v.bridged && !onSpot;
     const distanceM = bridged ? haversineM(start, p) : 0;
-    // RUN15: none of the gap is moving time; the split it falls in is flagged.
     const next = advance(flushed.state, { distanceM, ms: 0, timed: false, gap: true });
     const brk: TrackBreak = { fromT: start.t, toT: p.t, kind: 'gap', bridged, distanceM };
     const splits = [...flushed.completed, ...next.completed];
@@ -250,15 +252,12 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
 
   const ms = p.t - prev.t;
   const trail = pushRecent(state.trail ?? [], p);
-  // Moving again: off the standing spot, and moving now, not drifting there (PLAN 4.4d).
-  // Moving again (PLAN 4.4d): the phone's own speed says so when it gives one (it does not wander
-  // with the position). Without one (no GPS lock: the phone is unsure anyway) the old rule: off the
-  // spot by more than both accuracy circles, and moving now, not drifting there.
-  // A recent reading of the phone's speed that said standing holds too: positions alone never end it.
+  // Moving again (PLAN 4.4d): the phone's own speed says so when it gives one (it does not wander).
+  // Without one: off the spot by more than both accuracy circles, and moving now, not drifting there;
+  // a recent reading of the phone's speed that said standing holds, positions alone never end it.
   const goingAgain = p.speed !== undefined ? p.speed >= SPEED_MOVING_MPS : !calmNow(state, p) && leftStill(from, p) && movedLately(state.trail ?? [], p) && walkingLately(state.trail ?? [], p);
   if (state.still && !goingAgain) {
-    // Standing: no distance. Auto paused, the clock stands. Otherwise it counts, and the window goes
-    // on so the 4 m rule can still stop it (a walk at poor accuracy that then stops at a light).
+    // Standing: no distance. Auto paused, the clock stands. Otherwise it counts until the 4 m rule stops it.
     if (clockStopped(state)) return { state: { ...state, lastGood: p, est, trail }, event: { type: 'held', reason: 'still' } };
     const recent = state.stopped ? state.recent : pushRecent(state.recent, p);
     const held = advance(state, { distanceM: 0, ms, timed: true, gap: false }).state;
@@ -288,12 +287,11 @@ function addFix(state: TrackerState, raw: RawPoint): { state: TrackerState; even
   if (state.still) est = reopenSpeed(est);
   let next: { state: TrackerState; completed: Split[] };
   if (clockStopped(state)) {
-    // Leaving the spot after the clock stood: the part walked before it stood was timed (its
-    // seconds were counted); the rest took an unknown time, so it adds distance only.
+    // The part walked before the clock stood has its seconds; the rest gets those it took.
     const timedM = state.stopAt ? Math.min(legM, haversineM(from, state.stopAt)) : 0;
     const first = advance(state, { distanceM: timedM, ms: 0, timed: true, gap: false });
-    const rest = advance(first.state, { distanceM: legM - timedM, ms: 0, timed: false, gap: false });
-    next = { state: rest.state, completed: [...first.completed, ...rest.completed] };
+    const rest = advance(first.state, { distanceM: legM - timedM, ms: leavingMs(state, p, legM - timedM), timed: true, gap: false });
+    next = { state: { ...rest.state, pace: rest.state.pace.slice(-1) }, completed: [...first.completed, ...rest.completed] };
   } else next = advance(state, { distanceM: legM, ms, timed: true, gap: false });
   const recent = state.still ? [p] : pushRecent(state.recent, p);
   const stopped = standsAt(recent, p, clockStill);
@@ -325,7 +323,9 @@ export function pendingMs(state: TrackerState, now: number): number {
  * time: no distance. The live run gives them (live.ts, fix `now`); a replay has no arrival times.
  */
 export function countShown(state: TrackerState, ms: number): TrackerState {
-  return ms > 0 ? advance(state, { distanceM: 0, ms, timed: true, gap: false }).state : state;
+  if (!(ms > 0)) return state;
+  const counted = advance(state, { distanceM: 0, ms, timed: true, gap: false }).state;
+  return clockStopped(state) && state.lastGood ? { ...counted, clockTo: state.lastGood.t + ms } : counted;
 }
 
 /**
