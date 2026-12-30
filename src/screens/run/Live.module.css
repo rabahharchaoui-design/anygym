@@ -95,29 +95,6 @@
   --df-large: min(var(--text-mono-title), calc(var(--app-height) * 0.072), 11.5cqh);
 }
 
-/* One plain line of state over the numbers. It keeps its height when there is nothing to say, so
-   the numbers never jump. White, amber for auto pause (the app's doing), ice while GPS is lost. */
-.note {
-  min-height: 24px;
-  margin-bottom: var(--space-2);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--text);
-}
-
-.note:empty {
-  visibility: hidden;
-}
-
-.note[data-tone='auto'] {
-  color: var(--amber);
-}
-
-.note[data-tone='wait'] {
-  color: var(--accent);
-}
-
 .stack {
   display: flex;
   flex-direction: column;

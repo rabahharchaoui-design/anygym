@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { LiveRun } from '../../lib/run';
+import type { LiveNoteWords, LiveRun } from '../../lib/run';
 import { drawRoute, liveHere } from '../../lib/run';
 import { mapInset } from '../../lib/mapInset';
 import { IconButton } from '../../ui/IconButton';
 import { BLANK } from '../../ui/dataFieldFit';
 import { RecentreIcon } from '../../ui/icons';
+import { LiveNote } from './LiveNote';
 import { MapCredit, MapOfflineChip, RunMap } from './RunMap';
 import styles from './LiveMap.module.css';
 
@@ -13,6 +14,8 @@ export type MapStat = { value: string; unit?: string; spoken: string };
 
 type Props = {
   live: LiveRun;
+  /** The line of state over the numbers, as on the numbers page: the time never steps back without it. */
+  note: LiveNoteWords;
   /** Distance, time and pace (board 07), so the map page is never blind. */
   readout: MapStat[];
   reduceMotion: boolean;
@@ -29,7 +32,7 @@ type Props = {
  * pace) sits on graphite right over the page marks and Pause. The map follows the runner until it
  * is dragged; then a button brings it back. Without tiles the route still draws on plain dark, with the "Map offline" chip.
  */
-export function LiveMap({ live, readout, reduceMotion, inset, locked, now }: Props) {
+export function LiveMap({ live, note, readout, reduceMotion, inset, locked, now }: Props) {
   const [offline, setOffline] = useState(false);
   const [moved, setMoved] = useState(false);
   const [recentre, setRecentre] = useState(0);
@@ -38,7 +41,7 @@ export function LiveMap({ live, readout, reduceMotion, inset, locked, now }: Pro
   // PLAN R3 (2): the dot only while GPS is good or weak (the start map's rule); the route stays drawn.
   const here = liveHere(live, now);
   // The stat row covers the foot of the map: the map centres the dot in what is left above it.
-  const rowRef = useRef<HTMLParagraphElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const [readoutRoom, setReadoutRoom] = useState(0);
   useLayoutEffect(() => {
     const el = rowRef.current;
@@ -56,16 +59,19 @@ export function LiveMap({ live, readout, reduceMotion, inset, locked, now }: Pro
       <div className={styles.mapTop} style={{ top: inset.top }}>
         {offline && <MapOfflineChip />}
       </div>
-      <p className={styles.readout} ref={rowRef} style={{ bottom: inset.bottom }} data-testid="live-map-readout">
-        {readout.map((r) => (
-          <span key={r.spoken} className={styles.stat} aria-label={r.spoken}>
-            <span className={`${styles.statValue} num`} data-blank={r.value === BLANK || undefined}>
-              {r.value}
+      <div className={styles.readout} ref={rowRef} style={{ bottom: inset.bottom }} data-testid="live-map-readout">
+        <LiveNote note={note} testId="live-map-note" fold />
+        <p className={styles.stats} data-testid="live-map-stats">
+          {readout.map((r) => (
+            <span key={r.spoken} className={styles.stat} aria-label={r.spoken}>
+              <span className={`${styles.statValue} num`} data-blank={r.value === BLANK || undefined}>
+                {r.value}
+              </span>
+              {r.unit && <span className={styles.statUnit}>{r.unit}</span>}
             </span>
-            {r.unit && <span className={styles.statUnit}>{r.unit}</span>}
-          </span>
-        ))}
-      </p>
+          ))}
+        </p>
+      </div>
       <div className={styles.mapFoot} style={{ bottom: inset.bottom + readoutRoom }}>
         <MapCredit />
         {here && moved && !locked && (
