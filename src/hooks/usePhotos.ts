@@ -45,7 +45,7 @@ export function photoCacheLost(url: string): void {
 
 function now(frames: readonly Frame[] | null, key: string): Photos {
   if (!frames || frames.length === 0) return { kind: 'none' };
-  if ((typeof navigator === 'undefined' || navigator.onLine) && !unreachable.has(key)) return { kind: 'net' };
+  if ((typeof navigator === 'undefined' || navigator.onLine !== false) && !unreachable.has(key)) return { kind: 'net' };
   const known = knownFrames(key);
   return known ? fromAnswer(known) : { kind: 'checking' };
 }

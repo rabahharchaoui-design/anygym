@@ -6,11 +6,12 @@ import { freePhotoCache } from './photoWarm';
 
 const named = (e: unknown): string | undefined => (e && typeof e === 'object' && 'name' in e && typeof e.name === 'string' ? e.name : undefined);
 
-/** A QuotaExceededError, also as Dexie wraps it (its `inner` error). */
+/** A QuotaExceededError, also as Dexie wraps it (its `inner` error; the `failures` of a bulk write). */
 export function isStorageFull(e: unknown): boolean {
   if (named(e) === 'QuotaExceededError') return true;
   const inner = e && typeof e === 'object' && 'inner' in e ? e.inner : undefined;
-  return named(inner) === 'QuotaExceededError';
+  const failures = e && typeof e === 'object' && 'failures' in e && Array.isArray(e.failures) ? e.failures : [];
+  return [inner, ...failures].some((x) => named(x) === 'QuotaExceededError');
 }
 
 /** Runs `save`; when the storage is full, awaits `free` (by default the picture cache; its own failure ignored) and runs `save` once more. */
