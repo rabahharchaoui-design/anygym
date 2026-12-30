@@ -199,6 +199,12 @@ export default defineConfig({
             options: { cacheName: 'badge-art', expiration: { maxEntries: 40, purgeOnQuotaError: true }, plugins: [KEEP_RIGHT_KIND] },
           },
           {
+            // City stamps, the same way: kept when viewed, and saved ahead while a workout is open (hooks/useWarmStampArt).
+            urlPattern: /\/stamps\/stamp-[^/]+\.png$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'stamp-art', expiration: { maxEntries: 20, purgeOnQuotaError: true }, plugins: [KEEP_RIGHT_KIND] },
+          },
+          {
             // A RegExp, never a closure: the matcher is copied into sw.js as source text, where BASE
             // does not exist (gate s2: `${BASE}` threw there, so no photo was ever kept or served).
             // PLAN 4.4b (12), 4.6c (2): each photo URL carries its own file's hash (lib/photoVersion.ts), so a
