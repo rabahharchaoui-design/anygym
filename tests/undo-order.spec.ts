@@ -12,8 +12,10 @@ type S = { id: string; sessionId: string; exerciseId: string; order: number; rep
 const SQUAT = 'barbell-back-squat';
 const INCLINE = 'barbell-incline-bench-press';
 const PRESS = 'leg-press';
-const PICKS: Record<string, [string, string]> = { [SQUAT]: ['back squat', 'Barbell Back Squat'], [INCLINE]: ['incline bench', 'Barbell Incline Bench Press'], [PRESS]: ['leg press', 'Leg Press'] };
-const ORDER = [SQUAT, INCLINE, PRESS];
+/** Never removed: with no exercise left the picker would open by itself. */
+const LAST = 'leg-extension';
+const PICKS: Record<string, [string, string]> = { [SQUAT]: ['back squat', 'Barbell Back Squat'], [INCLINE]: ['incline bench', 'Barbell Incline Bench Press'], [PRESS]: ['leg press', 'Leg Press'], [LAST]: ['leg extension', 'Leg Extension'] };
+const ORDER = [SQUAT, INCLINE, PRESS, LAST];
 
 const mySets = async (page: Page) => (await dbAll<S>(page, 'sets')).filter((s) => !s.id.startsWith('seed-')).sort((a, b) => a.order - b.order);
 const exercises = async (page: Page) => (await dbAll<{ exerciseIds: string[]; endedAt?: number }>(page, 'sessions')).find((s) => s.endedAt === undefined)?.exerciseIds;
@@ -23,7 +25,8 @@ const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: tru
 const toastText = (page: Page) => page.locator('[role="status"]:not([data-leaving])').getByTestId('toast-text');
 const listUrl = (page: Page) => page.url().replace(/(#\/workout\/[^/?]+).*/, '$1');
 const open = async (page: Page, id: string) => {
-  await page.goto(`${listUrl(page)}/${id}`);
+  // Going to the address it is on would load the app anew, and end this app run.
+  if (!page.url().endsWith(`/${id}`)) await page.goto(`${listUrl(page)}/${id}`);
   await expect(exerciseView(page, id)).toBeVisible();
 };
 
@@ -39,11 +42,14 @@ test.beforeEach(async ({ page }) => {
 });
 const usual = (page: Page, on: boolean) => page.evaluate((v) => void ((window as unknown as { __usual: boolean }).__usual = v), on);
 
-/** Squat, Incline and Leg Press with this many sets logged on each; every set has its own reps. What is stored then. */
+/** Squat, Incline, Leg Press and Leg Extension with this many sets logged on each; every set has its own reps. What is stored then. */
 async function workout(page: Page, logged: Record<string, number>) {
   const three = [10, 10, 10].map((reps) => ({ reps, load: bar185 }));
   await page.goto('./');
-  await seedFinished(page, { [SQUAT]: three, [INCLINE]: three });
+  const press = { kind: 'plate_machine', unit: 'lb', total: 140, barWeight: 50, perSide: [45], collars: 0 };
+  const gymId = await seedFinished(page, { [SQUAT]: three, [INCLINE]: three, [PRESS]: three.map((x) => ({ ...x, load: press })) });
+  const gym = (await dbAll<{ id: string; equipmentWeights?: object }>(page, 'gyms')).find((g) => g.id === gymId)!;
+  await dbPut(page, { gyms: [{ ...gym, equipmentWeights: { ...gym.equipmentWeights, [PRESS]: { kind: 'starting_resistance', value: 50 } } }] });
   await quickWith(page, ORDER.map((id) => PICKS[id]!));
   await expect.poll(() => exercises(page)).toEqual(ORDER);
   for (const [id, n] of Object.entries(logged)) {
