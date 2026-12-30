@@ -357,6 +357,10 @@
   line-height: 1.3;
 }
 
+.goingNumbers {
+  text-align: center;
+}
+
 .goingLine {
   margin-bottom: var(--space-3);
   font-size: var(--text-xl);

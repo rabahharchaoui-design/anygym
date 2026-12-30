@@ -11,6 +11,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type ExerciseSetting, type Session, type WorkoutSet } from './types';
 import { isPerGym } from './exerciseSettings';
 import { saveFreeingRoom } from '../lib/storageFull';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** What one import wrote, so Undo can take back exactly that. */
 export type ImportResult = {
@@ -100,7 +101,7 @@ function writeImportOnce(sessions: readonly WriteSession[], gymId: string, fills
  * in, but only those still holding the value the import wrote: an answer changed since is kept.
  */
 export async function undoImport(result: ImportResult, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.sessions, db.sets, db.exerciseSettings], async () => {
+  await writeFreeingRoom(db, [db.sessions, db.sets, db.exerciseSettings], async () => {
     for (const id of result.sessionIds) {
       const s = await db.sessions.get(id);
       if (!s?.imported) continue;

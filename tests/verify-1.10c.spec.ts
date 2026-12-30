@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { swInCharge } from './helpers/offline';
-import { setTableInFirstScreen, pickPin } from './workout-helpers';
+import { setTableInFirstScreen, pickDayThenStart, pickPin } from './workout-helpers';
 import type { Session, WorkoutSet } from '../src/db/types';
 
 // Tester spec for PLAN 1.10c. Independent of tests/fixes-1.10c.spec.ts.
@@ -249,12 +249,11 @@ test.describe('1.10c verify', () => {
     await page.goto('./#/plans/six-week-volume');
     await page.getByRole('button', { name: /Use this plan|Go to Today/ }).tap();
     await page.getByRole('button', { name: 'Change day' }).tap();
-    await page.getByRole('dialog', { name: 'Change day' }).getByRole('button', { name: /Day 3 ·/ }).tap();
-    await page.getByRole('button', { name: 'Start', exact: true }).tap();
-    await expect(page).toHaveURL(/#\/workout\//);
-    const ids = await page.locator('[data-row]').filter({ hasText: /Plank/ }).evaluateAll((els) => els.map((e) => e.getAttribute('data-row')!));
-    console.log('plank rows', ids.length);
-    expect(ids.length).toBeGreaterThan(0);
+    await pickDayThenStart(page, 3);
+    // The address changes before the day's rows are drawn: wait for both of the plan's planks (Plank, Spider Plank), then read them.
+    const planks = page.locator('[data-row]').filter({ hasText: /Plank/ });
+    await expect(planks).toHaveCount(2);
+    const ids = await planks.evaluateAll((els) => els.map((e) => e.getAttribute('data-row')!));
     for (const id of ids) {
       await page.locator(`[data-row="${id}"]`).tap();
       const c = page.getByTestId(`exercise-${id}`);

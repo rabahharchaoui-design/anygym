@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { collectedErrors, expect, test, type Page } from './fixtures';
-import { endAndDiscard, fix, holdClock, live, move, openRun, pocketSeen, startRun, type Runner } from './helpers/run';
+import { endAndDiscard, fix, holdClock, live, move, openRun, pocketSeen, startRun, wakeHeld, type Runner } from './helpers/run';
 import { simulateSafeAreas } from './helpers/layout';
 
 // PLAN 4.4a, G's hand test of the live run. (1) The clock counts 1, 2, 3 between GPS positions
@@ -116,14 +116,6 @@ test.describe('4.4a the live clock', () => {
     await endKeepingTime(page, before);
   });
 });
-
-/** Pocket mode came on (10 s with no touch): one tap wakes it; its fade runs on the held clock. */
-async function wakeHeld(page: Page) {
-  if ((await live(page).getAttribute('data-dim')) === 'lit') return;
-  await page.getByTestId('live-dim').tap({ force: true });
-  await page.clock.runFor(600);
-  await expect(live(page)).toHaveAttribute('data-dim', 'lit');
-}
 
 /** Holds End, checks the summary's time against the face, then closes the summary. */
 async function endKeepingTime(page: Page, face: number) {

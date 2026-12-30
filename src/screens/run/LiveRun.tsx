@@ -36,6 +36,7 @@ let toldSaveFor: string | null = null;
 export function LiveRun({ live, wake, saveFailed, ending, autosaveFailed, reduceMotion, onHide }: Props) {
   // The time counts second by second between positions, from one tick (PLAN 4.4a).
   const reading = useLiveReading(live);
+  const note = liveNote(live, reading.status, Date.now());
   const paused = reading.status === 'paused';
   const [big, setBig] = useState<Metric>('distance');
   const [page, setPage] = useState<Page>(0);
@@ -197,11 +198,11 @@ export function LiveRun({ live, wake, saveFailed, ending, autosaveFailed, reduce
               <span id="live-cycle-hint" className={styles.hint} aria-hidden="true">
                 Shows the next number big
               </span>
-              <LiveStats reading={reading} unit={live.unit} big={big} note={liveNote(live, reading.status, Date.now())} goal={goalProgress(live.goal, reading, live.unit)} paused={paused} intervals={blocks} />
+              <LiveStats reading={reading} unit={live.unit} big={big} note={note} goal={goalProgress(live.goal, reading, live.unit)} paused={paused} intervals={blocks} />
             </button>
           </div>
           <div className={styles.page} aria-hidden={page !== 1}>
-            {mapSeen && <LiveMap live={live} readout={readout} reduceMotion={reduceMotion} inset={inset} locked={locked} now={Date.now()} />}
+            {mapSeen && <LiveMap live={live} note={note} readout={readout} reduceMotion={reduceMotion} inset={inset} locked={locked} now={Date.now()} />}
             {/* The map keeps its own drags: only a swipe that starts on this left edge turns the page. */}
             <div
               className={styles.edge}

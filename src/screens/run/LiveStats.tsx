@@ -5,6 +5,7 @@ import { formatElapsed } from '../../lib/timer';
 import { DataField } from '../../ui/DataField';
 import { Divider } from '../../ui/Divider';
 import { IntervalFace, IntervalsDone } from './IntervalFace';
+import { LiveNote } from './LiveNote';
 import styles from './Live.module.css';
 import iv from './Intervals.module.css';
 
@@ -74,9 +75,7 @@ export function LiveStats({ reading, unit, big, note, goal, paused, intervals }:
   };
   return (
     <div className={styles.stats} data-testid="live-stats" data-paused={paused || undefined} data-blocks={blocks ? true : undefined}>
-      <p className={styles.note} data-tone={note?.tone} data-testid="live-note" role="status">
-        {note?.text ?? ''}
-      </p>
+      <LiveNote note={note} testId="live-note" />
       {blocks ? (
         <>
           <IntervalFace reading={blocks} paused={paused} />
