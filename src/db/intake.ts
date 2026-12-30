@@ -11,6 +11,7 @@ import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types'
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
 import type { PlaceAnswer } from '../lib/intake/options';
 import { gymAnswers, withKeptGym } from '../lib/intake/keptGym';
+import { sameJson } from '../lib/sameJson';
 import { writeFreeingRoom } from './writeFreeingRoom';
 
 export const INTAKE_DONE_KEY = 'anygym.intakeDone';
@@ -74,7 +75,6 @@ function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly Equipment
 export const equipmentAnswered = (a: IntakeAnswers): boolean => !!a.place && a.equipment !== undefined && !a.skipped?.includes('equipment');
 
 const sameList = (a: readonly string[] = [], b: readonly string[] = []) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
-const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export type SaveIntakeOptions = {
   /**
