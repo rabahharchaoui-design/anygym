@@ -11,7 +11,8 @@ import type { Item } from './generator/types';
 import { type Goal, type Profile, isCompound } from './order';
 import { PATTERNS, type Pattern, workoutIdOf } from './swap';
 import { rankSoft, sureGear } from './quickDeck';
-import { FIT_SLACK, JOINT_WORD, fits, itemsOf, metaLine, quickAvoids } from './quickShow';
+import { yourJoints } from './gapWords';
+import { FIT_SLACK, fits, itemsOf, metaLine, quickAvoids } from './quickShow';
 import { quickMinutes } from './quickStyles/estimate';
 import { type UpNextContext, upNextIdeas } from './upNext';
 
@@ -29,13 +30,6 @@ export type BuilderPool = {
   next: UpNextContext;
 };
 
-const NONE = new Set(['none']);
-
-/** The joints in plain words: "knees", "knees and lower back". */
-function jointWords(easyOn: readonly string[] | undefined): string {
-  const w = (easyOn ?? []).filter((j) => !NONE.has(j)).map((j) => JOINT_WORD[j] ?? j.replace(/_/g, ' '));
-  return w.length <= 1 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
-}
 
 /** Up next's goal word from the intake goals. */
 const goalOf = (family: string): Goal => (family === 'strength' ? 'strength' : family === 'fat_loss' ? 'fat_loss' : 'muscle');
@@ -83,11 +77,11 @@ export function builderPool(input: QuickInput, deps0: QuickDeps): BuilderPool {
   for (let i = 0; lanes.some((l) => i < l.length); i++) for (const l of lanes) if (l[i]) mixed.push(l[i]!);
   const byId = new Map(mixed.map((c) => [c.item.id, c]));
   const cards = rankSoft(mixed.map((c) => c.item.id), base.soft).map((id) => byId.get(id)!);
-  const joints = jointWords(base.easyOn);
+  const joints = (base.easyOn ?? []).filter((j) => j !== 'none');
   return {
     cards,
     easedOut,
-    ...(easedOut > 0 && joints ? { easyLine: `Going easy on your ${joints}: ${easedOut} ${easedOut === 1 ? 'move' : 'moves'} left out.` } : {}),
+    ...(easedOut > 0 && joints.length ? { easyLine: `Going easy on ${yourJoints(joints, joints.length)}: ${easedOut} ${easedOut === 1 ? 'move' : 'moves'} left out.` } : {}),
     next: { goal: goalOf(ctx.family), recent: input.recent, easyOn: base.easyOn, sameAs: data.sameAs, ...(base.experience ? { experience: base.experience } : {}) },
   };
 }

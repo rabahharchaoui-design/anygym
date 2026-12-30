@@ -31,6 +31,7 @@ export function ChangeDaySheet({ open, onClose, plan, state, onPick, picked, tit
               className={`${styles.dayChoice} pressable`}
               aria-current={i === state.nextDayIndex ? 'true' : undefined}
               data-picked={i === picked || undefined}
+              data-start-waits
               onClick={() => onPick(i)}
             >
               <span className={styles.dayChoiceName}>{dayTitle(d.n, d.name)}</span>

@@ -6,6 +6,7 @@ import { diverse, hangsBodyweight, quickMinutes, STYLES, type Batch, type StyleI
 import { mainWords, muscleRestLine, sureRest } from './quickWhy';
 import { chipOf } from './quickCards';
 import { fits, gearOf, mainMuscles } from './quickShow';
+import { neverRule } from './neverList';
 import { withNotes } from './quickNotes';
 import { nextSwap, safePairs, swapItem } from './quickDeck';
 import { candidateFacts, requiresOf } from './swap';
@@ -18,8 +19,8 @@ import { candidateFacts, requiresOf } from './swap';
  * the card over its minutes or change the muscles it trains is not made.
  */
 export function distinctCards(batch: Batch<Concept>, input: QuickInput, deps: QuickDeps): Batch<Concept> {
-  const never = new Set((input.base.never ?? []).map(deps.data.sameAs));
-  const ok = (id: string) => deps.usable(id) && !never.has(deps.data.sameAs(id));
+  const never = neverRule(deps.data, input.base.never);
+  const ok = (id: string) => deps.usable(id) && !never(id);
   const keys = (c: Concept) => c.items.map((it) => deps.data.sameAs(it.id));
   const fix = (c: Concept, others: readonly Concept[], beside: (c: Concept) => readonly Concept[]): Concept => {
     if (c.id === 'plan' || c.id === 'fresh' || !(c.id in STYLES)) return c;

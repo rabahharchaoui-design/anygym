@@ -137,7 +137,7 @@ describe('every sentence about priority follows the final numbers (seeded intake
         if (told) expect(summary, label).toContain(told);
         for (const h of inverted) {
           expect(passed!.split(', so ')[0], label).toContain(focusName(h.id));
-          if (h.state === 'no_move' && (h.gear || h.helped)) expect(fit?.line ?? '', label).toContain(focusName(h.id));
+          if (h.state === 'no_move' && (h.gear || h.helped || h.blocked)) expect(fit?.line ?? '', label).toContain(focusName(h.id));
           else expect(told!.split(', so ')[0], label).toContain(focusName(h.id));
         }
       }

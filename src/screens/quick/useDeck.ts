@@ -16,6 +16,7 @@ import { AGAIN_LINE, skip, slotOptions } from '../../lib/deckPool';
 import { useDeckCandidates } from '../../hooks/useDeckCandidates';
 import { hints } from '../../lib/hints';
 import { END_LINE, SHOW_SIX_AFTER, dropItem, dropSlot, quickAvoids, safePairs, sixOf, swapItem, swapPool, type Concept, type Option, type PlanPart, type QuickItem } from '../../lib/quick';
+import { neverRule } from '../../lib/neverList';
 import { withNotes } from '../../lib/quickNotes';
 import type { GeneratorInput } from '../../lib/generator';
 import type { GymKit } from '../../lib/picker';
@@ -77,10 +78,10 @@ export function useDeck(base: GeneratorInput | null, gymKit: GymKit | null, neve
   const [hint, setHint] = useState(() => !hints.seen('deckSwipe'));
 
   const okFor = useMemo(() => {
-    const never = new Set([...(base?.never ?? []), ...neverNow].map(SWAP_DATA.sameAs));
+    const never = neverRule(SWAP_DATA, [...(base?.never ?? []), ...neverNow]);
     // 3.5b round 4 (B2): a swap keeps the Go easy on rules every card is built with. 3.5f round 3 (B1):
     // no sure demo is asked for, as in Replace (the card then says "No demo for this one yet").
-    return (id: string) => !never.has(SWAP_DATA.sameAs(id)) && !quickAvoids(base?.easyOn, QUICK_DEPS.profile(id));
+    return (id: string) => !never(id) && !quickAvoids(base?.easyOn, QUICK_DEPS.profile(id));
   }, [base, neverNow]);
   // PLAN DECK1 (A): the usable candidate moves, asked for when the deck opens (never at app start, nor on the Quick screen before it).
   const candidates = useDeckCandidates(stage !== null);

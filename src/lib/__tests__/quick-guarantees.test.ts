@@ -36,8 +36,8 @@ const GYMS: Record<string, GymKit> = {
 const LIFTERS: readonly Pick<GeneratorInput, 'experience'>[] = [{}, { experience: '1_2y' }, { experience: '3y' }];
 const TARGETS: readonly TrainTargetId[] = ['push', 'pull', 'legs', 'chest', 'back', 'full', 'abs'];
 
-/** Leg work that is easy on the knees. */
-const LEG_WORK: ReadonlySet<Pattern> = new Set<Pattern>(['hinge', 'hamstrings isolation', 'glutes']);
+/** Leg work that is easy on the knees (a squat here is a leg press or has no weight, checked below). */
+const LEG_WORK: ReadonlySet<Pattern> = new Set<Pattern>(['squat', 'hinge', 'hamstrings isolation', 'glutes']);
 
 /** Every move the swap ladders hold (the most Quick could ever show). */
 const ALL = [...new Set(Object.values(QUICK_DEPS.data.patterns).flatMap((l) => l.candidates.map(workoutIdOf)))].sort();
@@ -152,10 +152,14 @@ describe('Quick holds its promises for any set of sure demos', () => {
     expectNoneLost(buildAll(TODAY), expectGuarantees(new Set(ALL), 'every move'), 'today to every move');
   });
 
-  it('go easy on knees: a workout still builds at every gym, a legs or full body one with leg work (or it says why not), and never a squat, lunge or leg extension', () => {
+  it('go easy on knees: a workout still builds at every gym, a legs or full body one with leg work (or it says why not), and never a loaded squat, lunge or leg extension', () => {
     for (const [sure, label] of [[TODAY, 'today'], [new Set(ALL), 'every move']] as const) {
       const all = expectGuarantees(sure, `knees, ${label}`, SORE_KNEES);
-      for (const [k, b] of all) if (b.ok) for (const it of b.concept.items) expect(['squat', 'lunge', 'quads isolation'], `${k}: ${it.id}`).not.toContain(QUICK_DEPS.profile(it.id).pattern);
+      for (const [k, b] of all) if (b.ok) for (const it of b.concept.items) {
+        const p = QUICK_DEPS.profile(it.id);
+        expect(['lunge', 'quads isolation'], `${k}: ${it.id}`).not.toContain(p.pattern);
+        if (p.pattern === 'squat') expect(p.legPress || it.id === 'Bodyweight_Squat', `${k}: ${it.id}`).toBe(true);
+      }
       for (const g of Object.keys(GYMS)) {
         const at = [...all].filter(([k]) => k.startsWith(`${g} `));
         expect(at.some(([, b]) => b.ok), `${label}: nothing builds at ${g}`).toBe(true);

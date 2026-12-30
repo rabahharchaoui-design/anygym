@@ -1,3 +1,4 @@
+import { EQUIPMENT_IDS } from '../../src/db/types';
 import { expect, test, type Locator, type Page } from '../fixtures';
 import { checkLayout } from './layout';
 
@@ -119,6 +120,8 @@ export const drafted = async (page: Page, step: string, answers: Record<string, 
   await page.reload();
   await atStep(page, step);
 };
+/** Every piece of equipment the app knows: a full gym with nothing missing. */
+export const FULL_KIT: string[] = [...EQUIPMENT_IDS];
 export const US = { weight: 'lb', distance: 'mi', measure: 'in', body: 'male' };
 
 export const toEquipment = async (page: Page, answers: Record<string, unknown>) => {

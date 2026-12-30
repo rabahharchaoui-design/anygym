@@ -4,6 +4,7 @@
 import { type BuildDeps, type BuildSpec, type StyleDef, type StyleId, buildCard, densityFor, structureOf, styleSpec } from './quickStyles';
 import type { Concept, QuickDeps, QuickInput, QuickItem } from './quick';
 import type { GeneratorInput } from './generator';
+import { yourJoints } from './gapWords';
 import { JOINT_WORD, fits, gearOf, itemsOf, mainMuscles } from './quickShow';
 import { CARDIO_ITEM_MINUTES, cardioGear, cardioItem, cardioSlots } from './quickCardio';
 import type { CardioMove } from './cardio';
@@ -119,7 +120,7 @@ export function styleCard(style: StyleDef, variant: StyleDef['variants'][number]
   const pairWords = style.id === 'pump' ? mainWords(items, deps).words : [];
   const blurb =
     style.id === 'easy' && easyOn.length
-      ? `A light day, easy on your ${wordList(easyOn.map((j) => JOINT_WORD[j]!), 2)}`
+      ? `A light day, easy on ${yourJoints(easyOn, 2)}`
       : pairWords.length
         ? `${cap(wordList(pairWords))} pairs`
         : BLURB[style.id];

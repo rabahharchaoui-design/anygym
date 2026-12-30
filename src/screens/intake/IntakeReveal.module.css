@@ -37,12 +37,14 @@
   /* PLAN M13 (Monolith): the plan on the page under a hairline, no card. */
   padding: var(--space-3) 0 0;
   border-top: var(--divider);
+  /* The plan's name is sized to this line (--title-em, src/ui/titleFit.ts). */
+  container-type: inline-size;
 }
 
 .planName {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-mono-value);
+  font-size: min(var(--text-mono-value), calc(100cqi / var(--title-em, 1)));
   font-weight: var(--weight-heavy);
   letter-spacing: var(--track-value);
   line-height: 1.1;

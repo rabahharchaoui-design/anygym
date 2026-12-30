@@ -5,6 +5,7 @@ import { dayTitle } from '../plans/planWords';
 import { Button } from '../../ui/Button';
 import { Ring } from '../../ui/Ring';
 import { swapSummary } from '../../hooks/useNextUpSwaps';
+import { useWaitOutGuard } from '../../hooks/useWaitOutGuard';
 import { stripMarks } from '../../lib/plan/weekStrip';
 import styles from '../TodayScreen.module.css';
 import own from './DayCard.module.css';
@@ -55,6 +56,8 @@ const parts = (list: readonly ReactNode[]) =>
  */
 export function DayCard({ plan, state, onStart, starting = false, onChangeDay, active, minutes, fitsIn, onTime, onPreview, flexible, rest, weekDays, swaps }: Props) {
   const summary = swapSummary(swaps);
+  // Tapped right after a gym or a day was picked: it waits out the double tap guard, then starts.
+  const start = useWaitOutGuard(onStart);
   const dayIndex = Math.max(0, Math.min(active?.dayIndex ?? state.nextDayIndex, plan.days.length - 1));
   const day = plan.days[dayIndex]!;
   const weekIndex = plan.progressionMode === 'weekly_table' ? state.weekIndex : 0;
@@ -124,7 +127,7 @@ export function DayCard({ plan, state, onStart, starting = false, onChangeDay, a
         </p>
       )}
       {/* PLAN 3.6v: on a short screen the welcome lights the card down to here. */}
-      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={onStart} busy={starting} data-commit data-tour-core>
+      <Button className={`${styles.dayStart} ${resting ? own.restStart : ''}`} variant={resting ? 'secondary' : 'primary'} onClick={start.press} pressed={start.waiting} busy={starting} data-commit data-waits data-tour-core>
         {active ? 'Resume' : resting ? resting.start ?? 'Train today anyway' : 'Start'}
       </Button>
 

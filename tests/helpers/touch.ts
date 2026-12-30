@@ -3,7 +3,8 @@
 // touchstart on the element under the finger, touchmoves at a finger's pace, then a touchend. No
 // mouse or pointer events are sent: only the touch stream moves the card.
 import { expect, type Locator, type Page } from '../fixtures';
-import { CLOSE_GUARD_MS } from '../../src/ui/sheetStack';
+import { GUARD_MS } from '../../src/lib/tapGuard';
+export { SAME_SPOT_PX } from '../../src/lib/tapGuard';
 
 /** PLAN Q4: `dy` moves the finger up (negative) or down too; left out, it stays 1 px below its start, as before. `onTarget`: the touch goes to the target even if something covers that point (the deck's own edge dead zone, under the shell's edge strip). */
 type Path = { x: number; y: number; dx: number; dy?: number; steps: number; stepMs: number; holdMs: number; restMs?: number; onTarget?: boolean };
@@ -251,32 +252,41 @@ export async function doubleTap(page: Page, l: Locator, gap = 60): Promise<numbe
  * to the guard can still come late on a busy machine (use it in asDoubleTap).
  */
 export async function pageDoubleTap(page: Page, l: Locator, gap = 60): Promise<number> {
-  if (page.context().browser()?.browserType().name() === 'chromium') return doubleTap(page, l, gap);
-  await l.tap({ trial: true });
-  await watchTouches(page);
-  await l.evaluate(async (el, ms) => {
-    const r = el.getBoundingClientRect();
-    const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
-    const tap = () => {
-      // Whatever lies at that point then, as for a finger.
-      const at = document.elementFromPoint(x, y);
-      const point = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: 1 };
-      const finger = { ...point, pointerId: 9, pointerType: 'touch', isPrimary: true };
-      at?.dispatchEvent(new PointerEvent('pointerdown', { ...finger, buttons: 1 }));
-      at?.dispatchEvent(new PointerEvent('pointerup', finger));
-      at?.dispatchEvent(new MouseEvent('click', point));
-    };
-    tap();
-    await new Promise((done) => setTimeout(done, ms));
-    tap();
-  }, gap);
-  return touchGap(page);
+  return doubleTapTimed(page, l, gap);
 }
 
 /** pageDoubleTap that fails, naming the gap, if even the page could not keep the two inside DOUBLE_TAP_MS. */
 export async function doubleTapInPage(page: Page, l: Locator, gap = 60): Promise<number> {
-  const seen = await pageDoubleTap(page, l, gap);
+  const seen = await doubleTapTimed(page, l, gap);
   expect(seen, 'the two taps are one double tap by the page clock').toBeLessThanOrEqual(DOUBLE_TAP_MS);
+  return seen;
+}
+
+/** doubleTapInPage without its check on the gap, for asDoubleTap. `spot` (WebKit): this screen point, not the middle of `l`. */
+export async function doubleTapTimed(page: Page, l: Locator, gap = 60, spot?: { x: number; y: number }): Promise<number> {
+  let seen: number;
+  if (page.context().browser()?.browserType().name() === 'chromium') seen = await doubleTap(page, l, gap);
+  else {
+    if (!spot) await l.tap({ trial: true });
+    await watchTouches(page);
+    await l.evaluate(async (el, { ms, spot }) => {
+      const r = el.getBoundingClientRect();
+      const { x, y } = spot ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const tap = () => {
+        // Whatever lies at that point then, as for a finger.
+        const at = document.elementFromPoint(x, y);
+        const point = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: 1 };
+        const finger = { ...point, pointerId: 9, pointerType: 'touch', isPrimary: true };
+        at?.dispatchEvent(new PointerEvent('pointerdown', { ...finger, buttons: 1 }));
+        at?.dispatchEvent(new PointerEvent('pointerup', finger));
+        at?.dispatchEvent(new MouseEvent('click', point));
+      };
+      tap();
+      await new Promise((done) => setTimeout(done, ms));
+      tap();
+    }, { ms: gap, spot });
+    seen = await touchGap(page);
+  }
   return seen;
 }
 
@@ -299,9 +309,9 @@ export async function asDoubleTap(attempt: () => Promise<number>, again: () => P
 
 /**
  * After a sheet or dialog closes under a tap, a tap near that spot is the second half of a double tap
- * and the app swallows it for CLOSE_GUARD_MS + 120 ms from the closing tap's finger down (ui/sheetStack).
+ * and the app swallows it for GUARD_MS + 120 ms from the closing tap's finger down (ui/sheetStack).
  * A real person's next deliberate tap comes later than that; a test taps at once, so it waits it out.
  */
 export async function waitOutCloseGuard(page: Page) {
-  await page.waitForTimeout(CLOSE_GUARD_MS + 150);
+  await page.waitForTimeout(GUARD_MS + 150);
 }
