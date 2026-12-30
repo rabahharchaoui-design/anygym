@@ -13,6 +13,7 @@ import { BottomCTA } from '../../ui/BottomCTA';
 import { ChoiceCard } from '../../ui/ChoiceCard';
 import { useNav } from '../../ui/nav';
 import { isLongTitle, titleVars } from '../../ui/titleFit';
+import { titleFitClass, useTitleFit } from '../../ui/useTitleFit';
 import { useTapGuard } from '../../hooks/useTapGuard';
 import { usePlanRegistry } from '../../hooks/usePlanRegistry';
 import { usePlanPlace } from '../../hooks/usePlanPlace';
@@ -65,6 +66,8 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
   useEffect(() => { setChosenId(mine ? mine.id : pick.kind === 'plan' ? pick.plan.id : null); }, [mine?.id]); // A rebuild replaces the generated choice.
   const isMine = !!mine && chosenId === mine.id;
   const plan = isMine ? mine : planById(chosenId ?? undefined);
+  const nameRef = useRef<HTMLParagraphElement>(null);
+  useTitleFit(nameRef, plan?.name ?? '');
   // A last resort (made for another kind of place) is no choice beside a plan built for this one.
   const fits = pick.kind === 'plan' && !(pick.lastResort && mine) ? [pick.plan, ...pick.others] : [];
   // Round 3 and the truth pass: a rebuild keeps the person's place. The day list follows it (the weekday each day
@@ -162,7 +165,7 @@ export function Reveal({ answers, redo, onBack, baseline, onChange }: Props) {
           {plan && <ArtScene name="planReady" width={72} end />}
         </div>
         <section className={revealStyles.planCard} aria-label={plan ? plan.name : 'No plan yet'} data-testid="reveal-card">
-          {plan && <p className={revealStyles.planName} data-testid="reveal-plan-name" style={isLongTitle(plan.name) ? (titleVars(plan.name) as CSSProperties) : undefined}>{plan.name}</p>}
+          {plan && <p ref={nameRef} className={`${revealStyles.planName}${titleFitClass(plan.name)}`} data-testid="reveal-plan-name" style={isLongTitle(plan.name) ? (titleVars(plan.name) as CSSProperties) : undefined}>{plan.name}</p>}
           {words?.summary ? (
             <>
               {/* Round 3 (B2): one honest line up front; the fit details one tap away, every fact kept. */}

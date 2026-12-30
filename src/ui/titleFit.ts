@@ -29,29 +29,22 @@ export function titleEm(title: string): number {
   return Math.max(OTHER, ...words.map(widthOf)) * SAFETY;
 }
 
-/**
- * Up to this many characters a title is sized by its longest word alone. A longer one (a plan made around their
- * joints says so in its name, 32 characters or more) is sized to take two lines, never four or five; the few
- * lengths between step down to that, so one letter more is never half the size.
- */
+/** Up to this many characters a title is sized by its longest word alone; a longer one is measured to take two lines. */
 const SHORT_TITLE = 28;
-const TWO_LINES_FROM = 32;
-/** The biggest a giant title gets (--text-mono-title) as a line of this many em: where the steps start from. */
-const BIGGEST_EM = 4;
+export const isLongTitle = (title: string): boolean => title.length > SHORT_TITLE;
 
-const wordsOf = (title: string): string[] => title.split(/\s+/).filter(Boolean);
-export const isLongTitle = (title: string): boolean => title.length > SHORT_TITLE && wordsOf(title).length > 1;
+/** The CSS variable a giant title takes (TopBar.module.css, IntakeReveal.module.css); a long one starts from it (useTitleFit.ts). */
+export const titleVars = (title: string): Record<string, string> => ({ '--title-em': titleEm(title).toFixed(3) });
 
-/** The line width in em a title is sized to: its longest word, or for a long title the line at which it takes two. */
-export function titleLineEm(title: string): number {
-  const word = titleEm(title);
-  if (!isLongTitle(title)) return word;
-  const words = wordsOf(title);
-  const two = Math.min(...words.slice(1).map((_, i) => Math.max(widthOf(words.slice(0, i + 1).join(' ')), widthOf(words.slice(i + 1).join(' '))))) * SAFETY;
-  const step = Math.min(1, (title.length - SHORT_TITLE) / (TWO_LINES_FROM - SHORT_TITLE));
-  // Even steps in size, so in 1 / em.
-  return Math.max(word, 1 / ((1 - step) / Math.max(word, BIGGEST_EM) + step / two));
+/** The biggest size from `biggest` down to `floor`, in half pixels, that `fits`; null when not even the floor does. */
+export function biggestFit(biggest: number, floor: number, fits: (size: number) => boolean): number | null {
+  if (!fits(floor)) return null;
+  let low = Math.round(floor * 2);
+  let high = Math.max(low, Math.floor(biggest * 2));
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(mid / 2)) low = mid;
+    else high = mid - 1;
+  }
+  return low / 2;
 }
-
-/** The CSS variables a fitted title takes (TopBar.module.css, IntakeReveal.module.css): a long one never goes under body text. */
-export const titleVars = (title: string): Record<string, string> => ({ '--title-em': titleLineEm(title).toFixed(3), ...(isLongTitle(title) ? { '--title-min': 'var(--text-mono-body)' } : {}) });

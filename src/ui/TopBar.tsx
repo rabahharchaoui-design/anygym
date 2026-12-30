@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { titleVars } from './titleFit';
+import { titleFitClass, useTitleFit } from './useTitleFit';
 import styles from './TopBar.module.css';
 
 type Props = {
@@ -39,6 +40,9 @@ const TITLE_SHRINK = 0.1;
 export function TopBar({ title, leading, trailing, onTitleTap, children, pinned = false, giant = false, above, oneLine = false }: Props) {
   const barRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // A name keeps its one line; any other giant title over 28 characters takes at most two.
+  const fitted = giant && !oneLine ? title : '';
+  useTitleFit(titleRef, fitted);
 
   // PLAN POL1: before paint, so a screen shown again where it was scrolled (ui/ScrollSpot) draws its
   // collapsed bar in the first frame, never the large title over scrolled content.
@@ -84,7 +88,7 @@ export function TopBar({ title, leading, trailing, onTitleTap, children, pinned 
   }, [pinned]);
 
   const large = (
-    <h1 ref={titleRef} className={styles.large} onClick={onTitleTap} data-giant={giant || undefined} data-one-line={oneLine || undefined} style={giant ? (titleVars(title) as CSSProperties) : undefined}>
+    <h1 ref={titleRef} className={`${styles.large}${titleFitClass(fitted)}`} onClick={onTitleTap} data-giant={giant || undefined} data-one-line={oneLine || undefined} style={giant ? (titleVars(title) as CSSProperties) : undefined}>
       {title}
     </h1>
   );
