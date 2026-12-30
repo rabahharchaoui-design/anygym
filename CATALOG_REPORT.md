@@ -128,7 +128,7 @@ on the inner thigh and is drawn as adductor). Plan exercises with match none sho
 |---|---|---|---|---|
 | Ab_Roller | secondary | left out | Abs | The shoulders hold the position but are not what this trains, and the source does not say which part. |
 | Arnold_Dumbbell_Press | primary | front delts (front-deltoids) | Front delts · Triceps | Pressing or pushing forward or overhead works the front delts. |
-| Back_Flyes_-_With_Bands | primary | rear delts (back-deltoids) | Rear delts · Mid back, triceps | Pulling the arms back works the rear delts. |
+| Back_Flyes_-_With_Bands | primary | rear delts (back-deltoids) | Rear delts · Mid back | Pulling the arms back works the rear delts. The arms stay straight the whole way, so the triceps do not move the band. |
 | Barbell_Bench_Press_-_Medium_Grip | secondary | front delts (front-deltoids) | Chest · Front delts, triceps | Pressing or pushing forward or overhead works the front delts. |
 | Barbell_Incline_Bench_Press_-_Medium_Grip | secondary | front delts (front-deltoids) | Upper chest · Front delts, triceps | Pressing or pushing forward or overhead works the front delts. The incline aims the work at the upper chest. |
 | Bench_Dips | secondary | front delts (front-deltoids) | Triceps · Chest, front delts | Dips push the body up with the hands behind, which loads the front delts. |
@@ -154,7 +154,7 @@ on the inner thigh and is drawn as adductor). Plan exercises with match none sho
 | Internal_Rotation_with_Band | primary | rotator cuff (text only) | Rotator cuff | Turning the forearm in with the elbow at the side works the rotator cuff. The drawing has no rotator cuff shape, so only the text names it. |
 | Lateral_Raise_-_With_Bands | primary | side delts (front-deltoids) | Side delts | Raising the arms out to the side works the side delts. The drawing has no side delt shape, so the front delt shape lights up and the text says side delts. |
 | Leverage_Chest_Press | secondary | front delts (front-deltoids) | Chest · Front delts, triceps | Pressing or pushing forward or overhead works the front delts. |
-| Lying_Dumbbell_Tricep_Extension | secondary | left out | Triceps · Chest | The upper arm stays still, so the shoulders only steady it; not a target. |
+| Lying_Dumbbell_Tricep_Extension | secondary | left out | Triceps | The upper arm stays still, so the shoulders and chest only steady it; not a target. |
 | Machine_Bench_Press | secondary | front delts (front-deltoids) | Chest · Front delts, triceps | Pressing or pushing forward or overhead works the front delts. |
 | Machine_Shoulder_Military_Press | primary | front delts (front-deltoids) | Front delts · Triceps | Pressing or pushing forward or overhead works the front delts. |
 | One-Arm_Dumbbell_Row | secondary | rear delts (back-deltoids) | Mid back · Biceps, lats, rear delts | Rowing and pulling down bring the upper arm back, which the rear delts help with. |
@@ -173,9 +173,16 @@ on the inner thigh and is drawn as adductor). Plan exercises with match none sho
 | Smith_Machine_Upright_Row | secondary | side delts (front-deltoids) | Traps · Biceps, mid back, side delts | Pulling the elbows up and out works the side delts. The drawing has no side delt shape, so the front delt shape lights up and the text says side delts. |
 | Standing_Low-Pulley_Deltoid_Raise | primary | side delts (front-deltoids) | Side delts · Forearms | A one arm cable raise out to the side works the side delts. The drawing has no side delt shape, so the front delt shape lights up and the text says side delts. |
 | Standing_Military_Press | primary | front delts (front-deltoids) | Front delts · Triceps | Pressing or pushing forward or overhead works the front delts. |
-| Standing_One-Arm_Dumbbell_Triceps_Extension | secondary | left out | Triceps · Chest | The upper arm stays still overhead, so the shoulder only steadies it; not a target. |
+| Standing_One-Arm_Dumbbell_Triceps_Extension | secondary | left out | Triceps | The upper arm stays still overhead and only the forearm moves, so the shoulder and chest only steady it; not a target. |
 | Underhand_Cable_Pulldowns | secondary | rear delts (back-deltoids) | Lats · Biceps, mid back, rear delts | Rowing and pulling down bring the upper arm back, which the rear delts help with. |
 | V-Bar_Pulldown | secondary | rear delts (back-deltoids) | Lats · Biceps, mid back, rear delts | Rowing and pulling down bring the upper arm back, which the rear delts help with. |
 | Wide-Grip_Lat_Pulldown | secondary | rear delts (back-deltoids) | Lats · Biceps, mid back, rear delts | Rowing and pulling down bring the upper arm back, which the rear delts help with. |
 
 Text overrides: Barbell_Incline_Bench_Press_-_Medium_Grip (chest → upper chest), Incline_Cable_Flye (chest → upper chest), Incline_Dumbbell_Flyes (chest → upper chest).
+
+Muscle lists corrected against the move's own steps:
+
+- Back_Flyes_-_With_Bands: source shoulders · middle back, triceps; shown Rear delts · Mid back. Pulling the arms back works the rear delts. The arms stay straight the whole way, so the triceps do not move the band.
+- Lying_Dumbbell_Tricep_Extension: source triceps · chest, shoulders; shown Triceps. The upper arm stays still, so the shoulders and chest only steady it; not a target.
+- Split_Squats: source hamstrings · calves, glutes, quadriceps; shown Quads · Calves, glutes, hamstrings. The steps are a jumping lunge: the knees bend and drive back up, which is the quads first, as on every other lunge.
+- Standing_One-Arm_Dumbbell_Triceps_Extension: source triceps · chest, shoulders; shown Triceps. The upper arm stays still overhead and only the forearm moves, so the shoulder and chest only steady it; not a target.

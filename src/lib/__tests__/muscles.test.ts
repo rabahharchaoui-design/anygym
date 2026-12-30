@@ -83,6 +83,13 @@ describe('data/muscle-overrides.json', () => {
       ]),
     );
   });
+  it('primary and secondary replace the source lists, and a bad correction is caught', () => {
+    const e = { id: 'x', primaryMuscles: ['hamstrings'], secondaryMuscles: ['quadriceps', 'chest'] };
+    const fix = (o: Partial<MuscleOverrides['exercises'][string]>): MuscleOverrides => ({ exercises: { x: { why: 'because', ...o } } });
+    expect(resolveMuscles(e, fix({ primary: ['quadriceps'], secondary: ['hamstrings'] }))!.text).toBe('Quads · Hamstrings');
+    expect(resolveMuscles(e, fix({ secondary: [] }))!.text).toBe('Hamstrings');
+    expect(validateMuscleOverrides([e], fix({ primary: [], secondary: ['spleen'] }), REGIONS)).toEqual(['x: a corrected primary list needs a muscle', 'x: unknown muscle spleen']);
+  });
 });
 
 describe('resolveMuscles', () => {
