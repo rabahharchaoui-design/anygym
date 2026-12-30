@@ -12,7 +12,7 @@
 
 import { EQUIPMENT_IDS, type EquipmentId } from '../db/types';
 import { readFocusReport } from './plan/focusMetadata';
-import { focusDayLine } from './plan/focusWords';
+import { applySavedFocus, type TrainsNow } from './plan/focusSaved';
 import type { FocusReport } from './plan/focus';
 import type { ScheduleStyle } from './intake/options';
 import { plural } from './words';
@@ -145,8 +145,8 @@ function block(raw: Raw, resolve: ResolveExercise, where: string): PlanBlock {
   return out;
 }
 
-/** One Plan from either JSON shape. Throws on any exercise missing from the plan exercise list. */
-export function normalizePlan(input: unknown, resolve: ResolveExercise): Plan {
+/** One Plan from either JSON shape. Throws on any exercise missing from the plan exercise list. `trains`: checks a saved focus report against what the moves train today. */
+export function normalizePlan(input: unknown, resolve: ResolveExercise, trains?: TrainsNow): Plan {
   const raw = obj(input);
   const id = str(raw.id) ?? 'plan';
   const weeks = num(raw.weeks);
@@ -186,9 +186,7 @@ export function normalizePlan(input: unknown, resolve: ResolveExercise): Plan {
   };
   if (weeks !== undefined) plan.weeks = weeks;
   const focusReport = readFocusReport(raw.focusReport);
-  if (focusReport) plan.focusReport = focusReport;
-  // Each day's why is composed from the report's own data when it has it, so a saved plan says today's words (never a stale "1 min of stretches").
-  if (focusReport?.dayExtra) for (const [i, d] of plan.days.entries()) { const line = focusDayLine(focusReport.dayExtra[i], focusReport.dayLead?.[i]); if (line) d.focusWhy = [line]; else delete d.focusWhy; }
+  if (focusReport) plan.focusReport = applySavedFocus(focusReport, plan.days, trains);
   if (raw.scheduleStyle === 'fixed' || raw.scheduleStyle === 'flexible' || raw.scheduleStyle === 'weekly') plan.scheduleStyle = raw.scheduleStyle;
   return plan;
 }

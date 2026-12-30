@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, navIdle, usePlan, watchErrors } from './workout-helpers';
 import { exercisesForRegion, type NamedCatalogMuscles } from '../src/lib/muscleExercises';
-import { resolveMuscles, type MuscleOverrides } from '../src/lib/muscles';
+import type { MuscleOverrides } from '../src/lib/muscles';
 
 // PLAN 2.2c: tap a muscle on the map, see the catalog exercises that work it as primary, open one.
 // Day 1 of the five day split starts on Barbell Back Squat (variant of Barbell_Squat, quads primary).
@@ -56,6 +56,20 @@ const insideWidth = async (page: Page, selector: string) => {
   expect(over).toEqual([]);
 };
 
+// The moves whose source muscles were wrong (data/muscle-overrides.json): the words on the screen, written out here.
+test('the corrected moves show their own muscles', async ({ page }) => {
+  await page.goto('./?dev#/dev/muscles');
+  for (const [id, words] of [
+    ['Split_Squats', 'Quads · Calves, glutes, hamstrings'],
+    ['Back_Flyes_-_With_Bands', 'Rear delts · Mid back'],
+    ['Standing_One-Arm_Dumbbell_Triceps_Extension', 'Triceps'],
+    ['Lying_Dumbbell_Tricep_Extension', 'Triceps'],
+  ] as const) {
+    await page.getByLabel('Exercise').selectOption(`cat:${id}`);
+    await expect(page.getByTestId('muscle-text'), id).toHaveText(words);
+  }
+});
+
 test('workout: tap quads, the list of quad exercises opens, one opens its sheet, Back and Close return, nothing logged @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   const { view, card } = await openSquat(page);
@@ -85,7 +99,9 @@ test('workout: tap quads, the list of quad exercises opens, one opens its sheet,
   const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-id')!));
   // Exactly the catalog exercises with quads as a primary muscle: nothing more, nothing less.
   expect([...ids].sort()).toEqual(quads.map((q) => q.id).sort());
-  for (const id of ids) expect(resolveMuscles(CATALOG.find((e) => e.id === id), OVERRIDES)!.primary.map((t) => t.muscle), id).toContain('quadriceps');
+  // Read from the source itself, but for the one move corrected by hand (pinned below with its words).
+  expect(ids).toContain('Split_Squats');
+  for (const id of ids.filter((x) => x !== 'Split_Squats')) expect(CATALOG.find((e) => e.id === id)!.primaryMuscles, id).toContain('quadriceps');
   // The plan's exercises first (marked "In your plan"), then A to Z.
   const names = await rows.evaluateAll((els) => els.map((e) => e.querySelector('[class*="name"]')!.textContent!));
   const marked = await rows.evaluateAll((els) => els.map((e) => (e.textContent ?? '').includes('In your plan')));
