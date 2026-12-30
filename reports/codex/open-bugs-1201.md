@@ -253,3 +253,5 @@ Format: what the user sees | where | test file (branch) | already covered?
 
 - Dec 30 9:14 PM (Grok feel audit 1230-1848, MINOR, OPEN): during a live run on the map page, a drag that starts within 28 px of the left edge does nothing (src/screens/run/LiveRun.tsx:214, the edge strip in src/screens/run/Live.module.css:254 captures the pointer).
 - Dec 30 9:14 PM: flaky test: tests/verify-3.5d.spec.ts 'check 2 and 3' on iPhone SE failed inside suite s4-1230e and passed 10 of 10 alone.
+
+- Dec 31 3:35 AM: FIXED on s4-run (fix-ask-leftovers-2): Finish cutting short a set's Undo window (PLAN question 19), and the stale 'Keep it deleted' removing a set another copy restored. LOW left: src/db/exercisePlace.ts:8 and :12, restore place one off after a reorder or a swap; a just-deleted set restored in another copy stays hidden here until the screen reopens (from reading the code).
