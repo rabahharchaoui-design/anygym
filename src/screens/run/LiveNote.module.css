@@ -1,0 +1,32 @@
+/* One plain line of state over the numbers. It keeps its height when there is nothing to say, so
+   the numbers never jump; folded, it takes none (the map page's row grows upward instead). White,
+   amber for auto pause (the app's doing), ice while GPS is lost. */
+.note {
+  min-height: 24px;
+  margin-bottom: var(--space-2);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.note:empty {
+  visibility: hidden;
+}
+
+.note[data-fold] {
+  margin-top: 0;
+}
+
+.note[data-fold]:empty {
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.note[data-tone='auto'] {
+  color: var(--amber);
+}
+
+.note[data-tone='wait'] {
+  color: var(--accent);
+}

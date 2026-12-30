@@ -2,6 +2,7 @@
 // switch puts the ones it has aside (Gym.otherUnit) and brings back the ones kept for the new unit. Pure.
 import { defaultBars, defaultPlateInventory, defaultStackStep, equipmentPreset, hasPresetRack } from './gyms';
 import type { DumbbellRange, Gym, Unit } from './types';
+import { sameJson } from '../lib/sameJson';
 
 /** Everything a gym stores in its unit, and when its equipment was confirmed in that unit. */
 type GymUnitAnswers = NonNullable<Gym['otherUnit']>;
@@ -84,4 +85,25 @@ export function gymInUnit(gym: Gym, unit: Unit): Gym {
     ...(kept.rackDoubt !== undefined ? { rackDoubt: kept.rackDoubt } : {}),
     otherUnit: answersOf(gym),
   };
+}
+
+/**
+ * Undo of a switch: `previous` (the gym from before it) again, except what was answered since (another
+ * open copy): that stays, in the unit it was given in. Both gyms go back the same way, `previous` through
+ * the switch first, so whatever differs then was changed since and is the gym's own.
+ */
+export function gymSwitchUndone(gym: Gym, previous: Gym): Gym {
+  const switched = gymInUnit(previous, gym.unit);
+  // The doubt the switch itself noted on the rack it left (setGymUnit) is part of the switch, not an answer.
+  if (switched.otherUnit && gym.otherUnit?.rackDoubt !== undefined) switched.otherUnit.rackDoubt = gym.otherUnit.rackDoubt;
+  const untouched = gymInUnit(switched, previous.unit);
+  const now = gymInUnit(gym, previous.unit);
+  const changed = (key: string) => !sameJson(now[key as keyof Gym], untouched[key as keyof Gym]);
+  const back = Object.fromEntries([
+    ...Object.entries(previous).filter(([key]) => !changed(key)),
+    ...Object.entries(now).filter(([key]) => changed(key)),
+  ]) as Gym;
+  // With answers kept for the other unit the workouts no longer raise that doubt (mayBeOldSwitch), so it stays noted, as after switching back by hand.
+  if (back.otherUnit && now.rackDoubt !== undefined) back.rackDoubt = now.rackDoubt;
+  return back;
 }

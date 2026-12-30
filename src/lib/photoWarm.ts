@@ -14,12 +14,15 @@ export const PHOTO_CACHE = 'exercise-photos';
 /** The runtime cache of M18 badge art (vite.config.ts names the same cache; PLAN M18d saves into it ahead). */
 export const BADGE_ART_CACHE = 'badge-art';
 
+/** The runtime cache of the city stamps (vite.config.ts names the same cache; hooks/useWarmStampArt saves into it ahead). */
+export const STAMP_ART_CACHE = 'stamp-art';
+
 /**
  * R10 (4): every picture cache the service worker keeps (vite.config.ts runtimeCaching; a test checks
  * the two agree). All can be fetched again. Never the app shell, the run's voice clips (a run offline
  * may be playing them) or the candidate move list.
  */
-export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, BADGE_ART_CACHE, 'candidate-photos'];
+export const PICTURE_CACHES: readonly string[] = [PHOTO_CACHE, BADGE_ART_CACHE, STAMP_ART_CACHE, 'candidate-photos'];
 
 /** How often the picture caches were cleared for room in this visit: a save under way then stops (warmPhotos). */
 let freed = 0;

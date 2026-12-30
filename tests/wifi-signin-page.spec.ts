@@ -13,6 +13,7 @@ const first = (dir: string, end: string) => readdirSync(`public/${dir}`).find((f
 const RULES = [
   { cache: 'run-voice', missing: 'voice/not-there.m4a', file: `voice/${first('voice', '.m4a')}?v=spec`, kind: /^audio\// },
   { cache: 'badge-art', missing: 'badges/badge-not-there.png', file: `badges/${first('badges', '.png')}`, kind: /^image\// },
+  { cache: 'stamp-art', missing: 'stamps/stamp-not-there.png', file: `stamps/${first('stamps', '.png')}`, kind: /^image\// },
   { cache: 'exercise-photos', missing: 'ex/Not_There/0.webp', file: 'ex/Barbell_Squat/0.webp?v=spec', kind: /^image\// },
 ];
 

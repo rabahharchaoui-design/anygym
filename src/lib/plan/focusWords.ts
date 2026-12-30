@@ -104,7 +104,7 @@ export function focusNoMoveWords(none: readonly FocusResult[]): string | null {
 
 /** The picks whose every exercise a movement is one of: with no exercise for the pick, the movement is missing too. */
 const PICKS_OF: Partial<Record<Pattern, readonly FocusPickId[]>> = {
-  squat: ['quads', 'legs'], lunge: ['legs'], 'horizontal push': ['chest'], 'vertical push': ['front_delts', 'shoulders'], 'horizontal pull': ['back'], 'vertical pull': ['lats', 'back'],
+  squat: ['quads', 'legs'], lunge: ['quads', 'legs'], 'horizontal push': ['chest'], 'vertical push': ['front_delts', 'shoulders'], 'horizontal pull': ['back'], 'vertical pull': ['lats', 'back'],
   'chest isolation': ['chest'], 'lateral delt': ['side_delts', 'shoulders'], 'rear delt': ['rear_delts', 'shoulders', 'posture'], biceps: ['biceps', 'arms'], triceps: ['triceps', 'arms'],
   'quads isolation': ['quads', 'legs'], 'hamstrings isolation': ['hamstrings', 'legs'], glutes: ['glutes'], calves: ['calves', 'legs'],
 };

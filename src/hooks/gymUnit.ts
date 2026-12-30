@@ -3,7 +3,7 @@
 import { setGymUnit, setPlateColors, undoGymUnit } from '../db/equipment';
 import type { Gym, Unit } from '../db/types';
 
-/** Switches the gym's unit; the Undo puts the gym record from before the switch back. */
+/** Switches the gym's unit; the Undo takes back only the switch: answers given since stay. */
 export async function switchGymUnit(gym: Gym, unit: Unit): Promise<{ undo: () => Promise<Gym> }> {
   const before = gym;
   await setGymUnit(gym.id, unit);

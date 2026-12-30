@@ -33,7 +33,7 @@ const liftsFor = (pick: FocusPickId) => Object.values(SWAP_DATA.patterns).flatMa
 describe('a focus pick with no exercise says the real reason', () => {
   it.each([
     ['home with a bench only, triceps, sore shoulders', homeBench, ['triceps'], 'shoulders', 'Triceps gets no exercise of its own: you asked to go easy on your shoulders.'],
-    ['no gear, hamstrings, sore knees', { ...base, place: 'home', equipment: [] }, ['hamstrings'], 'knees', 'Hamstrings gets no exercise of its own: you asked to go easy on your knees.'],
+    ['no gear, front shoulders, sore shoulders', { ...base, place: 'home', equipment: [] }, ['front_delts'], 'shoulders', 'Front shoulders gets no exercise of its own: you asked to go easy on your shoulders.'],
     ['a full gym, front shoulders, sore shoulders', full, ['front_delts'], 'shoulders', 'Front shoulders gets no exercise of its own: you asked to go easy on your shoulders.'],
   ] as const)('%s', (_, who, picks, joint, says) => {
     const a = { ...who, equipment: [...who.equipment!], focusPicks: [...picks, 'abs'], focus: [], easyOn: [joint] } as IntakeAnswers;
@@ -47,6 +47,11 @@ describe('a focus pick with no exercise says the real reason', () => {
     expect(focusSummary(report) ?? '').not.toContain('no exercise');
     expect(readFocusReport(structuredClone(report))).toEqual(report);
   });
+  it('no gear, hamstrings, sore knees: Split Squats train the quads, so it is the gear that is missing, not the knees', () => {
+    const { report, line } = reveal({ ...base, place: 'home', equipment: [], focusPicks: ['hamstrings', 'abs'], easyOn: ['knees'] });
+    expect(line).toContain('Hamstrings has no exercise of its own with this equipment');
+    expect(report.priorities[0]!.blocked).toBeUndefined();
+  });
   it('two picks for one joint are said once', () => {
     expect(reveal({ ...homeBench, focusPicks: ['front_delts', 'triceps', 'abs'], easyOn: ['shoulders'] }).line).toContain('Front shoulders and Triceps get no exercise of their own: you asked to go easy on your shoulders.');
   });
@@ -56,9 +61,9 @@ describe('a focus pick with no exercise says the real reason', () => {
     expect(line).toContain('Triceps gets no exercise of its own: you asked to go easy on your shoulders.');
     expect(warning).not.toContain('triceps');
     expect(reveal({ ...a, focusPicks: ['abs'] }).warning).toContain('No triceps moves: you asked to go easy on your shoulders.');
-    // Another reason is another line: gear for the curls, the knees for the lunges.
-    const bare = reveal({ ...base, place: 'home', equipment: [], focusPicks: ['hamstrings', 'abs'], easyOn: ['knees'] });
-    expect(bare.line).toContain('Hamstrings gets no exercise of its own: you asked to go easy on your knees.');
+    // Another reason is another line: gear for the curls, the shoulders for the presses.
+    const bare = reveal({ ...base, place: 'home', equipment: [], focusPicks: ['front_delts', 'abs'], easyOn: ['shoulders'] });
+    expect(bare.line).toContain('Front shoulders gets no exercise of its own: you asked to go easy on your shoulders.');
     expect(bare.warning).toContain("that takes gear you don't have.");
   });
   it('the table of movements and picks is what the exercises say', () => {

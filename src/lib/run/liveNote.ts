@@ -7,6 +7,9 @@ import { inGap } from './liveClock';
 export type LiveNoteTone = 'paused' | 'auto' | 'wait';
 export type LiveNoteWords = { tone: LiveNoteTone; text: string } | null;
 
+/** The clock stands because GPS is lost: said wherever that clock is shown (RUN15: it steps back when this begins). */
+const ON_HOLD: LiveNoteWords = { tone: 'wait', text: 'GPS lost · time on hold' };
+
 /** The last good position is older than GAP_SEC: the phone has stopped giving positions. */
 const gpsStale = (run: LiveRun, nowMs: number): boolean => run.tracker.lastGood !== null && nowMs - run.tracker.lastGood.t > GAP_SEC * 1000;
 
@@ -20,8 +23,17 @@ export function liveNote(run: LiveRun, status: RunStatus, nowMs: number): LiveNo
   // looking, however old that fix gets.
   if (status === 'waiting' || run.tracker.afterPause || run.tracker.lastRecorded === null) return { tone: 'wait', text: 'Looking for GPS' };
   // Auto paused, but no position for a while: it is not known that the runner stands (PLAN 4.4f 2).
-  if (status === 'auto-paused') return gpsStale(run, nowMs) ? { tone: 'wait', text: 'GPS lost · time on hold' } : { tone: 'auto', text: 'Auto paused · move to go on' };
+  if (status === 'auto-paused') return gpsStale(run, nowMs) ? ON_HOLD : { tone: 'auto', text: 'Auto paused · move to go on' };
   // PLAN 4.4a: no position for a while: the time holds (it never goes back) until GPS returns.
-  if (inGap(run.tracker, nowMs)) return { tone: 'wait', text: 'GPS lost · time on hold' };
+  if (inGap(run.tracker, nowMs)) return ON_HOLD;
   return null;
+}
+
+/**
+ * The note while the clock is held for want of a position, else null: for a place that says the rest in
+ * its own words (the hidden run's card). With location refused it is the line that says so.
+ */
+export function holdNote(run: LiveRun, status: RunStatus, nowMs: number): LiveNoteWords {
+  const held = inGap(run.tracker, nowMs) || (status === 'auto-paused' && gpsStale(run, nowMs));
+  return held ? liveNote(run, status, nowMs) : null;
 }
