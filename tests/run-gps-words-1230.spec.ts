@@ -93,3 +93,41 @@ test('map page: the words come with the step back, fit over the numbers, and go 
   await page.getByTestId('live-pause').tap();
   await expect(words).toHaveText('Paused');
 });
+
+test('hidden run: the card says the time is on hold when its clock steps back, and only then', async ({ page, context }) => {
+  await stubTiles(page);
+  const r: Runner = await startRun(page, context);
+  await move(r, 4);
+  await holdClock(page);
+  await wakeHeld(page);
+  await page.getByTestId('live-hide').tap();
+  await expect(live(page)).toHaveCount(0);
+  const card = page.getByTestId('run-going');
+  const numbers = page.getByTestId('run-going-readout');
+  const words = page.getByTestId('run-going-note');
+  await shot(page, 'card-running');
+  const [numbersAt, buttonAt] = [await box(numbers), await box(page.getByTestId('run-going-open'))];
+  if (SHOTS) {
+    await page.clock.runFor(20_000);
+    await shot(page, 'card-gps-lost');
+    r.north += 60;
+    await context.setGeolocation({ latitude: 40.7812 + r.north / 111_195, longitude: -73.9665, accuracy: 5 });
+  }
+
+  await throughTheGap(page, numbers, words);
+  expect((await box(numbers)).y, 'the numbers stay where they were').toBeCloseTo(numbersAt.y, 0);
+  expect(await box(page.getByTestId('run-going-open'))).toEqual(buttonAt);
+  await wordsFit(page, words, card, numbers);
+  await largestTextExact(page);
+  await wordsFit(page, words, card, numbers);
+  await shot(page, 'card-gps-lost-large-text');
+  await expect(page.getByTestId('run-going-open')).toBeInViewport({ ratio: 1 });
+
+  // Paused by hand is said by the card's title already: no second line of it.
+  await page.getByTestId('run-going-open').tap();
+  await expect(live(page)).toBeVisible();
+  await page.getByTestId('live-pause').tap();
+  await page.getByTestId('live-hide').tap();
+  await expect(card).toContainText('Run paused');
+  await expect(words).toBeEmpty();
+});

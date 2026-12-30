@@ -2,7 +2,7 @@
 // giving positions, so it never said GPS was lost.
 import { describe, expect, it } from 'vitest';
 import { GAP_SEC, readTracker } from '../../gps';
-import { liveNote, liveStep, msToNextFace, startLive, type LiveRun } from '..';
+import { holdNote, liveNote, liveStep, msToNextFace, startLive, type LiveRun } from '..';
 import { DEFAULT_RUN_SETUP } from '../goal';
 
 const T0 = 1_700_000_000_000;
@@ -47,5 +47,15 @@ describe('liveNote (PLAN 4.4f 2)', () => {
     const run = autoPaused();
     expect(msToNextFace(run.tracker, T0 + 51_000)).toBe(GAP_SEC * 1000 - 1000 + 1);
     expect(msToNextFace(run.tracker, T0 + 51_000 + GAP_SEC * 1000)).toBeNull();
+  });
+});
+
+describe('holdNote (audit, Dec 30): the hidden run card says only that the time is on hold', () => {
+  it('GPS lost, moving or auto paused: the same words; auto paused with fresh GPS, or nothing to say: none', () => {
+    const run = autoPaused();
+    expect(holdNote(note(run, 51 + GAP_SEC))).toEqual({ tone: 'wait', text: 'GPS lost · time on hold' });
+    expect(holdNote(note(run, 51))).toBeNull();
+    expect(holdNote(null)).toBeNull();
+    expect(holdNote({ tone: 'paused', text: 'Paused' })).toBeNull();
   });
 });

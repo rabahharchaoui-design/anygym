@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { runEngine, useRunEngine } from '../../hooks/useRunEngine';
 import { warmVoicePack } from '../../hooks/voiceWarm';
 import { useLiveReading } from '../../hooks/useLiveReading';
-import { distanceWithUnit, type LiveRun as LiveRunState } from '../../lib/run';
+import { distanceWithUnit, holdNote, liveNote, type LiveRun as LiveRunState } from '../../lib/run';
 import { formatElapsed } from '../../lib/timer';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { LiveRun } from './LiveRun';
@@ -34,10 +34,10 @@ export function RunScreen() {
 /**
  * The start screen over a run left going behind it. PLAN R6 (8): its card reads the run with the live
  * screen's own face tick (useLiveReading), so through a GPS outage it counts and holds exactly as the
- * live screen does, and "Back to the run" never jumps. The tick stops when the card goes.
+ * live screen does, and "Back to the run" never jumps; when it holds, the card says so. The tick stops when the card goes.
  */
 function HiddenRun({ live, onOpen, reduceMotion }: { live: LiveRunState; onOpen: () => void; reduceMotion: boolean }) {
   const reading = useLiveReading(live);
-  const going = { readout: `${reading.timeOnly ? '' : `${distanceWithUnit(reading.distanceM, live.unit)} · `}${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused' };
+  const going = { readout: `${reading.timeOnly ? '' : `${distanceWithUnit(reading.distanceM, live.unit)} · `}${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused', note: holdNote(liveNote(live, reading.status, Date.now())) };
   return <RunStart going={going} onOpen={onOpen} reduceMotion={reduceMotion} />;
 }
