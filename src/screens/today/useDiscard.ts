@@ -45,6 +45,9 @@ const answers = () => import('../workout/deletedAnswers');
 /** The question before the workout goes: about these deleted sets, of this workout and no other. */
 type Asked = { sessionId: string; ids: string[] };
 
+/** The question is over: sets it held (deleted a moment ago, not asked about) have their Undo window again. */
+const giveBack = async (sessionId: string) => void (await (await answers()).giveBackHeld(sessionId));
+
 /** `activeId`: the workout on the card now. Everything after a tap is about the workout tapped (or asked about), never this one read again. */
 export function useDiscard(activeId: string | undefined, setToast: SetToast) {
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -56,6 +59,8 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
   useEffect(() => {
     if (asked && !current) setAsked(null);
   }, [asked, current]);
+  // However the question goes (closed, that workout gone, Today left), nothing stays held behind it.
+  useEffect(() => (asked ? () => void giveBack(asked.sessionId).catch(() => undefined) : undefined), [asked]);
 
   const run = async (sessionId: string, over?: DiscardDeps['over']): Promise<void> => {
     const d = over ? await (await answers()).discardOver(sessionId, over) : await discardWorkout(sessionId);
@@ -64,6 +69,8 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
     if (why !== 'deleted' || over) return say(refusedWords(why, NOT_SAVED_YET));
     const found = await (await answers()).deletedToAsk(sessionId);
     if (!found.ask.length) return run(sessionId, found.over);
+    // Other sets, deleted a moment ago, never run out behind the question: the discard takes them too.
+    await (await answers()).holdJustDeleted(sessionId);
     guard.opened();
     setAsked({ sessionId, ids: found.ask });
   };
@@ -74,13 +81,11 @@ export function useDiscard(activeId: string | undefined, setToast: SetToast) {
     if (!current) return;
     const { sessionId, ids } = current;
     setAsked(null);
+    await giveBack(sessionId).catch(() => undefined);
     try {
       const { bringBackDeleted, keepAllDeleted, deletesFor, NOT_BACK, notKept, TOO_LATE } = await answers();
       const deletes = deletesFor(sessionId);
-      if (keep) {
-        const n = await keepAllDeleted(deletes, ids);
-        return n ? say(notKept(n, ids.length)) : await run(sessionId);
-      }
+      if (keep) return (await keepAllDeleted(deletes, ids)) ? await run(sessionId) : say(notKept(deletes, ids));
       const back = await bringBackDeleted(deletes, ids);
       if (back !== 'back') say(back === 'late' ? TOO_LATE : NOT_BACK);
     } catch {

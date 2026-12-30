@@ -56,6 +56,20 @@ const insideWidth = async (page: Page, selector: string) => {
   expect(over).toEqual([]);
 };
 
+// The moves whose source muscles were wrong (data/muscle-overrides.json): the words on the screen, written out here.
+test('the corrected moves show their own muscles', async ({ page }) => {
+  await page.goto('./?dev#/dev/muscles');
+  for (const [id, words] of [
+    ['Split_Squats', 'Quads · Calves, glutes, hamstrings'],
+    ['Back_Flyes_-_With_Bands', 'Rear delts · Mid back'],
+    ['Standing_One-Arm_Dumbbell_Triceps_Extension', 'Triceps'],
+    ['Lying_Dumbbell_Tricep_Extension', 'Triceps'],
+  ] as const) {
+    await page.getByLabel('Exercise').selectOption(`cat:${id}`);
+    await expect(page.getByTestId('muscle-text'), id).toHaveText(words);
+  }
+});
+
 test('workout: tap quads, the list of quad exercises opens, one opens its sheet, Back and Close return, nothing logged @matrix', async ({ page }) => {
   const errors = watchErrors(page);
   const { view, card } = await openSquat(page);
@@ -85,7 +99,9 @@ test('workout: tap quads, the list of quad exercises opens, one opens its sheet,
   const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-id')!));
   // Exactly the catalog exercises with quads as a primary muscle: nothing more, nothing less.
   expect([...ids].sort()).toEqual(quads.map((q) => q.id).sort());
-  for (const id of ids) expect(CATALOG.find((e) => e.id === id)!.primaryMuscles).toContain('quadriceps');
+  // Read from the source itself, but for the one move corrected by hand (pinned below with its words).
+  expect(ids).toContain('Split_Squats');
+  for (const id of ids.filter((x) => x !== 'Split_Squats')) expect(CATALOG.find((e) => e.id === id)!.primaryMuscles, id).toContain('quadriceps');
   // The plan's exercises first (marked "In your plan"), then A to Z.
   const names = await rows.evaluateAll((els) => els.map((e) => e.querySelector('[class*="name"]')!.textContent!));
   const marked = await rows.evaluateAll((els) => els.map((e) => (e.textContent ?? '').includes('In your plan')));

@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 29: late, my miss. One MINOR (deck card still follows the finger with Reduce Motion on), on the open list.
 Grok Build feel audit, written Dec 27 18:47 at 205f9d7f. A second opinion, not orders: SPEC.md wins.
 
 I'll start with the project rules and the newest feel reports, then audit only the iPhone issues those reports have not already listed.

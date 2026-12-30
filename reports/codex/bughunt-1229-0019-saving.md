@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; all five are on the open list (reports/codex/open-bugs-1201.md).
+
 I found five **still-open** risks in completed features. The first four require two app contexts and specific timing or storage failures; they are source-traced but **not reproduced**, so their exact outcomes need fault-injection tests.
 
 1. **MAJOR — STILL OPEN, uncertain: Finish can omit a tapped set in another context.**  

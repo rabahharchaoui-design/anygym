@@ -11,6 +11,8 @@ import type { DumbbellRange, EquipmentId, Gym, GymType, Profile } from './types'
 import { GYM_TYPE_OF, sanitizeAnswers, type DistanceUnit, type IntakeAnswers, type MeasureUnit, type UnitsAnswer } from '../lib/intake/funnel';
 import type { PlaceAnswer } from '../lib/intake/options';
 import { gymAnswers, withKeptGym } from '../lib/intake/keptGym';
+import { sameJson } from '../lib/sameJson';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 export const INTAKE_DONE_KEY = 'anygym.intakeDone';
 export const INTAKE_DRAFT_KEY = 'anygym.intakeDraft';
@@ -73,7 +75,6 @@ function dumbbellRangeFor(gym: Gym, type: GymType, equipment: readonly Equipment
 export const equipmentAnswered = (a: IntakeAnswers): boolean => !!a.place && a.equipment !== undefined && !a.skipped?.includes('equipment');
 
 const sameList = (a: readonly string[] = [], b: readonly string[] = []) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
-const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export type SaveIntakeOptions = {
   /**
@@ -93,8 +94,9 @@ export type SaveIntakeOptions = {
  * gym. On a first intake there is nothing to compare with, so the unused first gym is set up.
  */
 export async function saveIntake(input: IntakeAnswers, db: AnyGymDB = defaultDb, now = Date.now(), opts: SaveIntakeOptions = {}): Promise<Profile> {
-  let answers = sanitizeAnswers(input);
-  const profile = await db.transaction('rw', [db.profile, db.gyms, db.sessions, db.sets, db.tombstones], async () => {
+  const profile = await writeFreeingRoom(db, [db.profile, db.gyms, db.sessions, db.sets, db.tombstones], async () => {
+    // Fresh on each try: a second one never starts from answers the first one changed.
+    let answers = sanitizeAnswers(input);
     const existing = await getProfile(db);
     const baseline = opts.start ?? (existing?.intake ? sanitizeAnswers(existing.intake) : undefined);
     const gyms = await db.gyms.orderBy('createdAt').toArray();
@@ -297,7 +299,7 @@ export const redoAnswers = async (current: Pick<UnitsAnswer, 'distance' | 'measu
  * intake's saved units follow, so answering the questions again starts from the same choice.
  */
 export async function setProfileUnits(patch: { distanceUnit?: DistanceUnit; measureUnit?: MeasureUnit }, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Profile> {
-  return db.transaction('rw', db.profile, db.gyms, async () => {
+  return writeFreeingRoom(db, [db.profile, db.gyms], async () => {
     const existing = await getProfile(db);
     const gyms = await db.gyms.orderBy('createdAt').toArray();
     const unit = (gyms.find((g) => g.isActive) ?? gyms[0])?.unit ?? 'lb';

@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; every item is a repeat on the open list (reports/codex/open-bugs-1201.md) or already fixed (the unit change keeps the dumbbell rack, live Dec 28).
+
 I found four issues in completed functionality. Two can cause the app to offer weights that have not been established for the equipment in use. The findings are based on source review; I did not run the app or tests or reproduce the flows on an iPhone.
 
 1. **MAJOR — STILL OPEN: Machine settings do not identify the physical machine.**  

@@ -15,6 +15,7 @@ import { normalizePlan, type Plan } from '../lib/plans';
 import { parseTunedId, tunedPlan } from '../lib/coachTips';
 import { workoutIdOf } from '../lib/swap';
 import { planExercise } from './planExercises';
+import { focusFacts } from './focus';
 import { profileFor } from './order';
 import { SWAP_DATA } from './patterns';
 import { CATALOG_NAMES } from './importMatch';
@@ -48,13 +49,19 @@ const SAVED = new Map<string, Plan>();
 export const GENERATED_PREFIX = 'mine-';
 export const isGeneratedId = (id: string | undefined): boolean => !!id && id.startsWith(GENERATED_PREFIX);
 
+/** The focus picks a move trains as a main muscle, by today's muscle facts; null when it is not a lift. */
+const trainsNow = (id: string) => {
+  const profile = profileFor(id);
+  return profile.role === 'lift' ? focusFacts(id, profile).picks : null;
+};
+
 /**
  * A generated plan definition (the shipped JSON shape) as a Plan, or undefined when it is not one
  * this app can run: a wrong id, an exercise it does not know, a day with nothing in it.
  */
 export function definitionPlan(raw: unknown): Plan | undefined {
   try {
-    const plan = normalizePlan(raw, resolvePlanExercise);
+    const plan = normalizePlan(raw, resolvePlanExercise, trainsNow);
     if (!isGeneratedId(plan.id) || !plan.days.length || plan.days.some((d) => !d.blocks.length)) return undefined;
     return plan;
   } catch {

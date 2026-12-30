@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; every item is a repeat that is on the open list (reports/codex/open-bugs-1201.md) or already fixed.
+
 1. **MAJOR — STILL OPEN, not reproduced: A conflicting set may be omitted at Finish.**  
    [rowLog.ts:85](/Users/rabah/projects/anygym/src/screens/workout/rowLog.ts:85), [workoutFinish.ts:122](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:122)
 

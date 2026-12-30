@@ -3,6 +3,7 @@
 // <img> that fails logs an error in WebKit. So offline, a photo is only ever drawn from the cache:
 // each frame is looked up first, and a frame the cache does not hold is simply not drawn.
 import { onPageReturn, pageLeaving } from '../ui/pageLeaving';
+import { isRightKind } from './rightKind';
 
 /** One picture: its candidate URLs, preferred first (WebP, then its JPG twin). */
 export type Frame = readonly string[];
@@ -18,7 +19,15 @@ type Match = (url: string) => Promise<unknown>;
 // "not kept": the caller keeps checking and asks again when the page is back (lookUpFrames). The one
 // page-leaving source is src/ui/pageLeaving.ts (pagehide; pageshow or visible again ends it).
 const SKIPPED = Symbol('page away');
-const defaultMatch: Match = (url) => (pageLeaving() ? Promise.resolve(SKIPPED) : typeof caches === 'undefined' ? Promise.resolve(undefined) : caches.match(url));
+/** Kept files that did not draw in this visit (photoBroken): not used again until the answers are forgotten. */
+const broken = new Set<string>();
+const defaultMatch: Match = async (url) => {
+  if (pageLeaving()) return SKIPPED;
+  if (typeof caches === 'undefined' || broken.has(url)) return undefined;
+  const hit = await caches.match(url);
+  // A Wi-Fi sign-in page an older build kept is no photo (rightKind.ts): as good as not kept.
+  return hit && (await isRightKind(url, hit)) ? hit : undefined;
+};
 
 /** The cache lookup used by default (exported for the tests). */
 export const matchCached = (url: string) => defaultMatch(url);
@@ -86,8 +95,20 @@ let forgets = 0;
 export const framesKey = (frames: readonly Frame[]) => frames.map((f) => f.join('|')).join('||');
 export const knownFrames = (key: string) => answered.get(key);
 export const rememberFrames = (key: string, urls: (string | null)[]) => void answered.set(key, urls);
-/** Back online: photos shown from now on get kept, so earlier offline answers may be stale. */
-export const forgetFrames = () => {
+const dropAnswers = () => {
   forgets++;
   answered.clear();
 };
+/** Back online: photos shown from now on get kept, so earlier offline answers may be stale. */
+export const forgetFrames = () => {
+  broken.clear();
+  dropAnswers();
+};
+/** This kept file did not draw (deleted since, or not a picture inside): every later lookup passes it by. */
+export const photoBroken = (url: string) => {
+  broken.add(url);
+  dropAnswers();
+};
+// One listener for the whole app: the signal may come back while no demo is on the screen. It is added
+// before any view's own, so a view asking on the same event already finds the old answers gone.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('online', forgetFrames);

@@ -5,10 +5,11 @@ import { cleanName } from '../lib/profileName';
 import { getProfile } from './intake';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { Profile } from './types';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 export async function setProfileName(raw: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<Profile> {
   const name = cleanName(raw);
-  return db.transaction('rw', db.profile, db.gyms, async () => {
+  return writeFreeingRoom(db, [db.profile, db.gyms], async () => {
     const existing = await getProfile(db);
     const gyms = await db.gyms.orderBy('createdAt').toArray();
     const unit = (gyms.find((g) => g.isActive) ?? gyms[0])?.unit ?? 'lb';

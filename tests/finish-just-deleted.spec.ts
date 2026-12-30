@@ -3,6 +3,7 @@
 import { expect, test, type Page } from './fixtures';
 import { UNDO_MS } from '../src/lib/undoQueue';
 import { waitOutCloseGuard } from './helpers/touch';
+import { backElsewhere } from './helpers/undo';
 import { bar185, dbAll, exerciseView, loggedRows, logSets, quickWith, seedFinished, squat, watchErrors } from './workout-helpers';
 
 test.use({ finishAsk: 'ask' });
@@ -231,4 +232,40 @@ test('Undo tapped just before Finish: the set is back and nothing is asked', asy
   await anyway(page).tap();
   await expect(page).toHaveURL(/\/done$/);
   expect(await mySets(page)).toHaveLength(2);
+});
+
+test('nothing left but an older deleted set and one just deleted: Bring it back answers for the older one, then the newer is asked about', async ({ page }) => {
+  await justDeleted(page, 1, 1);
+  await page.reload();
+  const view = exerciseView(page, 'barbell-back-squat');
+  await expect(view.getByTestId('set-todo').first()).toBeVisible();
+  await logSets(page, view, 1);
+  await removeRow(page, 0);
+  await expect.poll(() => tombstones(page)).toBe(2);
+  await finish(page).tap();
+  await expect(question(page)).toContainText('Keep the set you deleted?');
+  await expect(question(page)).toContainText('may have closed');
+  await pastTheWindow(page);
+  await question(page).getByRole('button', { name: 'Bring it back' }).tap();
+  await expect.poll(async () => (await mySets(page)).length).toBe(1);
+  await expect(question(page)).toBeVisible();
+  await expect(question(page)).not.toContainText('may have closed');
+  expect(await tombstones(page)).toBe(1);
+  await waitOutCloseGuard(page);
+  await question(page).getByRole('button', { name: 'Bring it back' }).tap();
+  await expect(page).toHaveURL(/\/done$/);
+  expect(await mySets(page)).toHaveLength(2);
+});
+
+test('a set just deleted, brought back in another open copy while this one asks: Keep it deleted leaves it there', async ({ page }) => {
+  await justDeleted(page, 2, 1);
+  await finish(page).tap();
+  await anyway(page).tap();
+  await expect(question(page)).toBeVisible();
+  await waitOutCloseGuard(page);
+  await backElsewhere(page);
+  await question(page).getByRole('button', { name: 'Keep it deleted' }).tap();
+  await expect(page.getByText('Could not keep that set deleted')).toBeVisible();
+  expect(await mySets(page)).toHaveLength(2);
+  await expect(page).not.toHaveURL(/\/done$/);
 });

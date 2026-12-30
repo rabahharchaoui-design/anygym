@@ -1,5 +1,5 @@
 {
- "about": "SPEC 4.5. The source data only says \"shoulders\"; the drawing has front and rear delt shapes. Every catalog exercise that lists shoulders says here which part it means: front, rear, side (drawn on the front delt shape, text says side delts), rotator cuff (text only), or leave out when the shoulders only steady the weight. labels replaces the text for one muscle when the exercise is more specific than the source (upper chest on an incline). Checked by src/lib/__tests__/muscles.test.ts.",
+ "about": "SPEC 4.5. The source data only says \"shoulders\"; the drawing has front and rear delt shapes. Every catalog exercise that lists shoulders says here which part it means: front, rear, side (drawn on the front delt shape, text says side delts), rotator cuff (text only), or leave out when the shoulders only steady the weight. labels replaces the text for one muscle when the exercise is more specific than the source (upper chest on an incline). primary and secondary replace the source's whole list when the move's own steps show it is wrong. Checked by src/lib/__tests__/muscles.test.ts.",
  "exercises": {
   "Ab_Roller": {
    "shoulders": "leave out",
@@ -11,7 +11,8 @@
   },
   "Back_Flyes_-_With_Bands": {
    "shoulders": "rear",
-   "why": "Pulling the arms back works the rear delts."
+   "secondary": ["middle back"],
+   "why": "Pulling the arms back works the rear delts. The arms stay straight the whole way, so the triceps do not move the band."
   },
   "Barbell_Bench_Press_-_Medium_Grip": {
    "shoulders": "front",
@@ -124,7 +125,8 @@
   },
   "Lying_Dumbbell_Tricep_Extension": {
    "shoulders": "leave out",
-   "why": "The upper arm stays still, so the shoulders only steady it; not a target."
+   "secondary": [],
+   "why": "The upper arm stays still, so the shoulders and chest only steady it; not a target."
   },
   "Machine_Bench_Press": {
    "shoulders": "front",
@@ -190,6 +192,11 @@
    "shoulders": "side",
    "why": "Pulling the elbows up and out works the side delts. The drawing has no side delt shape, so the front delt shape lights up and the text says side delts."
   },
+  "Split_Squats": {
+   "primary": ["quadriceps"],
+   "secondary": ["calves", "glutes", "hamstrings"],
+   "why": "The steps are a jumping lunge: the knees bend and drive back up, which is the quads first, as on every other lunge."
+  },
   "Standing_Low-Pulley_Deltoid_Raise": {
    "shoulders": "side",
    "why": "A one arm cable raise out to the side works the side delts. The drawing has no side delt shape, so the front delt shape lights up and the text says side delts."
@@ -200,7 +207,8 @@
   },
   "Standing_One-Arm_Dumbbell_Triceps_Extension": {
    "shoulders": "leave out",
-   "why": "The upper arm stays still overhead, so the shoulder only steadies it; not a target."
+   "secondary": [],
+   "why": "The upper arm stays still overhead and only the forearm moves, so the shoulder and chest only steady it; not a target."
   },
   "Underhand_Cable_Pulldowns": {
    "shoulders": "rear",

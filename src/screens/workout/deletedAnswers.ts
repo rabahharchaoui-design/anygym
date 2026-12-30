@@ -4,13 +4,14 @@ import type { WorkoutSet } from '../../db/types';
 import { discardWorkout } from '../../hooks/discardWorkout';
 import type { DeleteUndo } from '../../lib/deleteUndo';
 import { plural } from '../../lib/words';
-import { deletesFor, letGoDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
+import { deletesFor, giveBackHeld, holdJustDeleted, letGoDeletes, ownedDeletes, recoverSession, recoveryReady, undoEnded } from './sessionRecovery';
 
-export { deletesFor };
+export { deletesFor, giveBackHeld, holdJustDeleted };
 export const TOO_LATE = 'Too late to undo';
 export const NOT_BACK = 'Could not bring that set back. Try again.';
-/** `n` of the `asked` sets are not kept deleted; the others are. */
-export const notKept = (n: number, asked: number) => `Could not keep ${asked === 1 ? 'that set' : plural(n, 'set', 'sets')} deleted`;
+/** After keepAllDeleted said false: how many of the sets asked about are not kept deleted (a cancelled one is no longer held). */
+export const notKept = (deletes: Pick<DeleteUndo<WorkoutSet>, 'canUndo'>, ids: readonly string[]) =>
+  `Could not keep ${ids.length === 1 ? 'that set' : plural(ids.filter(deletes.canUndo).length, 'set', 'sets')} deleted`;
 
 /**
  * Before an empty workout is discarded: the deleted sets the user must be asked about (left by an earlier
@@ -50,9 +51,9 @@ export async function bringBackDeleted(deletes: DeleteUndo<WorkoutSet>, ids: rea
 }
 
 /**
- * Keep it deleted: how many are NOT kept deleted. 0 once every cancellation is stored, else Finish would put
- * those sets back (PLAN 1.7i). One brought back in another open copy of the app meanwhile counts: that set stays.
+ * Keep it deleted: true once every cancellation is stored, else Finish would put those sets back (PLAN 1.7i).
+ * False too when one was brought back in another open copy of the app meanwhile: that set stays.
  */
-export async function keepAllDeleted(deletes: DeleteUndo<WorkoutSet>, ids: readonly string[]): Promise<number> {
-  return (await Promise.all(ids.map((id) => deletes.cancel(id).then(() => 0, () => 1)))).reduce<number>((a, b) => a + b, 0);
+export async function keepAllDeleted(deletes: DeleteUndo<WorkoutSet>, ids: readonly string[]): Promise<boolean> {
+  return (await Promise.all(ids.map((id) => deletes.cancel(id).then(() => true, () => false)))).every(Boolean);
 }

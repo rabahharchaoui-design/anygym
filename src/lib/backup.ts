@@ -24,7 +24,7 @@ import { bodyKind } from './intake/bodyAnswer';
 import { RECORD_CHECKS, isDraft, isMutation, isObj, knownPlates, num, oneOf, recordOf, shape, str, type Check, type Rec } from './backupChecks';
 import { plural } from './words';
 import { dayKey } from './dayKey';
-import { openRunOf, runLiveFor, runLiveOk, type BackupRunLive } from './backupRun';
+import { finishedRuns, openRunOf, runLiveFor, runLiveOk, type BackupRunLive } from './backupRun';
 
 export { RECORD_CHECKS, isDraft, isLoad } from './backupChecks';
 export { REMIND_AFTER_MS, REMIND_MIN_SESSIONS, SNOOZE_MS, backedUpIds, onlyOnPhone, reminderReason, shouldRemind, type ReminderInput } from './backupReminder';
@@ -383,14 +383,15 @@ export function parseBackup(text: string): ParseResult {
 }
 
 /** What the restore sheet says: "This backup has 12 workouts, 140 sets, 2 gyms". */
-/** `unfinishedRun`: the file holds a run not finished, which a restore brings back (TF1 decision 12). */
-export type BackupSummary = { workouts: number; sets: number; gyms: number; exportedAt: number; unfinishedRun?: boolean };
+/** `runs`: the finished runs in the file, when there are some. `unfinishedRun`: the file holds a run not finished, which a restore brings back (TF1 decision 12). */
+export type BackupSummary = { workouts: number; sets: number; gyms: number; exportedAt: number; unfinishedRun?: boolean; runs?: number };
 
-export const summarize = (b: Backup): BackupSummary => ({ workouts: b.tables.sessions.length, sets: b.tables.sets.length, gyms: b.tables.gyms.length, exportedAt: b.exportedAt, ...(openRunOf(b.tables.runs) ? { unfinishedRun: true } : {}) });
+export const summarize = (b: Backup): BackupSummary => ({ workouts: b.tables.sessions.length, sets: b.tables.sets.length, gyms: b.tables.gyms.length, exportedAt: b.exportedAt, ...finishedRuns(b.tables.runs), ...(openRunOf(b.tables.runs) ? { unfinishedRun: true } : {}) });
 
 export const workoutCount = (n: number) => plural(n, 'workout', 'workouts');
+export const runCount = (n: number) => plural(n, 'run', 'runs');
 
 export function summaryLine(s: BackupSummary): string {
   const date = new Date(s.exportedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  return `This backup has ${workoutCount(s.workouts)}, ${plural(s.sets, 'set', 'sets')}, ${plural(s.gyms, 'gym', 'gyms')}${s.unfinishedRun ? ', 1 unfinished run' : ''}, from ${date}.`;
+  return `This backup has ${workoutCount(s.workouts)}, ${plural(s.sets, 'set', 'sets')}, ${plural(s.gyms, 'gym', 'gyms')}${s.runs ? `, ${runCount(s.runs)}` : ''}${s.unfinishedRun ? ', 1 unfinished run' : ''}, from ${date}.`;
 }

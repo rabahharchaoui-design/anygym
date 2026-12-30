@@ -8,13 +8,16 @@ import { newId } from './ids';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { CoachCardRow, CoachLiftRow, EffortRow } from './coachTypes';
 import type { Profile } from './types';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 // ---------------------------------------------------------------- effort (Easy / Good / Hard)
 
 /** The tap after the last set of an exercise in this workout (null clears it). */
 export async function saveEffort(sessionId: string, exerciseId: string, effort: Effort | null, db: AnyGymDB = defaultDb, now = Date.now()): Promise<void> {
-  if (effort === null) await db.efforts.delete([sessionId, exerciseId]);
-  else await db.efforts.put({ sessionId, exerciseId, effort, at: now });
+  await writeFreeingRoom(db, [db.efforts], async () => {
+    if (effort === null) await db.efforts.delete([sessionId, exerciseId]);
+    else await db.efforts.put({ sessionId, exerciseId, effort, at: now });
+  });
 }
 
 /** This workout's tap for the exercise, and the default: the last tap on it in any workout. */
@@ -54,7 +57,7 @@ export async function applyChanges(
   /** PLAN 3.5g: Not now on the Level up card stores its hold the same way, the card marked dismissed. */
   cardState: CoachCardRow['state'] = 'used',
 ): Promise<Applied> {
-  return db.transaction('rw', db.coachLifts, db.coachChanges, db.coachCards, async () => {
+  return writeFreeingRoom(db, [db.coachLifts, db.coachChanges, db.coachCards], async () => {
     const records: ChangeRecord[] = [];
     for (const c of list) {
       const row = await db.coachLifts.get(c.key);
@@ -85,7 +88,7 @@ async function undoOne(rec: ChangeRecord, db: AnyGymDB, now: number): Promise<vo
 
 /** Undo for one lift (the Leveled up list): its old weight comes back; the change stays as undone. */
 export async function undoChange(id: string, db: AnyGymDB = defaultDb, now = Date.now()): Promise<ChangeRecord | undefined> {
-  return db.transaction('rw', db.coachLifts, db.coachChanges, async () => {
+  return writeFreeingRoom(db, [db.coachLifts, db.coachChanges], async () => {
     const rec = await db.coachChanges.get(id);
     if (!rec || rec.undoneAt !== undefined) return rec;
     await undoOne(rec, db, now);
@@ -97,7 +100,7 @@ export async function undoChange(id: string, db: AnyGymDB = defaultDb, now = Dat
 
 /** Undo for a whole card (the toast after a tap): every change goes, and the card can show again. */
 export async function undoApplied(applied: Applied, db: AnyGymDB = defaultDb, now = Date.now()): Promise<void> {
-  await db.transaction('rw', db.coachLifts, db.coachChanges, db.coachCards, async () => {
+  await writeFreeingRoom(db, [db.coachLifts, db.coachChanges, db.coachCards], async () => {
     for (const rec of [...applied.records].reverse()) {
       await undoOne(rec, db, now);
       await db.coachChanges.delete(rec.id);
@@ -145,7 +148,7 @@ export async function coachTargets(db: AnyGymDB = defaultDb): Promise<Map<string
 // ---------------------------------------------------------------- settings (Settings → Coach)
 
 async function patchCoach(patch: NonNullable<Profile['coach']>, db: AnyGymDB, now: number): Promise<Profile> {
-  return db.transaction('rw', db.profile, db.gyms, async () => {
+  return writeFreeingRoom(db, [db.profile, db.gyms], async () => {
     const existing = await getProfile(db);
     const gyms = await db.gyms.orderBy('createdAt').toArray();
     const unit = (gyms.find((g) => g.isActive) ?? gyms[0])?.unit ?? 'lb';

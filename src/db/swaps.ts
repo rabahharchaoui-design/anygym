@@ -4,6 +4,7 @@ import { applySwap, revertSwap, slotOf, swapOfRow } from '../lib/swap';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import { ANY_GYM, type SessionSwap } from './types';
 import { WorkoutFinishedError } from './workouts';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** A set of this exercise has not landed yet: swapping now could hide its failure. Nothing changed. */
 export class SwapPendingError extends Error {
@@ -55,12 +56,12 @@ async function writeAlways(slot: string, planId: string, to: string | undefined,
  * "Always use this" (`undefined` clears it). Returns the pick it replaced, for Undo.
  */
 export async function setAlwaysUse(slot: string, planId: string, to: string | undefined, db: AnyGymDB = defaultDb): Promise<string | undefined> {
-  return db.transaction('rw', db.exerciseSettings, () => writeAlways(slot, planId, to, db));
+  return writeFreeingRoom(db, [db.exerciseSettings], () => writeAlways(slot, planId, to, db));
 }
 
 /** This workout does `to` in `from`'s place; `always` also makes it the plan's pick from now on. */
 export async function swapExercise(sessionId: string, from: string, to: string, opts: { always?: boolean } = {}, db: AnyGymDB = defaultDb): Promise<SwapReceipt> {
-  return db.transaction('rw', [db.sessions, db.sets, db.journal, db.submissions, db.tombstones, db.exerciseSettings], async () => {
+  return writeFreeingRoom(db, [db.sessions, db.sets, db.journal, db.submissions, db.tombstones, db.exerciseSettings], async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt !== undefined) throw new WorkoutFinishedError();
     const ids = s.exerciseIds ?? [];
@@ -93,7 +94,7 @@ export async function swapExercise(sessionId: string, from: string, to: string, 
 
 /** Undo: the slot is what it was. Refused when the workout ended or the replacement has new sets. */
 export async function undoSwap(sessionId: string, r: SwapReceipt, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.sessions, db.sets, db.exerciseSettings], async () => {
+  await writeFreeingRoom(db, [db.sessions, db.sets, db.exerciseSettings], async () => {
     const s = await db.sessions.get(sessionId);
     if (!s || s.endedAt !== undefined) throw new WorkoutFinishedError();
     if ((await setsOfExercise(sessionId, r.to, db)) !== r.toSets) throw new SwapUndoStaleError();
@@ -108,5 +109,5 @@ export async function undoSwap(sessionId: string, r: SwapReceipt, db: AnyGymDB =
 
 /** "Stop always using this": the plan's own exercise from the next workout on. This workout stays. */
 export async function stopAlways(slot: string, planId: string, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', db.exerciseSettings, () => writeAlways(slot, planId, undefined, db));
+  await writeFreeingRoom(db, [db.exerciseSettings], () => writeAlways(slot, planId, undefined, db));
 }

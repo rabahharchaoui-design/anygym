@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; every item is a repeat that is on the open list (reports/codex/open-bugs-1201.md) or already fixed.
+
 1. **MAJOR — STILL OPEN, uncertain: Finish in another app context may omit a tapped set when the draft mirror fails.** [useLogRow.ts:57](/Users/rabah/projects/anygym/src/screens/workout/useLogRow.ts:57), [workoutFinish.ts:134](/Users/rabah/projects/anygym/src/db/workoutFinish.ts:134)
 
    Log marks the row before its journal registration, which starts after a paint. If the IndexedDB draft-mirror write fails and another context finishes during that interval, that context may see neither the submission nor its journal entry. The workout could finish without the set; the later Log then finds an ended workout. The logging context has a warning for a set that did not save, but the set is absent from the finished workout.

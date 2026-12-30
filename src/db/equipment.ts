@@ -1,10 +1,12 @@
 // Per gym, per machine weight answers (SPEC 5.3 first use prompt). Every write is transactional.
+import { saveFreeingRoom } from '../lib/storageFull';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { BarId, EquipmentWeight, Gym, PlateColors, Unit } from './types';
 import { sharedKey } from './gyms';
 import { oldSwitchFound } from './gymCheck';
-import { gymInUnit } from './gymUnitAnswers';
+import { gymInUnit, gymSwitchUndone } from './gymUnitAnswers';
 import { preserveLegacyBars } from './history';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /** Machines whose answer is also a bar weight in `gym.bars`, kept in sync in the same write. */
 const BAR_OF: Record<string, BarId> = { smith_machine: 'smith', ez_curl_bar: 'ez_curl', trap_bar: 'trap' };
@@ -36,7 +38,7 @@ export async function setEquipmentWeight(
   unit?: Unit,
 ): Promise<Gym> {
   if (!machineId || !valid(entry)) throw new Error('Invalid equipment weight');
-  return db.transaction('rw', [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
+  return saveFreeingRoom(() => db.transaction('rw', [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     if (unit !== undefined && unit !== gym.unit) throw new UnitChangedError();
@@ -52,7 +54,7 @@ export async function setEquipmentWeight(
     }
     await db.gyms.put(next);
     return next;
-  });
+  }));
 }
 
 /**
@@ -62,19 +64,19 @@ export async function setEquipmentWeight(
  */
 export async function setMachineHorns(gymId: string, machineId: string, horns: 1 | 2, db: AnyGymDB = defaultDb): Promise<Gym> {
   if (!machineId || (horns !== 1 && horns !== 2)) throw new Error('Invalid machine sides');
-  return db.transaction('rw', db.gyms, async () => {
+  return saveFreeingRoom(() => db.transaction('rw', db.gyms, async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym, machineHorns: { ...gym.machineHorns, [machineId]: horns } };
     await db.gyms.put(next);
     return next;
-  });
+  }));
 }
 
 /** Colored (IWF) plates or plain black plates in the plate drawings, per gym (Settings). */
 export async function setPlateColors(gymId: string, mode: PlateColors, db: AnyGymDB = defaultDb): Promise<Gym> {
   if (mode !== 'black' && mode !== 'color') throw new Error('Invalid plate colors');
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym, plateColors: mode };
@@ -95,7 +97,7 @@ export async function setPlateColors(gymId: string, mode: PlateColors, db: AnyGy
  */
 export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defaultDb): Promise<Gym> {
   if (unit !== 'lb' && unit !== 'kg') throw new Error('Invalid unit');
-  return db.transaction('rw', [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
+  return writeFreeingRoom(db, [db.gyms, db.sets, db.sessions, db.tombstones], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     if (gym.unit === unit) return gym;
@@ -109,17 +111,17 @@ export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defau
 }
 
 /**
- * Undo of a unit switch (3.6z A14, SPEC 13.1 undo instead of confirm): puts the gym record from
- * before the switch back as it was, plates, bars, stack step, dumbbells and answers included. Only
- * while the gym is still in the other unit; whether it is the active gym is today's. The bar ids the
+ * Undo of a unit switch (3.6z A14, SPEC 13.1 undo instead of confirm): puts the gym back as it
+ * was before the switch, plates, bars, stack step, dumbbells and answers included. What was changed
+ * since (another open copy) stays (gymSwitchUndone). Only while the gym is still in the other unit. The bar ids the
  * switch wrote onto older sets stay: they name the same bars on the gym as it was.
  */
 export async function undoGymUnit(previous: Gym, db: AnyGymDB = defaultDb): Promise<Gym> {
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(previous.id);
     if (!gym) throw new Error('Gym not found');
     if (gym.unit === previous.unit) return gym;
-    const back: Gym = { ...previous, isActive: gym.isActive };
+    const back = gymSwitchUndone(gym, previous);
     await db.gyms.put(back);
     return back;
   });

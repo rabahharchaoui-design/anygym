@@ -26,7 +26,7 @@ const managers = new Map<string, DeleteUndo<WorkoutSet>>();
 const recoveries = new Map<string, { run: Promise<Recovery>; failed: boolean }>();
 /** Per workout: the token of each set's latest deletion in this app run (PLAN 2.0e). */
 const tokens = new Map<string, Map<string, string>>();
-/** Per workout: deleted sets waiting for an answer with no Undo asked for: left by an earlier app run, or still in their window at Finish. */
+/** Per workout: deleted sets waiting for an answer with no Undo asked for: left by an earlier app run, or held while a question is open. */
 const leftOver = new Map<string, Set<string>>();
 
 /** Tokens of the deletions made in this app run: kept when the workout lets go of them (a discard and its Undo). */
@@ -38,7 +38,7 @@ const tokensOf = (sessionId: string) => {
   return t;
 };
 
-/** True when this deleted set waits for an answer without an Undo asked for: from an earlier app run (PLAN 2.0e), or held at Finish. */
+/** True when this deleted set waits for an answer without an Undo asked for: from an earlier app run (PLAN 2.0e), or held. */
 export function isLeftOver(sessionId: string, setId: string): boolean {
   return leftOver.get(sessionId)?.has(setId) ?? false;
 }
@@ -61,8 +61,8 @@ export function maybeClosedSince(sessionId: string, setId: string): boolean {
 }
 
 /**
- * Finish tapped inside a delete's Undo window: Finish drops the stored delete and the toast goes with the
- * screen, so each set still in its window is asked about first, exactly as one an earlier app run left.
+ * A question about the workout opens inside a delete's Undo window: each set still in its window is held, so
+ * its stored delete cannot run out behind the question and be missing from the discard and its Undo.
  */
 export async function holdJustDeleted(sessionId: string): Promise<string[]> {
   const ids = await deletesFor(sessionId).hold();
@@ -71,7 +71,7 @@ export async function holdJustDeleted(sessionId: string): Promise<string[]> {
 }
 
 /**
- * The person did not finish after all: the held sets are ordinary deletes again, their window a little longer
+ * The question was answered or closed: the held sets are ordinary deletes again, their window a little longer
  * than the toast that offers Undo again. Resolves with those that can still come back (not settled by another copy).
  */
 export async function giveBackHeld(sessionId: string, db: AnyGymDB = defaultDb): Promise<string[]> {

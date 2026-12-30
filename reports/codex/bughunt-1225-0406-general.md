@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 29: nothing new; every item is a repeat that is on the open list (reports/codex/open-bugs-1201.md) or already fixed.
+
 I found four issues in completed features that remain in the source. All were reported previously.
 
 1. **MAJOR — STILL OPEN: Machine settings can describe the wrong station.**  

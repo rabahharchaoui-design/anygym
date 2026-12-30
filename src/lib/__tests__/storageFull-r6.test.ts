@@ -10,6 +10,9 @@ describe('saveFreeingRoom (PLAN R6 7)', () => {
   it('knows a storage full error, also wrapped by Dexie', () => {
     expect(isStorageFull(quota())).toBe(true);
     expect(isStorageFull({ name: 'AbortError', inner: quota() })).toBe(true);
+    // A bulk write whose requests failed (Dexie's BulkError).
+    expect(isStorageFull({ name: 'BulkError', failures: [new Error('disk'), quota()] })).toBe(true);
+    expect(isStorageFull({ name: 'BulkError', failures: [new Error('disk')] })).toBe(false);
     expect(isStorageFull(new Error('disk'))).toBe(false);
     expect(isStorageFull(undefined)).toBe(false);
   });

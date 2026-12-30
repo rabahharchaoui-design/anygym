@@ -7,6 +7,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import { EQUIPMENT_IDS, type DumbbellRange, type EquipmentId, type ExerciseSetting, type Gym, type Unit } from './types';
 import { cleanGymName, presetById, type GymPresetId } from '../lib/gymPresets';
 import { validDumbbellRange } from '../lib/load';
+import { writeFreeingRoom } from './writeFreeingRoom';
 
 /**
  * PLAN 3.5j: `equipment` and `dumbbellRange`, what the user tapped in + New gym (equipment missing:
@@ -34,13 +35,13 @@ export async function addGym(input: NewGym, db: AnyGymDB = defaultDb, now = Date
   const rack = gym.equipment.includes('dumbbells') ? (input.dumbbellRange ?? null) : null;
   if (rack && !validDumbbellRange(rack)) throw new Error('Invalid dumbbell range');
   gym.dumbbellRange = rack ? { ...rack } : null;
-  await db.transaction('rw', db.gyms, () => db.gyms.add(gym));
+  await writeFreeingRoom(db, [db.gyms], () => db.gyms.add(gym));
   return gym;
 }
 
 /** A new name and city. An empty name keeps the old one; an empty city removes it. */
 export async function setGymDetails(gymId: string, patch: { name?: string; city?: string }, db: AnyGymDB = defaultDb): Promise<Gym> {
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...gym };
@@ -68,7 +69,7 @@ export async function setGymEquipment(gymId: string, equipment: readonly Equipme
   const on = new Set(equipment);
   const list = EQUIPMENT_IDS.filter((id) => on.has(id));
   if (range && !validDumbbellRange(range)) throw new Error('Invalid dumbbell range');
-  return db.transaction('rw', db.gyms, async () => {
+  return writeFreeingRoom(db, [db.gyms], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     const next: Gym = { ...withDumbbells(gym, on.has('dumbbells')), equipment: list };
@@ -120,7 +121,7 @@ export type GymDeleteReceipt = {
  * active one, the most recently used other gym takes over.
  */
 export async function deleteGym(gymId: string, db: AnyGymDB = defaultDb): Promise<GymDeleteReceipt> {
-  return db.transaction('rw', [db.gyms, db.sessions, db.sets, db.exerciseSettings], async () => {
+  return writeFreeingRoom(db, [db.gyms, db.sessions, db.sets, db.exerciseSettings], async () => {
     const gym = await db.gyms.get(gymId);
     if (!gym) throw new Error('Gym not found');
     if (await gymInUse(gymId, db)) throw new GymInUseError();
@@ -148,7 +149,7 @@ export async function deleteGym(gymId: string, db: AnyGymDB = defaultDb): Promis
  * is active after every Undo.
  */
 export async function undoDeleteGym(r: GymDeleteReceipt, db: AnyGymDB = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.gyms, db.exerciseSettings], async () => {
+  await writeFreeingRoom(db, [db.gyms, db.exerciseSettings], async () => {
     if (await db.gyms.get(r.gym.id)) return;
     const activeNow = await db.gyms.filter((g) => g.isActive).toArray();
     const takesBack = r.gym.isActive && activeNow.every((g) => g.id === r.activeAfter);

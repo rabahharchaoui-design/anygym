@@ -13,7 +13,7 @@ import { handDiscard } from '../today/discardHandover';
 import { DISCARDED, NOT_DISCARDED, refusedWords } from '../today/useDiscard';
 import { deletedToAsk, discardOver } from './deletedAnswers';
 import { returnedExercises } from './rowConflicts';
-import { holdJustDeleted } from './sessionRecovery';
+import { giveBackHeld, holdJustDeleted } from './sessionRecovery';
 import type { Workout } from './useWorkout';
 
 /** On the workout itself: a Log that did not save is on its row (Try again there). */
@@ -30,7 +30,7 @@ type Deps = {
   deleting: number;
   notice: (text: string) => void;
   /** Not finishing after all: sets deleted a moment ago get their Undo offered again (useOfferAgain). */
-  offerAgain: () => void;
+  offerAgain: (given?: readonly string[]) => void;
 };
 
 export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting, notice, offerAgain }: Deps) {
@@ -58,8 +58,9 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     // offers Try again, or Bring it back / Keep it deleted. A set deleted a moment ago is only waiting out
     // its window: "Discard workout?" as with nothing logged, never thrown away with no Undo.
     if (q.kind === 'empty' && (deleting > 0 || (await discardBlocker(sessionId).catch(() => 'failed' as const))) && !(await onlyJustDeleted().catch(() => false))) return void finishNow();
-    // Its Undo cannot be tapped behind this question: a set still in its window waits for Finish's own question.
-    if (q.kind === 'left' && deleting > 0) await holdJustDeleted(sessionId);
+    // A set still in its window never runs out behind this question: the discard then takes it, and its Undo brings it
+    // back. With sets left to do, it waits for Finish's own question about it.
+    await holdJustDeleted(sessionId);
     answered.current = false;
     guard.opened();
     setAsk(q);
@@ -76,18 +77,22 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
   const discard = async () => {
     if (finishing.current || w.sessionMissing) return;
     finishing.current = true;
+    let given: readonly string[] = [];
     try {
+      given = await giveBackHeld(sessionId); // answered: ordinary deletes again, which discardOver takes
       let d = await discardWorkout(sessionId);
+      let over: ReadonlyMap<string, string> | undefined;
       if (!d && (await discardBlocker(sessionId)) === 'deleted') {
-        const { ask: toAsk, over } = await deletedToAsk(sessionId);
-        if (!toAsk.length) d = await discardOver(sessionId, over);
+        const found = await deletedToAsk(sessionId);
+        if (!found.ask.length) d = await discardOver(sessionId, (over = found.over));
       }
       if (!d) {
         finishing.current = false;
-        const why = await discardRefusal(sessionId);
+        const why = await discardRefusal(sessionId, { over });
         // Deleted meanwhile in another open copy of the app: its question comes first, as on Finish.
         if (why === 'deleted') return void finishNow();
         notice(refusedWords(why, NOT_SAVED_HERE));
+        offerAgain(given); // after those words
         return;
       }
       // Exactly Today's Discard: nothing else is cleared, so its Undo brings the workout back as it was.
@@ -96,6 +101,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
     } catch {
       finishing.current = false;
       notice(NOT_DISCARDED);
+      offerAgain(given);
     }
   };
 
@@ -110,7 +116,7 @@ export function useFinishAsk({ w, sessionId, go, finishing, finishNow, deleting,
       setAsk(null);
       offerAgain();
     },
-    keepGoing: answer(offerAgain),
+    keepGoing: answer(() => offerAgain()),
     finishAnyway: answer(() => void finishNow()),
     discard: answer(() => void discard()),
   };
