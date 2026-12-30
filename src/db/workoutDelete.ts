@@ -1,6 +1,7 @@
 // Deleting a set and putting it back (Undo), with the order counter they share (split from workouts.ts, PLAN 3.6x).
 import { UNDO_MS } from '../lib/undoQueue';
 import { saveFreeingRoom } from '../lib/storageFull';
+import { putBackInPlace } from './exercisePlace';
 import { newId } from './ids';
 import { db as defaultDb, type AnyGymDB } from './schema';
 import type { WorkoutSet } from './types';
@@ -80,8 +81,8 @@ export async function restoreSet(set: WorkoutSet, db: AnyGymDB = defaultDb, opts
     }
     await seedCounter(record.sessionId, db, record.order + 1);
     await db.sets.put({ ...record });
-    // The exercise is a member of the workout again if it was removed while this Undo was waiting (PLAN 2.0j).
-    if (!(session.exerciseIds ?? []).includes(record.exerciseId)) await db.sessions.put({ ...session, exerciseIds: [...(session.exerciseIds ?? []), record.exerciseId] });
+    // The exercise is a member of the workout again, in its place, if it was removed while this Undo was waiting (PLAN 2.0j).
+    if (!(session.exerciseIds ?? []).includes(record.exerciseId)) await db.sessions.put({ ...session, exerciseIds: putBackInPlace(session.id, session.exerciseIds ?? [], record.exerciseId, Infinity) });
     // Restored: its tombstone and Undo intent are used up in the same transaction.
     const deletion = opts.ifTombstone ? (await db.tombstones.get(record.id))?.token : undefined;
     await db.tombstones.delete(record.id);
