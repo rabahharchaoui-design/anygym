@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { dbAll, navIdle, usePlan, watchErrors } from './workout-helpers';
 import { exercisesForRegion, type NamedCatalogMuscles } from '../src/lib/muscleExercises';
-import type { MuscleOverrides } from '../src/lib/muscles';
+import { resolveMuscles, type MuscleOverrides } from '../src/lib/muscles';
 
 // PLAN 2.2c: tap a muscle on the map, see the catalog exercises that work it as primary, open one.
 // Day 1 of the five day split starts on Barbell Back Squat (variant of Barbell_Squat, quads primary).
@@ -85,7 +85,7 @@ test('workout: tap quads, the list of quad exercises opens, one opens its sheet,
   const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-id')!));
   // Exactly the catalog exercises with quads as a primary muscle: nothing more, nothing less.
   expect([...ids].sort()).toEqual(quads.map((q) => q.id).sort());
-  for (const id of ids) expect(CATALOG.find((e) => e.id === id)!.primaryMuscles).toContain('quadriceps');
+  for (const id of ids) expect(resolveMuscles(CATALOG.find((e) => e.id === id), OVERRIDES)!.primary.map((t) => t.muscle), id).toContain('quadriceps');
   // The plan's exercises first (marked "In your plan"), then A to Z.
   const names = await rows.evaluateAll((els) => els.map((e) => e.querySelector('[class*="name"]')!.textContent!));
   const marked = await rows.evaluateAll((els) => els.map((e) => (e.textContent ?? '').includes('In your plan')));
