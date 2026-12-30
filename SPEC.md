@@ -301,6 +301,7 @@ Big map of where you are (dark style), one huge Start button, and a row of run t
 - Bottom controls: "Pause" as the biggest words over the ice blue line, then "Hold to end" as small words over a track that fills while held (1 second hold, no accidental ends) and "Lock" as a word (prevents accidental taps). No round buttons.
 - **Pocket mode:** Screen Wake Lock keeps the screen on, and the UI dims to near black after 10 seconds with no touch (tap to wake). Shown once before the first run: "Keep AnyGym open with the screen on. Your music keeps playing. Locking the phone pauses GPS."
 - Gaps: if GPS stops (phone locked, app switched), the route shows a dashed gap and the time in the gap is not counted as moving time. Never draw a fake straight line through a gap.
+- Location off (the owner, Dec 30): a run with Location off for AnyGym keeps only time, and its clock keeps counting while the phone is locked or the app is hidden. There is no GPS to lose, so no gap is taken out.
 
 ### 12.3 GPS processing (pure functions in src/lib/gps.ts, fully unit tested with synthetic tracks)
 - `navigator.geolocation.watchPosition` with enableHighAccuracy, maximumAge 0.
