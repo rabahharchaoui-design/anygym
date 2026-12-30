@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 30 10:42 PM: NEEDS FIXES, not merged: conflicts with the Dec 30 run words fix (c4429fc3), which kept 'Location is off for AnyGym' without 'time on hold' on purpose; the new wording is a call for the owner.
 # Codex backup build of PLAN item OBdeniedhold
 Branch: codex-build-OBdeniedhold-1226-1626 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-OBdeniedhold-1226-1626
 Changes:  3 files changed, 87 insertions(+), 1 deletion(-)

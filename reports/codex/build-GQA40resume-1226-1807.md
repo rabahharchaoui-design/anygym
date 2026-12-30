@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 30 10:42 PM: NEEDS FIXES, not merged: the bug is still on s4-run, but with a plan missing for good the workout could not be finished (from reading the code). Block only while the registry has failed.
 # Codex backup build of PLAN item GQA40resume
 Branch: codex-build-GQA40resume-1226-1807 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA40resume-1226-1807
 Changes:  2 files changed, 90 insertions(+), 2 deletions(-)
