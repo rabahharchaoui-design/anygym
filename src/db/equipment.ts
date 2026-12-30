@@ -4,7 +4,7 @@ import { db as defaultDb, type AnyGymDB } from './schema';
 import type { BarId, EquipmentWeight, Gym, PlateColors, Unit } from './types';
 import { sharedKey } from './gyms';
 import { oldSwitchFound } from './gymCheck';
-import { gymInUnit } from './gymUnitAnswers';
+import { gymInUnit, gymSwitchUndone } from './gymUnitAnswers';
 import { preserveLegacyBars } from './history';
 import { writeFreeingRoom } from './writeFreeingRoom';
 
@@ -111,9 +111,9 @@ export async function setGymUnit(gymId: string, unit: Unit, db: AnyGymDB = defau
 }
 
 /**
- * Undo of a unit switch (3.6z A14, SPEC 13.1 undo instead of confirm): puts the gym record from
- * before the switch back as it was, plates, bars, stack step, dumbbells and answers included. Only
- * while the gym is still in the other unit; whether it is the active gym is today's. The bar ids the
+ * Undo of a unit switch (3.6z A14, SPEC 13.1 undo instead of confirm): puts the gym back as it
+ * was before the switch, plates, bars, stack step, dumbbells and answers included. What was changed
+ * since (another open copy) stays (gymSwitchUndone). Only while the gym is still in the other unit. The bar ids the
  * switch wrote onto older sets stay: they name the same bars on the gym as it was.
  */
 export async function undoGymUnit(previous: Gym, db: AnyGymDB = defaultDb): Promise<Gym> {
@@ -121,7 +121,7 @@ export async function undoGymUnit(previous: Gym, db: AnyGymDB = defaultDb): Prom
     const gym = await db.gyms.get(previous.id);
     if (!gym) throw new Error('Gym not found');
     if (gym.unit === previous.unit) return gym;
-    const back: Gym = { ...previous, isActive: gym.isActive };
+    const back = gymSwitchUndone(gym, previous);
     await db.gyms.put(back);
     return back;
   });
