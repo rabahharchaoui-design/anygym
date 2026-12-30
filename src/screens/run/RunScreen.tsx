@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { runEngine, useRunEngine } from '../../hooks/useRunEngine';
 import { warmVoicePack } from '../../hooks/voiceWarm';
 import { useLiveReading } from '../../hooks/useLiveReading';
-import { distanceWithUnit, holdNote, liveNote, type LiveRun as LiveRunState } from '../../lib/run';
+import { distanceWithUnit, holdNote, type LiveRun as LiveRunState } from '../../lib/run';
 import { formatElapsed } from '../../lib/timer';
 import { useReducedMotionLive } from '../../ui/useReducedMotionLive';
 import { LiveRun } from './LiveRun';
@@ -38,6 +38,6 @@ export function RunScreen() {
  */
 function HiddenRun({ live, onOpen, reduceMotion }: { live: LiveRunState; onOpen: () => void; reduceMotion: boolean }) {
   const reading = useLiveReading(live);
-  const going = { readout: `${reading.timeOnly ? '' : `${distanceWithUnit(reading.distanceM, live.unit)} · `}${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused', note: holdNote(liveNote(live, reading.status, Date.now())) };
+  const going = { readout: `${reading.timeOnly ? '' : `${distanceWithUnit(reading.distanceM, live.unit)} · `}${formatElapsed(reading.movingSec)}`, paused: reading.status === 'paused', note: holdNote(live, reading.status, Date.now()) };
   return <RunStart going={going} onOpen={onOpen} reduceMotion={reduceMotion} />;
 }

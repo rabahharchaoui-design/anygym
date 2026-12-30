@@ -50,12 +50,27 @@ describe('liveNote (PLAN 4.4f 2)', () => {
   });
 });
 
-describe('holdNote (audit, Dec 30): the hidden run card says only that the time is on hold', () => {
-  it('GPS lost, moving or auto paused: the same words; auto paused with fresh GPS, or nothing to say: none', () => {
-    const run = autoPaused();
-    expect(holdNote(note(run, 51 + GAP_SEC))).toEqual({ tone: 'wait', text: 'GPS lost · time on hold' });
-    expect(holdNote(note(run, 51))).toBeNull();
-    expect(holdNote(null)).toBeNull();
-    expect(holdNote({ tone: 'paused', text: 'Paused' })).toBeNull();
+describe('holdNote (audit, Dec 30): the hidden run card says why its clock is held, and nothing else', () => {
+  const hold = (run: LiveRun, nowSec: number) => holdNote(run, readTracker(run.tracker).status, T0 + nowSec * 1000);
+  const moving = () => {
+    let run = startLive({ id: 'h', now: T0, setup: DEFAULT_RUN_SETUP, unit: 'km', autoPause: true });
+    for (let t = 0; t <= 30; t += 2) run = fix(run, t, t * 3);
+    return run;
+  };
+  const denied = (run: LiveRun, sec: number) => liveStep(run, { type: 'gps', trouble: 'denied', now: T0 + sec * 1000 });
+
+  it('GPS lost, moving or auto paused: GPS lost; none before that, and none when paused by hand', () => {
+    expect(hold(moving(), 31 + GAP_SEC)?.text).toBe('GPS lost · time on hold');
+    expect(hold(autoPaused(), 51 + GAP_SEC)?.text).toBe('GPS lost · time on hold');
+    expect(hold(moving(), 30 + GAP_SEC)).toBeNull();
+    expect(hold(autoPaused(), 51)).toBeNull();
+    expect(hold(liveStep(moving(), { type: 'pause', now: T0 + 31_000 }), 90)).toBeNull();
+  });
+
+  it('location refused during the run: held with the line that says so; a run timed from the start is never held', () => {
+    expect(hold(denied(moving(), 32), 40)).toBeNull();
+    expect(hold(denied(moving(), 32), 31 + GAP_SEC)?.text).toBe('Location is off for AnyGym');
+    const timed = denied(startLive({ id: 't', now: T0, setup: DEFAULT_RUN_SETUP, unit: 'km', autoPause: true }), 0);
+    expect(hold(timed, 90)).toBeNull();
   });
 });

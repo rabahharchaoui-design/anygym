@@ -4,14 +4,14 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { largestTextExact } from './helpers/largeText';
-import { fix, holdClock, live, move, startRun, wakeHeld, type Runner } from './helpers/run';
+import { failWatches, fix, fixOnNewest, heldGps, holdClock, live, move, pocketSeen, startRun, T0, wakeHeld, type Runner } from './helpers/run';
 import { stubTiles } from './helpers/tiles';
 
 const WORDS = 'GPS lost · time on hold';
 const SHOTS = process.env.SHOTS_GPS_WORDS;
 
 test.use({ serviceWorkers: 'block', locale: 'en-GB' });
-test.skip(() => !['iPhone 15', 'iPhone SE'].includes(test.info().project.name), 'iPhone 15 and iPhone SE');
+test.skip(() => !test.info().project.name.startsWith('iPhone'), 'the three iPhones');
 
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
@@ -22,7 +22,7 @@ async function shot(page: Page, name: string) {
 const seconds = (text: string) => text.match(/(\d+(?::\d\d)+)/)![1]!.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
 
 /** Second by second through a lost signal: the clock steps back once, and at that moment the words are there. */
-async function throughTheGap(page: Page, numbers: Locator, words: Locator) {
+async function throughTheGap(page: Page, numbers: Locator, words: Locator, said = WORDS) {
   let seen = seconds(await numbers.innerText());
   let back = 0;
   for (let s = 0; s < 20; s++) {
@@ -30,7 +30,7 @@ async function throughTheGap(page: Page, numbers: Locator, words: Locator) {
     const now = seconds(await numbers.innerText());
     if (now < seen) {
       back++;
-      await expect(words, 'the step back is never without its words').toHaveText(WORDS, { timeout: 1000 });
+      await expect(words, 'the step back is never without its words').toHaveText(said, { timeout: 1000 });
     } else if (!back) await expect(words, 'no words while the clock counts').toBeEmpty();
     seen = now;
   }
@@ -130,4 +130,32 @@ test('hidden run: the card says the time is on hold when its clock steps back, a
   await page.getByTestId('live-hide').tap();
   await expect(card).toContainText('Run paused');
   await expect(words).toBeEmpty();
+});
+
+test('hidden run, location refused while it goes: the card says so when its clock steps back', async ({ page }) => {
+  await stubTiles(page);
+  await heldGps(page);
+  await pocketSeen(page);
+  await page.clock.install({ time: T0 });
+  await page.goto('./#/run');
+  await page.getByTestId('run-start').tap();
+  await expect(live(page)).toBeVisible({ timeout: 8000 });
+  await holdClock(page);
+  for (let north = 0; north <= 120; north += 15) {
+    await fixOnNewest(page, north);
+    await page.clock.runFor(5000);
+  }
+  await wakeHeld(page);
+  await page.getByTestId('live-hide').tap();
+  const numbers = page.getByTestId('run-going-readout');
+  const words = page.getByTestId('run-going-note');
+  await expect(numbers).toBeVisible();
+  await failWatches(page, 1);
+  await throughTheGap(page, numbers, words, 'Location is off for AnyGym');
+  await shot(page, 'card-location-off');
+  // The narrowest phone too, at the largest text.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await largestTextExact(page);
+  await wordsFit(page, words, page.getByTestId('run-going'), numbers);
+  await shot(page, 'card-location-off-320-large-text');
 });
