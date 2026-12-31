@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 31 10:36 AM: NOT READY, not merged. Its own notes say verification is incomplete; its unit failures and unfinished phone run happened on a machine loaded by several suites at once, so they prove nothing either way. App code (src/lib/reporting/preferences.ts, SettingsScreen.tsx) with a new 'Try again' state: needs a clean test run and a review after the beta ship.
 # Codex backup build of PLAN item GQA52crashprefread
 Branch: codex-build-GQA52crashprefread-1231-0338 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-GQA52crashprefread-1231-0338
 Changes:  4 files changed, 182 insertions(+), 27 deletions(-)

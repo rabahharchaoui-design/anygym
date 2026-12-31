@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 31 10:36 AM: five repeats marked STILL OPEN by the report itself, none new; all on open-bugs-1201.md (journal slot change deferred to v1.1, the rest unreproduced races or MINOR).
+
 At checkout `ded8421d`, I found **one previously reproduced set-loss issue and four other still-open risks** in the built save and recovery flows. The remaining races are source-review findings, not reproduced in this review. All involve two open copies of the app or unusual update timing.
 
 1. **MAJOR — STILL OPEN: Conflicting Logs can lose a submitted set.**  
