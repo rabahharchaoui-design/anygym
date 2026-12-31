@@ -28,7 +28,9 @@ const measure = (title: Locator) =>
   title.evaluate((el) => {
     const s = getComputedStyle(el);
     const box = el.getBoundingClientRect();
-    return { size: parseFloat(s.fontSize), lines: el.clientHeight / parseFloat(s.lineHeight), over: el.scrollWidth - el.clientWidth, right: box.right - innerWidth, cut: el.scrollHeight > el.clientHeight + 4 };
+    // Chromium counts letters reaching past the tight line height in scrollHeight (6 px at 49 px), so the allowance
+    // grows with the font. A hidden line adds at least 0.95em, so a real cut is still caught.
+    return { size: parseFloat(s.fontSize), lines: el.clientHeight / parseFloat(s.lineHeight), over: el.scrollWidth - el.clientWidth, right: box.right - innerWidth, cut: el.scrollHeight > el.clientHeight + Math.max(4, parseFloat(s.fontSize) * 0.2) };
   });
 type Got = Awaited<ReturnType<typeof measure>>;
 
