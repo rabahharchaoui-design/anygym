@@ -66,9 +66,8 @@ test('B1 B2 (PLAN 3.5): a race goal gets Your plan built from the answers: the c
     const heights = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
     expect(new Set(heights).size).toBe(1);
   }
-  // The curated plans that fit stay one tap away.
-  await page.getByTestId('reveal-plan-five-day-split').scrollIntoViewIfNeeded();
-  await expect(page.getByTestId('reveal-plan-five-day-split')).toBeInViewport({ ratio: 1 });
+  // Issue 19: a shipped plan with squats, lunges and leg extensions is no choice for sore knees.
+  await expect(page.getByTestId('reveal-plan-five-day-split')).toHaveCount(0);
   const minutes = /~(\d+) min/.exec((await rows.first().textContent())!)![1]!;
   await revealPrimary(page).tap();
   await expect(page).toHaveURL(/#\/$/);

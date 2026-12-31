@@ -2,16 +2,17 @@
 // minutes really is shorter, else "Your plan" as the plan has it. Pure. Moved out of quick.ts (code organization).
 import type { Concept, PlanPart, QuickDeps, QuickItem } from './quick';
 import { type DayTrim, applyTrim } from './timeBudget';
-import { gymLacks } from './missingGear';
 import type { GymKit } from './picker';
 import { JOINT_WORD, gearOf, mainMuscles, quickAvoids } from './quickShow';
+import { whyAtStart } from './quickWhy';
+import { standIn } from './standIn';
 import { withNotes } from './quickNotes';
 import { type Plan, type PlanBlock, type PlanDay, blockRest, estimateDayMinutes, itemTarget } from './plans';
 import { type Profile, canPair, easyOnAvoids, isCompound, isHeavy } from './order';
 import { SLACK, quickMinutes } from './quickStyles';
 import { adaptDay } from './adaptDay';
-import { requiresOf, swapCandidates, workoutIdOf } from './swap';
-import { wordList } from './quickWhy';
+import { neverRule } from './neverList';
+import { yourJoints } from './gapWords';
 import { dayWorkout, finisherId, isStretchName } from './planWorkout';
 import { rankSoft, sureGear } from './quickDeck';
 
@@ -127,7 +128,7 @@ export function fitPlanDay(
 /**
  * "Your Pull day, short": the plan day as this gym does it (adaptDay, like Start), only its working
  * lifts with a sure demo and sure gear (one without gets a same pattern swap that has them, else it
- * is left out), then trimmed to the minutes the SPEC 7.4 way. Warm ups and stretches have no demo
+ * is left out; an "Always use this" pick stays, as at Start), then trimmed to the minutes the SPEC 7.4 way. Warm ups and stretches have no demo
  * here: left out. null when fewer than 3 lifts remain.
  */
 export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept | null {
@@ -135,16 +136,19 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
   const day = plan.days[dayIndex];
   if (!day) return null;
   const data = deps.data;
-  const neverKeys = new Set((input.never ?? []).map(data.sameAs));
-  const ok = (id: string) => !neverKeys.has(data.sameAs(id)) && deps.usable(id) && sureGear(data, id, gym) && !quickAvoids(input.easyOn, deps.profile(id));
+  const never = neverRule(data, input.never);
+  const shows = (id: string) => deps.usable(id) && sureGear(data, id, gym) && !quickAvoids(input.easyOn, deps.profile(id));
   const entries = dayWorkout(plan, dayIndex, weekIndex);
   const unique = entries.filter((e, i) => entries.findIndex((x) => x.exerciseId === e.exerciseId) === i);
-  const adapted = adaptDay(data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)));
+  const adapted = adaptDay(data, unique, gym, input.always ?? {}, (id) => easyOnAvoids(input.easyOn, deps.profile(id)), never);
   const currentOf = new Map(unique.map((e) => [e.exerciseId, e.exerciseId]));
   const noFit = new Set<string>();
+  /** "Always use this" is their own word: it stays, as at Start. */
+  const picked = new Set<string>();
   for (const sw of adapted.swaps) {
     currentOf.set(sw.slot, sw.current);
     if (sw.noFit) noFit.add(sw.slot);
+    if (sw.always) picked.add(sw.slot);
   }
   const drop: string[] = [];
   const swapTo = new Map<string, string>();
@@ -159,9 +163,9 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
       continue;
     }
     const cur = currentOf.get(slot)!;
-    if (ok(cur)) continue;
+    if (picked.has(slot) || (!never(cur) && shows(cur))) continue;
     const mode = e.seconds !== undefined && e.reps === undefined ? 'seconds' : 'reps';
-    const pick = rankSoft(swapCandidates(data, cur, gym, { mode, exclude: taken().filter((x) => x !== cur) }).map(workoutIdOf).filter(ok), input.soft)[0];
+    const pick = rankSoft(standIn(data, cur, gym, { mode, exclude: taken().filter((x) => x !== cur), avoid: (id) => !shows(id) }, never).all, input.soft)[0];
     // 3.5d: a stand in never makes a heavy lift part of a plan pair (SPEC 22 rule 5): it is left out instead.
     const block = day.blocks.find((b) => b.items.some((x) => x.exerciseId === slot));
     const inHeavyPair = !!block && block.kind === 'pair' && block.items.length > 1 && (isHeavy(deps.profile(pick ?? cur)) || block.items.some((x) => x.exerciseId !== slot && isHeavy(deps.profileOf(x.exerciseId, x.name))));
@@ -197,11 +201,11 @@ export function planConcept(input: PlanConceptInput, deps: QuickDeps): Concept |
   const part: PlanPart = { planId: plan.id, dayIndex, weekIndex, day, trim };
   // 3.5b round 4 (M10): a plan move put in for the plan's own says why the plan's one is not here.
   const whyReplaced = (slot: string): string => {
-    const missing = gymLacks(requiresOf(data, slot), gym);
-    if (missing) return missing;
-    if (neverKeys.has(data.sameAs(slot))) return 'you asked never to see it';
+    const atStart = whyAtStart(data, slot, picked.has(slot), gym);
+    if (atStart) return atStart;
+    if (never(slot)) return 'you asked never to see it';
     const joints = (input.easyOn ?? []).filter((j) => JOINT_WORD[j] && quickAvoids([j], deps.profile(slot)));
-    if (joints.length) return `easy on your ${wordList(joints.map((j) => JOINT_WORD[j]!), 2)}`;
+    if (joints.length) return `easy on ${yourJoints(joints, 2)}`;
     return 'this one has a demo we can show you';
   };
   const items = planItems(part, deps, (slot) => currentOf.get(slot) ?? slot, (slot) => swapTo.get(slot), whyReplaced);

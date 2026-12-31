@@ -41,7 +41,7 @@ export function useRestorePick() {
   /** Closes the sheet after a restore and returns what to say about it. */
   const finish = (result: RestoreResult, mode: RestoreMode): string => {
     // Open bug Dec 11: Merge also says how many of the file's workouts were already here, left as they are.
-    const text = restoredWords(mode, result.workouts, backup?.tables.sessions.length ?? result.workouts, !!result.run);
+    const text = restoredWords(mode, result.workouts, backup?.tables.sessions.length ?? result.workouts, !!result.run, result.runs);
     setBackup(null);
     // TF1 decision 12: a run not finished came back; the Run tab asks for it again, as at app start.
     if (result.run) void import('../../hooks/runEngine').then((m) => m.runEngine.forgetRestore());

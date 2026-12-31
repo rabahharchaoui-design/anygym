@@ -23,6 +23,12 @@ export function restorableRuns<T extends Pick<Run, 'startedAt' | 'endedAt'>>(run
   return runs.filter((r) => r.endedAt !== undefined || r === open);
 }
 
+/** How many of `runs` are finished, as the field a restore's result and preview carry: absent when none. */
+export function finishedRuns(runs: readonly Pick<Run, 'endedAt'>[]): { runs?: number } {
+  const n = runs.filter((r) => r.endedAt !== undefined).length;
+  return n ? { runs: n } : {};
+}
+
 /** The saved state to put in a backup: only when it belongs to the run in progress in the same file. */
 export function runLiveFor(runs: readonly Pick<Run, 'id' | 'startedAt' | 'endedAt'>[], snapshot: string | null | undefined): BackupRunLive | undefined {
   const open = openRunOf(runs);

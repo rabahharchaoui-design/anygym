@@ -226,6 +226,13 @@ describe('brought back in another copy while this one asked', () => {
     expect((await m.db.sets.toArray()).map((x) => x.id)).toEqual(['set-1']);
     expect(await m.db.tombstones.count()).toBe(0);
   });
+
+  it('the notice is true for one set and for several', () => {
+    const held = (...ids: string[]) => ({ canUndo: (id: string) => ids.includes(id) });
+    expect(m.notKept(held('a'), ['a'])).toBe('Could not keep that set deleted');
+    expect(m.notKept(held('b'), ['a', 'b'])).toBe('Could not keep 1 set deleted');
+    expect(m.notKept(held('a', 'b'), ['a', 'b'])).toBe('Could not keep 2 sets deleted');
+  });
 });
 
 describe('a Log receipt whose set was deleted for good', () => {

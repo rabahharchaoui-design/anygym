@@ -27,7 +27,7 @@ import { heldRows, restoreHeldMutations } from './mutations';
 import type { Profile, Run } from './types';
 import { RUN_LIVE_KEY } from './runs';
 import { deleteDiag } from './runDiag';
-import { openRunOf, restorableRuns } from '../lib/backupRun';
+import { finishedRuns, openRunOf, restorableRuns } from '../lib/backupRun';
 
 export class ActiveWorkoutError extends Error {
   constructor() {
@@ -137,8 +137,8 @@ async function refuseIfActive(db: AnyGymDB): Promise<void> {
   if ((await db.runs.filter((r) => r.endedAt === undefined).count()) > 0) throw new ActiveRunError();
 }
 
-/** `run`: a run not finished came back as the run in progress (TF1 decision 12). */
-export type RestoreResult = { workouts: number; sets: number; run?: true };
+/** `run`: a run not finished came back as the run in progress (TF1 decision 12). `runs`: finished runs added, when some were. */
+export type RestoreResult = { workouts: number; sets: number; runs?: number; run?: true };
 
 /**
  * The restored drafts, stored durably INSIDE the restore transaction (PLAN 1.7i): the IndexedDB
@@ -192,7 +192,7 @@ export async function restoreReplace(backup: Backup, db: AnyGymDB = defaultDb, d
     const open = openRunOf(backup.tables.runs);
     if (open) await putRunLive(db, backup, open);
     await intake.settle(true);
-    return { workouts: backup.tables.sessions.length, sets: backup.tables.sets.length, ...(open ? { run: true as const } : {}), gone };
+    return { workouts: backup.tables.sessions.length, sets: backup.tables.sets.length, ...finishedRuns(backup.tables.runs), ...(open ? { run: true as const } : {}), gone };
   })).catch((e: unknown) => {
     intake.putBack();
     throw e;
@@ -231,6 +231,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
     const added = await sessionsToAdd(backup, db);
     let sets = 0;
     let run: Run | undefined;
+    let newRuns: Run[] = [];
     for (const t of TABLE_NAMES) {
       const rows = restorable(t, backup.tables[t] ?? []) as Array<Record<string, unknown>>;
       if (rows.length === 0) continue;
@@ -246,7 +247,10 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       if (t === 'sets') sets = fresh.length;
       // TF1 decision 12: the file's run in progress comes in only when this phone has no run of that
       // id (a copy here, finished or not, stays as it is: never a second copy, never its state).
-      if (t === 'runs') run = (fresh as unknown as Run[]).find((r) => r.endedAt === undefined);
+      if (t === 'runs') {
+        newRuns = fresh as unknown as Run[];
+        run = newRuns.find((r) => r.endedAt === undefined);
+      }
     }
     if (run) await putRunLive(db, backup, run);
     // Drafts of the workouts it added come along (the phone has none for them: they were not
@@ -264,7 +268,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
       await db.kv.put(durableRow(EXTRA_SETS_KEY, v.extra));
     }
     await intake.settle(false);
-    return { workouts: added.size, sets, next, live, added, run: !!run };
+    return { workouts: added.size, sets, next, live, added, run: !!run, finished: finishedRuns(newRuns) };
   })).catch((e: unknown) => {
     intake.putBack();
     throw e;
@@ -279,7 +283,7 @@ export async function restoreMerge(backup: Backup, db: AnyGymDB = defaultDb, dra
   dropHistorySummaries();
   // PLAN 3.5, 3.5e, 3.6w (1): approvals first, then the merged generated plans (as after Replace).
   await loadPlanRegistry(db).catch((e: unknown) => console.warn('AnyGym plans unavailable after restore', e));
-  return { workouts: result.workouts, sets: result.sets, ...(result.run ? { run: true as const } : {}) };
+  return { workouts: result.workouts, sets: result.sets, ...result.finished, ...(result.run ? { run: true as const } : {}) };
 }
 
 // ---- profile: last backup and the reminder snooze ----

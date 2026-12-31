@@ -10,6 +10,7 @@ import { Toast } from '../../ui/Toast';
 import { useNav } from '../../ui/nav';
 import { preloadFinish } from '../lazyScreens';
 import { useWarmBadgeArt } from '../../hooks/useWarmBadgeArt';
+import { useWarmStampArt } from '../../hooks/useWarmStampArt';
 import { deletesFor, recoverSession } from './sessionRecovery';
 import { useUnsavedOnReturn } from './useUnsavedOnReturn';
 import { DayList } from './DayList';
@@ -78,8 +79,9 @@ export function WorkoutScreen() {
   useEffect(() => {
     void preloadFinish().catch(() => undefined);
   }, []);
-  // PLAN M18d: and the art of the badges it could earn, so they show offline too.
+  // PLAN M18d: and the art of the badges it could earn and the city stamp, so they show offline too.
   useWarmBadgeArt();
+  useWarmStampArt();
 
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const w = useWorkout(sessionId, hidden);

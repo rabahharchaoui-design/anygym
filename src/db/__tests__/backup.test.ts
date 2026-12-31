@@ -125,7 +125,7 @@ describe('round trip', () => {
 
     const parsed = parseBackup(text);
     if (!parsed.ok) throw new Error(parsed.error);
-    expect(await restoreReplace(parsed.backup, db)).toEqual({ workouts: 3, sets: 7 });
+    expect(await restoreReplace(parsed.backup, db)).toEqual({ workouts: 3, sets: 7, runs: 1 });
     expect(await snapshot()).toEqual(before);
     expect([await benchNext(club.id), await benchNext(home.id)]).toEqual(nextBefore);
     // Numbers came back exactly, including 0.1 + 0.2.

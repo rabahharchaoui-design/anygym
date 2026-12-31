@@ -6,6 +6,7 @@ import { averagePace, fromRunPoint, GAP_SEC, pathLengthM, toSegments, type Segme
 import { formatElapsed } from '../timer';
 import { formatDistance, formatPace } from './format';
 import type { LiveRun } from './live';
+import { TIMED_RUN } from './runTypes';
 import { liveRow } from './snapshot';
 
 /** The run row with its end (SPEC 12.11). */
@@ -20,7 +21,7 @@ import type { RunVerdict } from './verdict';
 
 export const VERDICT_WORDS: Record<Exclude<RunVerdict, 'ok'>, { title: string; line: string }> = {
   'no-gps': { title: 'No GPS on this run', line: 'The phone never found a position it could trust, so there is no distance or route to show.' },
-  'time-only': { title: 'Location was off', line: 'Location was off for AnyGym, so only the time was kept: no distance, pace or route.' },
+  'time-only': { title: TIMED_RUN, line: 'Location was off for AnyGym, so only the time was kept: no distance, pace or route.' },
   'too-short': { title: 'Too short to measure', line: 'Under 50 m was recorded. That is too little for an honest distance or pace.' },
 };
 
@@ -51,8 +52,8 @@ export const routeOf = (run: Pick<Run, 'points' | 'gaps'>): Segment[] => toSegme
 
 /**
  * Average pace in seconds per meter from the row: moving time over the distance that has time
- * (`timedM`, the tracker's own figure). Distance bridged across a GPS gap and the leg that ends an
- * auto pause carry no time, so they stay out of the pace, the same rule as lib/gps averagePace.
+ * (`timedM`, the tracker's own figure). Distance bridged across a GPS gap (and, in runs saved
+ * before Dec 29, the leg that ends an auto pause) carries no time, so it stays out, as in lib/gps averagePace.
  * A row without `timedM` falls back to the length of the solid pieces (no dashed join counted).
  */
 export function rowPace(run: Pick<Run, 'points' | 'gaps' | 'movingSec' | 'distanceM' | 'timedM' | 'heldSec'>): number | null {

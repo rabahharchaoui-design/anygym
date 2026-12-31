@@ -7,6 +7,7 @@ import { scheduleStyleOf } from '../lib/plan/schedule';
 import { newId } from './ids';
 import { weekFor } from './planState';
 import { db as defaultDb, type AnyGymDB } from './schema';
+import { neverListOf } from '../data/neverList';
 import { adaptedPlanDay, alwaysPicks } from './planAdapt';
 import { type Session } from './types';
 import { saveFreeingRoom } from '../lib/storageFull';
@@ -68,7 +69,7 @@ export async function startPlanDayInTransaction(gymId: string, planId: string, d
     }
     const weekIndex = weekFor(state, planId);
     const gym = await db.gyms.get(gymId);
-    const adapted = adaptedPlanDay(plan, dayIndex, weekIndex, gym, await alwaysPicks(planId, db), profile?.intake?.easyOn);
+    const adapted = adaptedPlanDay(plan, dayIndex, weekIndex, gym, await alwaysPicks(planId, db), profile?.intake?.easyOn, neverListOf(profile));
     const session: Session = { id: newId(), gymId, planId, dayId: dayIdOf(day), weekIndex, startedAt: now, imported: false, exerciseIds: adapted.exerciseIds };
     if (adapted.swaps.length) session.swaps = adapted.swaps;
     await db.sessions.add(session);

@@ -1,5 +1,6 @@
 // One card: the slots filled the plan generator's way, grouped the style's way, fitted to the minutes.
 import { generateDay } from '../generator';
+import { neverRule } from '../neverList';
 import { isCompound } from '../order';
 import { quickMinutes, SLACK } from './estimate';
 import type { Built, BuildDeps, BuildSpec, Work } from './buildTypes';
@@ -16,7 +17,9 @@ export const optionWord = (name: string): string =>
     .trim();
 
 export function buildCard(spec: BuildSpec, deps: BuildDeps, budget: number): Built | null {
-  const usable = (id: string) => deps.usable(id) && (!spec.only || spec.only(deps.profile(id), deps.requires(id)));
+  // The never list goes by exercise here, before `sameAs` below goes by name.
+  const never = neverRule(deps.data, spec.input.never);
+  const usable = (id: string) => !never(id) && deps.usable(id) && (!spec.only || spec.only(deps.profile(id), deps.requires(id)));
   // 3.5b round 4: one option once ("Leg Press" and "Machine Leg Press" are one leg press at a gym).
   const sameAs = (id: string) => optionWord(deps.name(id));
   const gen = { ...deps, usable, data: { ...deps.data, sameAs } };

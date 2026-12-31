@@ -1,4 +1,4 @@
-STATUS: NEW
+STATUS: HANDLED by Claude Dec 30 10:42 PM: SUPERSEDED, not merged: tests only; History shows no gym or city, so the test guards little. The finishEarned city issue it notes is on the open list.
 # Codex backup build of PLAN item OBcityhistory
 Branch: codex-build-OBcityhistory-1226-0609 (based on s4-run). Review like any builder output, then merge with: git merge --no-ff --no-edit codex-build-OBcityhistory-1226-0609
 Changes:  1 file changed, 26 insertions(+)

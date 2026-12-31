@@ -4,6 +4,8 @@
 import { expect, test, type Page } from './fixtures';
 import { holdFor, live, locationOff, openRun, pocketSeen, T0, wake } from './helpers/run';
 import { checkLayout, simulateSafeAreas } from './helpers/layout';
+import { waitOutCloseGuard } from './helpers/touch';
+import { dbPut } from './workout-helpers';
 import { largestTextExact } from './helpers/largeText';
 
 /** The Run screen with location off. */
@@ -135,7 +137,7 @@ test('location off: the clock runs from GO, and the summary and History show the
   await holdFor(page, page.getByTestId('live-end'), 1250);
   const summary = page.getByTestId('run-summary');
   await expect(summary).toHaveAttribute('data-verdict', 'time-only');
-  await expect(page.getByTestId('summary-plain')).toHaveText('Location was off');
+  await expect(page.getByTestId('summary-plain')).toHaveText('Timed run');
   await expect(page.getByTestId('run-time-only')).toContainText(/1:\d\d/);
   await expect(summary).toContainText('only the time was kept: no distance, pace or route');
   await expect(summary).not.toContainText('never found a position');
@@ -152,6 +154,37 @@ test('location off: the clock runs from GO, and the summary and History show the
   const row = page.getByTestId('history-run-row');
   await expect(row).toContainText(/1:\d\d/);
   await expect(row).toContainText('Time only');
+  await expect(row, 'the title the summary gave it').toContainText('Timed run');
   await row.tap();
+  await expect(page.getByRole('heading', { name: 'Timed run', exact: true })).toBeVisible();
   await expect(page.getByTestId('run-detail-plain')).toContainText('Location was off for AnyGym');
+});
+
+for (const { type, goal, says } of [
+  { type: 'time', goal: '20 min', says: 'Goal: 20 min' },
+  { type: 'intervals', goal: undefined, says: 'Intervals' },
+  { type: 'free', goal: undefined, says: null },
+])
+  test(`the detail of a ${type} run with location off says its goal as stored: ${says ?? 'nothing'} @matrix`, async ({ page }) => {
+    await page.goto('./');
+    await dbPut(page, { runs: [{ id: 'timed', startedAt: T0.getTime() - 3_600_000, endedAt: T0.getTime() - 3_000_000, type, ...(goal ? { goal } : {}), movingSec: 600, elapsedSec: 600, distanceM: 0, points: [], gaps: [], splits: [], timeOnly: true }] });
+    await page.goto('./#/history/run/timed');
+    await expect(page.getByRole('heading', { name: 'Timed run', exact: true })).toBeVisible();
+    if (says) await expect(page.getByTestId('timed-goal')).toHaveText(says);
+    else await expect(page.getByTestId('timed-goal')).toHaveCount(0);
+  });
+
+test('a 30 min goal with location off: the summary says it, clear of the buttons @matrix', async ({ page }) => {
+  await openTimed(page);
+  await page.getByTestId('run-type-time').tap();
+  await page.getByTestId('goal-sheet-time').getByRole('button', { name: '30 min', exact: true }).tap();
+  await expect(page.getByTestId('goal-sheet-time')).toHaveCount(0);
+  await waitOutCloseGuard(page);
+  await page.getByTestId('run-start').tap();
+  await expect(live(page)).toBeVisible({ timeout: 8000 });
+  await page.clock.runFor(6000);
+  await wake(page);
+  await holdFor(page, page.getByTestId('live-end'), 1250);
+  await expect(page.getByTestId('timed-goal')).toHaveText('Goal: 30 min');
+  await neverMeet(page);
 });

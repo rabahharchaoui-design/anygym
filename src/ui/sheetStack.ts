@@ -1,3 +1,4 @@
+import { GUARD_MS } from '../lib/tapGuard';
 import { guardTap } from './swallowTap';
 
 // Open sheets, bottom to top (SPEC 13.3 accessibility). Only the top sheet is live: everything
@@ -82,9 +83,7 @@ export function focusables(root: HTMLElement): HTMLElement[] {
 // guard as the time sheet's Apply). Keyboard and Escape closes have no spot: nothing is swallowed.
 
 /** The last finger or pointer down anywhere (screen point, what it landed on, its event timestamp). */
-let lastDown: { x: number; y: number; t: number; target: Node | null } | null = null;
-/** A tap within this long of the closing one, at its spot, is the same tap (the app's TAP_GUARD_MS). */
-export const CLOSE_GUARD_MS = 350;
+let lastDown: { x: number; y: number; t: number; target: Element | null } | null = null;
 /** A down longer ago than this did not close the sheet (a timer or a swipe did): nothing is guarded. */
 const CLOSE_STALE_MS = 1000;
 
@@ -92,7 +91,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      lastDown = { x: e.clientX, y: e.clientY, t: e.timeStamp, target: e.target instanceof Node ? e.target : null };
+      lastDown = { x: e.clientX, y: e.clientY, t: e.timeStamp, target: e.target instanceof Element ? e.target : null };
     },
     { capture: true, passive: true },
   );
@@ -108,5 +107,6 @@ function noteClose(root: HTMLElement): void {
   if (!lastDown.target || !root.contains(lastDown.target)) return;
   // Only what lay under the closed sheet is guarded: a tap on a sheet still open (the picker under a
   // nested sheet that just closed) goes through at once.
-  guardTap(lastDown.x, lastDown.y, lastDown.t, CLOSE_GUARD_MS, (target) => stack.some((root) => root.contains(target)));
+  // A row that picks what Start starts ([data-start-waits]: a gym, a day), never the scrim, the grabber or Back.
+  guardTap(lastDown.x, lastDown.y, lastDown.t, GUARD_MS, (target) => stack.some((root) => root.contains(target)), !!lastDown.target.closest('[data-start-waits]'));
 }

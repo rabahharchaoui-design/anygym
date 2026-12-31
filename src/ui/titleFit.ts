@@ -21,9 +21,30 @@ function advance(ch: string): number {
   return OTHER;
 }
 
+const widthOf = (text: string): number => [...text].reduce((sum, ch) => sum + advance(ch) + TRACKING, 0);
+
 /** The printed width in em of the longest word of `title`. Never less than one letter. */
 export function titleEm(title: string): number {
   const words = title.split(/\s+/).filter(Boolean);
-  const widest = Math.max(OTHER, ...words.map((w) => [...w].reduce((sum, ch) => sum + advance(ch) + TRACKING, 0)));
-  return widest * SAFETY;
+  return Math.max(OTHER, ...words.map(widthOf)) * SAFETY;
+}
+
+/** Up to this many characters a title is sized by its longest word alone; a longer one is measured to take two lines. */
+const SHORT_TITLE = 28;
+export const isLongTitle = (title: string): boolean => title.length > SHORT_TITLE;
+
+/** The CSS variable a giant title takes (TopBar.module.css, IntakeReveal.module.css); a long one starts from it (useTitleFit.ts). */
+export const titleVars = (title: string): Record<string, string> => ({ '--title-em': titleEm(title).toFixed(3) });
+
+/** The biggest size from `biggest` down to `floor`, in half pixels, that `fits`; null when not even the floor does. */
+export function biggestFit(biggest: number, floor: number, fits: (size: number) => boolean): number | null {
+  if (!fits(floor)) return null;
+  let low = Math.round(floor * 2);
+  let high = Math.max(low, Math.floor(biggest * 2));
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(mid / 2)) low = mid;
+    else high = mid - 1;
+  }
+  return low / 2;
 }

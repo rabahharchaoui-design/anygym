@@ -1,5 +1,6 @@
 // The working context of one generation.
 import type { GoalId } from '../intake/options';
+import { loveKeysOf, neverKeysOf } from '../neverList';
 import { FAMILY_OF } from '../generatorRules';
 import type { Ctx, GeneratorDeps, GeneratorInput } from './types';
 
@@ -17,8 +18,8 @@ export function contextOf(input: GeneratorInput, deps: GeneratorDeps): Ctx {
     main,
     also,
     family: FAMILY_OF[main],
-    loveKeys: new Set((input.love ?? []).map(key)),
-    neverKeys: new Set((input.never ?? []).map(key)),
+    loveKeys: new Set((input.love ?? []).flatMap((id) => loveKeysOf(deps.data, id))),
+    neverKeys: neverKeysOf(deps.data, input.never),
     softOf,
     weekUsed: new Map(),
   };

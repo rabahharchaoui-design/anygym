@@ -12,6 +12,9 @@ export interface MuscleOverride {
   shoulders?: ShoulderPart;
   /** Replaces the text for one source muscle, e.g. { chest: 'upper chest' } on an incline. */
   labels?: Record<string, string>;
+  /** Replace the source's whole list when the move's own steps show it is wrong. The catalog keeps the source's words. */
+  primary?: string[];
+  secondary?: string[];
   why: string;
 }
 
@@ -186,9 +189,9 @@ export function resolveMuscles(exercise: CatalogMuscles | null | undefined, over
     return out;
   };
   const seen = new Set<string>();
-  const primary = build(exercise.primaryMuscles, seen);
+  const primary = build(override?.primary ?? exercise.primaryMuscles, seen);
   if (primary.length === 0) return null;
-  const secondary = build(exercise.secondaryMuscles, seen).filter((t) => !primary.some((p) => p.label === t.label));
+  const secondary = build(override?.secondary ?? exercise.secondaryMuscles, seen).filter((t) => !primary.some((p) => p.label === t.label));
   const shading: Partial<Record<Region, Shade>> = {};
   for (const t of secondary) for (const r of t.regions) shading[r] = 'secondary';
   for (const t of primary) for (const r of t.regions) shading[r] = 'primary';
@@ -226,6 +229,8 @@ export function validateMuscleOverrides(exercises: CatalogMuscles[], overrides: 
       if (![...e.primaryMuscles, ...e.secondaryMuscles].includes(m)) problems.push(`${id}: label for unlisted muscle ${m}`);
       if (!label.trim()) problems.push(`${id}: empty label for ${m}`);
     }
+    if (o.primary && !o.primary.length) problems.push(`${id}: a corrected primary list needs a muscle`);
+    for (const m of [...(o.primary ?? []), ...(o.secondary ?? [])]) if (m !== 'shoulders' && !MUSCLE_REGIONS[m]) problems.push(`${id}: unknown muscle ${m}`);
   }
   for (const e of exercises) {
     if (usesShoulders(e) && !overrides.exercises[e.id]?.shoulders) problems.push(`${e.id}: lists shoulders but has no override`);
@@ -246,6 +251,7 @@ export function muscleReportLines(exercises: CatalogMuscles[], overrides: Muscle
     const where = e.primaryMuscles.includes('shoulders') ? 'primary' : 'secondary';
     return `| ${e.id} | ${where} | ${shown} | ${resolveMuscles(e, overrides)?.text ?? ''} | ${o?.why ?? ''} |`;
   });
+  const corrected = exercises.filter((e) => overrides.exercises[e.id]?.primary || overrides.exercises[e.id]?.secondary);
   const relabeled = Object.entries(overrides.exercises).filter(([, o]) => o.labels);
   return [
     '## Muscle map (SPEC 4.5)',
@@ -260,6 +266,10 @@ export function muscleReportLines(exercises: CatalogMuscles[], overrides: Muscle
     ...rows,
     '',
     `Text overrides: ${relabeled.map(([id, o]) => `${id} (${Object.entries(o.labels ?? {}).map(([m, l]) => `${m} → ${l}`).join(', ')})`).join(', ') || 'none'}.`,
+    '',
+    'Muscle lists corrected against the move\'s own steps:',
+    '',
+    ...corrected.map((e) => `- ${e.id}: source ${e.primaryMuscles.join(', ')} · ${e.secondaryMuscles.join(', ')}; shown ${resolveMuscles(e, overrides)?.text ?? ''}. ${overrides.exercises[e.id]!.why}`),
     '',
   ];
 }

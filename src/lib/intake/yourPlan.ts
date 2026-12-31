@@ -1,9 +1,10 @@
 // "Your plan" (PLAN 3.5, SPEC 14 step 14): the intake answers as the generator's input, and the plain
 // words on what it built. Every word comes from what the generator really did (Applied), never from
 // what the answers merely asked for. Pure.
+import { focusSaysGap } from '../plan/focusWords';
 import { focusHeadline, focusWorkWord } from '../plan/focusPriority';
 import type { Applied, GeneratorInput } from '../generator';
-import type { Pattern } from '../swap';
+import { gapLines } from '../gapWords';
 import { gymKitOf } from './planFit';
 import { saidPlace } from './keptGym';
 import { GYM_TYPE_OF, goalsOf, type IntakeAnswers } from './funnel';
@@ -62,27 +63,6 @@ const PLACE_WORD: Record<PlaceAnswer, string> = {
   outdoors: 'no equipment needed',
 };
 
-/** What a missing pattern is, in plain words. */
-const GAP_WORD: Record<Pattern, string> = {
-  squat: 'squats',
-  hinge: 'hip hinges',
-  lunge: 'lunges',
-  'horizontal push': 'presses',
-  'vertical push': 'overhead presses',
-  'horizontal pull': 'rows',
-  'vertical pull': 'pull ups',
-  'chest isolation': 'chest flies',
-  'lateral delt': 'side raises',
-  'rear delt': 'rear shoulder raises',
-  biceps: 'curls',
-  triceps: 'triceps moves',
-  'quads isolation': 'leg extensions',
-  'hamstrings isolation': 'leg curls',
-  glutes: 'glute moves',
-  calves: 'calf raises',
-  core: 'core moves',
-};
-
 import { list } from '../words';
 export { list };
 const average = (ns: readonly number[]): number => (ns.length ? Math.round(ns.reduce((x, y) => x + y, 0) / ns.length) : 0);
@@ -121,12 +101,17 @@ export function yourPlanWords(applied: Applied, a: IntakeAnswers, days: number):
   const goals = applied.also ? `Main ${GOAL_WORD[applied.main]} · Also ${GOAL_WORD[applied.also]}${applied.alsoUsed ? '' : ' (soon)'}` : null;
 
   const notes: string[] = [];
-  if (applied.gaps.length) notes.push(`Nothing here for ${list(short(applied.gaps.map((g) => GAP_WORD[g])))}: that takes gear you don't have.`);
+  // A movement a focus pick's own line already misses, for the same reason, is not said twice.
+  notes.push(...gapLines((applied.gapWhy ?? []).filter((g) => !focusSaysGap(g, applied.focusReport?.priorities ?? []))));
   const misses: string[] = [];
   // Ranked picks (focusPicks) get their own line beside the reveal's taps: lib/intake/focusFit.ts.
-  if (applied.focusMissed.length) misses.push(`extra ${list(applied.focusMissed.map(focusWorkWord))} work`);
+  // Nor is it room when their own answers leave out its exercises: that line says why.
+  const noRoom = applied.focusMissed.filter((f) => !applied.focusReport?.priorities.some((p) => p.id === f && p.blocked));
+  if (noRoom.length) misses.push(`extra ${list(noRoom.map(focusWorkWord))} work`);
   if (applied.lovedMissed.length) misses.push(applied.lovedMissed.length === 1 ? 'the exercise you love' : `${applied.lovedMissed.length} exercises you love`);
   if (misses.length) notes.push(`No room for ${list(misses)} here.`);
+  const both = applied.lovedNever?.length ?? 0;
+  if (both) notes.push(both === 1 ? 'An exercise you love is on your never list too, so it is left out.' : `${both} exercises you love are on your never list too, so they are left out.`);
   const timed = a.minutes !== undefined && a.minutes < 75;
   // PLAN 3.5g: the real minutes, and what to do about it (the workout offers Make it fit at the start).
   const over = applied.over && timed ? overWords(applied.minutes, a.minutes!) : null;

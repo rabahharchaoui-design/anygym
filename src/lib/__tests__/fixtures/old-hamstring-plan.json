@@ -1,0 +1,280 @@
+{
+ "id": "mine-oldhams",
+ "name": "3 Day Full Body",
+ "summary": "Built before Split Squats became a quads move.",
+ "gymType": "full",
+ "goal": "muscle",
+ "level": "beginner",
+ "daysPerWeek": 3,
+ "source": "Generated from movement patterns",
+ "generator": 3,
+ "focusReport": {
+  "budget": 9,
+  "spent": 9,
+  "priorities": [
+   {
+    "id": "hamstrings",
+    "requested": 4,
+    "extra": 9,
+    "total": 9,
+    "shortfall": false,
+    "state": "extra",
+    "held": "maxed",
+    "under": 3
+   }
+  ],
+  "days": [
+   [
+    "Extra today: 3 sets for hamstrings"
+   ],
+   [
+    "Extra today: 3 sets for hamstrings"
+   ],
+   [
+    "Extra today: 3 sets for hamstrings"
+   ]
+  ],
+  "dayExtra": [
+   [
+    {
+     "id": "hamstrings",
+     "extra": 3
+    }
+   ],
+   [
+    {
+     "id": "hamstrings",
+     "extra": 3
+    }
+   ],
+   [
+    {
+     "id": "hamstrings",
+     "extra": 3
+    }
+   ]
+  ],
+  "dayLead": [
+   null,
+   null,
+   null
+  ]
+ },
+ "scheduleStyle": "flexible",
+ "progressionMode": "double",
+ "days": [
+  {
+   "n": 1,
+   "name": "Full body A",
+   "blocks": [
+    {
+     "type": "single",
+     "exercise": "Bodyweight Squat",
+     "id": "Bodyweight_Squat",
+     "reps": [
+      8,
+      12
+     ],
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Pushups",
+     "id": "Pushups",
+     "reps": [
+      8,
+      12
+     ],
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Split Squats",
+     "id": "Split_Squats",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 3,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Single Leg Glute Bridge",
+     "id": "Single_Leg_Glute_Bridge",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Elbow Plank",
+     "id": "elbow-plank",
+     "seconds": [
+      20,
+      30
+     ],
+     "sets": 3,
+     "restSec": 60
+    }
+   ],
+   "focusWhy": [
+    "Extra today: 3 sets for hamstrings"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "Full body B",
+   "blocks": [
+    {
+     "type": "single",
+     "exercise": "Pushups",
+     "id": "Pushups",
+     "reps": [
+      8,
+      12
+     ],
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Bodyweight Walking Lunge",
+     "id": "Bodyweight_Walking_Lunge",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Single Leg Glute Bridge",
+     "id": "Single_Leg_Glute_Bridge",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Split Squats",
+     "id": "Split_Squats",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 3,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Elbow Plank",
+     "id": "elbow-plank",
+     "seconds": [
+      20,
+      30
+     ],
+     "sets": 3,
+     "restSec": 60
+    }
+   ],
+   "focusWhy": [
+    "Extra today: 3 sets for hamstrings"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "Full body C",
+   "blocks": [
+    {
+     "type": "single",
+     "exercise": "Incline Push-Up",
+     "id": "Incline_Push-Up",
+     "reps": [
+      8,
+      12
+     ],
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Bodyweight Walking Lunge",
+     "id": "Bodyweight_Walking_Lunge",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Single Leg Glute Bridge",
+     "id": "Single_Leg_Glute_Bridge",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 2,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Split Squats",
+     "id": "Split_Squats",
+     "reps": [
+      8,
+      12
+     ],
+     "eachSide": true,
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 3,
+     "restSec": 90
+    },
+    {
+     "type": "single",
+     "exercise": "Crunch",
+     "id": "crunch",
+     "reps": [
+      10,
+      15
+     ],
+     "note": "Stop with 2 to 3 reps left",
+     "sets": 3,
+     "restSec": 60
+    }
+   ],
+   "focusWhy": [
+    "Extra today: 3 sets for hamstrings"
+   ]
+  }
+ ]
+}

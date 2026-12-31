@@ -57,6 +57,28 @@ export const dbPut = (page: Page, records: Record<string, unknown[]>) =>
     records,
   );
 
+/** Empties these stores (the ones that exist). */
+export const dbClear = (page: Page, stores: string[]) =>
+  page.evaluate(
+    (names) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('anygym');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const have = names.filter((n) => db.objectStoreNames.contains(n));
+          const tx = db.transaction(have, 'readwrite');
+          for (const n of have) tx.objectStore(n).clear();
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    stores,
+  );
+
 export type SeedSet = { reps?: number; seconds?: number; load: Record<string, unknown>; kind?: 'work' | 'warmup' | 'drop' };
 
 /**

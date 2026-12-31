@@ -18,7 +18,7 @@ describe('free room clears every refetchable picture cache (R10 4)', () => {
     const pictures = runtime.filter((r) => PICTURE.test(r.pattern)).map((r) => r.name);
     expect([...PICTURE_CACHES].sort()).toEqual([...pictures].sort());
     expect(PICTURE_CACHES).toContain(PHOTO_CACHE);
-    expect(PICTURE_CACHES).toEqual(expect.arrayContaining(['exercise-photos', 'badge-art', 'candidate-photos']));
+    expect(PICTURE_CACHES).toEqual(expect.arrayContaining(['exercise-photos', 'badge-art', 'stamp-art', 'candidate-photos']));
     for (const keep of ['run-voice', 'candidate-list']) expect(PICTURE_CACHES).not.toContain(keep);
     expect(PICTURE_CACHES.some((n) => /workbox|precache/.test(n))).toBe(false);
   });
@@ -27,7 +27,7 @@ describe('free room clears every refetchable picture cache (R10 4)', () => {
     const deleted: string[] = [];
     vi.stubGlobal('caches', { delete: async (name: string) => (deleted.push(name), name !== 'badge-art') });
     await expect(freePhotoCache()).resolves.toBe(true);
-    expect(deleted.sort()).toEqual(['badge-art', 'candidate-photos', 'exercise-photos']);
+    expect(deleted.sort()).toEqual(['badge-art', 'candidate-photos', 'exercise-photos', 'stamp-art']);
   });
 
   it('one cache that fails to go does not stop the others', async () => {

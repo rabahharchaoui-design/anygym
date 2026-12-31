@@ -125,6 +125,14 @@ export async function wake(page: Page) {
   await expect(live(page)).toHaveAttribute('data-dim', 'lit');
 }
 
+/** Pocket mode came on (10 s with no touch): one tap wakes it; its fade runs on the held clock. */
+export async function wakeHeld(page: Page) {
+  if ((await live(page).getAttribute('data-dim')) === 'lit') return;
+  await page.getByTestId('live-dim').tap({ force: true });
+  await page.clock.runFor(600);
+  await expect(live(page)).toHaveAttribute('data-dim', 'lit');
+}
+
 export async function openRun(page: Page, context: BrowserContext, opts: { pocket?: boolean; wake?: 'stub' | 'none' } = {}) {
   await simulateSafeAreas(page);
   if (!opts.pocket) await pocketSeen(page);

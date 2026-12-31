@@ -57,7 +57,7 @@ export async function undoDelete(id: string, db: AnyGymDB = defaultDb, token?: s
   if (!accepted) return (await db.tombstones.get(id)) ? undefined : db.sets.get(id);
   // Only while this very deletion is still stored: a "Keep it deleted" that landed first, or a
   // newer deletion of the same set (PLAN 2.0e), wins.
-  if (!(await restoreSet(accepted.set, db, { ifTombstone: true, token: accepted.token }))) return undefined;
+  if (!(await restoreSet(accepted.set, db, { ifTombstone: true, token: accepted.token, inPlace: true }))) return undefined;
   forgetUndoFallback(accepted.set.sessionId, id, undefined, accepted.token);
   return accepted.set;
 }

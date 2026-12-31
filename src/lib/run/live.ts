@@ -2,7 +2,7 @@
 // a tap on Pause or Resume, the auto pause switch). Pure: lib/gps does every number; this file only
 // keeps the track, its breaks and what the run was started as. No clock: time comes in with the points.
 import type { DistanceUnit } from '../intake/answers';
-import { addPointTimed, bankTimed, clockStopped, countShown, pauseTrack, pendingMs, readTracker, resumeRun, startTimed, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
+import { addPointTimed, bankTimed, clockStopped, countShown, pauseTrack, pendingMs, readTracker, resumeRun, setAutoPause, startTimed, startTracker, unitMeters, type GpsPoint, type RawPoint, type TrackBreak, type TrackerReading, type TrackerState } from '../gps';
 import { distanceLabel, goalMeters, goalSeconds, timeLabel, type RunSetup, type RunType } from './goal';
 import { planFor, startIntervals, tickIntervals, type IntervalChoice, type IntervalState } from './intervals';
 
@@ -111,10 +111,11 @@ export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
   switch (action.type) {
     case 'fix': {
       const { state: added, event } = addPointTimed(run.tracker, action.point);
-      // A dropped fix changes nothing on the screen; the estimate may remember it (a jump, PLAN 4.4d).
-      if (event.type === 'rejected') return added === run.tracker ? run : { ...run, tracker: added };
-      const tracker = action.now === undefined ? added : countShown(added, shownMs(run.tracker, action.now) - shownMs(added, action.now));
+      // A position arrived, usable or not: location is on, so the line never goes on saying it is off.
       const gps = null;
+      // A dropped fix changes nothing else on the screen; the estimate may remember it (a jump, PLAN 4.4d).
+      if (event.type === 'rejected') return added === run.tracker && run.gps === gps ? run : { ...run, tracker: added, gps };
+      const tracker = action.now === undefined ? added : countShown(added, shownMs(run.tracker, action.now) - shownMs(added, action.now));
       if (event.type === 'held') {
         // A good position that is not recorded (paused, or standing): the dot still follows it. Where
         // the estimate took it (standing, a short step: lastGood is that fix's estimate) the dot is the
@@ -138,7 +139,7 @@ export function liveStep(run: LiveRun, action: LiveAction): LiveRun {
       return tracker === run.tracker && !run.closed ? run : { ...markStood(run), tracker, closed: false };
     }
     case 'auto-pause':
-      return run.tracker.autoPause === action.on ? run : { ...markStood(run), tracker: { ...run.tracker, autoPause: action.on } };
+      return run.tracker.autoPause === action.on ? run : { ...markStood(run), tracker: setAutoPause(run.tracker, action.on) };
     case 'tick': {
       const tracker = bankTimed(run.tracker, action.now);
       const intervals = run.intervals && tickIntervals(run.intervals, action.now, !run.tracker.manual);

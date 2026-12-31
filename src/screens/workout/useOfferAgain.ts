@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import type { WorkoutSet } from '../../db/types';
 import type { DeleteUndo } from '../../lib/deleteUndo';
 import { UNDO_MS } from '../../lib/undoQueue';
+import { plural } from '../../lib/words';
 import { isUndoToast, type ToastMessage } from '../../ui/Toast';
 import { giveBackHeld, ownedDeletes } from './sessionRecovery';
 import { toastOf } from './workoutToast';
@@ -15,10 +16,12 @@ type Deps = {
   setToast: Dispatch<SetStateAction<ToastMessage | null>>;
 };
 
+const ONE = 'Set deleted';
+
 /**
  * A question at Finish holds the sets still in their Undo window while it is open. When the workout goes on,
- * those sets are ordinary deletes again and the newest one's Undo is offered again for its usual 5 s: an
- * exercise removed with its sets by its own toast (it knows the exercise's place). Another toast still up (a
+ * those sets are ordinary deletes again and Undo is offered again for its usual 5 s: an exercise removed with
+ * its sets by its own toast (it knows the exercise's place), several deletes by one Undo. Another toast still up (a
  * newer Undo, or why a Discard was refused) is never replaced: the offer follows it, the window running on.
  */
 export function useOfferAgain({ sessionId, deletes, restore, toast, setToast }: Deps) {
@@ -41,18 +44,25 @@ export function useOfferAgain({ sessionId, deletes, restore, toast, setToast }: 
 
   useEffect(() => {
     if (!waiting) return;
-    const last = waiting.ids.at(-1)!;
-    const group = groups.current.find((g) => g.ids.includes(last) && tokensNow(g.ids).every((t, i) => t === g.tokens[i]));
-    const next = group?.toast ?? toastOf('Set deleted', { label: 'Undo', onPress: () => restore(last) });
-    const own = !waiting.follows && (group ? toast?.id === next.id : isUndoToast(toast) && toast?.text === next.text);
+    // Not one whose window ended meanwhile, or that a new question holds (that one offers it again).
+    const ids = waiting.ids.filter((id) => deletes.canUndo(id) && !deletes.unresolved().includes(id));
+    const whole = groups.current.filter((g) => g.ids.length > 0 && g.ids.every((id) => ids.includes(id)) && tokensNow(g.ids).every((t, i) => t === g.tokens[i]));
+    const single = ids.filter((id) => !whole.some((g) => g.ids.includes(id)));
+    const undoAll = () => {
+      setToast(null);
+      single.forEach(restore);
+      for (const g of whole) g.toast.action?.onPress();
+    };
+    const words = ids.length === 1 ? ONE : `${plural(ids.length, 'set', 'sets')} deleted`;
+    const next = whole.length === 1 && !single.length ? whole[0]!.toast : toastOf(words, { label: 'Undo', onPress: undoAll });
+    const own = !waiting.follows && isUndoToast(toast) && (whole.some((g) => g.toast.id === toast?.id) || (single.length > 0 && toast?.text === ONE) || toast?.text === next.text);
     if (toast && !own) {
       if (!waiting.follows) setWaiting({ ...waiting, follows: true });
       return;
     }
     setWaiting(null);
-    // Its window ended meanwhile, or a new question holds it (that one offers it again).
-    if (!deletes.canUndo(last) || deletes.unresolved().includes(last)) return;
-    deletes.release(waiting.ids, UNDO_MS + 1000);
+    if (!ids.length) return;
+    deletes.release(ids, UNDO_MS + 1000);
     // Its own toast still up stays where it is, with its 5 s from now, never one toast sliding over its twin.
     setToast({ ...next, id: toast?.id ?? next.id });
   }, [toast, waiting]); // eslint-disable-line react-hooks/exhaustive-deps

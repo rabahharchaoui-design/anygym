@@ -15,7 +15,7 @@ import type { Rest } from '../../lib/rest';
 import type { ToastMessage } from '../../ui/Toast';
 import type { CloseBy } from '../../ui/closeSheet';
 import type { useNav } from '../../ui/nav';
-import { bringBackDeleted, keepAllDeleted, NOT_BACK, NOT_KEPT, TOO_LATE } from './deletedAnswers';
+import { bringBackDeleted, keepAllDeleted, NOT_BACK, notKept, TOO_LATE } from './deletedAnswers';
 import { disposeDeletes, giveBackHeld, holdJustDeleted, ownedDeletes, recoverSession, recoveryReady } from './sessionRecovery';
 import { discardFailed, failedRows, prepareFinish, retryFailed, shownRows, type ShownRow } from './rowLog';
 import type { Workout } from './useWorkout';
@@ -46,7 +46,7 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
    * (PLAN 2.0c), when Finish was refused because of them.
    */
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
-  /** Deleted sets whose Undo failed, when Finish was refused because of them (PLAN 1.7i). */
+  /** Deleted sets whose Undo failed or that wait for an answer, when Finish was refused because of them (PLAN 1.7i). */
   const [undoStuck, setUndoStuck] = useState<string[] | null>(null);
   const stuckGuard = useOpenGuard();
   const askStuck = async (ids: string[]) => {
@@ -105,11 +105,17 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
       logQueue.reopen(sessionId);
       deletes.reopen();
     };
+    let older: string[] = [];
     try {
       // The workout's recovery has run (PLAN 1.7k): an Undo asked for before a restart is back in
       // the manager as unresolved, so close() below sees it. A recovery that fails refuses Finish.
       await recoveryReady(sessionId);
       // No new delete or Undo from here; every write still running lands before the sets are counted.
+      // A set deleted a moment ago, its Undo still offered: asked about, never dropped with its toast. Held
+      // before close() refuses, so the question names every set that waits, and none runs out behind it.
+      older = deletes.unresolved();
+      await holdJustDeleted(sessionId);
+      if (wait.left) return offerAgain();
       await deletes.close();
       // A set whose write failed is never dropped: Finish stops and asks (the drafts and the workout stay).
       const failed = await prepareFinish(sessionId);
@@ -145,7 +151,8 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
     } catch (err) {
       reopen();
       // An Undo the user asked for never landed: Finish waits until it does or they cancel it.
-      if (err instanceof UndoUnresolvedError) await askStuck(err.ids);
+      // Nothing else in the workout: only the older ones, the newer wait behind it ("Discard workout?" takes those).
+      if (err instanceof UndoUnresolvedError) await askStuck(!w.sets.length && older.length ? older : err.ids);
       else if (err instanceof UnresolvedDeletesError) {
         // A deletion this app run does not know (another tab's): brought in as unresolved, so the
         // same Restore or Keep deleted choice applies and Finish never discards it (PLAN 2.0f).
@@ -162,7 +169,10 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
         const settled = !rows.length && !changes.length && why !== 'saving' && why !== 'failed';
         if (settled) notice('Could not finish. Try again.');
         else setUnsaved({ rows: rows.length, edits: changeCount(changes), editIds: changes.map((c) => c.id), rowIds: shownRows(rows) });
-      } else notice('Could not finish. Try again.');
+      } else {
+        notice('Could not finish. Try again.');
+        offerAgain(); // after those words: nothing stays held with nobody asking
+      }
     }
   };
   const finish = useTapGuard(() => void finishNow());
@@ -183,11 +193,13 @@ export function useFinish({ w, sessionId, exerciseId, go, finishing, deletes, se
   const keepDeleted = async (next: () => Promise<void>) => {
     const ids = undoStuck ?? [];
     setUndoStuck(null);
+    // Before any is given back: one brought back in another open copy of the app stays (isLeftOver), never deleted again.
+    const kept = await keepAllDeleted(deletes, ids);
     const given = await giveBackHeld(sessionId);
-    if (await keepAllDeleted(deletes, ids)) return next();
+    if (kept) return next();
     // Brought back in another open copy of the app meanwhile: Try again would finish with it, not keep it deleted.
-    if (await setsBack(ids).catch(() => 0)) notice(NOT_KEPT);
-    else setToast(toastOf(NOT_KEPT, { label: 'Try again', onPress: () => void finishNow() }));
+    if (await setsBack(ids).catch(() => 0)) notice(notKept(deletes, ids));
+    else setToast(toastOf(notKept(deletes, ids), { label: 'Try again', onPress: () => void finishNow() }));
     offerAgain(given);
   };
 

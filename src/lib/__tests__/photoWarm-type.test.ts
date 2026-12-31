@@ -2,7 +2,7 @@
 // or a voice clip, and one kept before this rule is not used but fetched again (lib/rightKind.ts).
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BADGE_ART_CACHE, browserWarmDeps, PHOTO_CACHE, warmIsDone, warmPhotos } from '../photoWarm';
+import { BADGE_ART_CACHE, browserWarmDeps, PHOTO_CACHE, STAMP_ART_CACHE, warmIsDone, warmPhotos } from '../photoWarm';
 import { KEEP_RIGHT_KIND } from '../rightKind';
 
 const typed = (type: string, status = 200) => new Response('x', { status, headers: { 'Content-Type': type } });
@@ -21,6 +21,7 @@ const depsFor = (cache: string) => ({ ...browserWarmDeps(cache)!, idle: async ()
 const SAVES: Array<[string, string, string]> = [
   [PHOTO_CACHE, 'a.webp?v=1', 'image/webp'],
   [BADGE_ART_CACHE, 'badges/badge-a.png', 'image/png'],
+  [STAMP_ART_CACHE, 'stamps/stamp-a.png', 'image/png'],
   ['run-voice', 'voice/n9.m4a?v=1', 'audio/mp4'],
 ];
 
@@ -55,6 +56,7 @@ describe('the service worker rules', () => {
     ['ex/Barbell_Squat/0.jpg', 'image/jpeg'],
     ['exc/a/0.webp', 'image/webp'],
     ['badges/badge-a.png', 'image/png'],
+    ['stamps/stamp-a.png', 'image/png'],
     ['voice/n9.m4a?v=1', 'audio/mp4'],
     ['voice/n9.m4a', 'audio/x-m4a'],
     ['assets/catalog-candidates-abc.js', 'application/javascript; charset=utf-8'],
@@ -62,7 +64,7 @@ describe('the service worker rules', () => {
   ];
 
   it('every runtime cache has the rule', () => {
-    expect(caches.map((c) => c.name).sort()).toEqual(['badge-art', 'candidate-list', 'candidate-photos', 'exercise-photos', 'run-voice']);
+    expect(caches.map((c) => c.name).sort()).toEqual(['badge-art', 'candidate-list', 'candidate-photos', 'exercise-photos', 'run-voice', 'stamp-art']);
     for (const c of caches) expect(c.rest, c.name).toContain('plugins: [KEEP_RIGHT_KIND]');
   });
 

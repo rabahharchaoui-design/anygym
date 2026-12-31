@@ -240,13 +240,16 @@ describe('ending', () => {
     expect(s.pace).toBe('5:33');
     expect(rowPace(row)).toBe(readTracker(run.tracker).averagePace);
   });
-  it('PLAN 4.4b (14): the leg that ends an auto pause is no GPS gap: its split shows its time, and the pace leaves the leg out', () => {
+  it('PLAN 4.4b (14): the leg that ends an auto pause is no GPS gap: its split shows its time, and the leg has its own', () => {
     const stand = Array.from({ length: 30 }, (_, i) => fix(at(900, 0, 301 + i)));
     const run = feed(start(), [...east(0, 300), ...stand, ...east(331, 500, 3, 915)]);
     const row = finishRun(run, T0 + 500_000);
     expect(row.splits).toHaveLength(1);
     expect(row.splitGaps).toEqual([]);
-    expect(row.timedM!).toBeLessThan(row.distanceM);
+    // The seconds since the runner left the spot are counted (gps leaving.ts), so no meter lacks time
+    // and the kilometer with the stop is slower than the 5:33 it was run at, never faster.
+    expect(row.timedM!).toBeCloseTo(row.distanceM, 6);
+    expect(row.splits[0]!).toBeGreaterThan(1000 / 3);
     const time = summaryOf(row, 'km').splits[0]!.time;
     expect(time).toBe(formatElapsed(row.splits[0]!));
     expect(summaryOf(row, 'km').anyGap).toBe(false);

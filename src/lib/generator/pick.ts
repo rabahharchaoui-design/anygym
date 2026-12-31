@@ -4,7 +4,7 @@ import type { StyleId } from '../intake/options';
 import { easyOnAvoids } from '../order';
 import { supports, workoutIdOf, type Candidate, type Pattern, type Requires } from '../swap';
 import { FALLBACK, type Slot } from '../generatorRules';
-import type { Ctx, GeneratorInput, Item } from './types';
+import type { Ctx, Gap, GeneratorInput, Item, Reason } from './types';
 
 const BENCHES: ReadonlySet<EquipmentId> = new Set<EquipmentId>(['flat_bench', 'adjustable_bench']);
 const FREE: ReadonlySet<EquipmentId> = new Set<EquipmentId>(['barbell_rack', 'ez_curl_bar', 'dumbbells', 'kettlebells']);
@@ -44,20 +44,38 @@ export function beginnerRank(input: GeneratorInput): Record<Kind, number> | unde
 /** What ranks the candidates that fit: the beginner rule, else the training style picked (none: the ladder's own order). */
 export const rankOf = (input: GeneratorInput): Record<Kind, number> | undefined => beginnerRank(input) ?? (input.style ? STYLE_RANK[input.style] : undefined);
 
-/** Can this gym do it, and may this person get it? */
-export function allowed(ctx: Ctx, c: Candidate, timedOk: boolean): boolean {
-  if (!supports(c.requires, ctx.input.gym)) return false;
-  if (c.timed && !timedOk) return false;
+/** What keeps a move from this person whatever the gear, or null. `other`: a Quick workout's own filters. */
+function blockedBy(ctx: Ctx, c: Candidate): 'easy' | 'never' | 'level' | 'other' | null {
   const id = workoutIdOf(c);
-  if (ctx.neverKeys.has(ctx.deps.data.sameAs(id))) return false;
-  if (ctx.deps.usable && !ctx.deps.usable(id)) return false;
   const p = ctx.deps.profile(id);
-  if (easyOnAvoids(ctx.input.easyOn, p)) return false;
+  if (easyOnAvoids(ctx.input.easyOn, p)) return 'easy';
+  if (ctx.neverKeys.has(ctx.deps.data.sameAs(id))) return 'never';
+  if (ctx.deps.usable && !ctx.deps.usable(id)) return 'other';
   const avoid = ctx.input.avoidMuscles;
-  if (avoid?.length && p.targets.some((m) => avoid.includes(m))) return false;
-  if (p.advanced && ctx.input.experience !== '3y') return false;
-  return true;
+  if (avoid?.length && p.targets.some((m) => avoid.includes(m))) return 'other';
+  return p.advanced && ctx.input.experience !== '3y' ? 'level' : null;
 }
+
+/** Can this gym do it, and may this person get it? */
+export const allowed = (ctx: Ctx, c: Candidate, timedOk: boolean): boolean => supports(c.requires, ctx.input.gym) && (!c.timed || timedOk) && blockedBy(ctx, c) === null;
+
+/** Why none of these moves is in reach (types.ts Reason): the gear only when this gym can do none of them and the joints do not rule out every one. */
+export function reasonOf(ctx: Ctx, all: readonly Candidate[]): Reason {
+  const here = all.filter((c) => supports(c.requires, ctx.input.gym));
+  const pool = here.length ? here : all;
+  const blocks = pool.map((c) => blockedBy(ctx, c));
+  if (!here.length && !(all.length && blocks.every((b) => b === 'easy'))) return { why: ['gear'] };
+  if (blocks.includes(null)) return { why: [] };
+  const why = (['easy', 'never', 'level'] as const).filter((w) => blocks.includes(w));
+  const joints = (ctx.input.easyOn ?? []).filter((j) => pool.some((c) => easyOnAvoids([j], ctx.deps.profile(workoutIdOf(c)))));
+  // Two names of one exercise are one move.
+  const n = (w: 'never' | 'level') => new Set(pool.filter((_, k) => blocks[k] === w).map((c) => ctx.deps.data.sameAs(workoutIdOf(c)))).size;
+  const count = { ...(why.includes('never') ? { never: n('never') } : {}), ...(why.includes('level') ? { level: n('level') } : {}) };
+  return { why, ...(why.includes('easy') ? { joints } : {}), ...(Object.keys(count).length ? { count } : {}) };
+}
+
+/** Why a slot of this pattern stayed empty. */
+export const gapOf = (ctx: Ctx, pattern: Pattern): Gap => ({ pattern, ...reasonOf(ctx, (ctx.deps.data.patterns[pattern]?.candidates ?? []).filter((c) => !c.timed || pattern === 'core')) });
 
 /** The best candidate of a pattern for a slot, or undefined. Loved first, then week variety (variant slots), then style, then the ladder. */
 export function pickFrom(ctx: Ctx, pattern: Pattern, variant: boolean, dayKeys: ReadonlySet<string>): Candidate | undefined {

@@ -2,6 +2,7 @@
 // every warm up row is logged, the warm ups at the top fold into one quiet "3 warm ups done" row (a
 // tap shows them again). Pure: which logged rows fold, and the double tap guard for a moving table.
 import type { SetType } from './setTable';
+import { GUARD_MS, SAME_SPOT_PX } from './tapGuard';
 
 /** Fewer than this many done warm ups stay as they are (folding one row saves nothing). */
 export const FOLD_MIN = 2;
@@ -23,8 +24,8 @@ export function doneWarmUps(logged: readonly SetType[], pending: readonly SetTyp
  * same spot. A ✓ tap within SAME_SPOT_MS of the last one, within SAME_SPOT_PX of the same point, is that
  * second tap and logs nothing (a ✓ elsewhere, the next row, still logs at once: SPEC 13.3).
  */
-export const SAME_SPOT_MS = 350;
-export const SAME_SPOT_PX = 24;
+export const SAME_SPOT_MS = GUARD_MS;
+export { SAME_SPOT_PX };
 export type Tap = { x: number; y: number; t: number };
 export const sameSpot = (a: Tap | null, b: Tap): boolean => !!a && b.t - a.t >= 0 && b.t - a.t < SAME_SPOT_MS && Math.hypot(b.x - a.x, b.y - a.y) <= SAME_SPOT_PX;
 

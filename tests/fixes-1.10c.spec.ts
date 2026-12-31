@@ -214,6 +214,8 @@ test('(3) delete is written at once, Undo restores the same id and order, a fail
 
   // Finish right away counts exactly what is saved.
   await page.getByRole('button', { name: 'Finish', exact: true }).tap();
+  // Inside the Undo window it asks about the deleted set first.
+  await page.getByRole('dialog', { name: 'Keep it deleted?' }).getByRole('button', { name: 'Keep it deleted' }).tap();
   await expect(page.getByTestId('finish-sets')).toHaveText('2');
   await page.getByRole('button', { name: 'Done', exact: true }).tap();
   await expect(page.getByRole('status').filter({ hasText: 'Workout saved · 2 sets' })).toBeVisible();
