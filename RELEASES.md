@@ -5,14 +5,14 @@ Format: `YYYY-MM-DD: what changed (commit)`. Whoever merges adds the line in the
 so it is never skipped. `scripts/coord.py` lists any live merge without a line in the handoff's Conflicts.
 Lines before Nov 28 2026 were filled in from the master history.
 
-2026-12-31: finish screen: the city stamp shows when you finish offline, and a badge earned on a full phone is kept (7e94598e)
-2026-12-31: muscles: Split Squats, Back Flyes With Bands and two tricep extensions show the right muscles, and plans no longer count Split Squats as hamstring work (7e94598e)
-2026-12-31: gyms: Undo of a lb/kg switch keeps equipment answers you gave since the switch (7e94598e)
-2026-12-31: run: the map page and the in-progress card say why the clock stepped back when GPS is lost, and Location is off clears once a position arrives (7e94598e)
-2026-12-31: restore says when it added a run, and the run map comes back by itself after the connection returns (7e94598e)
-2026-12-31: run: after an auto-pause the first stretch gets its time, so pace matches time and distance (7e94598e)
-2026-12-31: plans: long plan names fit on two lines, and with go easy on a joint the first plan offered never holds a ruled-out move (7e94598e)
-2026-12-31: workout: tapping Finish right after deleting a set asks before the set is gone for good, and Undo brings several sets back in place (7e94598e)
+2026-12-31: finish screen: the city stamp shows when you finish offline, and a badge earned on a full phone is kept (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: muscles: Split Squats, Back Flyes With Bands and two tricep extensions show the right muscles, and plans no longer count Split Squats as hamstring work (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: gyms: Undo of a lb/kg switch keeps equipment answers you gave since the switch (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: run: the map page and the in-progress card say why the clock stepped back when GPS is lost, and Location is off clears once a position arrives (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: restore says when it added a run, and the run map comes back by itself after the connection returns (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: run: after an auto-pause the first stretch gets its time, so pace matches time and distance (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: plans: long plan names fit on two lines, and with go easy on a joint the first plan offered never holds a ruled-out move (7e94598e, live in checkpoint ac5f6ad0)
+2026-12-31: workout: tapping Finish right after deleting a set asks before the set is gone for good, and Undo brings several sets back in place (7e94598e, live in checkpoint ac5f6ad0)
 2026-12-30: workouts: a set you deleted just before the "Discard workout?" question stays recoverable however long the question stays open (68ca778c, live in checkpoint b381f658)
 2026-12-30: storage: on a full phone, deleting a set, Undo, Discard and adding an exercise now make room and work instead of failing each time (68ca778c, live in checkpoint b381f658)
 2026-12-30: storage: on a full phone, swapping an exercise, bar and effort answers, gym and plan changes now make room and save (68ca778c, live in checkpoint b381f658)
