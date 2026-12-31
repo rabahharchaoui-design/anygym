@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 31 4:39 PM: product items 1 to 3 are repeats already in reports/codex/open-bugs-1201.md (v1.1, stored-shape or two-copy work). Test blind spots 4 to 8 added to that list as after-beta test work; item 5 (full phone matrix) is the owner's Dec 27 decision: PW_FULL_MATRIX=1 once at the final gate. Nothing to build before the beta.
+
 I found **three still-open product risks and five test blind spots** in completed work. The two saving races are supported by the code paths but have not been reproduced; they require specific timing and storage failures.
 
 This was a targeted read-only audit, not an exhaustive reading of all source, reports, or 1,199 test files. I did not run the suites: their normal commands write build and test artifacts. No files were edited.

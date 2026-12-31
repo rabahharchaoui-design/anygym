@@ -1,3 +1,5 @@
+STATUS: HANDLED by Claude Dec 31 4:39 PM: all five are repeats already in reports/codex/open-bugs-1201.md (station settings, two-copy journal, Quick deck demos offline per the owner's answer 9, Log before journal, gym city). Nothing new.
+
 I found five issues in completed features that remain in this checkout. All were reported earlier and are marked **STILL OPEN**. The two-copy data-loss issue was reproduced at the database level in an earlier report; this review did not repeat that test.
 
 1. **MAJOR — STILL OPEN: Machine settings can produce the wrong weight.**  
